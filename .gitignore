@@ -1,0 +1,31 @@
+# Unreal Engine generated folders (match at any depth, including inside Plugins/)
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# Generated project files
+*.sln
+*.slnx
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+.vs/
+.vscode/
+.idea/
+*.DotSettings.user
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local tooling
+*.log
+.claude/settings.local.json

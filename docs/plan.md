@@ -1,0 +1,320 @@
+# Plan
+
+Live tracker (progress, finish forecast, notes): https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+The tracker is the source of truth for what is done. This file is a snapshot of the milestones for context.
+
+## Core framework
+
+A planner you understand line by line, one creature that lives, and the tools to see inside it.
+
+### M0 Groundwork
+
+Know exactly what your current Unreal port does, and give the project a clean home.
+
+- [ ] Audit your current UE port of the GOAP course: list each class, what it does, and mark keep, refactor or replace
+- [ ] Create the plugin skeleton: EcoPlanner and EcoSim runtime modules, EcoSimEditor module, a host project, git with LFS
+- [ ] Write a one-page brief: goals, non-goals, and a glossary (fact, need, goal, action, plan, species)
+- [ ] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries
+- [ ] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution
+
+**Done when:** The plugin compiles in an empty UE 5.7 project, and the audit says what survives from the course port.
+
+**Learning goals:**
+- Plugin and module anatomy: .uplugin, Build.cs, loading phases, why editor code lives in its own module
+- Where the course design (string-keyed world states, brute-force plan graph) stops scaling
+
+**Reading:**
+- Game AI Pro 360: Guide to Architecture, ch. 1 (orig. Game AI Pro, ch. 4): Behavior Selection Algorithms: An Overview — Dawe, Gargolinski, Dicken, Humphreys, Mark
+- Game AI Pro 360: Guide to Architecture, ch. 2 (orig. Game AI Pro, ch. 5): Structural Architecture: Common Tricks of the Trade — Kevin Dill
+- The GOAP course you ported (your baseline) https://www.udemy.com/course/ai_with_goap/learn/lecture/17555400#overview
+
+### M1 Planner core
+
+Rewrite the planner as a small, fast, tested C++ core with no engine dependencies beyond Core.
+
+- [ ] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts
+- [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check
+- [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts
+- [ ] Deterministic tie-breaking and a small plan cache
+- [ ] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted
+- [ ] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes
+- [ ] Regression tests for the four bugs found in the M0 audit (dangling nodes, lost parent state, ignored beliefs, zero-count states)
+
+**Done when:** Tests are green, benchmark numbers are written down, and the string-keyed planner is gone.
+
+**Learning goals:**
+- State-space search and A*: admissible heuristics, what the budget trades away
+- Forward vs regressive planning, and why F.E.A.R. searched backwards from the goal
+- Why bitsets make precondition checks and state hashing cheap
+
+**Reading:**
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter22_Introduction_to_Search_for_Games.pdf (orig. Game AI Pro 2, ch. 22): Introduction to Search for Games — Nathan R. Sturtevant [core]
+- Game AI Pro 360: Guide to Architecture, ch. 20 (orig. Game AI Pro 2, ch. 13): Optimizing Practical Planning for Game AI — Éric Jacopin [core]
+- Game AI Pro 360: Guide to Architecture, ch. 9 (orig. Game AI Pro, ch. 12): Exploring HTN Planners through Example — Troy Humphreys
+- Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf (orig. Game AI Pro Online Edition 2021, ch. 1): Automated AI Testing: Simple tests will save you time — Malte Skarupke [core]
+- Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf (orig. Game AI Pro Online Edition 2021, ch. 4): Knowledge is Power: an Overview of AI Knowledge Representation in Games — Daniel Brewer
+- Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006)
+- Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
+
+### M2 One creature lives
+
+Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
+
+- [ ] One agent component holding needs (no separate component per feature); needs change over time from curves and report an urgency
+- [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker
+- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling
+- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost
+- [ ] Goal monitoring: the goal can end a plan early or cancel it when its target is gone (prey fled or died)
+- [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans
+- [ ] F.E.A.R.-style safety: validate a new plan on a copy of the state, and recheck each action’s preconditions when it starts
+- [ ] Locomotion interface (IEcoLocomotion) plus one adapter for AIController and NavMesh
+- [ ] Graybox test: one rabbit cycles between exploring, drinking, eating and resting
+
+**Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
+
+**Learning goals:**
+- Utility scoring for choosing goals vs planning for reaching them
+- Separating decision from execution, and why movement must sit behind an interface
+
+**Reading:**
+- Game AI Pro 360: Guide to Architecture, ch. 6 (orig. Game AI Pro, ch. 9): An Introduction to Utility Theory — David “Rez” Graham [core]
+- Game AI Pro 360: Guide to Architecture, ch. 26 (orig. Game AI Pro 3, ch. 13): Choosing Effective Utility-Based Considerations — Mike Lewis [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf (orig. Game AI Pro 2, ch. 3): Dual-Utility Reasoning — Kevin Dill [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter44_A_Control-Based_Architecture_for_Animal_Behavior.pdf (orig. Game AI Pro, ch. 44): A Control-Based Architecture for Animal Behavior — Michael Ramsey [core]
+- Game AI Pro 360: Guide to Architecture, ch. 19 (orig. Game AI Pro 2, ch. 12): Separation of Concerns Architecture for AI and Animation — Bobby Anguelov [core]
+- Game AI Pro 360: Guide to Architecture, ch. 8 (orig. Game AI Pro, ch. 11): Reactivity and Deliberation in Decision-Making Systems — Carle Côté
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 21 (orig. Game AI Pro 3, ch. 18): A Unified Theory of Locomotion — Graham Pentheny
+- Dave Mark’s GDC AI Summit talks on utility AI
+
+### M3 See inside the brain
+
+Debug tools that answer “why did it do that?” without a breakpoint.
+
+- [ ] Gameplay Debugger category: need bars, active goal, current plan and step
+- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget)
+- [ ] Visual Logger: plan events and positions, so you can scrub a run
+- [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger
+- [ ] Console commands: pause a creature, force a goal, set a need, change time scale
+
+**Done when:** For any agent you can explain its current behaviour from the debugger alone.
+
+**Learning goals:**
+- Gameplay Debugger and Visual Logger internals
+- Explainability as a product feature, not just a dev convenience
+
+**Reading:**
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter03_Logging_Visualization_in_FINAL_FANTASY_XV.pdf (orig. Game AI Pro 3, ch. 3): Logging Visualization in FINAL FANTASY XV — Johnson, Gravot, Minamino, Guðmundsson, Skubch, Miyake
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf (orig. Game AI Pro 3, ch. 6): Debugging AI with Instant In-Game Scrubbing — David Young
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf (orig. Game AI Pro 3, ch. 7): But, It Worked on My Machine! How to Build Robust AI for Your Game — Sergio Ocio Barriales
+- Unreal docs: Gameplay Debugger and Visual Logger
+
+### M4 Species as data
+
+A new species is a data asset; new behaviour is a small C++ subclass.
+
+- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle
+- [ ] Needs and goals as data: curves, thresholds, weights
+- [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive
+- [ ] Ecological relations as data: diet and threat tags
+- [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets
+- [ ] Extension guide v0: add one new action and one new need using only your guide
+- [ ] Usability test: Samuel builds a species from your guide, data plus at most one action struct, while you note the friction
+
+**Done when:** The second species exists using only data plus, at most, one new action subclass.
+
+**Learning goals:**
+- Instanced UObjects, the Asset Manager and data validation
+- Designing extension points: what you expose, what you keep sealed
+
+**Reading:**
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter05_Six_Factory_System_Tricks_for_Extensibility_and_Library_Reuse.pdf (orig. Game AI Pro 3, ch. 5): Six Factory System Tricks for Extensibility and Library Reuse — Kevin Dill
+- Game AI Pro 360: Guide to Architecture, ch. 21 (orig. Game AI Pro 3, ch. 8): Modular AI — Kevin Dill and Christopher Dragert
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter42_Building_Custom_Static_Checkers_Using_Declarative_Programming.pdf (orig. Game AI Pro 3, ch. 42): Building Custom Static Checkers Using Declarative Programming — Horswill, Zubek, Viglione
+- Unreal docs: Data Validation
+
+## Living ecosystem
+
+Resources, populations and three species that regulate each other.
+
+### M5 Ecosystem layer
+
+The world owns resources and populations; creatures are born and die for reasons.
+
+- [ ] World subsystem: registry of agents, resources and populations per species
+- [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook
+- [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations
+- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing
+- [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
+- [ ] Genes with inheritance and mutation (sensing, speed, gestation, urge), as in Lague’s video (optional)
+- [ ] Event stream: births, deaths by cause, kills
+- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system
+
+**Done when:** Populations grow and shrink with no hardcoded spawning.
+
+**Learning goals:**
+- Spatial partitioning for cheap queries
+- Logistic growth and carrying capacity
+
+**Reading:**
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter41_Simulation_Principles_from_Dwarf_Fortress.pdf (orig. Game AI Pro 2, ch. 41): Simulation Principles from Dwarf Fortress — Tarn Adams [core]
+- Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter02_Efficient_Event_Based_Simulations.pdf (orig. Game AI Pro Online Edition 2021, ch. 2): Efficient, Event-Based Simulations — David “Rez” Graham [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter33_Asking_the_Environment_Smart_Questions.pdf (orig. Game AI Pro, ch. 33): Asking the Environment Smart Questions — Mieszko Zieliński
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter34_A_Simple_and_Robust_Knowledge_Representation_System.pdf (orig. Game AI Pro, ch. 34): A Simple and Robust Knowledge Representation System — Phil Carlisle
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter04_Vision_Zones_and_Object_Identification_Certainty.pdf (orig. Game AI Pro 2, ch. 4): Vision Zones and Object Identification Certainty — Steve Rabin
+- Game AI Pro 360: Guide to Tactics and Strategy, ch. 7 (orig. Game AI Pro 2, ch. 28): Modeling Perception and Awareness in Tom Clancy’s Splinter Cell Blacklist — Martin Walsh
+- Game AI Pro 360: Guide to Architecture, ch. 14 (orig. Game AI Pro 2, ch. 7): Possibility Maps for Opportunistic AI and Believable Worlds — John Manslow
+- Game AI Pro 360: Guide to Character Behavior, ch. 5 (orig. Game AI Pro 2, ch. 37): Using Queues to Model a Merchant’s Inventory — John Manslow
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter03_Advanced_Randomness_Techniques_for_Game_AI.pdf (orig. Game AI Pro, ch. 3): Advanced Randomness Techniques for Game AI — Rabin, Silva, Goldblatt
+- Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E
+
+### M6 First ecosystem: plants, rabbits, foxes
+
+A Lague-style world built only from the framework, starting simple and adding the predator last.
+
+- [ ] Graybox map with water, plants and obstacles, placeholder meshes
+- [ ] Rabbits only: explore, drink, eat, rest, with plants regrowing
+- [ ] Mating: request and accept between two agents, rejection memory that fades
+- [ ] Foxes: hunt and eat rabbits; rabbits flee
+- [ ] Reservations so two foxes don’t chase the same rabbit or two rabbits the same plant
+- [ ] First tuning pass by eye
+
+**Done when:** A 20-minute run shows foraging, mating, hunting, fleeing, births and deaths without scripting.
+
+**Learning goals:**
+- Multi-agent contention and reservations
+- How small parameter changes cascade through a food chain
+
+**Reading:**
+- Game AI Pro 360: Guide to Tactics and Strategy, ch. 3 (orig. Game AI Pro, ch. 28): Beyond the Kung-Fu Circle: A Flexible System for Managing NPC Attacks — Michael Dawe
+- Game AI Pro 360: Guide to Tactics and Strategy, ch. 9 (orig. Game AI Pro 2, ch. 30): Modular Tactical Influence Maps — Dave Mark
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter06_Preventing_Animation_Twinning_Using_a_Simple_Blackboard.pdf (orig. Game AI Pro 2, ch. 6): Preventing Animation Twinning Using a Simple Blackboard — Michael Dawe
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 14 (orig. Game AI Pro 2, ch. 18): Context Steering: Behavior-Driven Steering at the Macro Scale — Andrew Fray
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 16 (orig. Game AI Pro 2, ch. 20): Hierarchical Architecture for Group Navigation Behaviors — Clodéric Mars and Jérémy Chanut
+- Game AI Pro 360: Guide to Architecture, ch. 18 (orig. Game AI Pro 2, ch. 11): Smart Zones to Create the Ambience of Life — de Sevin, Chopinaud, Mars
+- Game AI Pro 360: Guide to Character Behavior, ch. 11 (orig. Game AI Pro 3, ch. 35): Ambient Interactions: Improving Believability by Leveraging Rule-Based AI — Hendrik Skubch
+
+### M7 Balancing harness
+
+Run months of simulated time in minutes and read what happened.
+
+- [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi)
+- [ ] Stats recorder to CSV: population per species, deaths by cause, resources
+- [ ] Planner analytics in the same recorder: plan lengths, action frequency, failed plans, planning calls per second (Jacopin’s GDC measurements as reference)
+- [ ] In-editor population graph
+- [ ] Scenario presets: drought, no predators, doubled reproduction
+- [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do
+
+**Done when:** 30 simulated days run headless in minutes, and both species survive a drought.
+
+**Learning goals:**
+- Lotka–Volterra dynamics and why naive rules explode or crash
+- Determinism and fixed timesteps for reproducible runs
+
+**Reading:**
+- Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter10_AI-Driven_Autoplay_Agents_for_Prelaunch_Game_Tuning.pdf (orig. Game AI Pro Online Edition 2021, ch. 10): AI-Driven Autoplay Agents for Prelaunch Game Tuning — Igor Borovikov
+- Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf (orig. Game AI Pro Online Edition 2021, ch. 17): Game Balancing using Genetic Algorithms to Generate Player Agents — Kazuko Manabe and Youichiro Miyake
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf (orig. Game AI Pro 3, ch. 40): Vintage Random Number Generators — Éric Jacopin
+
+## Decision gate
+
+Stop, look at the evidence, decide what this project becomes.
+
+### G Decision gate
+
+Decide with evidence: Fab product, portfolio piece, or pause.
+
+- [ ] Review your session log: hours actually spent vs plan, and whether you still enjoy it
+- [ ] Competitor teardown: Wildlife, Animal Behavior Kit Pro, Ecosystem AI, KMGoap
+- [ ] Show the slice to your tech designer and agree on his involvement
+- [ ] Decide and record it in the decision log; switch on the Fab milestone if the answer is yes
+
+**Done when:** A written decision with reasons. Either answer is a good outcome.
+
+**Learning goals:**
+- Honest scoping: what a sellable product costs beyond the code
+
+## Scale and showcase
+
+Off-screen simulation, then the demo with your tech designer.
+
+### M8 Simulation level of detail
+
+The world keeps evolving off-screen at a fraction of the cost.
+
+- [ ] Three tiers: full (actor and planner), reduced (low tick, simple actions), abstract (no actor)
+- [ ] Importance metric per agent: distance, visibility, relevance; it also sets each agent’s planning frequency and a cap on plans per frame
+- [ ] Budgeted tier selection inspired by the LOD Trader
+- [ ] Abstract regional simulation using the same rates as the individual one
+- [ ] Promotion and demotion that preserve needs, age and counts, with no duplicates
+- [ ] Performance benchmark: agent counts vs milliseconds per frame
+- [ ] Spike: evaluate Mass for the reduced tier (optional)
+
+**Done when:** Leave a region, come back, and its populations have moved on believably.
+
+**Learning goals:**
+- Budgeted LOD selection as an optimisation problem
+- Conserving state across representations
+
+**Reading:**
+- Game AI Pro 360: Guide to Architecture, ch. 11 (orig. Game AI Pro, ch. 14): Phenomenal AI Level-of-Detail Control with the LOD Trader — Ben Sunshine-Hill [core]
+- Game AI Pro 360: Guide to Character Behavior, ch. 10 (orig. Game AI Pro 3, ch. 34): 1000 NPCs at 60 FPS — Robert Zubek [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter37_Alibi_Generation_Fooling_All_the_Players_All_the_Time.pdf (orig. Game AI Pro, ch. 37): Alibi Generation: Fooling All the Players All the Time — Ben Sunshine-Hill [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter02_Creating_the_Past_Present_and_Future_with_Random_Walks.pdf (orig. Game AI Pro 3, ch. 2): Creating the Past, Present, and Future with Random Walks — John Manslow
+- Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter36_Breathing_Life_into_Your_Background_Characters.pdf (orig. Game AI Pro, ch. 36): Breathing Life into Your Background Characters — David “Rez” Graham
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 13 (orig. Game AI Pro 2, ch. 17): Advanced Techniques for Robust, Efficient Crowds — Graham Pentheny
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 (orig. Game AI Pro, ch. 23): Crowd Pathfinding and Steering Using Flow Field Tiles — Elijah Emerson
+- Epic: Your first 60 minutes with Mass https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
+
+### M9 Showcase with your tech designer
+
+Your tech designer builds the showcase world (a savanna, or something fantastic) on the framework.
+
+- [ ] Authoring guide and two sample species for him
+- [ ] Onboarding session: he creates a new species while you note every friction point
+- [ ] Fix the friction points
+- [ ] Support his demo level and animation work through the locomotion and animation hooks
+- [ ] Capture the demo video and write the portfolio write-up
+
+**Done when:** A species you didn’t build lives in the showcase world, and the video shows a full predator–prey cycle.
+
+**Learning goals:**
+- Your framework through someone else’s eyes
+- Turning engineering notes into a talk or article
+
+**Reading:**
+- Game AI Pro 360: Guide to Character Behavior, ch. 4 (orig. Game AI Pro 2, ch. 36): Realizing NPCs: Animation and Behavior Control for Believable Characters — Jeet Shroff
+
+## Fab release
+
+Only if the gate says yes. Off the schedule until you switch it on.
+
+### F Fab release (optional, off by default)
+
+Ship a supported product.
+
+- [ ] Documentation site and API reference
+- [ ] Choose supported engine versions and automate their builds
+- [ ] Store page: video, screenshots, feature list, pricing
+- [ ] Support and update plan; check Fab’s licence tiers
+- [ ] Beta with two or three outside developers
+
+**Done when:** Live on Fab with docs, a support channel and a version policy.
+
+**Learning goals:**
+- Product work: docs, support and compatibility as ongoing costs
+
+## Side quest
+
+Optional learning detour into your own engine.
+
+### S Planner in your own engine (optional, off by default)
+
+Port the engine-agnostic planner core to your own engine as a learning exercise.
+
+- [ ] Replace the Core dependencies (containers, tags) with your engine’s equivalents
+- [ ] Run the same test cases and compare benchmark numbers
+
+**Done when:** Same tests pass in both engines.
+
+**Learning goals:**
+- What “engine-agnostic” really costs

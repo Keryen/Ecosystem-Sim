@@ -1,0 +1,49 @@
+# EcoSim: ecosystem simulation plugin for Unreal Engine 5.8
+
+A C++ plugin where species are built from data, decisions come from an explainable GOAP planner, and the world keeps living off-screen. First example: a Sebastian Lague-style world (plants, rabbits, foxes). Later showcase world built with Samuel Baltasar (technical game designer).
+
+Side project: about one 2–3 h session a week plus occasional extra time. Portfolio first, built so it could ship on Fab; the Fab decision happens at a gate after M7.
+
+## How to work with me (most important)
+
+I want to understand every part of this project and keep the learning.
+- I write the systems (planner, executor, needs, ecosystem, LOD). Explain trade-offs, review my code, challenge my design, point me to references. Do not write these systems for me unless I explicitly ask.
+- Generating code is fine for boilerplate I already understand: module setup, Build.cs, property plumbing, test scaffolding for cases I designed.
+- When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
+- Before a task, help me write a 5–10 line design note (what and why). After it, help me write a short teach-back.
+
+## Current status
+
+Milestone M0 (Groundwork). Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+Full milestone list: docs/plan.md
+
+## Planned layout
+
+- `EcoPlanner`: runtime module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, A* search, plan cache. Unit-tested without a world.
+- `EcoSim`: runtime module. Agent component, world subsystem, data assets, base actions, Gameplay Debugger category.
+- `EcoSimEditor`: editor module. Asset validation, asset actions, population graphs.
+- `EcoSample`: sample content outside the framework (plants, rabbits, foxes).
+
+## Architecture rules
+
+- The planner reasons over discrete facts (GameplayTag-indexed bitset). Continuous needs only decide which goal wins (utility scoring with hysteresis).
+- Actions are stateless USTRUCTs derived from `FEcoAction`, stored as `TInstancedStruct<FEcoAction>` in the species asset. Their methods are const; per-agent runtime data lives in an instance-data struct (StateTree pattern).
+- Execution uses a few primitives (move, animate, use a resource), like F.E.A.R.'s three-state machine. Validate new plans on a copy of the state and recheck preconditions when each action starts.
+- Ecological state lives in plain structs owned by the world subsystem; actors are views onto it (enables simulation LOD and future save/load).
+- Actions request movement through `IEcoLocomotion`, never CharacterMovement directly. Version 1: ground creatures on NavMesh only.
+- Agents are updated by the world subsystem on a budget, not by per-actor Tick. One agent component, not one component per feature.
+- Every decision must be explainable in the debugger.
+- Population control is a safety net, never what keeps the ecosystem alive.
+
+Details and code sketches: docs/architecture.md
+
+## Coding standards
+
+Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: const by default, minimal reflection, comment every UPROPERTY/UFUNCTION, includes alphabetical with the generated header last, no commented-out or stub code, TODO(name) format.
+
+## References
+
+- Legacy course port (read-only reference, do not modify; it stays on UE 5.7, never open it with 5.8): `C:\Unreal Engine\Projects\GOAP`. Audit: docs/m0-audit.md
+- Reading map (Game AI Pro 360 chapters per milestone): docs/reading-map.md
+- Other references and key takeaways: docs/references.md
+- Decisions: docs/decisions.md. Record new decisions there.

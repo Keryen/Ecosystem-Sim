@@ -1,0 +1,18 @@
+# Decision log
+
+- 2026-10-28: Build it as an Unreal plugin, structured so it could ship on Fab. The selling decision waits for the gate after M7.
+- 2026-10-28: The planner core is its own module that depends only on Core, so it is unit-testable and portable to your own engine.
+- 2026-10-28: C++ first. New behaviour comes from subclassing; Blueprint exposure is deferred.
+- 2026-10-28: The planner reasons over discrete facts. Continuous needs only drive which goal is chosen.
+- 2026-10-28: Version 1 supports ground creatures on NavMesh only, behind a locomotion interface.
+- 2026-10-28: The first example ecosystem follows Sebastian Lague’s (plants, rabbits, foxes) and starts simple. The hospital scenario is not used.
+- 2026-10-28: Actions are stateless structs with per-agent instance data, StateTree-style, so one species asset can serve every agent.
+- 2026-10-28: Code follows your coding standards: Epic’s standard plus your rules (const by default, minimal reflection, no needless components or Tick, validation that doesn’t crash the editor).
+- 2026-10-28: The GOAP project stays as a read-only reference. The plugin starts fresh on UE 5.7.
+- 2026-10-28: EcoPlanner depends on Core, CoreUObject and GameplayTags, but not Engine. Portability to my own engine is dropped. The module boundary and fast tests without a world are what matter. Search still runs on bitsets internally. Engine can be added later if a concrete need appears. Replaces the Core-only entry above.
+- 2026-10-28: Side quest S (planner in my own engine) is dropped from the plan.
+- 2026-10-28: The plugin targets UE 5.8 (started on 5.8.4) instead of 5.7. The legacy GOAP port stays on 5.7 as a read-only reference.
+- 2026-10-28: Host project is `EcoSimHost` (C++, blank). The plugin lives in `Plugins/EcoSim` and stays self-contained so it can be split into its own repo later. Sample content will be a separate `EcoSample` plugin (decide for real at M6).
+
+Add new decisions here (date, decision, why).
+  - 2026-10-28: The planner uses regressive A* (from the goal's desired state back to the current state), as in F.E.A.R. and Shadow of Mordor; forward search is the HTN style and what the course port did. Trade-off: distance costs and procedural checks are evaluated against the current world, not a simulated future one, so actions recheck preconditions when they start. A forward variant for benchmarking is optional.

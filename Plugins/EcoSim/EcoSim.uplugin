@@ -1,0 +1,34 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "EcoSim",
+	"Description": "Data-driven ecosystem simulation: species defined as data assets, behaviour driven by an explainable GOAP planner, and populations that keep evolving off-screen.",
+	"Category": "AI",
+	"CreatedBy": "Enrique Gonzalez Rodriguez",
+	"CreatedByURL": "https://www.linkedin.com/in/enrique-gonro/",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "EcoSim",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "EcoPlanner",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "EcoSimEditor",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
+		}
+	]
+}

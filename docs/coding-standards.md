@@ -1,0 +1,40 @@
+# Coding standards
+
+Base: Epic's C++ coding standard for the engine version in use (5.8). The rules below are written in my own words; studio-specific process (Perforce shelves, Swarm reviews) does not apply here.
+
+## C++
+- A function does only what its name says. Keep public interfaces small.
+- Prefer clear names over comments. If a block needs a comment to explain what it does, extract a well-named function.
+- `const` for every value that doesn't change: locals, parameters, pointers whose target doesn't change. Make methods const when possible; prefer static when a function uses no members and never will. Exception: no const member variables (they block move construction).
+- Use immediately invoked lambdas to keep complex initialisation const.
+- Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.
+- No bare `true`/`false` or magic numbers in calls when the meaning isn't obvious; prefer enum classes.
+- Initialise members in the header, not in constructors.
+- `auto` only when the type is obvious from context (and for structured bindings).
+- Explicit lambda captures, never default capture.
+- Pass ownership by value plus `MoveTemp`; use view types (`FStringView`) when only reading.
+- `static_cast`, not C casts. Use `TNumericLimits` instead of `FLT_MIN`.
+- Avoid mutable globals and singletons.
+- No `using namespace` at file scope.
+- Debug, validation and logging code behind macros so it can compile out.
+- No `FORCEINLINE`/`LIKELY` unless profiling proves it matters.
+
+## Unreal
+- Use reflection only when needed: prefer native structs; a UCLASS deriving directly from UObject is a red flag (consider instanced structs).
+- No "just in case" Blueprint exposure. Comment every UPROPERTY/UFUNCTION (the comment is the editor tooltip).
+- Component classes are named `U...Component`, and only created when justified.
+- Don't abuse Tick; use callbacks/events.
+- Use `TObjectPtr` in headers instead of raw UObject pointers.
+- Asset validation reports problems without crashing the editor (no `check` on user-editable data in editor code).
+- No hardcoded paths, no `ConstructorHelpers` outside editor-only code.
+- Never construct `FName` from strings at runtime; use `static const FName` (and native gameplay tags).
+- `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
+- Use `EndPlay` as the counterpart of `BeginPlay`; destroy only actors you own.
+- `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.
+
+## Files and commits
+- Includes in alphabetical order, with quotes. The generated header is last in a .h; the matching header is first in a .cpp.
+- No commented-out code, `#if 0` blocks or empty stub functions in commits.
+- TODOs as `// TODO(name) - reason`, with a specific date or event if it's "later".
+- Small, incremental commits.
+- Inclusive language (allow list/deny list, primary/secondary).
