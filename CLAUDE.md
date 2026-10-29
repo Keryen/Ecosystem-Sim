@@ -16,6 +16,11 @@ I want to understand every part of this project and keep the learning.
 
 Milestone M0 (Groundwork). Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
 Full milestone list: docs/plan.md
+Session log: docs/status.md
+
+## End of every session
+
+Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 
