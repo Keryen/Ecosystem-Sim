@@ -33,6 +33,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.
 
 ## Files and commits
+- Every source file starts with `// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.` The plugin's `CreatedBy` is the handle "Keryen".
 - Includes in alphabetical order, with quotes. The generated header is last in a .h; the matching header is first in a .cpp.
 - No commented-out code, `#if 0` blocks or empty stub functions in commits.
 - TODOs as `// TODO(name) - reason`, with a specific date or event if it's "later".
