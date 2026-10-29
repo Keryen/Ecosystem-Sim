@@ -1,4 +1,4 @@
-// Copyright Keryen. All Rights Reserved.
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 using UnrealBuildTool;
 using System.Collections.Generic;
