@@ -1,4 +1,4 @@
-// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+// Copyright Keryen. All Rights Reserved.
 
 using UnrealBuildTool;
 
