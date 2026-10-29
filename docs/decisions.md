@@ -16,3 +16,7 @@
 
 Add new decisions here (date, decision, why).
   - 2026-10-28: The planner uses regressive A* (from the goal's desired state back to the current state), as in F.E.A.R. and Shadow of Mordor; forward search is the HTN style and what the course port did. Trade-off: distance costs and procedural checks are evaluated against the current world, not a simulated future one, so actions recheck preconditions when they start. A forward variant for benchmarking is optional.
+- 2026-10-30: Stay inside Unreal for now. Module dependencies are not restricted for portability; a module avoids a dependency only when there is a concrete reason such as testability (EcoPlanner without Engine).
+- 2026-10-30: Editor-only code (asset validation, asset actions, population graphs) lives in its own `EcoSimEditor` module of type `Editor`, so it never ships in packaged builds.
+- 2026-10-30: Module dependencies start in `Public` and move to `Private` when it is clearly better, to be reviewed at the end of a later milestone. For now `EcoSim` exposes EcoPlanner publicly.
+- 2026-10-30: The plugin is `CanContainContent: false`. The framework has no assets; sample content lives only in `EcoSample`.
