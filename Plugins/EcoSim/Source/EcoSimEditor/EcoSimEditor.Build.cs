@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 using UnrealBuildTool;
 
@@ -14,8 +14,8 @@ public class EcoSimEditor : ModuleRules
 				"Core",
 				"EcoSim",
 				"EcoPlanner",
-                "UnrealEd",
-            }
+				"UnrealEd",
+			}
 			);
 	}
 }

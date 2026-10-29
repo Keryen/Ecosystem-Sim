@@ -20,7 +20,7 @@ Session log: docs/status.md
 
 ## End of every session
 
-Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
+Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 

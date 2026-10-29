@@ -1,13 +1,5 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
-#include "EcoSimEditor.h"
+#include "Modules/ModuleManager.h"
 
-void FEcoSimEditorModule::StartupModule()
-{
-}
-
-void FEcoSimEditorModule::ShutdownModule()
-{
-}
-
-IMPLEMENT_MODULE(FEcoSimEditorModule, EcoSimEditor)
+IMPLEMENT_MODULE(FDefaultModuleImpl, EcoSimEditor)

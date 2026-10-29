@@ -1,13 +1,5 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
-#include "EcoPlanner.h"
+#include "Modules/ModuleManager.h"
 
-void FEcoPlannerModule::StartupModule()
-{
-}
-
-void FEcoPlannerModule::ShutdownModule()
-{
-}
-
-IMPLEMENT_MODULE(FEcoPlannerModule, EcoPlanner)
+IMPLEMENT_MODULE(FDefaultModuleImpl, EcoPlanner)

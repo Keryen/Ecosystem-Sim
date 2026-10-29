@@ -11,10 +11,10 @@ A planner you understand line by line, one creature that lives, and the tools to
 
 Know exactly what your current Unreal port does, and give the project a clean home.
 
-- [ ] Audit your current UE port of the GOAP course: list each class, what it does, and mark keep, refactor or replace
-- [ ] Create the plugin skeleton: EcoPlanner and EcoSim runtime modules, EcoSimEditor module, a host project, git with LFS
+- [x] Audit your current UE port of the GOAP course: list each class, what it does, and mark keep, refactor or replace (2026-10-30)
+- [x] Create the plugin skeleton: EcoPlanner and EcoSim runtime modules, EcoSimEditor module, a host project, git with LFS (2026-10-30)
 - [ ] Write a one-page brief: goals, non-goals, and a glossary (fact, need, goal, action, plan, species)
-- [ ] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries
+- [x] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries (2026-10-30)
 - [ ] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution
 
 **Done when:** The plugin compiles in an empty UE 5.8.4 project, and the audit says what survives from the course port.

@@ -20,3 +20,5 @@ Add new decisions here (date, decision, why).
 - 2026-10-30: Editor-only code (asset validation, asset actions, population graphs) lives in its own `EcoSimEditor` module of type `Editor`, so it never ships in packaged builds.
 - 2026-10-30: Module dependencies start in `Public` and move to `Private` when it is clearly better, to be reviewed at the end of a later milestone. For now `EcoSim` exposes EcoPlanner publicly.
 - 2026-10-30: The plugin is `CanContainContent: false`. The framework has no assets; sample content lives only in `EcoSample`.
+- 2026-10-30: Modules with no startup logic use `IMPLEMENT_MODULE(FDefaultModuleImpl, …)` and no module class; the "no empty stubs" rule needs no exception.
+- 2026-10-30: `docs/plan.md` is the source of truth for progress. Claude Code ticks tasks with the completion date; planning chats update the tracker page from it after a sync.

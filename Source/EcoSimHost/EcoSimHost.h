@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #pragma once
 
