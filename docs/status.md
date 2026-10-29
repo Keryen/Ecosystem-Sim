@@ -10,6 +10,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Fixed project file generation: the engine's cached rules assembly (UE5Rules.dll) was stale after the Fab plugin gained a FabToolset module. Rebuilt UE5Rules and UE5ProgramRules from their csproj files; the two manifest JSON files were not recreated. Launcher "Verify" restores them if needed.
 - Added GenerateProjectFiles.bat at the project root.
 - Git with LFS (.gitignore, .gitattributes), first commits, pushed to the private repo Keryen/Ecosystem-Sim.
+- docs/plan.md: M0 "Done when" now says UE 5.8.4 instead of 5.7.
 - M0 audit and the Game AI Pro 360 Architecture ch. 1 and 2 reading are done.
 
 **Decisions** (logged in docs/decisions.md)
@@ -21,7 +22,6 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 **Open questions**
 - The empty StartupModule/ShutdownModule overrides are kept on purpose, but conflict with the "no empty stub functions" rule. Add an exception to docs/coding-standards.md or remove them?
 - Rebuild the progress tracker as a Claude Doc so Claude Code can update it? The current artifact is not reachable from Claude Code.
-- docs/plan.md still says "UE 5.7" in the M0 "Done when" line; the project is on 5.8.4.
 
 **Next task**
 - Write the one-page brief (docs/brief.md): goals, non-goals, glossary (fact, need, goal, action, plan, species). Then the M0 design note and teach-back for the module setup, and tick off M0 in docs/plan.md.

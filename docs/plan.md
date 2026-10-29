@@ -17,7 +17,7 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 - [ ] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries
 - [ ] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution
 
-**Done when:** The plugin compiles in an empty UE 5.7 project, and the audit says what survives from the course port.
+**Done when:** The plugin compiles in an empty UE 5.8.4 project, and the audit says what survives from the course port.
 
 **Learning goals:**
 - Plugin and module anatomy: .uplugin, Build.cs, loading phases, why editor code lives in its own module
