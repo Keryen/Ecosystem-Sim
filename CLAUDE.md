@@ -46,6 +46,8 @@ Details and code sketches: docs/architecture.md
 
 Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: const by default, minimal reflection, comment every UPROPERTY/UFUNCTION, includes alphabetical with the generated header last, no commented-out or stub code, TODO(name) format.
 
+Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines.
+
 ## References
 
 - Legacy course port (read-only reference, do not modify; it stays on UE 5.7, never open it with 5.8): `C:\Unreal Engine\Projects\GOAP`. Audit: docs/m0-audit.md
