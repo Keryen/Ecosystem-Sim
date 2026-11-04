@@ -18,7 +18,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Visual and debug tools may be generated; the systems they show are written by hand.
 - Genetics is part of the core plan.
 - No fixed agent-count target; the M8 benchmark decides the selling point.
-- Actions can be written in C++ or Blueprint (wrapper action); a required M4 task. All actions stay stateless, Blueprint ones included: one shared object per species, like anim notifies, never per agent.
+- Actions can be written in C++ or Blueprint (wrapper action); a required M4 task. C++ actions are stateless; Blueprint actions are stateless by default (one shared object per species, like anim notifies), with opt-in per-agent instancing reconsidered in M4 after the usability test.
 - Fixed stale plan text: M1's dependency line (Core, CoreUObject, GameplayTags) and the dropped side quest S.
 - Debug tools use only Unreal's systems; the ImGui spike is dropped.
 - Keep the Blueprint layer thin and revisit it when UE6's direction (Verse) is clear.

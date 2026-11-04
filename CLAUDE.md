@@ -34,7 +34,7 @@ Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-M
 ## Architecture rules
 
 - The planner reasons over discrete facts (GameplayTag-indexed bitset). Continuous needs only decide which goal wins (utility scoring with hysteresis).
-- Actions are stateless USTRUCTs derived from `FEcoAction`, stored as `TInstancedStruct<FEcoAction>` in the species asset. Their methods are const; per-agent runtime data lives in an instance-data struct (StateTree pattern). Execution logic can also be a Blueprint, run through a thin wrapper action; Blueprint actions are stateless too (one shared object per species asset, never per agent).
+- Actions are stateless USTRUCTs derived from `FEcoAction`, stored as `TInstancedStruct<FEcoAction>` in the species asset. Their methods are const; per-agent runtime data lives in an instance-data struct (StateTree pattern). Execution logic can also be a Blueprint, run through a thin wrapper action; Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no ImGui or other third-party plugins.
 - Execution uses a few primitives (move, animate, use a resource), like F.E.A.R.'s three-state machine. Validate new plans on a copy of the state and recheck preconditions when each action starts.
 - Ecological state lives in plain structs owned by the world subsystem; actors are views onto it (enables simulation LOD and future save/load).
