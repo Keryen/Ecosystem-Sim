@@ -30,7 +30,7 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 
 ### M1 Planner core
 
-Rewrite the planner as a small, fast, tested C++ core with no engine dependencies beyond Core.
+Rewrite the planner as a small, fast, tested C++ core that depends only on Core, CoreUObject and GameplayTags (no Engine).
 
 - [ ] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts
 - [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check
@@ -117,7 +117,7 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive
 - [ ] Ecological relations as data: diet and threat tags
 - [ ] Traits as data: per-agent values (speed, sense range, gestation time, mating urge) with species defaults and allowed ranges, read by actions and needs instead of hardcoded numbers, so genes can vary them later
-- [ ] Blueprint actions: a UObject-based Blueprint action base plus a USTRUCT wrapper that runs it, like StateTree’s Blueprint tasks, since Blueprint can’t derive from a USTRUCT. Planning data (preconditions, effects, cost) stays in the struct; only the execution logic is in Blueprint. Measure the per-agent cost of the Blueprint object
+- [ ] Blueprint actions: a UObject-based Blueprint action base plus a USTRUCT wrapper that runs it, since Blueprint can’t derive from a USTRUCT. Planning data (preconditions, effects, cost) stays in the struct; only the execution logic is in Blueprint. Stateless like C++ actions: one shared object per species asset (as with anim notifies), never one per agent; per-agent data goes through instance data. Measure the Blueprint call overhead against a C++ action
 - [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets
 - [ ] Extension guide v0: add one new action and one new need using only your guide
 - [ ] Usability test: Samuel builds a species from your guide, data plus at most one action struct, while you note the friction
@@ -306,19 +306,3 @@ Ship a supported product.
 
 **Learning goals:**
 - Product work: docs, support and compatibility as ongoing costs
-
-## Side quest
-
-Optional learning detour into your own engine.
-
-### S Planner in your own engine (optional, off by default)
-
-Port the engine-agnostic planner core to your own engine as a learning exercise.
-
-- [ ] Replace the Core dependencies (containers, tags) with your engine’s equivalents
-- [ ] Run the same test cases and compare benchmark numbers
-
-**Done when:** Same tests pass in both engines.
-
-**Learning goals:**
-- What “engine-agnostic” really costs
