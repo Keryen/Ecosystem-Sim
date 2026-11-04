@@ -7,10 +7,12 @@ Side project: about one 2–3 h session a week plus occasional extra time. Portf
 ## How to work with me (most important)
 
 I want to understand every part of this project and keep the learning.
-- I write the systems (planner, executor, needs, ecosystem, LOD). Explain trade-offs, review my code, challenge my design, point me to references. Do not write these systems for me unless I explicitly ask.
-- Generating code is fine for boilerplate I already understand: module setup, Build.cs, property plumbing, test scaffolding for cases I designed.
+- I write the systems (planner, executor, needs, ecosystem, genetics, LOD). Explain trade-offs, review my code, challenge my design, point me to references. Do not write these systems for me unless I explicitly ask.
+- Generating code is fine for boilerplate I already understand: module setup, Build.cs, property plumbing, test scaffolding for cases I designed. Visual and debug tools (Gameplay Debugger category, graphs, overlays) can be generated too; I write the systems they display.
 - When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
-- Before a task, help me write a 5–10 line design note (what and why). After it, help me write a short teach-back.
+- Before a task, help me write a 5–10 line design note (what and why) in docs/notes/.
+- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential.
+- When a milestone ends, give me a short quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
 
 ## Current status
 
@@ -32,7 +34,8 @@ Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-M
 ## Architecture rules
 
 - The planner reasons over discrete facts (GameplayTag-indexed bitset). Continuous needs only decide which goal wins (utility scoring with hysteresis).
-- Actions are stateless USTRUCTs derived from `FEcoAction`, stored as `TInstancedStruct<FEcoAction>` in the species asset. Their methods are const; per-agent runtime data lives in an instance-data struct (StateTree pattern).
+- Actions are stateless USTRUCTs derived from `FEcoAction`, stored as `TInstancedStruct<FEcoAction>` in the species asset. Their methods are const; per-agent runtime data lives in an instance-data struct (StateTree pattern). Execution logic can also be a Blueprint, run through a thin wrapper action.
+- Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no ImGui or other third-party plugins.
 - Execution uses a few primitives (move, animate, use a resource), like F.E.A.R.'s three-state machine. Validate new plans on a copy of the state and recheck preconditions when each action starts.
 - Ecological state lives in plain structs owned by the world subsystem; actors are views onto it (enables simulation LOD and future save/load).
 - Actions request movement through `IEcoLocomotion`, never CharacterMovement directly. Version 1: ground creatures on NavMesh only.

@@ -2,6 +2,34 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-04
+
+**Done**
+- Late 2026-10-30 changes, not logged then: the plugin author (`CreatedBy`) is "Keryen"; copyright headers keep the full legal name. Both written into docs/coding-standards.md.
+- Wrote docs/brief.md from the project docs and decisions: what it is, six goals tied to milestone "done when" lines, non-goals, and a glossary (fact, need, goal, action, plan, species, agent, instance data, simulation LOD). Reviewed and revised; M0 task ticked.
+- Created docs/notes/m0-module-setup.md: design note for the module setup. docs/notes/ holds one design note per task from now on.
+- Teach-backs dropped from files. Instead, CLAUDE.md now asks for a short quiz in chat at the end of each milestone, and a reading list before each milestone or new task.
+- Brief revised: Blueprint as a secondary extension point, EcoPlanner without Engine for testability (not portability), evolution as a goal, a trait glossary entry, no fixed agent-count target.
+- Genetics integrated into docs/plan.md: traits as data (M4), genes required with births (M5), trait drift in the recorder and the M7 "Done when", gene distributions preserved across tiers (M8). Also added a Blueprint action wrapper task (M4). Fixed plan.md's header, which still called the tracker the source of truth.
+- Confirmed that only course lectures 20 and 32 need watching; the audit covers lectures 19–33 from the final solution's code.
+
+**Decisions** (logged in docs/decisions.md)
+- C++ core with data-driven behaviour; Blueprint subclassing allowed but secondary.
+- Visual and debug tools may be generated; the systems they show are written by hand.
+- Genetics is part of the core plan.
+- No fixed agent-count target; the M8 benchmark decides the selling point.
+- Actions can be written in C++ or Blueprint (StateTree-style wrapper); a required M4 task.
+- Debug tools use only Unreal's systems; the ImGui spike is dropped.
+- Keep the Blueprint layer thin and revisit it when UE6's direction (Verse) is clear.
+
+**Open questions**
+- Brief non-goals still to confirm: save/load and multiplayer.
+- Genes: blend parents' values or pick one parent per trait? Decide in M5.
+
+**Next task**
+- Watch course lectures 20 and 32, then close M0 (M0 quiz in chat).
+- M1 reading, in this order, before writing planner code: Sturtevant, Introduction to Search for Games (essential); Orkin, Three States and a Plan (essential); Jacopin, Optimizing Practical Planning for Game AI (essential); Skarupke, Automated AI Testing (essential); Brewer, Knowledge is Power; Red Blob Games, Introduction to A* (optional). Then tick the last two M0 tasks in docs/plan.md and close M0.
+
 ## 2026-10-30 (session spanning 2026-10-28 to 2026-10-30)
 
 **Done**

@@ -1,7 +1,7 @@
 # Plan
 
 Live tracker (progress, finish forecast, notes): https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
-The tracker is the source of truth for what is done. This file is a snapshot of the milestones for context.
+This file is the source of truth for progress: finished tasks are ticked with their completion date. The tracker page is updated from it after a sync.
 
 ## Core framework
 
@@ -13,7 +13,7 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 
 - [x] Audit your current UE port of the GOAP course: list each class, what it does, and mark keep, refactor or replace (2026-10-30)
 - [x] Create the plugin skeleton: EcoPlanner and EcoSim runtime modules, EcoSimEditor module, a host project, git with LFS (2026-10-30)
-- [ ] Write a one-page brief: goals, non-goals, and a glossary (fact, need, goal, action, plan, species)
+- [x] Write a one-page brief: goals, non-goals, and a glossary (fact, need, goal, action, plan, species) (2026-11-04)
 - [x] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries (2026-10-30)
 - [ ] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution
 
@@ -116,6 +116,8 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - [ ] Needs and goals as data: curves, thresholds, weights
 - [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive
 - [ ] Ecological relations as data: diet and threat tags
+- [ ] Traits as data: per-agent values (speed, sense range, gestation time, mating urge) with species defaults and allowed ranges, read by actions and needs instead of hardcoded numbers, so genes can vary them later
+- [ ] Blueprint actions: a UObject-based Blueprint action base plus a USTRUCT wrapper that runs it, like StateTree’s Blueprint tasks, since Blueprint can’t derive from a USTRUCT. Planning data (preconditions, effects, cost) stays in the struct; only the execution logic is in Blueprint. Measure the per-agent cost of the Blueprint object
 - [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets
 - [ ] Extension guide v0: add one new action and one new need using only your guide
 - [ ] Usability test: Samuel builds a species from your guide, data plus at most one action struct, while you note the friction
@@ -145,7 +147,7 @@ The world owns resources and populations; creatures are born and die for reasons
 - [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations
 - [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing
 - [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
-- [ ] Genes with inheritance and mutation (sensing, speed, gestation, urge), as in Lague’s video (optional)
+- [ ] Genes: each trait is inherited from both parents at birth (blend or pick per trait) plus a small random mutation, clamped to the species range, as in Lague’s video. Births log the parents’ and child’s genes
 - [ ] Event stream: births, deaths by cause, kills
 - [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system
 
@@ -154,6 +156,7 @@ The world owns resources and populations; creatures are born and die for reasons
 **Learning goals:**
 - Spatial partitioning for cheap queries
 - Logistic growth and carrying capacity
+- Inheritance, mutation and selection pressure: how traits drift when nobody tunes them
 
 **Reading:**
 - Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter41_Simulation_Principles_from_Dwarf_Fortress.pdf (orig. Game AI Pro 2, ch. 41): Simulation Principles from Dwarf Fortress — Tarn Adams [core]
@@ -199,12 +202,13 @@ Run months of simulated time in minutes and read what happened.
 
 - [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi)
 - [ ] Stats recorder to CSV: population per species, deaths by cause, resources
+- [ ] Trait drift in the recorder: mean and spread of each gene per species over time, plus a scenario that shows selection (for example, rabbits getting faster or more alert with foxes present)
 - [ ] Planner analytics in the same recorder: plan lengths, action frequency, failed plans, planning calls per second (Jacopin’s GDC measurements as reference)
 - [ ] In-editor population graph
 - [ ] Scenario presets: drought, no predators, doubled reproduction
 - [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do
 
-**Done when:** 30 simulated days run headless in minutes, and both species survive a drought.
+**Done when:** 30 simulated days run headless in minutes, both species survive a drought, and the recorder shows traits drifting under selection.
 
 **Learning goals:**
 - Lotka–Volterra dynamics and why naive rules explode or crash
@@ -245,7 +249,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 - [ ] Importance metric per agent: distance, visibility, relevance; it also sets each agent’s planning frequency and a cap on plans per frame
 - [ ] Budgeted tier selection inspired by the LOD Trader
 - [ ] Abstract regional simulation using the same rates as the individual one
-- [ ] Promotion and demotion that preserve needs, age and counts, with no duplicates
+- [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts
 - [ ] Performance benchmark: agent counts vs milliseconds per frame
 - [ ] Spike: evaluate Mass for the reduced tier (optional)
 
