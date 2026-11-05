@@ -15,7 +15,7 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 - [x] Create the plugin skeleton: EcoPlanner and EcoSim runtime modules, EcoSimEditor module, a host project, git with LFS (2026-10-30)
 - [x] Write a one-page brief: goals, non-goals, and a glossary (fact, need, goal, action, plan, species) (2026-11-04)
 - [x] Adapt your coding standards (Epic standard plus your rules) for the plugin, dropping what is studio-specific (Perforce, Swarm), and add the first decision log entries (2026-10-30)
-- [ ] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution
+- [x] Watch course lectures 20 (multiple agents) and 32 (monitoring agent states); the rest is covered by the audit of the final solution (2026-11-05)
 
 **Done when:** The plugin compiles in an empty UE 5.8.4 project, and the audit says what survives from the course port.
 
