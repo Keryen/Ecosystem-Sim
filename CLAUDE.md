@@ -18,7 +18,7 @@ I want to understand every part of this project and keep the learning.
 
 ## Current status
 
-Milestone M0 (Groundwork). Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+Milestone M1 (Planner core). M0 closed on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 

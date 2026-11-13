@@ -2,6 +2,24 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-13
+
+**Done**
+- Watched course lectures 20 and 32 (2026-11-05); takeaways in docs/references.md: release claims when an action ends or aborts, contention resolved by failure motivates reservations, derive facts from one owner instead of counters, needs change only while an action relieves them, runtime resources should not carve the NavMesh. Idea kept for after M5: deaths or failures that create resources for other species (carcasses, droppings).
+- CLAUDE.md: check references before implementing anything where details matter, and record reading takeaways in docs/references.md.
+- M0 quiz done in chat. M0 closed: all five tasks ticked in docs/plan.md.
+
+**Decisions**
+- None new.
+
+**Open questions**
+- Brief non-goals still to confirm: save/load and multiplayer.
+- Genes: blend parents' values or pick one parent per trait? Decide in M5.
+
+**Next task**
+- M1 reading first, in this order: Orkin, Three States and a Plan (essential, before anything else); Jacopin, Optimizing Practical Planning for Game AI (essential, before the world state task); Sturtevant, Introduction to Search for Games and Red Blob's A* (before the A* task); Skarupke, Automated AI Testing (before the first test); Brewer, Knowledge is Power (any time).
+- Then the M1 design note in docs/notes/ and the first task: the fact registry and bitset world state.
+
 ## 2026-11-04
 
 **Done**
