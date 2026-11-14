@@ -68,3 +68,53 @@ Analytics (Eric Jacopin):
 - Shadow of Mordor had up to 150 concurrently planning NPCs; bursts reached a 50-planner limit within 0.4 s windows.
 - 80/20: a handful of actions account for most plans; optimise those.
 - Q&A: planning frequency by relevance (on screen plans more often); distance-ordered event handling so the closest NPC reacts first.
+
+## Stepping off the shortest path (AI and Games Conference 2026: Richard Kogelnig, Havok)
+Slides with speaker notes: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path
+Sections by slide number: recap 12–32, goals 33–46, smoothing 47–61, corridors and steering 62–72, path costs 73–84, choice routing 85–100.
+
+What goes wrong with raw shortest paths:
+- A* plus string pulling gives exactly one path. It hugs walls, turns sharply at corners and offers no alternative.
+- Paths to the same goal collapse at the first shared corner, so characters queue (a "conga line") even in open space.
+- A navmesh models radius, step height and character height, not movement: on it the character is a point that can turn on the spot.
+- Navmesh tessellation changes the results: which faces a cost can be painted on, how wide the face corridor is, and what a search costs.
+
+Three layers:
+- Corridor: the coarse sequence of navmesh faces from A*.
+- Path: the string-pulled or smoothed line inside that corridor.
+- Path following: steering that can be pushed off the path, get back on it, and work with collision avoidance.
+
+Smoothing:
+- Solve each corner locally (arc, spline; clothoids are the gold standard). A global solve has to be redone whenever the character is pushed.
+- Cheaper option: a polyline followed with pure pursuit (find the closest point, look a fixed distance ahead, steer at that point). A polyline is also easy to pass to other systems.
+- Smoothing removes the snap turns that hurt animation. It does not stop wall hugging or queues.
+
+Corridors and steering:
+- Build a corridor around the face path so the usable space no longer depends on tessellation, then steer locally inside it.
+- The steering comes from racing AI: a 1-D map across the track (Melder's heat vision), generalised by Fray's context steering into interest and danger, applied across the corridor's portals. Context comes from the game and other characters, for example smart object attractors.
+- Unreal ships this as the NavCorridor plugin, which Mass Navigation uses (successor to ZoneGraph), according to the talk notes.
+
+Alternative paths:
+- Cost on navmesh faces ("dead here", "field of fire here") is the simplest way to bend A*. Drawbacks: sensitive to tessellation, searches can flood fill, hard to tune.
+- "Congestion pricing": each route adds cost to the faces it uses, so the next search pays more for a crowded route. Same drawbacks, and searches can no longer be shared.
+- Choice routing and via paths (from road networks): search from both ends, build several distinct routes through shared or chosen via nodes, then pick one with utility. Not in Havok's SDK yet. Navmeshes are not road networks, so limit expansions, search a coarser graph, and pick routes per group.
+
+To consider in EcoSim (suggestions, not decisions; raise each one in that task's design note):
+- M2 locomotion interface: a move request carries a destination plus context (what to avoid, what attracts). Corridor, path and steering stay inside the adapter; actions never see path points.
+- M2 context costs: rank plan candidates with a cheap distance estimate. A real path query per candidate can flood fill.
+- M5 Smart Objects spike: check whether resources can act as steering attractors as well as reservation slots.
+- M6 fleeing and shared targets (waterholes): context steering inside a corridor first. Keep fox avoidance in steering and goal choice before trying per-agent path costs.
+- M8 Mass spike: evaluate NavCorridor at the same time.
+- M9 animation: polyline plus pure pursuit as the first smoothing option.
+- After version 1: choice routing for groups that should split across routes.
+
+Follow-up references from the talk notes:
+- Andrew Fray, Context Steering (Game AI Pro 2, ch. 18): already in docs/reading-map.md under M6.
+- Nic Melder, The Heat Vision System for Racing AI (Game AI Pro, ch. 41): https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter41_The_Heat_Vision_System_for_Racing_AI.pdf
+- Jarosław Ciupiński, Animation-Driven Locomotion with Locomotion Planning (Game AI Pro, ch. 25): https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf
+- Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026), slides: https://aka.ms/bengdc26 (not reviewed yet)
+- Unreal NavCorridor plugin: https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor
+- Mikko Mononen, Simple Stupid Funnel Algorithm (string pulling): https://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html
+- Paul Roberts, Believable Routes: A Pathfinding Acceptability Metric (Game AI Uncovered, Volume 1; not free).
+- Alternative Routes in Road Networks (ACM Journal of Experimental Algorithmics, 2013): the choice routing and via path paper.
+- Matej Marko, Navigation in Kingdom Come: Deliverance, and Piotr Gieroba, From NPCs to Armies: An Introduction to Crowd Simulation for Games (both AI and Games Conference 2026; videos due on the conference's YouTube channel; not reviewed yet).

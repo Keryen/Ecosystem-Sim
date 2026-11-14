@@ -26,6 +26,8 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - ★ Game AI Pro 360: Guide to Architecture, ch. 19 · Game AI Pro 2, ch. 12 · Separation of Concerns Architecture for AI and Animation (Bobby Anguelov) · Backs the locomotion and animation adapter boundary
 - Game AI Pro 360: Guide to Architecture, ch. 8 · Game AI Pro, ch. 11 · Reactivity and Deliberation in Decision-Making Systems (Carle Côté) · Letting fleeing interrupt a plan cleanly
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 21 · Game AI Pro 3, ch. 18 · A Unified Theory of Locomotion (Graham Pentheny) · Shaping the locomotion interface
+- [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 12–29 and 65–66 (Richard Kogelnig) · Corridor, path and path following as three layers: what belongs behind the locomotion interface. Read before the IEcoLocomotion design note; takeaways in docs/references.md
+- [Slides](https://aka.ms/bengdc26) · GDC 2026 · Best Practices for Character Navigation (Ben Sunshine-Hill) · Recommended by the Kogelnig talk for A* on navmeshes; not reviewed yet
 
 ## M3 See inside the brain
 
@@ -56,7 +58,9 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - Game AI Pro 360: Guide to Tactics and Strategy, ch. 3 · Game AI Pro, ch. 28 · Beyond the Kung-Fu Circle: A Flexible System for Managing NPC Attacks (Michael Dawe) · Predator slots and reservations
 - Game AI Pro 360: Guide to Tactics and Strategy, ch. 9 · Game AI Pro 2, ch. 30 · Modular Tactical Influence Maps (Dave Mark) · Danger and territory maps for prey and predators
 - [Free PDF](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter06_Preventing_Animation_Twinning_Using_a_Simple_Blackboard.pdf) · Game AI Pro 2, ch. 6 · Preventing Animation Twinning Using a Simple Blackboard (Michael Dawe) · Herds that don’t move in lockstep
-- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 14 · Game AI Pro 2, ch. 18 · Context Steering: Behavior-Driven Steering at the Macro Scale (Andrew Fray) · Fleeing and herding movement
+- ★ Game AI Pro 360: Guide to Movement and Pathfinding, ch. 14 · Game AI Pro 2, ch. 18 · Context Steering: Behavior-Driven Steering at the Macro Scale (Andrew Fray) · Fleeing and herding movement
+- ★ [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 62–84 (Richard Kogelnig) · Why creatures queue to a shared target, context steering inside a navigation corridor, and the drawbacks of path costs. Read after Fray and before the fleeing task; takeaways in docs/references.md
+- [Free PDF](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter41_The_Heat_Vision_System_for_Racing_AI.pdf) · Game AI Pro, ch. 41 · The Heat Vision System for Racing AI: A Novel Way to Determine Optimal Track Positioning (Nic Melder) · The 1-D map across a track that corridor steering borrows; optional background for Fray
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 16 · Game AI Pro 2, ch. 20 · Hierarchical Architecture for Group Navigation Behaviors (Clodéric Mars and Jérémy Chanut) · Moving herds as groups
 - Game AI Pro 360: Guide to Architecture, ch. 18 · Game AI Pro 2, ch. 11 · Smart Zones to Create the Ambience of Life (de Sevin, Chopinaud, Mars) · Waterholes as places that drive behaviour
 - Game AI Pro 360: Guide to Character Behavior, ch. 11 · Game AI Pro 3, ch. 35 · Ambient Interactions: Improving Believability by Leveraging Rule-Based AI (Hendrik Skubch) · Small touches that make creatures feel alive
@@ -76,14 +80,18 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - [Free PDF](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter36_Breathing_Life_into_Your_Background_Characters.pdf) · Game AI Pro, ch. 36 · Breathing Life into Your Background Characters (David “Rez” Graham) · Cheap behaviour for distant characters
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 13 · Game AI Pro 2, ch. 17 · Advanced Techniques for Robust, Efficient Crowds (Graham Pentheny) · If herds get large
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 · Game AI Pro, ch. 23 · Crowd Pathfinding and Steering Using Flow Field Tiles (Elijah Emerson) · If many agents share destinations
+- [Unreal docs](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor) · Unreal Engine API reference · NavCorridor plugin · Unreal’s navigation corridors, which Mass Navigation uses according to the Kogelnig talk; check before the Mass spike
 
 ## M9 Showcase
 
 - Game AI Pro 360: Guide to Character Behavior, ch. 4 · Game AI Pro 2, ch. 36 · Realizing NPCs: Animation and Behavior Control for Believable Characters (Jeet Shroff) · Animation and behaviour working together, for the demo polish
+- [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 47–61 (Richard Kogelnig) · Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
+- [Free PDF](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf) · Game AI Pro, ch. 25 · Animation-Driven Locomotion with Locomotion Planning (Jarosław Ciupiński) · Fitting animations to a refined path, if the showcase uses animation-driven movement
 
 ## Later, after version 1
 
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 24 · Game AI Pro 3, ch. 21 · 3D Flight Navigation Using Sparse Voxel Octrees (Daniel Brewer) · For flying creatures, after version 1
+- [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 85–100 (Richard Kogelnig) · Choice routing and via paths: several distinct routes to one goal, chosen by utility, for groups that should split up
 
 ## Not relevant to this project
-Racing, shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.
+Racing (except Melder’s heat vision chapter, listed under M6), shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.

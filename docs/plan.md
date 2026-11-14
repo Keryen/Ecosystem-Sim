@@ -85,6 +85,8 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Game AI Pro 360: Guide to Architecture, ch. 8 (orig. Game AI Pro, ch. 11): Reactivity and Deliberation in Decision-Making Systems — Carle Côté
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 21 (orig. Game AI Pro 3, ch. 18): A Unified Theory of Locomotion — Graham Pentheny
 - Dave Mark’s GDC AI Summit talks on utility AI
+- Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
+- Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill (recommended by the Kogelnig talk; not reviewed yet)
 
 ### M3 See inside the brain
 
@@ -191,7 +193,9 @@ A Lague-style world built only from the framework, starting simple and adding th
 - Game AI Pro 360: Guide to Tactics and Strategy, ch. 3 (orig. Game AI Pro, ch. 28): Beyond the Kung-Fu Circle: A Flexible System for Managing NPC Attacks — Michael Dawe
 - Game AI Pro 360: Guide to Tactics and Strategy, ch. 9 (orig. Game AI Pro 2, ch. 30): Modular Tactical Influence Maps — Dave Mark
 - Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter06_Preventing_Animation_Twinning_Using_a_Simple_Blackboard.pdf (orig. Game AI Pro 2, ch. 6): Preventing Animation Twinning Using a Simple Blackboard — Michael Dawe
-- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 14 (orig. Game AI Pro 2, ch. 18): Context Steering: Behavior-Driven Steering at the Macro Scale — Andrew Fray
+- Game AI Pro 360: Guide to Movement and Pathfinding, ch. 14 (orig. Game AI Pro 2, ch. 18): Context Steering: Behavior-Driven Steering at the Macro Scale — Andrew Fray [core]
+- Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 62–84 — Richard Kogelnig [core]. Why creatures queue to a shared target, context steering inside a corridor, drawbacks of path costs; read after Fray and before the fleeing task
+- Free PDF: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter41_The_Heat_Vision_System_for_Racing_AI.pdf (orig. Game AI Pro, ch. 41): The Heat Vision System for Racing AI — Nic Melder (the 1-D track map that corridor steering borrows; optional background for Fray)
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 16 (orig. Game AI Pro 2, ch. 20): Hierarchical Architecture for Group Navigation Behaviors — Clodéric Mars and Jérémy Chanut
 - Game AI Pro 360: Guide to Architecture, ch. 18 (orig. Game AI Pro 2, ch. 11): Smart Zones to Create the Ambience of Life — de Sevin, Chopinaud, Mars
 - Game AI Pro 360: Guide to Character Behavior, ch. 11 (orig. Game AI Pro 3, ch. 35): Ambient Interactions: Improving Believability by Leveraging Rule-Based AI — Hendrik Skubch
@@ -268,6 +272,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 13 (orig. Game AI Pro 2, ch. 17): Advanced Techniques for Robust, Efficient Crowds — Graham Pentheny
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 (orig. Game AI Pro, ch. 23): Crowd Pathfinding and Steering Using Flow Field Tiles — Elijah Emerson
 - Epic: Your first 60 minutes with Mass https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
+- Unreal docs: NavCorridor plugin https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor (Unreal’s navigation corridors, used by Mass Navigation according to the Kogelnig talk; check before the Mass spike)
 
 ### M9 Showcase with your tech designer
 
@@ -287,6 +292,8 @@ Your tech designer builds the showcase world (a savanna, or something fantastic)
 
 **Reading:**
 - Game AI Pro 360: Guide to Character Behavior, ch. 4 (orig. Game AI Pro 2, ch. 36): Realizing NPCs: Animation and Behavior Control for Believable Characters — Jeet Shroff
+- Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 47–61 — Richard Kogelnig. Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
+- Free PDF: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf (orig. Game AI Pro, ch. 25): Animation-Driven Locomotion with Locomotion Planning — Jarosław Ciupiński (if the showcase uses animation-driven movement)
 
 ## Fab release
 

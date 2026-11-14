@@ -2,6 +2,25 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-14
+
+**Done**
+- M1 reading progress: Orkin (Three States and a Plan) and Red Blob's A* introduction read. Takeaways not yet recorded in docs/references.md.
+- Richard Kogelnig, Stepping off the shortest path (AI and Games Conference 2026), watched in person. Notes written in a claude.ai chat from the slides and speaker notes, merged into docs/references.md (new section with a "To consider in EcoSim" list per milestone task) and docs/reading-map.md (M2, M6, M8, M9, after v1). The same lines mirrored into the Reading lists of docs/plan.md. Fray's context steering chapter and the talk's corridor section are now core reading for M6.
+- Pitfall noted: the claude.ai chat produced its files from an older synced copy of docs/references.md, which would have deleted the lectures 20 and 32 notes. Only its new section was appended. Sync the Project before asking claude.ai to produce whole files.
+
+**Decisions**
+- None new. The talk's suggestions are listed under "To consider in EcoSim" in docs/references.md and get raised in each task's design note.
+
+**Open questions**
+- Brief non-goals still to confirm: save/load and multiplayer.
+- Genes: blend parents' values or pick one parent per trait? Decide in M5.
+- M7 reproducibility: does a deterministic headless run cover movement (NavMesh and AIController are hard to make deterministic) or only the simulation state (needs, genes, births, deaths)? Decide before the M7 harness design note.
+
+**Next task**
+- Remaining M1 reading: Jacopin (before the world state task), Sturtevant (before the A* task), Skarupke (before the first test), Brewer (any time).
+- M1 design note in docs/notes/, then the fact registry and bitset world state.
+
 ## 2026-11-13
 
 **Done**
