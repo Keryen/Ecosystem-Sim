@@ -2,6 +2,27 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-16 (session spanning 2026-11-15 to 2026-11-16)
+
+**Done**
+- M1 started. Design note docs/notes/m1-planner-tests.md (test scaffolding, public API sketch, layer split: EcoSim converts the species asset into planner structs; the tests feed them directly).
+- Checked sources before deciding: AutomationTest.h flags in 5.8, the engine's GameplayTagQueryTests.cpp pattern, CQTest's Build.cs and README (it extends FAutomationTestBase and needs Engine), Skarupke's chapter, UGameplayTagsManager::AddNativeGameplayTag, the automation command line and -LOG= flag.
+- Plan docs/plans/2026-11-15-m1-planner-tests.md: four tasks (registry, world state, types, regressive A* with the five rabbit cases plus three edge cases), roles per step.
+- Task 1 steps 1–3: RunTests.bat (build, headless run, log scan, exit code) and EcoFactRegistryTests.cpp (five tests). Build is red for the expected reason: EcoFactRegistry.h does not exist yet.
+- Jacopin's chapter read (free PDF after all); takeaways in docs/references.md. It is forward breadth-first with parameterised actions, not bitset regressive search; its value for us is the measure-first method, the sharing pattern (our registry), bitset states, fixed-size plans, and the scaling and competition tests for the benchmark.
+
+**Decisions** (logged in docs/decisions.md)
+- Planner tests use the classic automation macros inside EcoPlanner; CQTest from M2 for tests that need a world.
+
+**Open questions**
+- Brief non-goals still to confirm: save/load and multiplayer.
+- Genes: blend parents' values or pick one parent per trait? Decide in M5.
+- M7 reproducibility: movement included or simulation state only? Decide before the M7 harness design note.
+- Negative preconditions and effects in FEcoActionDef: not needed by the five rabbit cases; decide when needs arrive in M2 (Jacopin has them; Mordor's enum facts are the alternative).
+
+**Next task**
+- Enrique: Task 1 step 4, FEcoFactRegistry, until RunTests.bat is green; then Task 2 (world state) and Task 3 (types). Sturtevant before Task 4.
+
 ## 2026-11-14
 
 **Done**

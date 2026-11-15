@@ -69,6 +69,35 @@ Analytics (Eric Jacopin):
 - 80/20: a handful of actions account for most plans; optimise those.
 - Q&A: planning frequency by relevance (on screen plans more often); distance-ordered event handling so the closest NPC reacts first.
 
+## Optimizing Practical Planning for Game AI (Éric Jacopin, Game AI Pro 2, ch. 13; read 2026-11-16)
+Free PDF: https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter13_Optimizing_Practical_Planning_for_Game_AI.pdf
+
+Context: his planner is forward breadth-first over predicate actions with parameters (Take(?location, ?creature, ?object)) read from text files, not regressive A* over booleans. Half the chapter (unification, iterating over predicate pairs) is about parameters we do not have. It does not cover "specified" masks, enum facts or heuristics.
+
+Method, before any optimisation:
+- Measure first: microsecond timers with at least 4 significant digits, several runs under the same conditions; memory measurements must be exactly repeatable; measurement code behind conditional compilation. In-game planning takes at most a few milliseconds; a GOAP-like planner makes less than one plan per second per NPC, plans at most about 4 actions.
+- Design tests in three groups: correctness on game problems (plans must be solutions, and shortest or cheapest), scaling tests (more and more objects of one kind so the branching factor explodes while the solution stays the same), competition tests (many solutions of equal length so the search space is huge). Any change that slows these down is not an improvement.
+- Then profilers; only when nothing stands out, redesign data structures and algorithms.
+
+Data structures ("shrink memory first; time cannot be less than space"):
+- Share identifiers by position: intern each predicate once into an index (hash map while loading, then a flat array), and shrink the index type once the count is known (unsigned char under 256). This is exactly the fact registry.
+- Actions store preconditions and effects as index ranges in one array, so a predicate that is both a precondition and an effect appears once. A predicate may be in both sets only if negated in one of them (hold(gun) precondition, not(hold(gun)) effect).
+- Plans: F.E.A.R. plans are at most 4 actions, so a fixed array (std::array<unsigned char, 4>) beats a vector with its 16-byte overhead.
+- States as bitsets: set operations become bitwise operations; result = (state minus negative effects) plus positive effects. Keep generated states to detect duplicates (a closed set); 1000 states over 256 predicates is 32 KB as bitsets vs 12–40 KB of container overhead alone as std::set/unordered_set. Hybrid: compact arrays at rest, bitset while computing.
+- Custom allocators before writing your own.
+
+Hot spots in his profiler: matching state predicates to preconditions, and unifying parameters. Both come from parameterised actions. A propositional planner (ours: facts are booleans, targets are chosen outside the search, one plan candidate per resource in M2) has neither.
+
+Also noted: Tomb Raider and Deus Ex: Human Revolution moved to forward search, "which seems easier to debug". We keep regressive search; the M3 debugger has to pay for that.
+
+To apply in EcoSim:
+- M1 world state: one uint64 bitset; equality and hash are integer operations; a closed set of visited states in the search.
+- M1 registry: already the sharing pattern; FEcoFactId as int32 is fine at 64 facts, shrink only if memory ever matters.
+- M1 types: FEcoActionDef with positive preconditions and effects only for now; negative effects (Drink makes Thirsty false) come up when needs arrive in M2 and are decided then, with Mordor's enum facts as the alternative.
+- M1 plan result and search nodes: inline allocators sized for short plans (TInlineAllocator<8>) instead of heap-growing arrays.
+- M1 benchmark task: measure in microseconds with FPlatformTime, repeat runs, report 4 significant digits; keep the measurement code behind a macro. Add a scaling test (many actions sharing the same effect) and a competition test (many equal-cost plans) next to the 20/50/100-action benchmark.
+- M3: the debugger must show the regressive chain, since we do not get forward search's easier debugging.
+
 ## Stepping off the shortest path (AI and Games Conference 2026: Richard Kogelnig, Havok)
 Slides with speaker notes: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path
 Sections by slide number: recap 12–32, goals 33–46, smoothing 47–61, corridors and steering 62–72, path costs 73–84, choice routing 85–100.
