@@ -1,65 +1,68 @@
 # EcoSim
 
-An ecosystem simulation plugin for Unreal Engine 5.8. Species are data assets, every creature's decisions come from a GOAP planner you can inspect in the debugger, and the world keeps living when the player isn't looking.
+Ecosystem simulation for Unreal Engine 5.8. Define a species as data, give it needs, goals and actions, and let it decide for itself. Populations grow, hunt, flee, breed and die from those decisions, and the world keeps living when nobody is looking.
 
-A Behavior Tree or StateTree is a hand-authored script of what to do. EcoSim instead gives a creature needs, goals and actions, lets it work out its own plan, and lets populations rise and fall from those choices. Offspring inherit their parents' traits with small mutations, so species adapt over generations. The first example world follows Sebastian Lague's: plants, rabbits and foxes.
+> **Status: in development.** The planner core is being built and the plugin is not yet usable in a project. Watch the repository for the first release.
 
-Full brief, goals and glossary: [docs/brief.md](docs/brief.md).
+## What it does
 
-## Status
+**Species are data.** A species is one data asset: its needs and how they change over time, the goals those needs drive, the actions it can take, what it eats, what it fears, and its life cycle. Adding a new species takes no code.
 
-Milestone **M1, planner core**: a small, tested C++ planner with no engine dependencies beyond Core, CoreUObject and GameplayTags. M0 (groundwork: plugin skeleton, audit of the previous GOAP port, brief, coding standards) closed on 2026-11-13.
+**Creatures plan.** Each creature chooses a goal by how urgent its needs are, then a GOAP planner finds the cheapest sequence of actions that reaches it. A thirsty rabbit that knows a river goes there and drinks; one that doesn't explores first. Behaviour is not scripted per creature; it falls out of the actions available and the state of the world.
 
-- Milestones and progress: [docs/plan.md](docs/plan.md)
-- Session log: [docs/status.md](docs/status.md)
-- Decisions and why: [docs/decisions.md](docs/decisions.md)
+**Everything is explainable.** For any creature, the Gameplay Debugger shows its needs, the goal it chose, the plan it is running, the step it is on, and why other goals and plans were rejected. "Why did it do that?" is answered without a breakpoint.
 
-This is a side project, roughly one session a week. Portfolio first, built so it could ship on Fab; that decision comes at a gate after M7.
+**Populations regulate themselves.** Plants regrow, water has capacity, creatures reserve what they are about to use so two foxes don't chase the same rabbit. Births and deaths come from the simulation, not from spawn scripts; population limits exist only as a safety net.
 
-## How it works
+**Species evolve.** Traits such as speed, sense range and gestation time are genes: inherited from both parents, mutated slightly, and shaped by who survives.
 
-- **The planner reasons over discrete facts**: a GameplayTag-indexed bitset. Continuous needs (hunger, thirst) only decide which goal wins, through utility scoring with hysteresis. The search is regressive A*, from the goal's facts back to the current state, as in F.E.A.R. and Shadow of Mordor.
-- **Actions are stateless structs** stored in the species asset; per-agent runtime data lives in instance data, as in StateTree. Execution runs through a few primitives: move, animate, use a resource.
-- **Ecological state lives in plain structs** owned by a world subsystem; actors are views onto it. That is what makes simulation LOD and off-screen life possible.
-- **Every decision is explainable** from the Gameplay Debugger.
+**The world lives off-screen.** Distant or unseen creatures are simulated at lower cost, down to an abstract tier with no actor at all, so a region you left keeps changing while you are away.
 
-Details and code sketches: [docs/architecture.md](docs/architecture.md).
+## Extending it
 
-## Layout
+- **Designers** create species assets and tune needs, goals, costs and ecological relations in the editor. Edit-time validation catches unreachable goals and missing effects before play.
+- **Programmers** add behaviour by deriving a small action struct in C++, or by writing the action's logic in Blueprint. Either way the new action appears in every species asset. Actions are stateless; per-creature data lives in instance data, in the style of StateTree.
+- **Movement** goes through a locomotion interface. Version 1 ships an adapter for ground creatures on NavMesh; other locomotion can be plugged in behind the same interface.
 
-```
-Plugins/EcoSim/
-  EcoSim.uplugin
-  Source/
-    EcoPlanner/     runtime; facts, actions, A* search, plan cache; unit-tested without a world
-    EcoSim/         runtime; agent component, world subsystem, data assets, debugger category
-    EcoSimEditor/   editor; asset validation, asset actions, population graphs
-Source/EcoSimHost/  the host project (empty C++ project that mounts the plugin)
-docs/               brief, plan, architecture, decisions, references, notes and plans per task
-```
+## Design in brief
 
-Sample content (plants, rabbits, foxes) will live in a separate `EcoSample` plugin.
+- The planner reasons over discrete facts stored as a GameplayTag-indexed bitset and searches backwards from the goal, as in F.E.A.R. and Shadow of Mordor. Continuous needs only decide which goal wins.
+- The planner is a standalone module with no dependency on the Engine module, so it is unit-tested without a world.
+- Ecological state lives in plain structs owned by a world subsystem; actors are views onto it. That is what makes simulation LOD and off-screen life possible.
+- Debug tooling uses only Unreal's own systems: Gameplay Debugger, Visual Logger and Slate. No third-party dependencies.
 
-## Building
+Design documents, decisions and references live in the `docs` folder.
 
-Requirements: Unreal Engine 5.8.4 and Visual Studio 2022 with the C++ game development workload.
+## Requirements
 
-1. Clone with Git LFS installed (`git lfs install` once; binary assets are LFS-tracked).
+- Unreal Engine 5.8.4
+- Visual Studio 2022 with the *Game development with C++* workload
+- Git LFS, for the binary assets in this repository
+
+## Building from source
+
+1. Clone the repository with Git LFS installed.
 2. Run `GenerateProjectFiles.bat`, or right-click `EcoSimHost.uproject` and choose *Generate Visual Studio project files*.
 3. Open `EcoSimHost.sln` and build the `EcoSimHostEditor` target (Development Editor, Win64).
 
-Both batch files assume the engine at `C:\Unreal Engine\UE_5.8`; edit `ENGINE_DIR` at the top if yours is elsewhere.
+`EcoSimHost` is a minimal host project; the plugin itself is in `Plugins/EcoSim`. The batch files assume the engine at `C:\Unreal Engine\UE_5.8`; change `ENGINE_DIR` at the top of each if yours is elsewhere.
 
-## Tests
+## Running the tests
 
-`RunTests.bat` builds the editor target and runs the `EcoSim.*` automation tests headless (`UnrealEditor-Cmd` with `-nullrhi`), then prints each result and exits non-zero on any failure. Pass a filter as the first argument to run a subset, for example `RunTests.bat EcoSim.Planner.Registry`. The same tests appear in the editor under *Tools › Session Frontend › Automation*.
+`RunTests.bat` builds the editor target, runs the automation tests headless and exits non-zero on any failure. Pass a filter as the first argument to run a subset, for example `RunTests.bat EcoSim.Planner`. The same tests appear in the editor under *Tools › Session Frontend › Automation*.
 
-Planner tests are plain automation tests inside `EcoPlanner`: pure calls with no world, each meant to run in under 10 ms. Tests that need a world will use CQTest from M2 on.
+## Roadmap
 
-## Conventions
-
-[docs/coding-standards.md](docs/coding-standards.md): Epic's standard plus a few house rules (const by default, minimal reflection, every `UPROPERTY` commented, no stub code in commits). Reading per milestone: [docs/reading-map.md](docs/reading-map.md); key takeaways from talks and chapters: [docs/references.md](docs/references.md).
+1. Planner core with tests and benchmarks
+2. One creature that keeps itself alive: needs, goal selection, plan execution, locomotion
+3. Debug tools: Gameplay Debugger category, Visual Logger, decision history
+4. Species as data assets, with validation and Blueprint actions
+5. Ecosystem layer: resources, life cycle, genes, events
+6. First ecosystem: plants, rabbits, foxes
+7. Balancing harness: headless accelerated runs and population graphs
+8. Simulation level of detail
+9. Showcase world
 
 ## Author
 
-Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen)), with a showcase world planned with Samuel Baltasar, technical game designer.
+Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen)). Showcase world in collaboration with Samuel Baltasar, technical game designer.
