@@ -33,7 +33,7 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 Rewrite the planner as a small, fast, tested C++ core that depends only on Core, CoreUObject and GameplayTags (no Engine).
 
 - [ ] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts
-- [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check
+- [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check. The check sees the desired values from the search ("can I reach that water?"), as Shadow of Mordor's IsValid did, not a simulated future world
 - [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts
 - [ ] Deterministic tie-breaking and a small plan cache
 - [ ] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted
@@ -61,9 +61,9 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
 - [ ] One agent component holding needs (no separate component per feature); needs change over time from curves and report an urgency
-- [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker
+- [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker. Below an urgency threshold a need may trigger a short reaction without a plan, as in Tomb Raider (first thrown rock: a reaction; second: an investigation)
 - [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling
-- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost
+- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost. A cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper (hysteresis for targets as well as goals). If a target’s identity must travel through a plan, use a fact whose value is a handle set by the goal or candidate, as Shadow of Mordor did
 - [ ] Goal monitoring: the goal can end a plan early or cancel it when its target is gone (prey fled or died)
 - [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans
 - [ ] F.E.A.R.-style safety: validate a new plan on a copy of the state, and recheck each action’s preconditions when it starts
@@ -95,7 +95,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 - [ ] Gameplay Debugger category: need bars, active goal, current plan and step
 - [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget)
 - [ ] Visual Logger: plan events and positions, so you can scrub a run
-- [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger
+- [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger. Each past decision keeps its rejected alternatives and the reasons, not only the chosen plan
 - [ ] Console commands: pause a creature, force a goal, set a need, change time scale
 
 **Done when:** For any agent you can explain its current behaviour from the debugger alone.
@@ -151,7 +151,7 @@ The world owns resources and populations; creatures are born and die for reasons
 - [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
 - [ ] Genes: each trait is inherited from both parents at birth (blend or pick per trait) plus a small random mutation, clamped to the species range, as in Lague’s video. Births log the parents’ and child’s genes
 - [ ] Event stream: births, deaths by cause, kills
-- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system
+- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system. Events are processed with a delay proportional to distance, so the closest agent gets the first chance to react (Tomb Raider)
 
 **Done when:** Populations grow and shrink with no hardcoded spawning.
 
@@ -207,7 +207,7 @@ Run months of simulated time in minutes and read what happened.
 - [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi)
 - [ ] Stats recorder to CSV: population per species, deaths by cause, resources
 - [ ] Trait drift in the recorder: mean and spread of each gene per species over time, plus a scenario that shows selection (for example, rabbits getting faster or more alert with foxes present)
-- [ ] Planner analytics in the same recorder: plan lengths, action frequency, failed plans, planning calls per second (Jacopin’s GDC measurements as reference)
+- [ ] Planner analytics in the same recorder: plan lengths, cumulative action frequency (the 80/20 curve), failed plans, planning calls per second and the peak number of planners per sliding window, plus a planning heat map of where in the level planning happens (Jacopin’s GDC measurements as reference)
 - [ ] In-editor population graph
 - [ ] Scenario presets: drought, no predators, doubled reproduction
 - [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do

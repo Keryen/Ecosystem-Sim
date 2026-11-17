@@ -18,12 +18,6 @@ Ecosystem simulation for Unreal Engine 5.8. Define a species as data, give it ne
 
 **The world lives off-screen.** Distant or unseen creatures are simulated at lower cost, down to an abstract tier with no actor at all, so a region you left keeps changing while you are away.
 
-## Extending it
-
-- **Designers** create species assets and tune needs, goals, costs and ecological relations in the editor. Edit-time validation catches unreachable goals and missing effects before play.
-- **Programmers** add behaviour by deriving a small action struct in C++, or by writing the action's logic in Blueprint. Either way the new action appears in every species asset. Actions are stateless; per-creature data lives in instance data, in the style of StateTree.
-- **Movement** goes through a locomotion interface. Version 1 ships an adapter for ground creatures on NavMesh; other locomotion can be plugged in behind the same interface.
-
 ## Design in brief
 
 - The planner reasons over discrete facts stored as a GameplayTag-indexed bitset and searches backwards from the goal, as in F.E.A.R. and Shadow of Mordor. Continuous needs only decide which goal wins.
@@ -50,18 +44,6 @@ Design documents, decisions and references live in the `docs` folder.
 ## Running the tests
 
 `RunTests.bat` builds the editor target, runs the automation tests headless and exits non-zero on any failure. Pass a filter as the first argument to run a subset, for example `RunTests.bat EcoSim.Planner`. The same tests appear in the editor under *Tools › Session Frontend › Automation*.
-
-## Roadmap
-
-1. Planner core with tests and benchmarks
-2. One creature that keeps itself alive: needs, goal selection, plan execution, locomotion
-3. Debug tools: Gameplay Debugger category, Visual Logger, decision history
-4. Species as data assets, with validation and Blueprint actions
-5. Ecosystem layer: resources, life cycle, genes, events
-6. First ecosystem: plants, rabbits, foxes
-7. Balancing harness: headless accelerated runs and population graphs
-8. Simulation level of detail
-9. Showcase world
 
 ## Author
 
