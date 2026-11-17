@@ -45,29 +45,55 @@ Lecture 32, monitoring agent states (puddles and janitor):
 - Red Blob Games A*: https://www.redblobgames.com/pathfinding/a-star/introduction.html
 - Game AI Pro chapters: docs/reading-map.md
 
-## GOAP: Ten Years of AI Programming (GDC 2015: Higley, Conway, Jacopin)
+## GOAP: Ten Years of AI Programming (GDC 2015: Peter Higley, Chris Conway, Éric Jacopin)
+Notes checked against the full talk transcript on 2026-11-17.
 
-Shadow of Mordor (Peter Higley):
-- Fixed-priority goals with IsValid checks; regressive A* from the goal's desired world state to the current state; heuristic = unsatisfied variables.
-- Planning cost scales with the number of world state variables: about 40 mutually exclusive booleans folded into one enum, about 10 variables in total.
-- Keep plans short by moving logic out of the planner: low-level (weapon sheathing as animation transitions), mid-level "planner-driving" systems (awareness levels swap goal lists), high-level systems (investigation system assigns roles; the planner only reacts to its role).
-- They never throttled the planner directly; throttling the systems that trigger replans was enough.
+Shadow of Mordor (Peter Higley, Monolith):
+- Goals are a fixed-priority list, evaluated top-down. Each goal has a cheap IsValid check (no point in KillEnemy without a known enemy) and declares a desired world state. If no plan is found, the next valid goal is tried. When a plan finishes, the whole list is evaluated again from the top.
+- Actions also have IsValid checks, and the check receives the desired world state: GoToNode is asked "can you reach node Y?" and says no if Y is unreachable. Actions can add requirements (MeleeAttack needs a melee weapon equipped and to be at the target).
+- World state variables carry values, not just booleans: "use node X", "attacking character Y". The goal sets the value; actions pass it along. Goals and actions only care about a few variables; the rest are ignored when checking whether a state is satisfied.
+- Search: A* from the goal's desired world state back to the current world state. Neighbours are the actions that satisfy an outstanding variable; cost is a fixed cost per action, so it minimises the number of actions; heuristic = number of outstanding variables. A plan is complete when every variable is satisfied by an earlier action or by the current world state. Worked example: KillEnemy → MeleeAttack wins over RangedAttack because a melee weapon is already equipped, leaving one outstanding variable instead of two.
+- Up to 50 AIs could hit the planner in one frame; rarely reached, and the planner was never throttled. The planner "occasionally" showed up in profiles, never as a main hot spot.
+- Planning cost scales with the number of world state variables: about 40 booleans that were never true at the same time (Cower and similar) were folded into one enum, leaving about 10 variables.
+- Keep plans short by moving logic out of the planner into other systems:
+  - Low level: weapon sheathing became an animation transition instead of a world state variable plus an action. The planner only cares that the attack animation plays and waits until the low-level system says it is done.
+  - Mid level, "planner-driving" systems: awareness (ambient, suspicious, alert) drove animation and player feedback, and also segmented the goal list; changing awareness swaps the goal list, so invalid goals are never even checked. A late addition that saved CPU.
+  - High level: the investigation system. At first each orc's investigate goal checked whether someone else was searching, which looked silly and cost planning with 10–30 orcs around a body. Orcs now report a disturbance to the system, which picks who searches (closest, or a captain) and assigns roles: lead investigator, dismissed, watch the investigator's back. The planner only reacts to its role. The third role was added later in minutes.
+- Separate systems also make behaviour easier to improve, for example random delays.
+- Q&A: a working memory (collections of facts), a central blackboard for all orcs and one per orc. Throttling the systems that cause replans was enough; the planner itself was never throttled.
 
-Tomb Raider (Chris Conway):
-- GOAP library written in 2–3 weeks and still about 90% intact years later; the real work is goals and actions.
-- Situational costs (distance-based GoTo cost makes melee vs ranged emerge).
-- Sims-style motives (hunger, fear) gate goals; actions change motives.
-- One plan candidate per usable object or target; the cheapest wins. Objects can inject their own requirements.
-- Parent actions or goals monitor child actions: finish early, change requirements, cancel.
-- Open-ended actions report a remaining cost so replanning can still switch.
-- Success statistics per action tune costs over time.
-- Debugger answers: what is it doing, why not something else, and why did it do X earlier (timestamped history).
+Tomb Raider (Chris Conway, Crystal Dynamics):
+- GOAP library written in 2–3 weeks in 2006 and about 90% intact in 2015; most time goes into goals and actions.
+- Situational costs: melee 1 plus a 20 m GoTo (cost 20) = 21 loses to ranged 10 plus GoTo 1 = 11 at range. Better than hard limits ("melee under 5 m only"), which break when ammo runs out or a weapon breaks. Costs also vary with the equipped weapon (machine gun cheaper than bow, dual swords cheaper than fists), and they let competing multi-action methods emerge (take off, fly, land, melee vs running there).
+- Motives (from Godfather, inspired by The Sims): hunger, thirst, suspicion, fear. Motives gate goals: investigate is only considered above a suspicion threshold, so the first thrown rock gets a reaction without a plan and the second gets an investigation. Actions change motives (a successful attack lowers fear).
+- Multiple plan candidates: one per object that can satisfy a need, cheapest (requirements, distance) wins. For combat, a candidate per target with a cost penalty on secondary targets, so the NPC keeps its current target unless another is much cheaper (an enemy jumping in front of it).
+- An action can submit alternative requirement lists (bow already equipped vs machine gun that may need ammo) and the planner costs them all.
+- Situational requirements: an object injects its own requirements. A dinner table needs food and a drink, so the plan becomes food server, bar, then table; using the table consumes them (inventory effects).
+- Parent actions or the goal monitor the running child action: finish it early (line of sight found on the way), change its requirements (a cover point became free), or cancel the plan (target died). Actions must keep checking that their requirements are still feasible while running.
+- The same monitoring is where NPCs announce intent to each other ("I'm going for her, two seconds away") and to the player, so complex plans don't look confused.
+- Open-ended actions (keep shooting: reload, step out, aim, fire) stay active and report a remaining cost, so the planner can still switch to something cheaper without rebuilding the same plan every time.
+- Success statistics per goal and action tune costs (a type that keeps failing melee does it less); saved with the game at tunable milestones, per NPC type.
+- Designers asked for more control than a fixed priority list, so goal selection runs through a visual behaviour graph (pre-combat vs combat goal sets, custom ordering and conditions; a graph, not a tree; always ends in idle).
+- Debugging is critical: designers fall back to scripting when they can't tell why an NPC does something. The debugger answers what is it doing (plan, actions, current step), why isn't it doing something else (at the last planning, each alternative considered and why it was rejected) and what did it do before and why (timestamped history, with the rejected alternatives of each past decision).
+- Q&A: planning frequency is dynamic (on screen or near the player plans more often). Events are processed with a delay proportional to distance, so the closest NPC gets the first chance to react; "cookies" limit how many may investigate.
 
-Analytics (Eric Jacopin):
-- Plans are 1–2 actions, rarely 3.
-- Shadow of Mordor had up to 150 concurrently planning NPCs; bursts reached a 50-planner limit within 0.4 s windows.
-- 80/20: a handful of actions account for most plans; optimise those.
-- Q&A: planning frequency by relevance (on screen plans more often); distance-ordered event handling so the closest NPC reacts first.
+Analytics (Éric Jacopin):
+- Data from F.E.A.R. (through its SDK), Shadow of Mordor and an alpha of Rise of the Tomb Raider; Killzone 3 and Transformers 3 (HTN planners) for comparison.
+- Plans are 1–2 actions; some of length 3 and 4 in F.E.A.R. and Mordor.
+- Failed plans (generated but not executed) are worth recording next to successful ones.
+- Concurrent active NPCs: F.E.A.R. and Rise are similar; Mordor about ten times more, up to 150 in a session, and up to 400 NPCs on screen. Mordor's 50-planner limit was exceeded within 0.4 s sliding windows, typically 2–3 s, up to 70 within 10 s.
+- HTN planning was faster than F.E.A.R.'s GOAP; Rise's alpha matched Transformers 3. Killzone 3's AI ran at 5 Hz.
+- Cumulative action frequency follows 80/20: two actions make 50% of F.E.A.R.'s plans (animation actions); actions needed to reach 80%: 8 in F.E.A.R., 14 in Mordor, 4 in Rise alpha. Some Mordor actions appear once in about 33,000 actions.
+- Advice: short plans (three actions at most); make the frequent 20% fast; use action costs to steer action usage; planning heat maps (where in the level planning happens); limit the number of NPCs that may plan at once.
+
+To consider in EcoSim (suggestions; raise each in that task's design note):
+- M1 action contract: the procedural check sees the desired values, as Mordor's IsValid did ("can I reach that water?"), not a simulated future world.
+- M2 goal selection: below an urgency threshold a need may trigger a reaction without a plan (Tomb Raider's first rock).
+- M2 context costs: a cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper; hysteresis for targets as well as goals.
+- M2 targets: if a target's identity must travel through a plan, Mordor's answer is a world state variable whose value is a handle, set by the goal or the plan candidate. The decision to stay propositional holds; this is the extension path.
+- M3 decision history: store the rejected alternatives and reasons with each past decision, not only the chosen plan.
+- M5 coordination: distance-delayed event processing so the closest agent reacts first; a role-assigning system that the planner only reacts to.
+- M7 analytics: failed plans, peak planners per sliding window, cumulative action frequency, planning heat map.
 
 ## Optimizing Practical Planning for Game AI (Éric Jacopin, Game AI Pro 2, ch. 13; read 2026-11-16)
 Free PDF: https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter13_Optimizing_Practical_Planning_for_Game_AI.pdf
