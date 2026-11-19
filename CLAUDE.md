@@ -54,6 +54,8 @@ Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: con
 
 Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines.
 
+After adding, removing, renaming or moving any source file or module, or editing a `.uplugin` or `Build.cs`, regenerate the project files yourself: `Build.bat -projectfiles -project="<uproject>" -game -engine` (the same command `GenerateProjectFiles.bat` runs, without its pause). Say when you did it.
+
 ## References
 
 - Legacy course port (read-only reference, do not modify; it stays on UE 5.7, never open it with 5.8): `C:\Unreal Engine\Projects\GOAP`. Audit: docs/m0-audit.md
