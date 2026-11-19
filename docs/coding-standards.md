@@ -10,6 +10,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.
 - No bare `true`/`false` or magic numbers in calls when the meaning isn't obvious; prefer enum classes.
 - Initialise members in the header, not in constructors.
+- Member order: public types and constants, then public functions, then private functions, then private data.
 - `auto` only when the type is obvious from context (and for structured bindings).
 - Explicit lambda captures, never default capture.
 - Pass ownership by value plus `MoveTemp`; use view types (`FStringView`) when only reading.
