@@ -19,6 +19,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Planning-chat changes applied: reading map regraded (Essential, Recommended, Optional; [core] in docs/plan.md marks Essential) with a category on every entry; Orkin, Lague and the Unreal debugger docs added to the map as Essential; four new references (Sea of Thieves testing, Evans 2011 traits paper, Horizon Zero Dawn herds, Kogelnig on determinism) with "To consider" notes; a follow-ups section. Kogelnig's determinism talk could not be located by web search and is marked unverified.
 - UE6: Epic's post (checked on unrealengine.com) confirms UE6 will ship without Blueprints or the Actor Gameplay Framework; noted under the "Watch Blueprint's future in UE6" decision, decision pending.
 - CLAUDE.md: the milestone quiz runs when a milestone's last task is ticked; each status entry ends with a "Numbers" line.
+- Kogelnig's determinism talk (AI and Games 2025) read from the slides Enrique supplied; takeaways in docs/references.md, local copy in docs/sources/. M7's fixed-step task now names the reproducibility rules and an end-state hash regression test. Engine check: Game targets compile with /fp:fast, Editor targets with /fp:precise (BuildSettingsVersion V7), so headless editor runs and packaged games differ in floating-point rules.
 
 **Decisions**
 - None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note. The UE6 note records news, not a decision.
@@ -27,7 +28,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - M4 Blueprint wrapper: keep it for UE5 users, slim it down, or drop it. Decide before M4.
 - Brief non-goals still to confirm: save/load and multiplayer.
 - Genes: blend parents' values or pick one parent per trait? Decide in M5.
-- M7 reproducibility: movement included or simulation state only?
+- M7 reproducibility: movement included or simulation state only? Kogelnig's talk points at simulation state plus the reduced tier's path-following adapter, not AIController and CharacterMovement; settle in the M7 design note.
 - Negative preconditions and effects in FEcoActionDef: decide when needs arrive in M2.
 - The supplied notes on Graham, the GDC 2024 trick session and The Sims 3 had three errors against the project: "EcoSim has no planner" (it uses GOAP), an M8 idea of steering populations towards target ratios (breaks the safety-net rule), and an overstated "death by a thousand cuts" risk (EcoSim already chooses goal, then target, deterministically).
 

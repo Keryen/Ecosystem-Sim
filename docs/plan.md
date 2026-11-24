@@ -214,7 +214,7 @@ A Lague-style world built only from the framework, starting simple and adding th
 
 Run months of simulated time in minutes and read what happened.
 
-- [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi)
+- [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi). Reproducible with a fixed seed: no frame time, local time or locale as inputs, agents updated in stable id order. A scenario's final ecological state is hashed and compared against a stored hash as a regression test (Kogelnig, AI and Games 2025)
 - [ ] Stats recorder to CSV: population per species, deaths by cause, resources
 - [ ] Trait drift in the recorder: mean and spread of each gene per species over time, plus a scenario that shows selection (for example, rabbits getting faster or more alert with foxes present)
 - [ ] Planner analytics in the same recorder: plan lengths, cumulative action frequency (the 80/20 curve), failed plans, planning calls per second and the peak number of planners per sliding window, plus a planning heat map of where in the level planning happens (Jacopin’s GDC measurements as reference)
@@ -233,7 +233,7 @@ Run months of simulated time in minutes and read what happened.
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf (orig. Game AI Pro Online Edition 2021, ch. 17): Game Balancing using Genetic Algorithms to Generate Player Agents — Kazuko Manabe and Youichiro Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf (orig. Game AI Pro 3, ch. 40): Vintage Random Number Generators — Éric Jacopin
 - Tynan Sylvester, RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods: loss and recovery as part of the story (five minutes)
-- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question; not read yet
+- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question and end-state hash regression tests
 
 ## Decision gate
 

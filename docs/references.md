@@ -311,4 +311,30 @@ To consider in EcoSim:
 - Split fast and slow test sets in RunTests.bat once world tests exist (planner tests stay in the fast set).
 
 ### Debugging Across Time and Platforms: The Power of Determinism (Richard Kogelnig, Havok; AI and Games Conference 2025)
-Listed, not read yet. Slides expected on https://www.havok.com/presentations-and-sessions/; a web search on 2026-11-24 did not locate the talk page. Input for the M7 question of whether reproducible runs cover movement or only simulation state.
+Read in full on 2026-11-24 from the slides Enrique supplied (133 pages, text extract; local copy in docs/sources/). Slide numbers are not printed, so points are given in talk order.
+
+- Opening story: some machines computed 42.0f where others got 23.0f for the same inputs. The cause was x87 80-bit extended precision on x86 release builds, rounding differently from 32-bit float.
+- Time travel debugging exists (WinDbg TTD since late 2024, rr on Linux): record a run and step backwards. Limits: not on all platforms, about 60 fps down to 3, huge traces, and the bug must still reproduce while recording.
+- Definition: "determinism is the absence of choice". Same inputs give the same observable outputs; intermediate steps may differ. It is not correctness: deterministically wrong is still deterministic. Test: are there choices you don't control, and can systems disagree about them?
+- What it buys:
+  - Verification: hash the end state and compare. Havok replaced 27 manual configuration tests with one platform plus an end-state hash.
+  - Compression: the inputs are enough, so re-run instead of recording every step.
+  - Snapshots: a frozen state plus inputs replays the same outcome, which is time travel. Customers send compressed snapshots and Havok reproduces them in a debug build on PC.
+- Sources of non-determinism:
+  - Inputs: frame-time-dependent behaviour (decouple simulation from frame time with fixed steps), true random generators, local time.
+  - Hidden inputs: global state set from outside, such as the locale changing how numbers parse.
+  - Operation order under multithreading: worker scheduling changes output order. Sort outputs or write to fixed output slots; build the task graph deterministically.
+  - C++: implementation-defined (std::rand), unspecified (argument evaluation order, struct padding) and undefined behaviour.
+  - Floating point: x87, fast-math (re-association and fused multiply-add), rounding mode and flush-to-zero flags set by other code, and sin, cos, pow and similar functions that IEEE 754 doesn't pin down, so they differ across platforms; Havok uses its own math library.
+- Staying deterministic: any source, compiler or platform change can break it. Havok's DeterminismChecker runs in CI in a succinct mode (end-state hash plus a text trace of operation ids and payloads, about 10% overhead; diff the traces on a desync) and a detailed mode where a leader machine streams its trace to followers, which break into the debugger at the first value that differs.
+- Other uses: replays, deterministic lockstep networking, rollback, stable build artefacts such as navmeshes.
+
+Checked in the engine source (UnrealBuildTool, VCToolChain.cs): with default settings and BuildSettingsVersion V7, which our targets use, Editor and Program targets compile with /fp:precise, but Game targets compile with /fp:fast. So headless runs in UnrealEditor-Cmd and a packaged game do not use the same floating-point rules. A module can force FPSemantics = Precise in its Build.cs.
+
+To consider in EcoSim:
+- M7 reproducibility (the open question): for runs on one machine with one binary, the cross-platform floating-point section doesn't apply. What does apply: fixed timesteps with no frame time as input, a seeded RNG owned by the simulation, no local time or locale as inputs, agents updated in stable id order (never in TMap or TSet iteration order), and sorted outputs if work is ever spread over threads. AIController and CharacterMovement movement is not built for this. That points at reproducibility covering the simulation state plus movement through the reduced tier's path-following adapter (positions set along NavMesh paths at a fixed step), not the full tier. A recommendation to settle when the M7 design note is written.
+- M7 regression tests: Havok's end-state hash idea. Run a headless scenario with a fixed seed, hash the final ecological state (populations, needs, genes), and compare against a stored hash; a change means behaviour changed. A cheap trace of agent id plus decision helps find where two runs split.
+- M1 second plan: a test that plans the same request twice and asserts identical results, and possibly a hash of the result, since determinism of the planner is the base of everything above. Costs are summed as floats, so keep the order in which they are added fixed.
+- M3 and M7: snapshot plus inputs as a replay is the same idea as Merrill's re-run on scrub; once the world state is plain structs, a saved state plus a seed can reproduce a bug report.
+- Debugging tip: WinDbg time travel debugging for hard crashes, independent of all of the above.
+- If Fab buyers ever want lockstep or cross-machine replays, the floating-point list becomes relevant (EcoPlanner would need FPSemantics = Precise and no reliance on platform sin, cos or pow). Not planned.
