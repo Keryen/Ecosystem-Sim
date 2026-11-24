@@ -16,6 +16,7 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - Game AI Pro 360: Guide to Architecture, ch. 9 · Game AI Pro, ch. 12 · Exploring HTN Planners through Example (Troy Humphreys) · The main alternative to GOAP, useful to know what you’re not choosing
 - ★ [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) · Game AI Pro Online Edition 2021, ch. 1 · Automated AI Testing: Simple tests will save you time (Malte Skarupke) · A testing approach for the planner and behaviours
 - [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf) · Game AI Pro Online Edition 2021, ch. 4 · Knowledge is Power: an Overview of AI Knowledge Representation in Games (Daniel Brewer) · Options for representing facts before you commit to bitsets
+- Talk · GDC 2025 · Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (Matěj Marko) · GOAP in a shipped open world, cited by Smrcek's KCD talk; not reviewed yet
 
 ## M2 One creature lives
 
@@ -28,12 +29,17 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 21 · Game AI Pro 3, ch. 18 · A Unified Theory of Locomotion (Graham Pentheny) · Shaping the locomotion interface
 - [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 12–29 and 65–66 (Richard Kogelnig) · Corridor, path and path following as three layers: what belongs behind the locomotion interface. Read before the IEcoLocomotion design note; takeaways in docs/references.md
 - [Slides](https://aka.ms/bengdc26) · GDC 2026 · Best Practices for Character Navigation (Ben Sunshine-Hill) · Recommended by the Kogelnig talk for A* on navmeshes; not reviewed yet
+- ★ Talk (GDC Vault 1034572, video) · GDC 2024 AI Summit · Practical Utility AI (David “Rez” Graham) · Inputs and curves normalised to 0–1, curves anchored on 0.5, geometric mean, choosing the action before the target, time-sliced re-evaluation. Read before needs and goal selection; takeaways in docs/references.md
+- ★ Talk (GDC Vault 1034564, video) · GDC 2024 AI Summit · The Simplest AI Trick in the Book, Graham's segment (four speakers) · Discouragements: a second list of factors that multiply instead of joining the geometric mean, so binary gates don't inflate scores. Read before goal scoring
+- ★ Talk (GDC 2010, video) · GDC 2010 · Modeling Individual Personalities in The Sims 3 (Richard Evans) · Tiered motive weights, traits as extra motives, temperature-based selection, counterfactual debug sliders. Read before goal selection, again at M3
+- Slides · GDC 2016 AI Summit · On All Fours: Creating Realistic Quadruped Locomotion, slides 6–13 and 53–57 (Tobias Karlsson) · Nav radius from shoulder width, the rough path, string pulling, subdivision and smoothing pipeline, animation footprint checks, breadcrumbs out of dead ends. Skim before the NavMesh adapter
 
 ## M3 See inside the brain
 
 - [Free PDF](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter03_Logging_Visualization_in_FINAL_FANTASY_XV.pdf) · Game AI Pro 3, ch. 3 · Logging Visualization in FINAL FANTASY XV (Johnson, Gravot, Minamino, Guðmundsson, Skubch, Miyake) · What production AI debug visualisation looks like
 - [Free PDF](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf) · Game AI Pro 3, ch. 6 · Debugging AI with Instant In-Game Scrubbing (David Young) · Recording and rewinding decisions
 - [Free PDF](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf) · Game AI Pro 3, ch. 7 · But, It Worked on My Machine! How to Build Robust AI for Your Game (Sergio Ocio Barriales) · Defensive habits for AI code
+- ★ Slides · GDC 2014 AI Summit · Out of Sight, Out of Mind: Improving Visualization of AI Info (Mika Vehkala, Bill Merrill) · Merrill's part, pages 26–32: record atomic events and inputs, store ids instead of strings, re-run on scrub. Read before the decision history and Visual Logger tasks
 
 ## M4 Species as data
 
@@ -64,12 +70,14 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 16 · Game AI Pro 2, ch. 20 · Hierarchical Architecture for Group Navigation Behaviors (Clodéric Mars and Jérémy Chanut) · Moving herds as groups
 - Game AI Pro 360: Guide to Architecture, ch. 18 · Game AI Pro 2, ch. 11 · Smart Zones to Create the Ambience of Life (de Sevin, Chopinaud, Mars) · Waterholes as places that drive behaviour
 - Game AI Pro 360: Guide to Character Behavior, ch. 11 · Game AI Pro 3, ch. 35 · Ambient Interactions: Improving Believability by Leveraging Rule-Based AI (Hendrik Skubch) · Small touches that make creatures feel alive
+- Slides · GDC 2013 AI Summit · Crowd Simulation through Steering Behaviors and Flow Fields, slides 14–25, 49 and 51–53 (Graham Pentheny) · Agents sharing a path create an artificial choke point; flow fields for shared destinations; the four debug overlays. Read before herds
 
 ## M7 Balancing harness
 
 - [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter10_AI-Driven_Autoplay_Agents_for_Prelaunch_Game_Tuning.pdf) · Game AI Pro Online Edition 2021, ch. 10 · AI-Driven Autoplay Agents for Prelaunch Game Tuning (Igor Borovikov) · Automated runs for tuning
 - [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf) · Game AI Pro Online Edition 2021, ch. 17 · Game Balancing using Genetic Algorithms to Generate Player Agents (Kazuko Manabe and Youichiro Miyake) · Searching parameter space automatically
 - [Free PDF](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf) · Game AI Pro 3, ch. 40 · Vintage Random Number Generators (Éric Jacopin) · Deterministic, reproducible runs
+- Slides · RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods (Tynan Sylvester) · Loss and recovery as part of the story: a crash followed by recovery counts as success in balancing. Five minutes
 
 ## M8 Simulation level of detail
 
@@ -81,12 +89,16 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 13 · Game AI Pro 2, ch. 17 · Advanced Techniques for Robust, Efficient Crowds (Graham Pentheny) · If herds get large
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 · Game AI Pro, ch. 23 · Crowd Pathfinding and Steering Using Flow Field Tiles (Elijah Emerson) · If many agents share destinations
 - [Unreal docs](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor) · Unreal Engine API reference · NavCorridor plugin · Unreal’s navigation corridors, which Mass Navigation uses according to the Kogelnig talk; check before the Mass spike
+- ★ Slides · GDC 2026 · Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2 (Petr Smrcek) · Pages 34–51: three LODs, a far tier that selects behaviour without running the trees, budget-based tier selection with hysteresis, staged switching. Pages 15–31: the KCD1 failure of putting LOD inside the behaviour tree. Read before tier selection; takeaways in docs/references.md
+- Slides · GDC 2015 · Massive Crowd on Assassin's Creed Unity: AI Recycling (François Cournoyer, Antoine Fortier) · Pages 7–13, 24–26 and 31–43: low-res, puppet and autonomous states, a pool of actors re-dressed on promotion, stable ids instead of pointers. Read before promotion and demotion
+- Slides · GDC 2023 · Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (Arta Seify, Nathan Sturtevant) · UE5: an abstract graph over Recast (200k polygons to 50k nodes), connected components for constant-time reachability, k-means placement of creatures. Thin without the talk audio; the reachability part also matters at M2, the placement part at M5
 
 ## M9 Showcase
 
 - Game AI Pro 360: Guide to Character Behavior, ch. 4 · Game AI Pro 2, ch. 36 · Realizing NPCs: Animation and Behavior Control for Believable Characters (Jeet Shroff) · Animation and behaviour working together, for the demo polish
 - [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 47–61 (Richard Kogelnig) · Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
 - [Free PDF](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf) · Game AI Pro, ch. 25 · Animation-Driven Locomotion with Locomotion Planning (Jarosław Ciupiński) · Fitting animations to a refined path, if the showcase uses animation-driven movement
+- ★ Slides · GDC 2016 AI Summit · On All Fours: Creating Realistic Quadruped Locomotion, slides 42–57 (Tobias Karlsson) · Spineflex instead of rotating a quadruped like a biped, a speed-dependent head lead, easing turns in at the front and out at the rear
 
 ## Later, after version 1
 
@@ -94,4 +106,4 @@ Format: where to read it · original volume and chapter · title (authors) · wh
 - [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 85–100 (Richard Kogelnig) · Choice routing and via paths: several distinct routes to one goal, chosen by utility, for groups that should split up
 
 ## Not relevant to this project
-Racing (except Melder’s heat vision chapter, listed under M6), shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.
+Racing (except Melder’s heat vision chapter, listed under M6), Kinect and depth-camera tracking (Double Fine’s Motion Blobs, GDC 2012), shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.

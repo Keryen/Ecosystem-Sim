@@ -173,3 +173,88 @@ Follow-up references from the talk notes:
 - Paul Roberts, Believable Routes: A Pathfinding Acceptability Metric (Game AI Uncovered, Volume 1; not free).
 - Alternative Routes in Road Networks (ACM Journal of Experimental Algorithmics, 2013): the choice routing and via path paper.
 - Matej Marko, Navigation in Kingdom Come: Deliverance, and Piotr Gieroba, From NPCs to Armies: An Introduction to Crowd Simulation for Games (both AI and Games Conference 2026; videos due on the conference's YouTube channel; not reviewed yet).
+
+## Talks reviewed 2026-11-24 (slides and notes supplied as PDFs)
+Read in full from the PDFs; page numbers are PDF pages. None of the slide decks had speaker notes. The three "Notes" entries are summaries written from captions, not the talks themselves.
+
+### Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2 (Petr Smrcek, Warhorse, GDC 2026)
+- KCD2: two 4×4 km maps, 2,400 NPCs (1,400 in Kuttenberg), every NPC always present and simulated (p5).
+- KCD1 failure: "optimise later". LOD removed render, animation and physics and added LOD branches inside the behaviour tree, but far NPCs still ran the whole selection tree; trees alone cost 5.5 ms (p11–22). At LOD, movement became teleports invisible to the script (p18). Moving AI to a worker thread meant deferred writes through cached transforms and anonymous lambdas, with ordering problems (p23–30). Result: about 600 NPCs at 30 FPS (p31).
+- KCD2 has three LODs (p34–38): Close (70 NPCs, up to 150 m), Middle (up to 400 NPCs or 600 m; exact position and state, full AI, can switch to Close quickly), Far (position within about 10 m, no states or items, behaviour execution not simulated).
+- The Far tier selects behaviour without the trees: repeating patterns from time of day, NPC properties, constraints and deterministic chance, "configured in script, executed in code", movement along paths only; under 50 kB, about 25% of the memory (p39–41). Far NPCs have no perception; a crime is an event that promotes nearby NPCs to Middle (p42).
+- Tier selection is a budget, not pure distance: sort by distance, the first 70 get Close, the next 400 Middle, the rest Far (code p47). Distance uses hysteresis and is refreshed every ~10 frames in a round robin shared with other systems (p46). Switching is staged and never instant (graceful tree cleanup, a switch budget, streaming), and NPCs mid-switch still count against the budget (p48–51).
+- Kuttenberg: sightlines limited at whitebox stage, hand-placed visibility areas decide Close vs Middle; 1,400 NPCs at 60 FPS (p54–59). Time skip and fast travel run the simulation on small LOD budgets (p61–62).
+- Animals are just spawned, with no identity (p64): the opposite of EcoSim's premise.
+- KCD2 costs: trees 2.6 ms (−50%), LOD handling 0.8 ms, navigation 0.7 ms. Advice: know where every NPC is, use threads, move standard logic into code, set limits early (p66–67).
+
+### Out of Sight, Out of Mind: Improving Visualization of AI Info (Mika Vehkala, Guerrilla; Bill Merrill, Turtle Rock; GDC 2014 AI Summit)
+- Vehkala (p1–20): a hierarchical timeline of tracks per actor; Killzone Shadow Fall shows per-bot plan and HTN-task tracks with "activate plan / abort plan" entries (p7–11). Data-agnostic recording, about a week to integrate. Runs as an external tool (ReView), which our Unreal-only rule excludes.
+- Merrill (p21–38), built in about one person-week: record first, visualise second (p26). Self-contained events with small quantised metadata in one contiguous stream with frame markers, oldest purged when full (p27). The timeline is rebuilt by replaying atomic events such as new path, new plan, plan completed (p28). Each event type versions its own serialiser (p29).
+- Store inputs and re-run on scrub where possible; only that subset needs to be deterministic (p30). Keep metadata minimal: a failed node is node id plus failed precondition id pointing at static data; a tactical query is query id plus context, re-run to show every candidate and score (p31).
+- Result: new engineers found tricky bugs much faster; the team "fixed bugs we weren't even looking for" (p37).
+
+### Massive Crowd on Assassin's Creed Unity: AI Recycling (François Cournoyer, Antoine Fortier; GDC 2015 per the file metadata)
+- Old limit: 100 NPCs (p5). The "bulk" system: thousands of cheap meshes plus a pool of full NPCs, in three states by distance: low-res (over 40 m, no entity), puppet (12–40 m, real mesh with low-res behaviour, most components off), autonomous (under 12 m, at most 40) (p7–10). Cost per bulk about 25 µs / 150 µs / 0.5–5 ms, roughly 100:1 (p13).
+- Crowd collision skips physics: a 2D partition map, sliding on contact, always clamped to the navmesh (p19). "Shepherds" own the bulks and all their AI data; each bulk has a unique id; memory allocated once (p24–26).
+- Swapping: pick the best-matching pooled entity, reapply colours and props, teleport it to the low-res position (p35–41). Entering autonomous must reset every modified variable and enter the right AI state quickly (p41). References use bulk ids, never entity pointers, because the entity behind a bulk changes (p43).
+- 2,000 NPCs at 20% CPU, 10,000 at 49%; memory mostly fixed (230 MB for 2,000 bulks, +20 MB for 12,000) (p46–48). The 2D map is double-buffered with lock-free insertion and no removal (p51–52).
+
+### Crowd Simulation through Steering Behaviors and Flow Fields (Graham Pentheny), with Steering with Context Behaviours (Andrew Fray); GDC 2013 AI Summit
+- Steering as specialised behaviours plus one combining function; AI steering output goes through the same smoothing and filtering as player input (p4–13).
+- Failure story: agents following the same path converge on one waypoint and create an "artificial choke point" (p15–22). Flow fields (a Dijkstra fill from the goal storing a direction per cell) suit shared destinations in mostly static worlds (p23–25, p54).
+- Behaviours are pure functions, easy to parallelise and to scale down for LOD (p48). Visual debugging is mandatory: collision shape, movement direction, net steering force, current path direction (p49). Seek returns a velocity, not a force, and must be scaled by maxForce/maxSpeed (p51–53).
+- Fray's half (p56–167) repeats his context steering chapter; extras are coarser context maps for distant agents (p146–152) and blending each map with the previous frame (p155).
+
+### On All Fours: Creating Realistic Quadruped Locomotion (Tobias Karlsson, Microsoft; GDC 2016 AI Summit)
+- Example: a virtual pet dog on HoloLens; not HoloLens-specific beyond the navigation data (p3, p10–11).
+- Pathfinding radius = half the shoulder width; no turning limit because smoothing removes sharp corners (p6–9). Pipeline: rough A*, string pulling, subdivision, smoothing (p12–13). Spring-based smoothing left kinks; convex optimisation (Chambolle-Pock) was an order of magnitude better (p14–41).
+- A quadruped cannot be rotated like a biped, and canned turn animations look bad in transitions (p42–43). Spineflex: bend the spine so both pairs of feet straddle the path while the root keeps its heading (p44–48). The head leads with speed-dependent look-ahead (p49); how much flex looks right depends on the animal (p50); ease in by turning the front, ease out by turning the rear (p51).
+- Tricks: blend local motion from a precomputed table; check an animation's footprint (head, shoulders, root) before playing it; keep breadcrumbs to back out of dead ends (p53–57).
+
+### Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (Arta Seify, Nathan Sturtevant; Inflexion; GDC 2023)
+- UE5. Recast supports their requirements but is inefficient for many queries, so they built an abstract graph on top: regions grouped by terrain type, 200k navmesh polygons to 50k nodes (p16, p31–40). Terrain preferences make paths follow roads (p18–28); the graph speeds up queries such as "find closest unit" (p29–30).
+- Connected components: label with a flood fill on static navmesh, repair locally when tiles change on dynamic navmesh; reachability becomes a label comparison (p48–77).
+- Spawning: dynamic spawn points and k-means clustering over points of interest to spread creatures evenly (p78–96). A spawner that keeps the world populated, which EcoSim rules out as a sustaining mechanism.
+- The slides are thin without the audio; demos at movingai.com/gdc23.
+
+### RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods (Tynan Sylvester, Ludeon)
+- "Not a game, a story generator" (p3). Loss is part of the story: "your mechanics must include loss and recovery" (p5).
+- Apophenia: players see complexity that isn't there; complexity that is there but goes unnoticed is wasted. Recipe: abstracted feedback plus long-term relevance (p9–10).
+- Pages 12–17 are about planning development work, not AI: an idea reservoir sorted into to-do lists, and the "ship-necessary razor" (could we ship without it?). Says nothing about AI architecture.
+
+### Notes: Practical Utility AI (David "Rez" Graham, GDC 2024 AI Summit; GDC Vault 1034572)
+- A decision is an action, its considerations and its valid targets. Inputs normalised to 0–1, curves output 0–1, so any curve fits any input. "Ask the world a better question" (damage ÷ target HP, not raw HP).
+- Curves: power, logistic, and piecewise-linear (what The Sims 4 used almost everywhere, so designers could plot points). Anchor a curve on a neutral 0.5 (ten hits to kill = 0.1, x^0.3 maps it to 0.5).
+- Combining: a product shrinks (five 0.5s ≈ 0.03), an average loses zero-vetoes, so use the geometric mean.
+- Selection: highest score, weighted random, top-N, cut-offs, temperature. Random methods over many similar options suffer "death by a thousand cuts". Two passes (pick the action, then the target) beat action-target pairs.
+- Re-evaluate on a timer of a few seconds and keep acting until the next choice is ready; time-slicing fixed about 90% of The Sims 4's performance problems.
+
+### Notes: The Simplest AI Trick in the Book (four speakers, GDC 2024 AI Summit; GDC Vault 1034564)
+- Discouragements (Graham): adding considerations that sit at 1 inflates a geometric mean (0.08 alone, 0.54 with three gates). Fix: score = (∏ considerations)^(1/n) × ∏ discouragements. Discouragements also model repetition (×0.5) and distance.
+- Navmesh point location: check last frame's polygon and its neighbours first (temporal coherence).
+- Warframe's "kung fu circle": ring points around the target's recent breadcrumbs, filtered and wrapped in a convex hull, 3–4 times a second, for attack scheduling and formations.
+
+### Notes: Modeling Individual Personalities in The Sims 3 (Richard Evans, Maxis, GDC 2010)
+- Hierarchical choice (lot, Sim, interaction) makes cost additive; a lookup from motive to the interactions that satisfy it, so sated Sims scan nothing.
+- Motive level of detail: background Sims don't decay; on screen, each motive is read off a daily curve plus jitter. "Story progression" steers the town towards target ratios with rare life events.
+- Boltzmann selection P ∝ e^(s/T); temperature rises when a Sim keeps failing. Survival first: each Maslow level weighted about 10× the one above.
+- A trait is mostly an extra motive that interactions advertise to; links live in data. Situations add or remove motives. Once met, a motive stays quiet for a while, which stops loops.
+- Debug views showed every interaction considered with its desire and probability; a counterfactual mode used sliders to change hunger or mood and watch the choice change.
+- No look-ahead: a tired, hungry Sim may sleep and wake up hungry. A planning prototype didn't ship.
+
+To consider in EcoSim (from the talks above; raise each in that task's design note):
+- M1 tie-breaking: the search must not depend on TSet or TMap iteration order, so a decision can be re-run from its stored inputs (Merrill).
+- M2 needs and goals: needs and curves normalised to 0–1, curves anchored on 0.5, piecewise-linear curves as a designer option; if goals gain considerations beyond urgency × weight, combine them with the geometric mean and keep discouragements as a separate multiplied list (Graham). Tiered goal weights, survival far above mating; watch in M7 that strict tiers don't starve mating (Evans). EcoSim's goal-then-target order is already Graham's two-pass design.
+- M2 executor: make abort graceful from the start; M8 demotion will use the same path (Smrcek).
+- M2 targets: filter candidates by connected-component reachability before building one plan candidate per resource (Nightingale).
+- M2 locomotion: smoothing and dead-end recovery live inside the adapter; temporal coherence for navmesh point location (Karlsson, GDC 2024 trick).
+- M3: store rejected alternatives as indices into the species asset, in a ring buffer per agent; keep the inputs so a search can be re-run on demand (Merrill). Counterfactual sliders: change a need and watch the choice change (Evans). Four locomotion debug overlays (Pentheny).
+- M4: derive the nav radius from a body-size trait (Karlsson). Behavioural genes can shift a need's curve or scale a goal weight (Evans).
+- M5: registry, hunt targets and reservations hold stable agent ids, never actor pointers (Cournoyer). Events promote agents instead of giving abstract agents perception (Smrcek). Initial placement of plants, burrows and populations may use k-means; nothing respawns to keep a population alive (Nightingale).
+- M6: several approach slots per resource so herds don't make a choke point at a waterhole (Pentheny). Kung fu circle for foxes taking turns, optional.
+- M7: a crash followed by recovery counts as success, not only steady coexistence (Sylvester). Any randomness in selection uses a seeded RNG so headless runs stay reproducible.
+- M8: the abstract tier never runs the planner and skips execution, which was KCD1's mistake; it selects from data-configured patterns in C++ (Smrcek). Start tier selection with KCD2's budget (sort by distance, fixed quotas, hysteresis, mid-switch agents count) before the full LOD Trader. Promotion re-dresses a pooled actor and replans instead of restoring the middle of a plan (Cournoyer). A second locomotion adapter that follows NavMesh paths by setting positions for the reduced tier. No top-down population steering towards target ratios, unlike The Sims 3's story progression.
+- M9: spineflex and a speed-dependent head lead for rabbits and foxes (Karlsson).
+
+Follow-ups worth finding: Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025); Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019); Evans's paper on The Sims 3 personalities.
+Not relevant: Chris Jurney, Motion Blobs (Double Fine, GDC 2012), about Kinect depth tracking.
