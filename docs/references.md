@@ -135,6 +135,8 @@ A short introduction to the search section of the book: why and when to search, 
 - Other uses of a search engine: deciding which GUI elements are enabled, undo and replays from operator sequences, dynamic tutorials and hints, and debugging, since even a simple exhaustive search reaches many states and exposes unintended consequences of the design.
 - Search is a poor fit when operators are expensive to apply, too numerous, or states hard to evaluate; continuous allocation problems suit linear programming better.
 
+What stood out to Enrique: using the planner for debugging tools, search being useful in games well beyond pathfinding, and avoiding memory allocation during the search.
+
 How it maps onto EcoSim's planner:
 - State = the set of goal facts not yet satisfied (regressive search); valid operators = actions with at least one effect in that set; applying an operator = removing its effects and adding its preconditions.
 - The facts are an abstraction of the world, so they can disagree with it; that is why actions recheck their preconditions when they start.

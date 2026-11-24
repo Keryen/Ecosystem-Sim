@@ -35,7 +35,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - [x] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts (2026-11-24)
 - [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check. The check sees the desired values from the search ("can I reach that water?"), as Shadow of Mordor's IsValid did, not a simulated future world
 - [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts. In development builds only, an optional trace records expanded nodes and rejected actions with the unmet fact as plain data, so tests can assert on explanations and M3 renders the same data (HTN Planner)
-- [ ] Deterministic tie-breaking and a small plan cache. Deterministic includes never depending on TSet or TMap iteration order, so a decision can be re-run later from its stored inputs (Merrill, GDC 2014)
+- [ ] Deterministic tie-breaking and a small plan cache. Deterministic includes never depending on TSet or TMap iteration order, so a decision can be re-run later from its stored inputs (Merrill, GDC 2014). Includes a test that plans the same request twice and expects identical results, with costs summed in a fixed order (Kogelnig, AI and Games 2025). Plan results and search nodes use inline allocators sized for short plans (Jacopin)
 - [ ] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted
 - [ ] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes. Measure as Jacopin advises (microseconds, repeated runs, 4 significant digits, measurement code behind a macro) and add a scaling case and a competition case. Search buffers are owned by the caller and reused across calls, with peak usage reported (HTN Planner)
 - [ ] Regression tests for the four bugs found in the M0 audit (dangling nodes, lost parent state, ignored beliefs, zero-count states)
@@ -63,13 +63,13 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
 - [ ] One agent component holding needs (no separate component per feature); needs change over time from curves and report an urgency. Needs and curves are normalised to 0–1, curves anchored on a neutral 0.5, with piecewise-linear curves as a designer option (Graham, GDC 2024)
 - [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker. Below an urgency threshold a need may trigger a short reaction without a plan, as in Tomb Raider (first thrown rock: a reaction; second: an investigation). Goal weights are tiered, survival far above mating (Evans, The Sims 3). If goals gain considerations beyond urgency × weight, combine them with the geometric mean and keep discouragements as a separate multiplied list (Graham, GDC 2024)
-- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling. Abort is graceful from the start, because M8 demotion will use the same path (Smrcek, KCD). Plan stepping is a small cursor type in EcoPlanner (current action, complete, fail), so it is unit-tested without a world (HTN Planner)
-- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost. A cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper (hysteresis for targets as well as goals). If a target’s identity must travel through a plan, use a fact whose value is a handle set by the goal or candidate, as Shadow of Mordor did. Candidates are filtered by connected-component reachability first, so no plan targets an unreachable plant (Nightingale, GDC 2023)
+- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling. Abort is graceful from the start, because M8 demotion will use the same path (Smrcek, KCD). Plan stepping is a small cursor type in EcoPlanner (current action, complete, fail), so it is unit-tested without a world (HTN Planner). Claims and reservations are released whenever an action ends or aborts, whatever the result; the GOAP course port leaked them when a plan failed after a claim. An action that keeps failing is not re-chosen forever: a repeat discouragement or short failure memory (Evans 2011, Graham)
+- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost. A cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper (hysteresis for targets as well as goals). If a target’s identity must travel through a plan, use a fact whose value is a handle set by the goal or candidate, as Shadow of Mordor did. Candidates are filtered by connected-component reachability first, so no plan targets an unreachable plant (Nightingale, GDC 2023). Candidates are ranked with a cheap distance estimate; a real path query per candidate can flood-fill the NavMesh (Kogelnig, AI and Games 2026)
 - [ ] Goal monitoring: the goal can end a plan early or cancel it when its target is gone (prey fled or died)
 - [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans
 - [ ] F.E.A.R.-style safety: validate a new plan on a copy of the state, and recheck each action’s preconditions when it starts
-- [ ] Locomotion interface (IEcoLocomotion) plus one adapter for AIController and NavMesh. Smoothing and dead-end recovery live inside the adapter; actions only see success or failure (Karlsson, GDC 2016)
-- [ ] Graybox test: one rabbit cycles between exploring, drinking, eating and resting
+- [ ] Locomotion interface (IEcoLocomotion) plus one adapter for AIController and NavMesh. Smoothing and dead-end recovery live inside the adapter; actions only see success or failure (Karlsson, GDC 2016). A move request carries a destination plus context (what to avoid, what attracts); corridor, path and following stay inside the adapter and actions never see path points (Kogelnig, AI and Games 2026)
+- [ ] Graybox test: one rabbit cycles between exploring, drinking, eating and resting. Written as CQTest scenario tests on a small test map; RunTests.bat gains a fast set (planner, no world) and a slow set (world scenarios), as in Sea of Thieves
 
 **Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
 
@@ -99,7 +99,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 Debug tools that answer “why did it do that?” without a breakpoint.
 
 - [ ] Gameplay Debugger category: need bars, active goal, current plan and step. Optional: a Natvis entry for FEcoWorldState so the Visual Studio debugger shows its facts (HTN Planner)
-- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget)
+- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget). The debugger shows the regressive chain (goal facts back to the current state), since regressive search is harder to follow than forward search (Jacopin), and lists the actions valid in the current state (Sturtevant)
 - [ ] Visual Logger: plan events and positions, so you can scrub a run
 - [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger. Each past decision keeps its rejected alternatives and the reasons, not only the chosen plan, stored as indices into the species asset in a ring buffer per agent, together with the search inputs so a decision can be re-run and shown in full (Merrill, GDC 2014)
 - [ ] Console commands: pause a creature, force a goal, set a need, change time scale. Setting a need doubles as Evans's counterfactual view: change it and watch the choice change
@@ -153,13 +153,13 @@ Resources, populations and three species that regulate each other.
 The world owns resources and populations; creatures are born and die for reasons.
 
 - [ ] World subsystem: registry of agents, resources and populations per species. Everything refers to agents by a stable id, never by actor pointer, because actors are swapped at promotion and demotion (Cournoyer, ACU)
-- [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook
-- [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations
-- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing
+- [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook. Resources spawned at runtime do not carve the NavMesh by default (GOAP course, lecture 32). Optional idea: deaths and failures that create resources for other species, such as carcasses or droppings
+- [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations, and whether resources can also act as steering attractors (Kogelnig)
+- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing. Facts such as "water nearby" are derived from one owner (grid or registry), never kept as hand-maintained counters (GOAP course, lecture 20). Lague's repo ideas: per-species region maps with early-out nearest queries, precomputed nearest water per tile, predator and prey lists derived from diet
 - [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
 - [ ] Genes: each trait is inherited from both parents at birth (blend or pick per trait) plus a small random mutation, clamped to the species range, as in Lague’s video. Births log the parents’ and child’s genes
 - [ ] Event stream: births, deaths by cause, kills. Events also promote nearby agents out of the abstract tier, instead of giving abstract agents perception (Smrcek, KCD)
-- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system. Events are processed with a delay proportional to distance, so the closest agent gets the first chance to react (Tomb Raider)
+- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system. Events are processed with a delay proportional to distance, so the closest agent gets the first chance to react (Tomb Raider). A herd is a bodiless group agent with a shared blackboard that assigns roles with a cap per role; members' planners only react to their role (Horizon Zero Dawn)
 
 **Done when:** Populations grow and shrink with no hardcoded spawning.
 
@@ -188,7 +188,7 @@ A Lague-style world built only from the framework, starting simple and adding th
 - [ ] Graybox map with water, plants and obstacles, placeholder meshes. Initial placement of plants, burrows and starting populations may use k-means as in Nightingale; nothing respawns to keep a population alive
 - [ ] Rabbits only: explore, drink, eat, rest, with plants regrowing
 - [ ] Mating: request and accept between two agents, rejection memory that fades
-- [ ] Foxes: hunt and eat rabbits; rabbits flee. Optional: Warframe's "kung fu circle" so foxes take turns (GDC 2024)
+- [ ] Foxes: hunt and eat rabbits; rabbits flee. Optional: Warframe's "kung fu circle" so foxes take turns (GDC 2024). When a fox attacks, the herd splits into flee and fight groups through its group agent (Horizon Zero Dawn)
 - [ ] Reservations so two foxes don’t chase the same rabbit or two rabbits the same plant. Resources offer several approach slots, so a herd doesn't create a choke point at a waterhole (Pentheny, GDC 2013)
 - [ ] First tuning pass by eye
 

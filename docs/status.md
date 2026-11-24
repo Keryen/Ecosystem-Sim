@@ -33,7 +33,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The supplied notes on Graham, the GDC 2024 trick session and The Sims 3 had three errors against the project: "EcoSim has no planner" (it uses GOAP), an M8 idea of steering populations towards target ratios (breaks the safety-net rule), and an overstated "death by a thousand cuts" risk (EcoSim already chooses goal, then target, deterministically).
 
 **Next task**
-- Sturtevant read (2026-11-25); takeaways in docs/references.md.
+- Sturtevant read (2026-11-25); takeaways in docs/references.md. Reference audit: no PDFs are on GitHub (only notes and links; local copies in the git-ignored docs/sources/). Every reference is in a milestone reading list; 17 design ideas from the notes had not reached the plan's task wording and were folded in (locomotion request context, cheap candidate ranking, claim release on abort, repeat-failure discouragement, fast and slow test sets, determinism test, inline allocators, regressive chain and valid actions in the debugger, facts from one owner, NavMesh carving, Lague grid ideas, Smart Objects as attractors, herd group agents and flee or fight split, carcass idea). Choice routing stays in the reading map only, since the plan has no after-v1 section.
 - Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
 
 **Numbers**: 10 planner tests passing (5 registry, 5 world state); benchmark not measured yet.
