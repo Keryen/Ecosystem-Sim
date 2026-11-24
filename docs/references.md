@@ -256,7 +256,7 @@ To consider in EcoSim (from the talks above; raise each in that task's design no
 - M8: the abstract tier never runs the planner and skips execution, which was KCD1's mistake; it selects from data-configured patterns in C++ (Smrcek). Start tier selection with KCD2's budget (sort by distance, fixed quotas, hysteresis, mid-switch agents count) before the full LOD Trader. Promotion re-dresses a pooled actor and replans instead of restoring the middle of a plan (Cournoyer). A second locomotion adapter that follows NavMesh paths by setting positions for the reduced tier. No top-down population steering towards target ratios, unlike The Sims 3's story progression.
 - M9: spineflex and a speed-dependent head lead for rabbits and foxes (Karlsson).
 
-Follow-ups worth finding: Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025); Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019); Evans's paper on The Sims 3 personalities.
+Follow-ups worth finding: Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025); Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019). (Evans's paper now has its own section below.)
 Not relevant: Chris Jurney, Motion Blobs (Double Fine, GDC 2012), about Kinect depth tracking.
 
 ## HTN Planner (urosidoki/htn_planner on GitHub; reviewed 2026-11-24)
