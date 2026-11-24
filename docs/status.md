@@ -33,7 +33,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The supplied notes on Graham, the GDC 2024 trick session and The Sims 3 had three errors against the project: "EcoSim has no planner" (it uses GOAP), an M8 idea of steering populations towards target ratios (breaks the safety-net rule), and an overstated "death by a thousand cuts" risk (EcoSim already chooses goal, then target, deterministically).
 
 **Next task**
-- Enrique: read Sturtevant, Introduction to Search for Games, before Task 4.
+- Sturtevant read (2026-11-25); takeaways in docs/references.md.
 - Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
 
 **Numbers**: 10 planner tests passing (5 registry, 5 world state); benchmark not measured yet.

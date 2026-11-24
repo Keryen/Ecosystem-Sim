@@ -124,6 +124,26 @@ To apply in EcoSim:
 - M1 benchmark task: measure in microseconds with FPlatformTime, repeat runs, report 4 significant digits; keep the measurement code behind a macro. Add a scaling test (many actions sharing the same effect) and a competition test (many equal-cost plans) next to the 20/50/100-action benchmark.
 - M3: the debugger must show the regressive chain, since we do not get forward search's easier debugging.
 
+## Introduction to Search for Games (Nathan R. Sturtevant, Game AI Pro 2, ch. 22; read 2026-11-25)
+Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter22_Introduction_to_Search_for_Games.pdf
+
+A short introduction to the search section of the book: why and when to search, not how A* works (Red Blob's guide covers the mechanics).
+- Search replaces hand-authored analysis: query the engine for what an action would do instead of writing rules. A 1-ply search plus a simple evaluation beats static rules that must be retuned whenever the game changes. The deeper the search, the weaker the evaluation can be, with diminishing returns; each game has its sweet spot.
+- Three requirements: a state holding everything the AI cares about, a function returning the valid operators in a state, and a way to apply an operator to a state (the only step that changes it).
+- The search representation should match the engine where possible. When it is an abstraction (navmeshes over physics), mismatches cause strange behaviour such as characters caught on geometry. Abstraction is still what makes search affordable: abstract movement away, offer melee vs ranged instead of every weapon.
+- Efficiency: store sequences of operators rather than copies of states, keep one state plus an undo stack in depth-first search, preallocate and avoid memory allocations during search.
+- Other uses of a search engine: deciding which GUI elements are enabled, undo and replays from operator sequences, dynamic tutorials and hints, and debugging, since even a simple exhaustive search reaches many states and exposes unintended consequences of the design.
+- Search is a poor fit when operators are expensive to apply, too numerous, or states hard to evaluate; continuous allocation problems suit linear programming better.
+
+How it maps onto EcoSim's planner:
+- State = the set of goal facts not yet satisfied (regressive search); valid operators = actions with at least one effect in that set; applying an operator = removing its effects and adding its preconditions.
+- The facts are an abstraction of the world, so they can disagree with it; that is why actions recheck their preconditions when they start.
+
+To consider in EcoSim:
+- M1 Task 4: store the chain of actions (a parent link and an action index per node), not copies of states along the path, and avoid allocating during the search where possible; the caller-owned buffers in the second M1 plan finish the job.
+- M4 validation: use the planner itself as a checker. For each goal of a species, plan from an empty start state (or the species' typical starting facts) with a generous budget; NoPlan means no sequence of that species' actions can ever reach the goal. That is the "goals no action can satisfy" check, done by search instead of by hand-written rules.
+- M3: the debugger can list the valid actions in the current state, the same query the search uses (his GUI point).
+
 ## Stepping off the shortest path (AI and Games Conference 2026: Richard Kogelnig, Havok)
 Slides with speaker notes: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path
 Sections by slide number: recap 12–32, goals 33–46, smoothing 47–61, corridors and steering 62–72, path costs 73–84, choice routing 85–100.
