@@ -12,7 +12,7 @@
 
 **Roles (from CLAUDE.md):** Enrique writes the systems (registry, world state, search). Claude generates the scaffolding: test files, `RunTests.bat`, Build.cs changes. Each task says who does which step. Reading before a task is marked; it comes from `docs/plan.md` M1.
 
-**Out of scope, later plans:** deterministic tie-breaking and the plan cache, the micro-benchmark, the four audit-bug regression tests, enum facts.
+**Out of scope, later plans:** deterministic tie-breaking and the plan cache, the micro-benchmark, the four audit-bug regression tests, enum facts, the development-only search trace, caller-owned reusable search buffers (all second M1 plan); the plan cursor (M2 executor). Each extends `EcoPlanner::Plan` without breaking Task 4's tests: the trace as an optional out-parameter defaulting to null, the buffers as an overload taking a scratch object, with `Plan(Request)` kept as a wrapper.
 
 ## Global Constraints
 
@@ -262,7 +262,7 @@ rabbit actions + Idle {} -> {} cost 0.1, Current{KnowsWater} → names == [GoToW
 
 - [ ] **Step 3 (Enrique): Implement `EcoPlanner::Plan` in `EcoPlanSearch.h/.cpp`**
 
-Regressive A*: the search node is the set of required facts not yet satisfied by `Request.Current`; start from `Goal.RequiredTrue`; expanding a node means, for each action with at least one effect in the node's unsatisfied set, removing those effects and adding the action's preconditions; cost `g` sums action costs, heuristic `h` counts unsatisfied facts. `h` is admissible only while every action's cost is at least its number of effects (an action with three effects and cost 1 would be underestimated); the rabbit actions satisfy that, so put the condition in a comment on `h` and leave weighting for a later task. Stop at an empty unsatisfied set. Count `NodesExpanded` on pop and apply the three endings pinned in Task 3. Reconstruct `ActionIndices` in execution order (the regressive chain reversed). Open and closed lists, priority queue choice and node storage are yours; Sturtevant covers the trade-offs.
+Regressive A*: the search node is the set of required facts not yet satisfied by `Request.Current`; start from `Goal.RequiredTrue`; expanding a node means, for each action with at least one effect in the node's unsatisfied set, removing those effects and adding the action's preconditions; cost `g` sums action costs, heuristic `h` counts unsatisfied facts. `h` is admissible only while every action's cost is at least its number of effects (an action with three effects and cost 1 would be underestimated); the rabbit actions satisfy that, so put the condition in a comment on `h` and leave weighting for a later task. Stop at an empty unsatisfied set. Count `NodesExpanded` on pop and apply the three endings pinned in Task 3. Reconstruct `ActionIndices` in execution order (the regressive chain reversed). Open and closed lists, priority queue choice and node storage are yours; Sturtevant covers the trade-offs. One constraint now, so the second plan's determinism work is not a rewrite: never choose the next node or build the result by iterating a `TSet` or `TMap`. Use them only for membership ("visited?"), and keep the open list in a structure with a defined order (a heap or sorted array), so the same request always gives the same plan.
 
 - [ ] **Step 4: Run `RunTests.bat`; expected: 18 tests passing; the run's test phase (from the first `Test Started` to `Automation Test Queue Empty` in the log timestamps) takes well under a second**
 
