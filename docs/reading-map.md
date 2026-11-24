@@ -1,6 +1,6 @@
 # Reading map for the Ecosystem Simulation plugin
 
-The user owns the four printed Game AI Pro 360 guides (Architecture; Movement and Pathfinding; Character Behavior; Tactics and Strategy). Those reprint a selection of chapters from Game AI Pro 1–3 with new chapter numbers. Chapters not reprinted there are free PDFs on gameaipro.com (copyright stays with CRC Press or the authors; links point to the official site). Talks and papers are listed with their venue; local copies of supplied slides are in docs/sources/ (not on GitHub).
+The user owns the four printed Game AI Pro 360 guides (Architecture; Movement and Pathfinding; Character Behavior; Tactics and Strategy). Those reprint a selection of chapters from Game AI Pro 1–3 with new chapter numbers. Chapters not reprinted there are free PDFs on gameaipro.com (copyright stays with CRC Press or the authors; links point to the official site). Talks and papers are listed with their venue; local copies of supplied slides and every freely downloadable reference are in docs/sources/, with an INDEX.md by milestone (not on GitHub).
 
 Format: grade · category · where to read it · original venue · title (authors) · why it matters.
 
