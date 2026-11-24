@@ -13,7 +13,7 @@ I want to understand every part of this project and keep the learning.
 - When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
 - Before a task, help me write a 5–10 line design note (what and why) in docs/notes/.
 - Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential, and list the "To consider in EcoSim" items from docs/references.md that apply to that task. Local copies of supplied slides and notes are in docs/sources/ (git-ignored, not on GitHub).
-- When a milestone ends, give me a short quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
+- When the last task of a milestone is ticked in docs/plan.md, run the milestone quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in `C:\Unreal Engine\UE_5.8`. For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.
 
@@ -25,7 +25,7 @@ Session log: docs/status.md
 
 ## End of every session
 
-Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
+Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured, so the tracker can show them. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 

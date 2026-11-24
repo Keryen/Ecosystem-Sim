@@ -48,7 +48,7 @@ When a species loads, EcoSim registers every tag its actions and goals mention i
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 
 ```cpp
-// EcoAction.h  (sketch: the asset-side definition, converted to FEcoActionDef for the planner)
+// EcoAction.h  (sketch: the asset-side definition; EcoSim builds an EcoPlanner FEcoActionDef from it, turning tags into fact ids)
 // Stateless definition stored in the species asset; per-agent data lives in instance data.
 USTRUCT()
 struct ECOSIM_API FEcoAction

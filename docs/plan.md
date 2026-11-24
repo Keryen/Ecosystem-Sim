@@ -53,7 +53,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Game AI Pro 360: Guide to Architecture, ch. 9 (orig. Game AI Pro, ch. 12): Exploring HTN Planners through Example — Troy Humphreys
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf (orig. Game AI Pro Online Edition 2021, ch. 1): Automated AI Testing: Simple tests will save you time — Malte Skarupke [core]
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf (orig. Game AI Pro Online Edition 2021, ch. 4): Knowledge is Power: an Overview of AI Knowledge Representation in Games — Daniel Brewer
-- Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006)
+- Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006) [core]
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
 - Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025): GOAP in a shipped open world; not reviewed yet
 
@@ -90,6 +90,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - The Simplest AI Trick in the Book, Graham's segment (GDC 2024, Vault 1034564) [core]: discouragements
 - Richard Evans, Modeling Individual Personalities in The Sims 3 (GDC 2010) [core]: tiered motive weights, traits as motives, counterfactual debug sliders
 - Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter
+- Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
 - Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill (recommended by the Kogelnig talk; not reviewed yet)
 
@@ -113,7 +114,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter03_Logging_Visualization_in_FINAL_FANTASY_XV.pdf (orig. Game AI Pro 3, ch. 3): Logging Visualization in FINAL FANTASY XV — Johnson, Gravot, Minamino, Guðmundsson, Skubch, Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf (orig. Game AI Pro 3, ch. 6): Debugging AI with Instant In-Game Scrubbing — David Young
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf (orig. Game AI Pro 3, ch. 7): But, It Worked on My Machine! How to Build Robust AI for Your Game — Sergio Ocio Barriales
-- Unreal docs: Gameplay Debugger and Visual Logger
+- Unreal docs: Gameplay Debugger and Visual Logger [core]
 - Mika Vehkala and Bill Merrill, Out of Sight, Out of Mind: Improving Visualization of AI Info (GDC 2014) [core]: Merrill's part, pages 26–32
 
 ### M4 Species as data
@@ -141,6 +142,7 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - Game AI Pro 360: Guide to Architecture, ch. 21 (orig. Game AI Pro 3, ch. 8): Modular AI — Kevin Dill and Christopher Dragert
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter42_Building_Custom_Static_Checkers_Using_Declarative_Programming.pdf (orig. Game AI Pro 3, ch. 42): Building Custom Static Checkers Using Declarative Programming — Horswill, Zubek, Viglione
 - Unreal docs: Data Validation
+- Free PDF: https://philarchive.org/archive/EVARPT (paper, 2011): Representing Personality Traits as Conditionals — Richard Evans (optional background for the traits task)
 
 ## Living ecosystem
 
@@ -176,7 +178,8 @@ The world owns resources and populations; creatures are born and die for reasons
 - Game AI Pro 360: Guide to Architecture, ch. 14 (orig. Game AI Pro 2, ch. 7): Possibility Maps for Opportunistic AI and Believable Worlds — John Manslow
 - Game AI Pro 360: Guide to Character Behavior, ch. 5 (orig. Game AI Pro 2, ch. 37): Using Queues to Model a Merchant’s Inventory — John Manslow
 - Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter03_Advanced_Randomness_Techniques_for_Game_AI.pdf (orig. Game AI Pro, ch. 3): Advanced Randomness Techniques for Game AI — Rabin, Silva, Goldblatt
-- Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E
+- Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E [core]
+- Arjen Beij, The AI of Horizon Zero Dawn (Game AI North 2017), via Tommy Thompson's write-up https://www.gamedeveloper.com/design/behind-the-ai-of-horizon-zero-dawn-part-1-: herds as group agents with roles
 
 ### M6 First ecosystem: plants, rabbits, foxes
 
@@ -230,6 +233,7 @@ Run months of simulated time in minutes and read what happened.
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf (orig. Game AI Pro Online Edition 2021, ch. 17): Game Balancing using Genetic Algorithms to Generate Player Agents — Kazuko Manabe and Youichiro Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf (orig. Game AI Pro 3, ch. 40): Vintage Random Number Generators — Éric Jacopin
 - Tynan Sylvester, RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods: loss and recovery as part of the story (five minutes)
+- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question; not read yet
 
 ## Decision gate
 

@@ -13,9 +13,15 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - M1 Task 3: EcoActionDef.h and EcoPlanTypes.h committed. FEcoPlanBudget kept as a struct (budgets vary per request: tests now, per-agent importance in M8); FEcoActionIndex alias added for readability. The headers get their first compile in Task 4.
 - Supplied talk PDFs copied to docs/sources/ (git-ignored); CLAUDE.md now asks for the matching "To consider in EcoSim" items at the start of each task.
 - Eleven talks reviewed (KCD NPC LOD, AI visualisation, ACU crowds, Pentheny and Fray steering, quadruped locomotion, Nightingale, RimWorld, and notes on Graham's utility AI, the GDC 2024 trick session and The Sims 3 personalities); takeaways in docs/references.md, entries in docs/reading-map.md, refinements folded into docs/plan.md tasks and Reading lists for M1–M9.
+- CLAUDE.md: commit locally, never push (Enrique reviews and pushes); README describes the finished plugin and changes only when the design changes.
+- docs/architecture.md brought in line with CLAUDE.md and decisions.md (propositional planner, Blueprint path, Unreal-only debug tools, needs and genetics in the framework role, a "two shapes" section on FEcoAction vs FEcoActionDef).
+- README rewritten in the style of urosidoki/htn_planner: plain opening sentence, rabbit example with the backwards search, Mermaid loop diagram, layout table, references; Visual Studio 2026 corrected. HTN Planner takeaways in docs/references.md and folded into the plan: development-only search trace (M1), caller-owned search buffers (M1 benchmark), plan cursor (M2), reporting unknown facts (M4), Natvis for the world state (M3). M1 plan: Task 4 must not choose nodes by TSet/TMap iteration.
+- Planning-chat changes applied: reading map regraded (Essential, Recommended, Optional; [core] in docs/plan.md marks Essential) with a category on every entry; Orkin, Lague and the Unreal debugger docs added to the map as Essential; four new references (Sea of Thieves testing, Evans 2011 traits paper, Horizon Zero Dawn herds, Kogelnig on determinism) with "To consider" notes; a follow-ups section. Kogelnig's determinism talk could not be located by web search and is marked unverified.
+- UE6: Epic's post (checked on unrealengine.com) confirms UE6 will ship without Blueprints or the Actor Gameplay Framework; noted under the "Watch Blueprint's future in UE6" decision, decision pending.
+- CLAUDE.md: the milestone quiz runs when a milestone's last task is ticked; each status entry ends with a "Numbers" line.
 
 **Decisions**
-- None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note.
+- None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note. The UE6 note records news, not a decision.
 
 **Open questions**
 - Brief non-goals still to confirm: save/load and multiplayer.
@@ -27,6 +33,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 **Next task**
 - Enrique: read Sturtevant, Introduction to Search for Games, before Task 4.
 - Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
+
+**Numbers**: 10 planner tests passing (5 registry, 5 world state); benchmark not measured yet.
 
 ## 2026-11-16 (session spanning 2026-11-15 to 2026-11-16)
 

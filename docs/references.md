@@ -278,3 +278,37 @@ To consider in EcoSim:
 - M2 and M4 conversion: setting a fact the species' registry does not contain is a silent no-op today (FEcoWorldState ignores invalid ids). In development builds, report it once with the tag name, as HTN does with unreferenced writes; M4 validation catches the static cases.
 - M3: a Natvis entry for FEcoWorldState showing its bits, so the Visual Studio debugger shows facts without stepping through code. Optional.
 - Not adopted: ahead-of-time compilation of a text domain. EcoSim's domain is the species asset, converted at load; designers stay in the editor.
+
+## Added from the claude.ai planning chat (2026-11-24)
+Summaries below come from the planning chat's reading of each source; they have not been re-checked against the sources in Claude Code.
+
+### The AI of Horizon Zero Dawn (Arjen Beij, Guerrilla; Game AI North 2017)
+Read through Tommy Thompson's write-up, since the original slides are images: https://www.gamedeveloper.com/design/behind-the-ai-of-horizon-zero-dawn-part-1-
+- Herds are group agents: no body, a shared blackboard, and roles with a cap per role.
+- Under attack, a herd regroups into flee and combat groups.
+- Groups don't update every tick.
+
+To consider in EcoSim:
+- M5 coordination: assign roles through a group agent, which the planner of each member only reacts to (as with Shadow of Mordor's investigation system).
+- M6 herds: when a predator attacks, split the herd into flee and fight groups.
+- Do not adopt the Collective's spawning and recycling of machines: it breaks the no-respawn rule.
+
+### Representing Personality Traits as Conditionals (Richard Evans, 2011 paper)
+Free PDF: https://philarchive.org/archive/EVARPT
+- Tagging actions only with the motives they satisfy made Sims repeat failing actions and lose opportunism; describing actions by their post-conditions fixes it.
+
+To consider in EcoSim:
+- Validation: EcoSim's fact effects already are post-conditions, so the core problem doesn't arise.
+- M2 executor: an action that keeps failing must not be re-chosen forever. Add a repeat discouragement or a failure memory, in line with Graham's discouragements.
+
+### Automated Testing of Gameplay Features in Sea of Thieves (Robert Masella, Rare; GDC 2019)
+Free video: https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features (summary from Tommy Thompson's write-up, part 4)
+- Built on Unreal's automation system: C++ unit tests plus integration tests on test maps, including AI behaviour tests (search the last known position after losing sight).
+- Fast tests ran about every 20 minutes, heavy ones overnight.
+
+To consider in EcoSim:
+- M2 world tests: scenario tests on small test maps, such as "rabbit sees fox, flees, loses sight, resumes drinking", written with CQTest.
+- Split fast and slow test sets in RunTests.bat once world tests exist (planner tests stay in the fast set).
+
+### Debugging Across Time and Platforms: The Power of Determinism (Richard Kogelnig, Havok; AI and Games Conference 2025)
+Listed, not read yet. Slides expected on https://www.havok.com/presentations-and-sessions/; a web search on 2026-11-24 did not locate the talk page. Input for the M7 question of whether reproducible runs cover movement or only simulation state.
