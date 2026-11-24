@@ -56,7 +56,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006) [core]
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
 - Peter Higley, Chris Conway and Éric Jacopin, GOAP: Ten Years of AI Programming (GDC 2015): notes checked against the transcript in docs/references.md
-- Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025): GOAP in a shipped open world; not reviewed yet
+- Matěj Marko, Game AI Summit: Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC) https://gdcvault.com/play/1035576/Game-AI-Summit-Combining-GOAP: GOAP in a shipped open world; not reviewed yet
 
 ### M2 One creature lives
 
