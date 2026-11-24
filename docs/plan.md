@@ -55,6 +55,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf (orig. Game AI Pro Online Edition 2021, ch. 4): Knowledge is Power: an Overview of AI Knowledge Representation in Games — Daniel Brewer
 - Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006) [core]
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
+- Peter Higley, Chris Conway and Éric Jacopin, GOAP: Ten Years of AI Programming (GDC 2015): notes checked against the transcript in docs/references.md
 - Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025): GOAP in a shipped open world; not reviewed yet
 
 ### M2 One creature lives

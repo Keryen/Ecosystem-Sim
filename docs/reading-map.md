@@ -1,6 +1,6 @@
 # Reading map for the Ecosystem Simulation plugin
 
-The user owns the four printed Game AI Pro 360 guides (Architecture; Movement and Pathfinding; Character Behavior; Tactics and Strategy). Those reprint a selection of chapters from Game AI Pro 1–3 with new chapter numbers. Chapters not reprinted there are free PDFs on gameaipro.com (copyright stays with CRC Press or the authors; links point to the official site). Talks and papers are listed with their venue; local copies of supplied slides and every freely downloadable reference are in docs/sources/, with an INDEX.md by milestone (not on GitHub).
+The user owns the four printed Game AI Pro 360 guides (Architecture; Movement and Pathfinding; Character Behavior; Tactics and Strategy). Those reprint a selection of chapters from Game AI Pro 1–3 with new chapter numbers. Every chapter of Game AI Pro 1–3 and the Online Editions, reprinted or not, is also a free PDF on gameaipro.com (copyright stays with CRC Press or the authors; links point to the official site). Talks and papers are listed with their venue; local copies of supplied slides and every freely downloadable reference are in docs/sources/, with an INDEX.md by milestone (not on GitHub).
 
 Format: grade · category · where to read it · original venue · title (authors) · why it matters.
 
@@ -15,6 +15,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 
 - Recommended · Decision-making · Game AI Pro 360: Guide to Architecture, ch. 1 · Game AI Pro, ch. 4 · Behavior Selection Algorithms: An Overview (Dawe, Gargolinski, Dicken, Humphreys, Mark) · Where GOAP sits among FSMs, behaviour trees, utility and HTN
 - Recommended · Architecture · Game AI Pro 360: Guide to Architecture, ch. 2 · Game AI Pro, ch. 5 · Structural Architecture: Common Tricks of the Trade (Kevin Dill) · General patterns for structuring AI code before you lay out the modules
+- Recommended · Planning · [Course](https://www.udemy.com/course/ai_with_goap/) · Udemy · Goal-Oriented Action Planning (Penny de Byl) · The baseline the legacy port followed; audited in docs/m0-audit.md, lectures 20 and 32 in docs/references.md
 
 ## M1 Planner core
 
@@ -23,6 +24,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 - Essential · Planning · Paper · GDC 2006 · Three States and a Plan: The A.I. of F.E.A.R. (Jeff Orkin) · The origin of the architecture: facts, regressive planning, a three-state executor
 - Essential · Testing and reproducibility · [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) · Game AI Pro Online Edition 2021, ch. 1 · Automated AI Testing: Simple tests will save you time (Malte Skarupke) · A testing approach for the planner and behaviours
 - Recommended · Planning · [Web](https://www.redblobgames.com/pathfinding/a-star/introduction.html) · Red Blob Games · Introduction to A* (Amit Patel) · A visual intuition for A*
+- Recommended · Planning · Talk (video) · GDC 2015 · GOAP: Ten Years of AI Programming (Peter Higley, Chris Conway, Éric Jacopin) · Shadow of Mordor's regressive A*, Tomb Raider's extensions, analytics on plan lengths and planning load. Notes checked against the transcript in docs/references.md
 - Recommended · Planning · Talk · GDC 2025 · Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (Matěj Marko) · GOAP in a shipped open world, cited by Smrcek's KCD talk; not reviewed yet
 - Optional · Planning · Game AI Pro 360: Guide to Architecture, ch. 9 · Game AI Pro, ch. 12 · Exploring HTN Planners through Example (Troy Humphreys) · The main alternative to GOAP, useful to know what you’re not choosing
 - Optional · Knowledge and perception · [Free PDF](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf) · Game AI Pro Online Edition 2021, ch. 4 · Knowledge is Power: an Overview of AI Knowledge Representation in Games (Daniel Brewer) · Options for representing facts before you commit to bitsets
@@ -125,10 +127,14 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 
 ## Follow-ups, not reviewed yet
 
-- Optional · Scale and simulation LOD · [Talk](https://gdcvault.com/play/1015405) · GDC 2012 · Off the Beaten Path, Ben Sunshine-Hill's LOD segment · The supplied "Motion Blobs" file is Chris Jurney's Kinect segment of the same session; the part worth watching is Sunshine-Hill's
-- Optional · Decision-making · Talk · GDC 2015 · Building a Better Centaur · Mostly covered by Graham 2024 and Lewis
-- Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026): Enrique is downloading the slides; listed under M2
-- Millington and Funge, Artificial Intelligence for Games, steering chapter; Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019)
+- Optional · Scale and simulation LOD · [Talk](https://gdcvault.com/play/1015405) · GDC 2012 · Off the Beaten Path: Non-Traditional Uses of AI, Ben Sunshine-Hill's LOD segment · The supplied "Motion Blobs" file is Chris Jurney's Kinect segment of the same session; the part worth watching is Sunshine-Hill's
+- Optional · Decision-making · Talk · GDC 2015 · Building a Better Centaur: AI at Massive Scale (Dave Mark, Mike Lewis) · Mostly covered by Graham 2024 and Lewis
+- Optional · Navigation and steering · Book · Artificial Intelligence for Games, steering chapter (Ian Millington, John Funge) · The steering reference Pentheny cites, including the seek-as-force correction
+- Optional · Navigation and steering · Paper · AIIDE 2019 · Pathfinding and Abstraction With Dynamic Terrain Costs (Nathan Sturtevant et al.) · The abstraction behind Nightingale's navigation graph
+- Optional · Navigation and steering · Talk · AI and Games Conference 2026 · Navigation in Kingdom Come: Deliverance (Matěj Marko) · Navigation in a large open world; video due on the conference's channel
+- Optional · Groups and herds · Talk · AI and Games Conference 2026 · From NPCs to Armies: An Introduction to Crowd Simulation for Games (Piotr Gieroba) · Crowd simulation basics; video due on the conference's channel
+
+Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026), is listed under M2; Enrique is downloading the slides.
 
 ## Not relevant to this project
 Racing (except Melder’s heat vision chapter, listed under M6), Kinect and depth-camera tracking (Jurney's segment of Off the Beaten Path, GDC 2012), shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.
