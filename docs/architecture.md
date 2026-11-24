@@ -12,31 +12,43 @@
 
 | Module | Type | Holds |
 |---|---|---|
-| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Facts, actions, A* search, plan cache. Unit-tested without a world |
+| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search, plan cache. Unit-tested without a world |
 | EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |
 
 ## Who extends what
 
-- **Designer**: creates a species asset, picks needs, goals and actions, tunes curves and relations. No code.
-- **Gameplay programmer**: derives from `FEcoAction`, a need or a goal. The new struct appears in every species asset.
-- **Framework (me)**: planner, executor, ecosystem, simulation tiers.
+- **Designer**: creates a species asset, picks needs, goals and actions, tunes curves, traits and relations. No code.
+- **Gameplay programmer**: derives from `FEcoAction`, a need or a goal in C++, or writes an action's execution logic in Blueprint through a thin wrapper action. Either way the new action appears in every species asset.
+- **Framework (me)**: planner, executor, needs, ecosystem, genetics, simulation tiers.
 
 ## Rules
 
-- Planner thinks in discrete facts; needs are continuous and only drive goal choice.
-- Actions are stateless: const methods, per-agent data in instance data.
+- The planner thinks in discrete facts; needs are continuous and only drive goal choice.
+- The planner is propositional: actions have no variables, and an action's target (which plant, which water) is chosen outside the search by cost, one plan candidate per nearby resource, then bound by the executor when the action starts.
+- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget.
+- Actions are stateless: const methods, per-agent data in instance data. Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Ecological state in subsystem-owned structs; actors are views.
 - Movement only through IEcoLocomotion.
 - Agents updated by the subsystem on a budget, not per-actor Tick.
 - Every decision explainable in the debugger.
+- Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no third-party plugins.
 - Population control is a safety net only.
 
-## Code sketches (not final; the fact representation is settled in M1)
+## Facts and actions: two shapes
+
+Facts are GameplayTags in the species asset and bit positions in the planner, so actions exist in two shapes:
+
+- `FEcoAction` (EcoSim, in the species asset): what designers edit. Preconditions and effects are `FGameplayTagContainer`s, plus tunables and execution logic.
+- `FEcoActionDef` (EcoPlanner): what the search sees. Preconditions and effects are lists of `FEcoFactId`, plus a cost.
+
+When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoActionDef`. An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
+
+## Code sketches (the asset side; EcoPlanner's types exist in code)
 
 ```cpp
-// EcoAction.h  (sketch: the exact fact representation is settled in M1)
+// EcoAction.h  (sketch: the asset-side definition, converted to FEcoActionDef for the planner)
 // Stateless definition stored in the species asset; per-agent data lives in instance data.
 USTRUCT()
 struct ECOSIM_API FEcoAction
