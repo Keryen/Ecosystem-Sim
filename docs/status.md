@@ -24,6 +24,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note. The UE6 note records news, not a decision.
 
 **Open questions**
+- M4 Blueprint wrapper: keep it for UE5 users, slim it down, or drop it. Decide before M4.
 - Brief non-goals still to confirm: save/load and multiplayer.
 - Genes: blend parents' values or pick one parent per trait? Decide in M5.
 - M7 reproducibility: movement included or simulation state only?
