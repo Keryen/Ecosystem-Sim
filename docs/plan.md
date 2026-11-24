@@ -92,6 +92,8 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Richard Evans, Modeling Individual Personalities in The Sims 3 (GDC 2010) [core]: tiered motive weights, traits as motives, counterfactual debug sliders
 - Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter
 - Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
+- Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making
+- Sebastian Hanlon and Cody Watts, Behavior Decision System: Dragon Age Inquisition's Utility Scoring Architecture (Game AI Pro 3, ch. 31, free PDF)
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
 - Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill (recommended by the Kogelnig talk; not reviewed yet)
 
@@ -181,6 +183,9 @@ The world owns resources and populations; creatures are born and die for reasons
 - Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter03_Advanced_Randomness_Techniques_for_Game_AI.pdf (orig. Game AI Pro, ch. 3): Advanced Randomness Techniques for Game AI — Rabin, Silva, Goldblatt
 - Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E [core]
 - Arjen Beij, The AI of Horizon Zero Dawn (Game AI North 2017), via Tommy Thompson's write-up https://www.gamedeveloper.com/design/behind-the-ai-of-horizon-zero-dawn-part-1-: herds as group agents with roles
+- Steve Rabin, Agent Reaction Time: How Fast Should an AI React? (Game AI Pro 2, ch. 5, free PDF): reaction delays, a candidate trait
+- Eric Johnson, Guide to Effective Auto-Generated Spatial Queries (Game AI Pro 3, ch. 26, free PDF): EQS-style position queries
+- Optional (Game AI Pro free PDFs): Crytek's Target Tracks Perception System (Rich Welsh); How to Catch a Ninja (Brook Miles); The Role of Time in Spatio-Temporal Reasoning (Wetzel, Anderson); Squad Coordination in Days Gone (Tobias Karlsson)
 
 ### M6 First ecosystem: plants, rabbits, foxes
 
@@ -210,6 +215,10 @@ A Lague-style world built only from the framework, starting simple and adding th
 - Game AI Pro 360: Guide to Architecture, ch. 18 (orig. Game AI Pro 2, ch. 11): Smart Zones to Create the Ambience of Life — de Sevin, Chopinaud, Mars
 - Game AI Pro 360: Guide to Character Behavior, ch. 11 (orig. Game AI Pro 3, ch. 35): Ambient Interactions: Improving Believability by Leveraging Rule-Based AI — Hendrik Skubch
 - Graham Pentheny, Crowd Simulation through Steering Behaviors and Flow Fields (GDC 2013), slides 14–25, 49 and 51–53: artificial choke points, flow fields, debug overlays
+- Carles Ros Martínez, Obstacle avoidance for robots of multiple sizes and forms in Horizon Zero Dawn (Game AI Pro Online Edition 2021, ch. 9, free PDF): avoidance for elongated, animal-shaped creatures
+- Rich Welsh, Looking for Trouble: Making NPCs Search Realistically (Game AI Pro 2, ch. 27, free PDF): a fox searching for a lost rabbit
+- Laurent Couvidou, Flooding the Influence Map for Chase in Dishonored 2 (Game AI Pro Online Edition 2021, ch. 6, free PDF): hunting and fleeing
+- Optional (Game AI Pro free PDFs): Taming Spatial Queries (Eric Johnson); RVO and ORCA: How They Really Work (Ben Sunshine-Hill)
 
 ### M7 Balancing harness
 
@@ -311,6 +320,7 @@ Your tech designer builds the showcase world (a savanna, or something fantastic)
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 47–61 — Richard Kogelnig. Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
 - Free PDF: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf (orig. Game AI Pro, ch. 25): Animation-Driven Locomotion with Locomotion Planning — Jarosław Ciupiński (if the showcase uses animation-driven movement)
 - Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016) [core]: slides 42–57
+- Optional (Game AI Pro 3 free PDFs): Optimization for Smooth Paths (Mark Langerak); The Illusion of Intelligence (Steve Rabin)
 
 ## Fab release
 
