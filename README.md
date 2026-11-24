@@ -47,4 +47,4 @@ Design documents, decisions and references live in the `docs` folder.
 
 ## Author
 
-Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen)). Showcase world in collaboration with Samuel Baltasar, technical game designer.
+Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen)).
