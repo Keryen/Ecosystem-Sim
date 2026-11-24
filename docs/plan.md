@@ -34,10 +34,10 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 
 - [x] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts (2026-11-24)
 - [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check. The check sees the desired values from the search ("can I reach that water?"), as Shadow of Mordor's IsValid did, not a simulated future world
-- [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts
+- [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts. In development builds only, an optional trace records expanded nodes and rejected actions with the unmet fact as plain data, so tests can assert on explanations and M3 renders the same data (HTN Planner)
 - [ ] Deterministic tie-breaking and a small plan cache. Deterministic includes never depending on TSet or TMap iteration order, so a decision can be re-run later from its stored inputs (Merrill, GDC 2014)
 - [ ] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted
-- [ ] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes
+- [ ] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes. Measure as Jacopin advises (microseconds, repeated runs, 4 significant digits, measurement code behind a macro) and add a scaling case and a competition case. Search buffers are owned by the caller and reused across calls, with peak usage reported (HTN Planner)
 - [ ] Regression tests for the four bugs found in the M0 audit (dangling nodes, lost parent state, ignored beliefs, zero-count states)
 
 **Done when:** Tests are green, benchmark numbers are written down, and the string-keyed planner is gone.
@@ -63,7 +63,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
 - [ ] One agent component holding needs (no separate component per feature); needs change over time from curves and report an urgency. Needs and curves are normalised to 0–1, curves anchored on a neutral 0.5, with piecewise-linear curves as a designer option (Graham, GDC 2024)
 - [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker. Below an urgency threshold a need may trigger a short reaction without a plan, as in Tomb Raider (first thrown rock: a reaction; second: an investigation). Goal weights are tiered, survival far above mating (Evans, The Sims 3). If goals gain considerations beyond urgency × weight, combine them with the geometric mean and keep discouragements as a separate multiplied list (Graham, GDC 2024)
-- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling. Abort is graceful from the start, because M8 demotion will use the same path (Smrcek, KCD)
+- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling. Abort is graceful from the start, because M8 demotion will use the same path (Smrcek, KCD). Plan stepping is a small cursor type in EcoPlanner (current action, complete, fail), so it is unit-tested without a world (HTN Planner)
 - [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost. A cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper (hysteresis for targets as well as goals). If a target’s identity must travel through a plan, use a fact whose value is a handle set by the goal or candidate, as Shadow of Mordor did. Candidates are filtered by connected-component reachability first, so no plan targets an unreachable plant (Nightingale, GDC 2023)
 - [ ] Goal monitoring: the goal can end a plan early or cancel it when its target is gone (prey fled or died)
 - [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans
@@ -97,7 +97,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
 Debug tools that answer “why did it do that?” without a breakpoint.
 
-- [ ] Gameplay Debugger category: need bars, active goal, current plan and step
+- [ ] Gameplay Debugger category: need bars, active goal, current plan and step. Optional: a Natvis entry for FEcoWorldState so the Visual Studio debugger shows its facts (HTN Planner)
 - [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget)
 - [ ] Visual Logger: plan events and positions, so you can scrub a run
 - [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger. Each past decision keeps its rejected alternatives and the reasons, not only the chosen plan, stored as indices into the species asset in a ring buffer per agent, together with the search inputs so a decision can be re-run and shown in full (Merrill, GDC 2014)
@@ -126,7 +126,7 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - [ ] Ecological relations as data: diet and threat tags
 - [ ] Traits as data: per-agent values (speed, sense range, gestation time, mating urge) with species defaults and allowed ranges, read by actions and needs instead of hardcoded numbers, so genes can vary them later. A body-size trait gives the nav radius (half the shoulder width, Karlsson). Behavioural traits may shift a need's curve or scale a goal weight (Evans)
 - [ ] Blueprint actions: a UObject-based Blueprint action base plus a USTRUCT wrapper that runs it, since Blueprint can’t derive from a USTRUCT. Planning data (preconditions, effects, cost) stays in the struct; only the execution logic is in Blueprint. Stateless by default like C++ actions: one shared object per species asset (as with anim notifies), per-agent data through instance data, with helper nodes to read and write it and a validator that warns about mutable Blueprint variables. Measure the Blueprint call overhead against a C++ action. After the usability test, decide whether an opt-in per-agent instancing flag (like GAS’s instancing policy) is worth its cost
-- [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets
+- [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets. At runtime in development builds, setting a fact the species' registry doesn't contain is reported once with its tag name instead of being silently ignored (HTN Planner)
 - [ ] Extension guide v0: add one new action and one new need using only your guide
 - [ ] Usability test: Samuel builds a species from your guide, data plus at most one action struct, while you note the friction
 

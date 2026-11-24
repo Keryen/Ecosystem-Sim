@@ -258,3 +258,23 @@ To consider in EcoSim (from the talks above; raise each in that task's design no
 
 Follow-ups worth finding: Matěj Marko, Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC 2025); Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019); Evans's paper on The Sims 3 personalities.
 Not relevant: Chris Jurney, Motion Blobs (Double Fine, GDC 2012), about Kinect depth tracking.
+
+## HTN Planner (urosidoki/htn_planner on GitHub; reviewed 2026-11-24)
+https://github.com/urosidoki/htn_planner — read from the README as rendered on the repository page; the docs pages did not load, so cost, partial ordering and replanning details are not covered.
+
+- A C++ hierarchical task network planner for game AI, not an Unreal plugin. Domains are written in a small text language and compiled ahead of time to C (lexer, AST, validation and linking, IR, codegen); the runtime never parses domain source. MIT licence.
+- The planner returns a plan of primitive tasks; "the engine owns action dispatch, replanning policy, scheduling and world-state updates". Execution steps through a plan cursor: resolve, get and complete the current primitive task, with an explicit decomposition status.
+- Engine functions are reached through an injected call-term registry with an explicit policy when a binding is missing (fail silently, or report through a callback).
+- An instrumented build (`HTN_DEBUG_DECOMPOSITION`) records methods, branches, conditions, results, source ranges and scoped values as plain data, independent of any UI; the demo renders it with ImGui, and an engine can render it its own way. Ships a Natvis file for the Visual Studio debugger.
+- In instrumented builds, writes to world-state facts the domain never references are kept for inspection but return false, so mistakes are visible.
+- Backtracking memory is bounded and owned by the client (fixed capacity or fixed with overflow), with per-call usage statistics.
+- Tests cover compiler diagnostics, generated planning, backtracking, ABI validation, concurrency and the public integration API; separate benchmark and diagnostic-test projects.
+- README style: one plain sentence saying what it is, an honest project-status section, a small domain example followed by two sentences on what it means, a Mermaid pipeline diagram, a repository layout table, each section linking to deeper docs.
+
+To consider in EcoSim:
+- M1 search (second M1 plan): an optional trace output, compiled only in development builds behind a macro, recording expanded nodes and rejected actions with the unmet fact as plain data in EcoPlanner. Tests can assert on explanations, and the M3 debugger renders the same data. Confirms the plain-data, UI-independent direction already chosen for M3.
+- M1 benchmark task: search buffers owned by the caller and reused across calls instead of allocated per call, with peak usage reported per call; fits Jacopin's "shrink memory first".
+- M2 executor: a plan cursor (current action, complete, fail) as a small type in EcoPlanner, so plan stepping is unit-tested without a world. Confirms the planner returns a plan and the executor owns dispatch, replanning and cancellation.
+- M2 and M4 conversion: setting a fact the species' registry does not contain is a silent no-op today (FEcoWorldState ignores invalid ids). In development builds, report it once with the tag name, as HTN does with unreferenced writes; M4 validation catches the static cases.
+- M3: a Natvis entry for FEcoWorldState showing its bits, so the Visual Studio debugger shows facts without stepping through code. Optional.
+- Not adopted: ahead-of-time compilation of a text domain. EcoSim's domain is the species asset, converted at load; designers stay in the editor.

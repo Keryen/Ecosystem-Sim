@@ -1,50 +1,84 @@
 # EcoSim
 
-Ecosystem simulation for Unreal Engine 5.8. Define a species as data, give it needs, goals and actions, and let it decide for itself. Populations grow, hunt, flee, breed and die from those decisions, and the world keeps living when nobody is looking.
+EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts.
 
-> **Status: in development.** The planner core is being built and the plugin is not yet usable in a project. Watch the repository for the first release.
+The first example world follows Sebastian Lague's [Coding Adventure: Simulating an Ecosystem](https://www.youtube.com/watch?v=r_It_X7v-1E): plants, rabbits and foxes.
 
-## What it does
+## Example
 
-**Species are data.** A species is one data asset: its needs and how they change over time, the goals those needs drive, the actions it can take, what it eats, what it fears, and its life cycle. Adding a new species takes no code.
+A rabbit's actions, as the planner sees them:
 
-**Creatures plan.** Each creature chooses a goal by how urgent its needs are, then a GOAP planner finds the cheapest sequence of actions that reaches it. A thirsty rabbit that knows a river goes there and drinks; one that doesn't explores first. Behaviour is not scripted per creature; it falls out of the actions available and the state of the world.
+| Action | Needs | Makes true | Cost |
+|---|---|---|---|
+| Explore | | KnowsWater | 5 |
+| GoToWater | KnowsWater | AtWater | 2 |
+| Drink | AtWater | Hydrated | 1 |
 
-**Everything is explainable.** For any creature, the Gameplay Debugger shows its needs, the goal it chose, the plan it is running, the step it is on, and why other goals and plans were rejected. "Why did it do that?" is answered without a breakpoint.
+The rabbit is thirsty, so its goal is `Hydrated`. The planner searches backwards from the goal: `Drink` makes `Hydrated` true but needs `AtWater`; `GoToWater` gives `AtWater` but needs `KnowsWater`. It stops as soon as the remaining needs are already true.
 
-**Populations regulate themselves.** Plants regrow, water has capacity, creatures reserve what they are about to use so two foxes don't chase the same rabbit. Births and deaths come from the simulation, not from spawn scripts; population limits exist only as a safety net.
+- A rabbit that knows where water is gets `GoToWater → Drink`, cost 3.
+- One that doesn't gets `Explore → GoToWater → Drink`, cost 8.
 
-**Species evolve.** Traits such as speed, sense range and gestation time are genes: inherited from both parents, mutated slightly, and shaped by who survives.
+Nobody wrote that sequence; it falls out of the actions available. These two cases are among the planner's automated tests.
 
-**The world lives off-screen.** Distant or unseen creatures are simulated at lower cost, down to an abstract tier with no actor at all, so a region you left keeps changing while you are away.
+## How it works
 
-## Design in brief
+```mermaid
+flowchart LR
+    Needs["Needs<br/>hunger, thirst, fear"] --> Goal["Goal selection<br/>most urgent need wins"]
+    Goal --> Planner["Planner<br/>cheapest action sequence"]
+    Planner --> Executor["Executor<br/>move, animate, use"]
+    Executor --> World["World<br/>resources, populations"]
+    World --> Needs
+```
 
-- The planner reasons over discrete facts stored as a GameplayTag-indexed bitset and searches backwards from the goal, as in F.E.A.R. and Shadow of Mordor. Continuous needs only decide which goal wins.
-- The planner is a standalone module with no dependency on the Engine module, so it is unit-tested without a world.
-- Ecological state lives in plain structs owned by a world subsystem; actors are views onto it. That is what makes simulation LOD and off-screen life possible.
-- Debug tooling uses only Unreal's own systems: Gameplay Debugger, Visual Logger and Slate. No third-party dependencies.
+- **Facts, not numbers, in the planner.** The planner reasons over true-or-false facts named by GameplayTags and stored as one bit each. Continuous needs only decide which goal is worth pursuing.
+- **Species are data.** A species is one data asset: needs, goals, actions, diet, threats, life cycle. New actions are small C++ structs or Blueprints and appear in every species asset.
+- **Every decision is explainable.** The Gameplay Debugger shows each creature's needs, the goal it chose, its plan, and why the alternatives were rejected.
+- **The world keeps going off-screen.** Simulation state lives outside the actors, so distant creatures can be simulated cheaply, down to a tier with no actor at all.
+- **Species evolve.** Traits such as speed and sense range are inherited from both parents with small mutations.
 
-Design documents, decisions and references live in the `docs` folder.
+The design in more depth is in [docs/architecture.md](docs/architecture.md).
 
 ## Requirements
 
 - Unreal Engine 5.8.4
-- Visual Studio 2022 with the *Game development with C++* workload
-- Git LFS, for the binary assets in this repository
+- Visual Studio 2026 with the *Game development with C++* workload
+- Git LFS
 
-## Building from source
+## Build
 
 1. Clone the repository with Git LFS installed.
-2. Run `GenerateProjectFiles.bat`, or right-click `EcoSimHost.uproject` and choose *Generate Visual Studio project files*.
-3. Open `EcoSimHost.sln` and build the `EcoSimHostEditor` target (Development Editor, Win64).
+2. Run `GenerateProjectFiles.bat`.
+3. Open `EcoSimHost.sln` and build `EcoSimHostEditor` (Development Editor, Win64).
 
-`EcoSimHost` is a minimal host project; the plugin itself is in `Plugins/EcoSim`. The batch files assume the engine at `C:\Unreal Engine\UE_5.8`; change `ENGINE_DIR` at the top of each if yours is elsewhere.
+The batch files expect the engine at `C:\Unreal Engine\UE_5.8`; edit `ENGINE_DIR` at the top of each if yours is elsewhere.
 
-## Running the tests
+## Tests
 
-`RunTests.bat` builds the editor target, runs the automation tests headless and exits non-zero on any failure. Pass a filter as the first argument to run a subset, for example `RunTests.bat EcoSim.Planner`. The same tests appear in the editor under *Tools › Session Frontend › Automation*.
+```
+RunTests.bat                    all EcoSim tests
+RunTests.bat EcoSim.Planner     a subset, by name prefix
+```
+
+Builds the editor, runs the automation tests headless and exits non-zero on any failure. The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `Plugins/EcoSim/Source/EcoPlanner` | The planner: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
+| `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
+| `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
+| `Source/EcoSimHost` | Minimal host project that loads the plugin |
+| `docs` | Architecture, decisions, plan and reading notes |
+
+## References
+
+- Jeff Orkin, *Three States and a Plan: The A.I. of F.E.A.R.* (GDC 2006): the planner's design.
+- Peter Higley, Chris Conway and Éric Jacopin, *GOAP: Ten Years of AI Programming* (GDC 2015): Shadow of Mordor and Tomb Raider in practice.
+- Sebastian Lague, *Coding Adventure: Simulating an Ecosystem*: the first example world.
 
 ## Author
 
-Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen)).
+Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen))
