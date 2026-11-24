@@ -10,14 +10,14 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Working agreement changed in CLAUDE.md: pair coding in small reviewable pieces, Enrique understands every line before it is committed; never a whole system in one go. Also: Claude regenerates project files after any file change; member order rule in docs/coding-standards.md.
 - M1 Task 1: RunTests.bat and FEcoFactRegistry, 5 tests green. Visual Studio showed false errors until the solution was reloaded, because EcoPlanner/Public had been empty at the previous regeneration.
 - M1 Task 2: FEcoWorldState (one uint64, Set, Get, operator==, GetTypeHash), paired piece by piece; 10 tests green. Plan task "World state" ticked.
-- M1 Task 3: EcoActionDef.h and EcoPlanTypes.h written, not committed yet; they get their first compile in Task 4.
+- M1 Task 3: EcoActionDef.h and EcoPlanTypes.h committed. FEcoPlanBudget kept as a struct (budgets vary per request: tests now, per-agent importance in M8); FEcoActionIndex alias added for readability. The headers get their first compile in Task 4.
+- Supplied talk PDFs copied to docs/sources/ (git-ignored); CLAUDE.md now asks for the matching "To consider in EcoSim" items at the start of each task.
 - Eleven talks reviewed (KCD NPC LOD, AI visualisation, ACU crowds, Pentheny and Fray steering, quadruped locomotion, Nightingale, RimWorld, and notes on Graham's utility AI, the GDC 2024 trick session and The Sims 3 personalities); takeaways in docs/references.md, entries in docs/reading-map.md, refinements folded into docs/plan.md tasks and Reading lists for M1–M9.
 
 **Decisions**
 - None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note.
 
 **Open questions**
-- FEcoPlanBudget: keep as a struct or flatten MaxNodes and MaxDepth into FEcoPlanRequest? Add a FEcoActionIndex alias for ActionIndices? Settle before committing Task 3.
 - Brief non-goals still to confirm: save/load and multiplayer.
 - Genes: blend parents' values or pick one parent per trait? Decide in M5.
 - M7 reproducibility: movement included or simulation state only?
@@ -26,7 +26,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Next task**
 - Enrique: read Sturtevant, Introduction to Search for Games, before Task 4.
-- Settle the two Task 3 questions, commit Task 3, then Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
+- Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
 
 ## 2026-11-16 (session spanning 2026-11-15 to 2026-11-16)
 

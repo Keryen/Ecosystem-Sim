@@ -12,7 +12,7 @@ I want to understand every part of this project and keep the learning.
 - Boilerplate (module setup, Build.cs, property plumbing, test scaffolding) and visual or debug tools (Gameplay Debugger category, graphs, overlays) can be generated freely.
 - When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
 - Before a task, help me write a 5–10 line design note (what and why) in docs/notes/.
-- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential.
+- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential, and list the "To consider in EcoSim" items from docs/references.md that apply to that task. Local copies of supplied slides and notes are in docs/sources/ (git-ignored, not on GitHub).
 - When a milestone ends, give me a short quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in `C:\Unreal Engine\UE_5.8`. For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.

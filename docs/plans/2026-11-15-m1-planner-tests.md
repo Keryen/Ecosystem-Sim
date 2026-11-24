@@ -192,7 +192,7 @@ git commit -m "Add planner world state"
   struct ECOPLANNER_API FEcoPlanResult
   {
       EEcoPlanStatus Status = EEcoPlanStatus::NoPlan;
-      TArray<int32> ActionIndices;         // indices into Request.Actions, execution order
+      TArray<FEcoActionIndex> ActionIndices; // indices into Request.Actions, execution order (FEcoActionIndex = int32, declared in EcoActionDef.h)
       float TotalCost = 0.f;
       int32 NodesExpanded = 0;
   };
