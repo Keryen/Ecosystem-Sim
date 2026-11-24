@@ -317,11 +317,19 @@ To consider in EcoSim:
 
 ### Representing Personality Traits as Conditionals (Richard Evans, 2011 paper)
 Free PDF: https://philarchive.org/archive/EVARPT
-- Tagging actions only with the motives they satisfy made Sims repeat failing actions and lose opportunism; describing actions by their post-conditions fixes it.
+Corrected on 2026-11-25 after reading the paper (7 pages; the planning chat's summary was partly wrong):
+- The Sims 3 gave each Sim up to 5 of 80 traits, applied three ways: an extra motive per trait with actions tagged as satisfying it, ad-hoc if-thens in code, and rules for social interactions (p2). Weaknesses: a heavy authoring burden per trait, a finite set, incompatibilities written by hand, no link to a Sim's history (p2–3).
+- The problem (p3): actions were tagged at design time with the motives they "promise" to satisfy. When the promise broke (the action failed, or an unforeseen conflict), Sims repeated the failing sequence; and because motives were attached to action types rather than to action instances in context, they lost opportunism.
+- The proposal: a trait is a declarative conditional from world state to emotion, and emotions are what motivate; some traits carry a dissipation rule (p3). Actions declare post-conditions that make the conditionals true (p3–4). Each conditional serves twice: the planner uses it to predict emotions, the simulator to update them (p4–5). Authoring drops from traits × actions to a short list of emotions; extra conditions make a trait more specific; incompatibility is derived rather than written (p5).
+- Numeric traits (Universe, Sims 1 and 2) give quantitative rather than qualitative differences (p5–6). The second of his eight requirements: a trait's effect must be visible in one character's behaviour, not only in statistics (p1–2).
+- "Post-conditions fix repeated failure" is not what the paper shows. Post-conditions loosen the coupling between actions and traits; opportunism comes from computing consequences for each action instance in its context (p6). Results are initial, with no numbers (p6).
 
 To consider in EcoSim:
-- Validation: EcoSim's fact effects already are post-conditions, so the core problem doesn't arise.
+- Validation (corrects the earlier note): EcoSim's effects are also declared per action type at design time, the same shape as the broken promise. `Eat` claims "fed" even when the plant has gone. Preconditions rechecked at action start and the M2 failure memory are the real fix, not the post-conditions themselves.
 - M2 executor: an action that keeps failing must not be re-chosen forever. Add a repeat discouragement or a failure memory, in line with Graham's discouragements.
+- M2 candidates: score each resource's value at runtime (this plant's nutrition now), not only the action type's.
+- M2 and M3: one data source for how much a resource satisfies a need, used both to score candidates and to update the need, so the debugger can show predicted against actual.
+- M4 genes: purely numeric genes show up only statistically. Consider a few qualitative behavioural genes (for example "fox seen: fear gain doubled") that are visible in one creature's behaviour and in the debugger.
 
 ### Automated Testing of Gameplay Features in Sea of Thieves (Robert Masella, Rare; GDC 2019)
 Free video: https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features (summary from Tommy Thompson's write-up, part 4)
@@ -360,3 +368,34 @@ To consider in EcoSim:
 - M3 and M7: snapshot plus inputs as a replay is the same idea as Merrill's re-run on scrub; once the world state is plain structs, a saved state plus a seed can reproduce a bug report.
 - Debugging tip: WinDbg time travel debugging for hard crashes, independent of all of the above.
 - If Fab buyers ever want lockstep or cross-machine replays, the floating-point list becomes relevant (EcoPlanner would need FPSemantics = Precise and no reliance on platform sin, cos or pow). Not planned.
+
+## Best Practices for Character Navigation (Ben Sunshine-Hill, Havok; GDC 2026; read 2026-11-25)
+Slides with full speaker notes, 75 pages: https://aka.ms/bengdc26 (local copy in docs/sources/). Page numbers are PDF pages.
+- Run a line-of-sight test before any A*. Small navmesh faces give visibly non-shortest paths (p11). Only data that changes A* belongs on navmesh faces; anything else goes in a separate grid or BVH (p15). A few navmesh buckets, each the lowest common denominator for its group of body sizes (p13).
+- A* is slowest when it fails, because it explores everything reachable: check connected components first (caveats: one-way links count as two-way, and removing connections forces a rebuild) (p29–32).
+- Multiplying the heuristic by a constant above 1 is a big speed win but can give visibly longer paths (p35). Iteration caps are not robust; distance-based cost limits are better. In development builds, search past the limit and report the paths it would have wrongly rejected (p36–37).
+- Large "only if nothing else works" penalties blow up iteration counts. Use two phases: test reachability without the penalised faces, then allow them with little or no penalty (p38–39).
+- Keep the corridor and re-run the funnel every frame; repath only when the character leaves the corridor (p41). Smoothing is best effort and needs a fallback (p42).
+- Detect "stuck" when progress along the ideal direction stays below a target for n frames; the fallback is to shrink the radius step by step (p48–49).
+- Force accumulation suits flocks only; context steering arbitrates better, and good avoidance resolves early (p50–53). Squads: one path for a leader proxy rather than RVO or ORCA (p56–58). Quadrupeds in open terrain can use a circular footprint and be treated like bipeds (p64).
+- Time-slice pathfinding: a few frames of latency are fine, frame hitches are not (p72–73).
+
+Checked in the UE 5.8 source: the engine already offers asynchronous path queries (`FindPathAsync`, NavigationSystem.h:668), a cost limit on a query with `ComputeCostLimitFromHeuristic` (NavigationSystemTypes.h), and a heuristic scale on the Recast navmesh (`ARecastNavMesh::HeuristicScale`, RecastNavMesh.h:984). No public connected-component (island) query was found in NavigationSystem's headers.
+
+To consider in EcoSim:
+- M2 targets (confirms Nightingale): filter candidates by connected component, then rank by a cheap distance estimate. The island query may have to be our own.
+- M2 locomotion interface (refines): IEcoLocomotion returns a stuck or failed status to the action; the adapter owns stuck detection, the radius fallback, repathing only on leaving the corridor, and time-sliced asynchronous queries with a cost limit, using the engine features above.
+- M4 traits (refines Karlsson): a continuous body-size gene maps onto a few nav-agent size buckets, not one size per creature.
+- M5 (new): territories, grass density and similar data stay out of nav areas, in the spatial grid.
+- M6 fleeing (confirms Kogelnig): no large path penalties for foxes; a hard "avoid" is a filter first, then a fallback without it.
+
+## GDC 2015 GOAP decks checked (2026-11-25)
+Higley's (Shadow of Mordor) and Conway's (Tomb Raider) decks from archive.org, compared with the transcript-based notes above: no contradictions. Not in the slides themselves (they come from the talk audio): Conway's "2–3 weeks, 90% intact", Godfather as the source of motives, and the first-rock reaction. Details the notes missed:
+- Higley: movement and head tracking are low-level systems outside the planner (p39–40), and sensors and target selection are planner-driving systems next to awareness (p43–44). Both back EcoSim's locomotion interface and its targets chosen outside the search. One action (GoToTarget) can satisfy both "at" and "near" (p7).
+- Conway: plan candidates go into one A* "options pool" (p13), not separate searches. The closest object may not be best, because its requirements can need a longer plan (p14). The penalty on secondary targets is a multiplier tunable per goal, not an added cost (p15). Objects may advertise an effect that differs from what really happens (p10). Parents must not change requirements so that completion becomes impossible (p21). Abort also covers "a better target appeared" (p22). Success statistics are pooled per NPC type (p30). The debugger shows when each action started, why each finished, the status of actions not yet started (p38), why no better plan was taken while this one runs (p39), and the final state of the previous plan (p40).
+
+To consider in EcoSim:
+- M2 context costs: seed one search with one root per plan candidate instead of running one search per resource, and make the secondary-target penalty a per-goal multiplier.
+- M2 executor: abort when a clearly better target appears, not only when the target becomes invalid.
+- M3 decision history: action start times, why each completed action finished, the state of actions not yet started, and the final state of the previous plan.
+- M7: success statistics pooled per species, next to the per-agent failure memory.
