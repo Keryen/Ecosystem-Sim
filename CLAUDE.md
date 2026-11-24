@@ -52,7 +52,7 @@ Details and code sketches: docs/architecture.md
 
 Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: const by default, minimal reflection, comment every UPROPERTY/UFUNCTION, includes alphabetical with the generated header last, no commented-out or stub code, TODO(name) format.
 
-Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines.
+Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines. Commit locally, but never push: I review and push myself, even when I ask for changes to be "pushed".
 
 After adding, removing, renaming or moving any source file or module, or editing a `.uplugin` or `Build.cs`, regenerate the project files yourself: `Build.bat -projectfiles -project="<uproject>" -game -engine` (the same command `GenerateProjectFiles.bat` runs, without its pause). Say when you did it.
 
