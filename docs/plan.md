@@ -102,7 +102,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 Debug tools that answer “why did it do that?” without a breakpoint.
 
 - [ ] Gameplay Debugger category: need bars, active goal, current plan and step. Optional: a Natvis entry for FEcoWorldState so the Visual Studio debugger shows its facts (HTN Planner)
-- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget). The debugger shows the regressive chain (goal facts back to the current state), since regressive search is harder to follow than forward search (Jacopin), and lists the actions valid in the current state (Sturtevant)
+- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget). The debugger shows the regressive chain (goal facts back to the current state), since regressive search is harder to follow than forward search (Jacopin), and lists the actions valid in the current state (Sturtevant). Goal and target choices show the top 3 candidates with their scores and the margin between first and second, so a near-tie that may flicker is visible (Hashimoto, CAPCOM RE:2026)
 - [ ] Visual Logger: plan events and positions, so you can scrub a run
 - [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger. Each past decision keeps its rejected alternatives and the reasons, not only the chosen plan, stored as indices into the species asset in a ring buffer per agent, together with the search inputs so a decision can be re-run and shown in full (Merrill, GDC 2014). Also when each action started, why each finished, the state of actions not yet started, the final state of the previous plan (Conway), and predicted against actual need relief (Evans 2011)
 - [ ] Console commands: pause a creature, force a goal, set a need, change time scale. Setting a need doubles as Evans's counterfactual view: change it and watch the choice change
@@ -158,7 +158,7 @@ The world owns resources and populations; creatures are born and die for reasons
 - [ ] World subsystem: registry of agents, resources and populations per species. Everything refers to agents by a stable id, never by actor pointer, because actors are swapped at promotion and demotion (Cournoyer, ACU)
 - [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook. Resources spawned at runtime do not carve the NavMesh by default (GOAP course, lecture 32). Optional idea: deaths and failures that create resources for other species, such as carcasses or droppings
 - [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations, and whether resources can also act as steering attractors (Kogelnig)
-- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing. Facts such as "water nearby" are derived from one owner (grid or registry), never kept as hand-maintained counters (GOAP course, lecture 20). Lague's repo ideas: per-species region maps with early-out nearest queries, precomputed nearest water per tile, predator and prey lists derived from diet. Territories and grass density live in the grid, never in nav areas (Sunshine-Hill)
+- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing. Facts such as "water nearby" are derived from one owner (grid or registry), never kept as hand-maintained counters (GOAP course, lecture 20). Lague's repo ideas: per-species region maps with early-out nearest queries, precomputed nearest water per tile, predator and prey lists derived from diet. Territories and grass density live in the grid, never in nav areas (Sunshine-Hill). Perception results become facts through normalised bands such as ThreatNear and ThreatFar; each band costs one of the 64 facts (Abe et al., CAPCOM RE:2026)
 - [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
 - [ ] Genes: each trait is inherited from both parents at birth (blend or pick per trait) plus a small random mutation, clamped to the species range, as in Lague’s video. Births log the parents’ and child’s genes
 - [ ] Event stream: births, deaths by cause, kills. Events also promote nearby agents out of the abstract tier, instead of giving abstract agents perception (Smrcek, KCD)
@@ -276,7 +276,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 - [ ] Budgeted tier selection inspired by the LOD Trader. Start with KCD2's version: sort by distance, fixed quotas per tier, hysteresis, a round-robin refresh, and agents mid-switch still counting against the budget
 - [ ] Abstract regional simulation using the same rates as the individual one; no top-down steering towards target ratios (unlike The Sims 3's story progression)
 - [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts. Promotion re-dresses a pooled actor from the agent's data and replans, rather than restoring the middle of a plan (Cournoyer, ACU)
-- [ ] Performance benchmark: agent counts vs milliseconds per frame
+- [ ] Performance benchmark: agent counts vs milliseconds per frame. Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026)
 - [ ] Spike: evaluate Mass for the reduced tier (optional)
 
 **Done when:** Leave a region, come back, and its populations have moved on believably.
@@ -306,7 +306,7 @@ Your tech designer builds the showcase world (a savanna, or something fantastic)
 - [ ] Authoring guide and two sample species for him
 - [ ] Onboarding session: he creates a new species while you note every friction point
 - [ ] Fix the friction points
-- [ ] Support his demo level and animation work through the locomotion and animation hooks. For quadrupeds: spineflex and a speed-dependent head lead instead of turning like a biped (Karlsson, GDC 2016)
+- [ ] Support his demo level and animation work through the locomotion and animation hooks. For quadrupeds: spineflex and a speed-dependent head lead instead of turning like a biped (Karlsson, GDC 2016). Ideas for the attention and death animations: Hashimoto's state-driven gaze and physics-assisted deaths (CAPCOM RE:2026; notes in docs/references.md)
 - [ ] Capture the demo video and write the portfolio write-up
 
 **Done when:** A species you didn’t build lives in the showcase world, and the video shows a full predator–prey cycle.

@@ -125,6 +125,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 - Optional · Navigation and steering · Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 · Game AI Pro, ch. 23 · Crowd Pathfinding and Steering Using Flow Field Tiles (Elijah Emerson) · If many agents share destinations
 - Optional · Navigation and steering · [Unreal docs](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor) · Unreal Engine API reference · NavCorridor plugin · Unreal’s navigation corridors, which Mass Navigation uses according to the Kogelnig talk; check before the Mass spike
 - Optional · Navigation and steering · Slides · GDC 2023 · Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (Arta Seify, Nathan Sturtevant) · UE5: an abstract graph over Recast, connected components for constant-time reachability, k-means placement of creatures. The reachability part also matters at M2, the placement part at M5
+- Optional · Testing and reproducibility · [Slides](https://www.docswell.com/s/CAPCOM_RandD/ZPR1YG-RE2026-WEST-3), [video](https://www.youtube.com/watch?v=ZjUEaWQZfz0) · CAPCOM Open Conference RE:2026 · Neuro-symbolic AI for large 3D game development, the "Auto-play QA" talk (Kazuki Abe, Naohiro Nomura, Yudai Hirata) · Slides 33–36 (a symbolic state vector read by rules) and 68–76 (a heatmap-driven performance patrol). Read before the performance benchmark task
 
 ## M9 Showcase
 
@@ -134,6 +135,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 - Optional · Animation · [Free PDF](https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf) · Game AI Pro, ch. 25 · Animation-Driven Locomotion with Locomotion Planning (Jarosław Ciupiński) · Fitting animations to a refined path, if the showcase uses animation-driven movement
 - Optional · Animation · [Free PDF](https://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter20_Optimization_for_Smooth_Paths.pdf) · Game AI Pro 3, ch. 20 · Optimization for Smooth Paths (Mark Langerak) · Path smoothing in a corridor by convex optimisation, the technique Karlsson's talk uses
 - Optional · Decision-making · [Free PDF](https://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter01_The_Illusion_of_Intelligence.pdf) · Game AI Pro 3, ch. 1 · The Illusion of Intelligence (Steve Rabin) · Tricks that make behaviour read as intelligent, for the showcase
+- Optional · Animation · [Slides](https://www.docswell.com/s/CAPCOM_RandD/5DM839-RE2026-EAST-4), [video](https://www.youtube.com/watch?v=c5sYEaiPohE) · CAPCOM Open Conference RE:2026 · Resident Evil Requiem: animation techniques that sync player and character to create fear and catharsis (Naoki Hashimoto) · Slides 10–25 and 26–37: gaze driven by mental state (targets, turn speed, hold time) and ragdoll deaths built from existing animations. For Samuel's animation work; takeaways in docs/references.md
 
 ## Later, after version 1
 
@@ -179,6 +181,7 @@ Talks whose recording was not available or not found on 2026-11-25. Check again 
 - Kogelnig, Debugging Across Time and Platforms (AI and Games 2025): https://www.youtube.com/watch?v=H3B_C0qV3ok (M7; link found by Enrique 2026-11-25; Claude worked from the slides, the talk is not watched yet)
 - Matěj Marko, Combining GOAP and MBTs (KCD2): GDC Vault page found; a full talk video may also exist (M1)
 - Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014), GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of (M3; Claude has read the slides, Enrique has not seen the talk yet)
+- CAPCOM Open Conference RE:2026, demo segments only (the speaker scripts are already summarised): Hashimoto, slides 23–24, 37, 46, 52–53 (M9); Abe et al., slides 34–35, 42, 73–74 (M8)
 
 ## AI and Games Conference 2026 (London, 10–11 November 2026)
 
