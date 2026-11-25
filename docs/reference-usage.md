@@ -8,9 +8,10 @@ Columns: date · where it was applied · reference · what was used · checked a
 
 | Date | Applied in | Reference | What was used | Checked | Read by |
 |---|---|---|---|---|---|
-| 2026-11-25 | M1 plan, Task 4 notes | Sturtevant, Introduction to Search for Games | Search as state + valid operators + apply; store the action chain, not copies of states; avoid allocations during search | Yes, full chapter, 2026-11-25 | Enrique, Claude |
-| 2026-11-25 | M1 plan, Task 4 notes | Red Blob Games, Introduction to A* | Open and closed list mechanics | Not re-read by Claude | Enrique |
-| 2026-11-25 | M1 plan, Task 4 notes; decisions.md source note | Orkin, Three States and a Plan (GDC 2006) | A* over world states with actions as edges, cost per action, fixed-size world-state arrays, procedural preconditions; search direction only implied | Yes, full paper, 2026-11-25 | Enrique, Claude |
+| 2026-11-26 | decisions.md: regressive A* source note | Jacopin, Optimizing Practical Planning for Game AI | Written statement that GOAP applies actions backwardly from the goal (p117) | Yes, full chapter re-read, 2026-11-26 | Claude |
+| 2026-11-25 | M1 plan, Task 4 notes | Sturtevant, Introduction to Search for Games | Search as state + valid operators + apply; store the action chain, not copies of states; avoid allocations during search | Yes, full chapter, 2026-11-25; re-read 2026-11-26 | Enrique, Claude |
+| 2026-11-25 | M1 plan, Task 4 notes | Red Blob Games, Introduction to A* | Open and closed list mechanics | Yes, web page, re-read by Claude 2026-11-26 (goal test on pop; re-push on a cheaper path) | Enrique, Claude |
+| 2026-11-25 | M1 plan, Task 4 notes; decisions.md source note | Orkin, Three States and a Plan (GDC 2006) | A* over world states with actions as edges, cost per action, fixed-size world-state arrays, procedural preconditions; search direction only implied | Yes, full paper, 2026-11-25; planner section re-read 2026-11-26 | Enrique, Claude |
 | 2026-11-24 | M1 plan, Task 4 constraint | Merrill, Out of Sight (GDC 2014) | Decisions re-runnable from stored inputs, so no TSet or TMap iteration order in the search | Yes, slides, 2026-11-24 | Claude |
 | 2026-11-24 | M1 plan, out-of-scope list and second-plan items | Kogelnig, Debugging Across Time and Platforms (AI and Games 2025) | Same request planned twice gives identical results; costs summed in a fixed order | Yes, full slides, 2026-11-24 | Claude |
 | 2026-11-24 | M1 plan, out-of-scope list | HTN Planner (urosidoki, GitHub) | Development-only search trace as plain data; caller-owned reusable buffers; extension without breaking Plan(Request) | README only (docs pages did not load) | Claude |

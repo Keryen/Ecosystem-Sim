@@ -22,7 +22,7 @@ Repo (work-in-progress rewrite, no reproduction yet): https://github.com/SebLagu
 
 Checked against Orkin's paper on 2026-11-25 (18 pages; local copy in docs/sources/):
 - STRIPS-like: goals are a desired world state; actions have preconditions and effects (p4–5). Four changes from STRIPS (p10–13): a cost per action, used to guide A* to the cheapest plan (A* searches world states, with actions as edges); no add and delete lists, both preconditions and effects being fixed-size arrays of world-state variables, which "makes it trivial to find the action that will have an effect that satisfies some goal or precondition" (p12); procedural preconditions (CheckProceduralPreconditions, for example running away only if a path to safety exists, checked on demand because pathfinding is expensive); and procedural effects (ActivateAction sets the FSM state and parameters, since effects take time).
-- The paper does not state the search direction. Matching effects to the goal and to preconditions implies backward chaining, and Higley confirms regressive A* at Monolith (GDC 2015); "regressive as in F.E.A.R." is therefore implied, not quoted.
+- The paper does not state the search direction. Matching effects to the goal and to preconditions implies backward chaining, and Higley confirms regressive A* at Monolith (GDC 2015). Jacopin states it outright for GOAP: "search as path planning in a space of states, applying actions backwardly from the goal state to the initial state" (Game AI Pro 2, ch. 13, p117, citing Orkin's 2004 chapter in AI Game Programming Wisdom 2). So "regressive as in F.E.A.R." has a written source, though not this paper. Re-read for M1 Task 4 on 2026-11-26 (planner section, p10–13): no corrections.
 - World-state variables are 4-byte values: bools, enums, and handles or pointers to a value in the parent goal's or action's precondition array (AtNode, p12). One slot each, so the planner reasons about one weapon and one target; "attention-selection sub-systems outside of the planner" choose which (p12). This is EcoSim's propositional decision.
 - Goal Sets and Action Sets per character type; a rat with no attack action fails to plan KillEnemy and falls back to Patrol (p6). The same goals with different action sets is EcoSim's species-as-data idea.
 - Benefits: decoupling goals and actions through a shared working memory (p7–8), layering simple behaviours (the "seven layer dip", p8–10), and dynamic problem solving: a blocked door is recorded in working memory and replanning finds another way (p10).
@@ -56,7 +56,11 @@ Lecture 32, monitoring agent states (puddles and janitor):
 ## Others
 - GOAP course (baseline, Unity): Penny de Byl, Goal-Oriented Action Planning (Udemy). Final solution audited in docs/m0-audit.md; lectures 20 and 32 above.
 - Unreal Mass intro: https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
-- Red Blob Games A*: https://www.redblobgames.com/pathfinding/a-star/introduction.html
+- Red Blob Games A*: https://www.redblobgames.com/pathfinding/a-star/introduction.html (read by Enrique; re-read by Claude for M1 Task 4 on 2026-11-26)
+  - The loop: pop the lowest-priority node from a priority queue; for each neighbour, new_cost = cost_so_far[current] + edge cost; if the neighbour is new or new_cost is lower than its best known cost, record the cost, push it with priority new_cost + heuristic, and set came_from. No separate closed list: a node reached again more cheaply is pushed again, which the page notes differs from textbook versions.
+  - Check the goal when a node is removed from the queue, not when it is added: stopping on add only works when every step costs the same and breaks once costs vary (the page's A→E example).
+  - A* finds the optimal path as long as the heuristic never overestimates; a smaller heuristic tends towards Dijkstra, a larger one towards greedy best-first.
+  - To consider in EcoSim, M1 Task 4: test the goal on pop (CheaperPlanWins with DrinkFromPuddle at cost 4 fails if the test is on push, since the puddle node is already satisfied when generated at cost 4 while GoToWater, Drink costs 3); keep a best-cost map keyed by state for lookups only, never iterated.
 - Game AI Pro chapters: docs/reading-map.md
 
 ## GOAP: Ten Years of AI Programming (GDC 2015: Peter Higley, Chris Conway, Éric Jacopin)
@@ -128,7 +132,13 @@ Data structures ("shrink memory first; time cannot be less than space"):
 
 Hot spots in his profiler: matching state predicates to preconditions, and unifying parameters. Both come from parameterised actions. A propositional planner (ours: facts are booleans, targets are chosen outside the search, one plan candidate per resource in M2) has neither.
 
-Also noted: Tomb Raider and Deus Ex: Human Revolution moved to forward search, "which seems easier to debug". We keep regressive search; the M3 debugger has to pay for that.
+Also noted: later GOAP games such as Deus Ex: Human Revolution (Director's Cut) and Tomb Raider (2013) "sometimes" used forward search, "which seems easier to debug" (p117; the chapter does not say which game did what). We keep regressive search; the M3 debugger has to pay for that.
+
+Re-read in full for M1 Task 4 on 2026-11-26. One correction (the forward-search sentence above) and details the notes had missed:
+- p117: GOAP applies actions "backwardly from the goal state to the initial state" and introduced action costs, which Jacopin calls a search heuristic. This is the written source for F.E.A.R.'s search direction (see the F.E.A.R. notes).
+- p118: a complete search returns the shortest plans, so "NPCs won't get redundant or useless actions to execute". For a cost-based A* the equivalent promise is the cheapest plan, which also has no useless actions; the DoesNotRepeatSatisfiedEffect test checks it.
+- p118: game problems alone are too small to show an optimisation; that is why the benchmark needs scaling and competition cases.
+- p120: encode navigation as one action that "magically" reaches the location and delegate its execution to a routine; GoToWater is exactly that.
 
 To apply in EcoSim:
 - M1 world state: one uint64 bitset; equality and hash are integer operations; a closed set of visited states in the search.
@@ -150,6 +160,8 @@ A short introduction to the search section of the book: why and when to search, 
 - Search is a poor fit when operators are expensive to apply, too numerous, or states hard to evaluate; continuous allocation problems suit linear programming better.
 
 What stood out to Enrique: using the planner for debugging tools, search being useful in games well beyond pathfinding, and avoiding memory allocation during the search.
+
+Re-read in full for M1 Task 4 on 2026-11-26: the notes above are correct and complete.
 
 How it maps onto EcoSim's planner:
 - State = the set of goal facts not yet satisfied (regressive search); valid operators = actions with at least one effect in that set; applying an operator = removing its effects and adding its preconditions.

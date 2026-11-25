@@ -17,6 +17,7 @@
 Add new decisions here (date, decision, why).
   - 2026-10-28: The planner uses regressive A* (from the goal's desired state back to the current state), as in F.E.A.R. and Shadow of Mordor; forward search is the HTN style and what the course port did. Trade-off: distance costs and procedural checks are evaluated against the current world, not a simulated future one, so actions recheck preconditions when they start. A forward variant for benchmarking is optional.
     - 2026-11-25 source note: Higley (GDC 2015) confirms regressive A* for Shadow of Mordor. Orkin's 2006 F.E.A.R. paper implies it (effects matched to goals and preconditions) but does not state the direction. The decision is unchanged.
+    - 2026-11-26 source note: Jacopin states it for GOAP in writing ("applying actions backwardly from the goal state to the initial state", Game AI Pro 2, ch. 13, p117, citing Orkin's 2004 chapter).
 - 2026-10-30: Stay inside Unreal for now. Module dependencies are not restricted for portability; a module avoids a dependency only when there is a concrete reason such as testability (EcoPlanner without Engine).
 - 2026-10-30: Editor-only code (asset validation, asset actions, population graphs) lives in its own `EcoSimEditor` module of type `Editor`, so it never ships in packaged builds.
 - 2026-10-30: Module dependencies start in `Public` and move to `Private` when it is clearly better, to be reviewed at the end of a later milestone. For now `EcoSim` exposes EcoPlanner publicly.
