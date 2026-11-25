@@ -139,6 +139,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 
 - Optional · Navigation and steering · Game AI Pro 360: Guide to Movement and Pathfinding, ch. 24 · Game AI Pro 3, ch. 21 · 3D Flight Navigation Using Sparse Voxel Octrees (Daniel Brewer) · For flying creatures
 - Optional · Navigation and steering · [Slides](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) · AI and Games Conference 2026 · Stepping off the shortest path, slides 85–100 (Richard Kogelnig) · Choice routing and via paths: several distinct routes to one goal, chosen by utility, for groups that should split up
+- Optional · Navigation and steering · [GDC Vault](https://gdcvault.com/play/1035587/Game-AI-Summit-Navigating-Expansive) · GDC 2025 Game AI Summit · Navigating Expansive Worlds: Implementing Custom Large World Support in Unreal (Richard Kogelnig) · From the abstract only: navigation data for very large Unreal worlds without stutters or memory blow-ups, traversal analysis, cluster graphs and global region pruning. For a showcase world larger than version 1's; the cluster graph may also bear on the reachability check that Unreal lacks a public query for (M2). Found by Enrique 2026-11-25; not the 2025 determinism talk
 
 ## Follow-ups, not reviewed yet
 
