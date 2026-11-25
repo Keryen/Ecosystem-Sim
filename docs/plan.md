@@ -57,6 +57,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
 - Peter Higley, Chris Conway and Éric Jacopin, GOAP: Ten Years of AI Programming (GDC 2015): notes checked against the transcript in docs/references.md
 - Matěj Marko, Game AI Summit: Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC) https://gdcvault.com/play/1035576/Game-AI-Summit-Combining-GOAP: GOAP in a shipped open world; not reviewed yet
+- Éric Jacopin, AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025) (AI and Games Conference 2025, video https://www.youtube.com/watch?v=33yHDnPAMGw): compare with his GDC 2015 analytics; also input for M7. Not watched yet
 
 ### M2 One creature lives
 
@@ -96,6 +97,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Sebastian Hanlon and Cody Watts, Behavior Decision System: Dragon Age Inquisition's Utility Scoring Architecture (Game AI Pro 3, ch. 31, free PDF)
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
 - Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill. Reviewed: stuck detection, cost limits, two-phase penalties, time-sliced queries; takeaways in docs/references.md
+- Antonio Muñoz Gallego, How to power-up Unreal Engine Behavior Trees: Subnautica 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=uqFBbbRfAgI): utility inside behaviour trees, GAS separating deciding from executing; input for the executor and the M4 Blueprint-wrapper decision. Not watched yet
 
 ### M3 See inside the brain
 
@@ -185,6 +187,8 @@ The world owns resources and populations; creatures are born and die for reasons
 - Arjen Beij, The AI of Horizon Zero Dawn (Game AI North 2017), via Tommy Thompson's write-up https://www.gamedeveloper.com/design/behind-the-ai-of-horizon-zero-dawn-part-1-: herds as group agents with roles
 - Steve Rabin, Agent Reaction Time: How Fast Should an AI React? (Game AI Pro 2, ch. 5, free PDF): reaction delays, a candidate trait
 - Eric Johnson, Guide to Effective Auto-Generated Spatial Queries (Game AI Pro 3, ch. 26, free PDF): EQS-style position queries
+- Pablo Armando Rodríguez Codes, The Living World AI Recipe Book: Practical Insights for Ambient Character Simulation (AI and Games Conference 2025, video https://www.youtube.com/watch?v=IKCRiUl5XxA): roaming, smart objects, reactions, personality and mood, schedules, smart areas. Not watched yet
+- Vadim Petrov, Design for everything in Kingdom Come: Deliverance 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=NjGo2mBxg2M): NPC sight and perception under 3 ms per frame, AI LODs. Not watched yet
 - Optional (Game AI Pro free PDFs): Crytek's Target Tracks Perception System (Rich Welsh); How to Catch a Ninja (Brook Miles); The Role of Time in Spatio-Temporal Reasoning (Wetzel, Anderson); Squad Coordination in Days Gone (Tobias Karlsson)
 
 ### M6 First ecosystem: plants, rabbits, foxes
@@ -295,8 +299,9 @@ The world keeps evolving off-screen at a fraction of the cost.
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 (orig. Game AI Pro, ch. 23): Crowd Pathfinding and Steering Using Flow Field Tiles — Elijah Emerson
 - Epic: Your first 60 minutes with Mass https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
 - Unreal docs: NavCorridor plugin https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor (Unreal’s navigation corridors, used by Mass Navigation according to the Kogelnig talk; check before the Mass spike)
-- Petr Smrcek, Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2 (GDC 2026) [core]: pages 34–51, and 15–31 for the KCD1 failure
+- Petr Smrcek, Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2 (GDC 2026) [core]: pages 34–51, and 15–31 for the KCD1 failure. Same topic at AI and Games Conference 2025 (video https://www.youtube.com/watch?v=yMlTT-yqdmc), to fill gaps the slides leave
 - François Cournoyer and Antoine Fortier, Massive Crowd on Assassin's Creed Unity: AI Recycling (GDC 2015): pages 7–13, 24–26 and 31–43, before promotion and demotion
+- Martin Weusten, The illusion of life: Managing NPCs in Avatar: Frontiers of Pandora (AI and Games Conference 2025; video not published yet): AI logic LOD beyond update rates, targeted LOD boosts, culling, LOD and NPC activities
 - Arta Seify and Nathan Sturtevant, Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (GDC 2023): abstract navigation graph, reachability, placement
 
 ### M9 Showcase with your tech designer

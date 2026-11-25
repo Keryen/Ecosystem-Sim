@@ -2,6 +2,26 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-26
+
+**Done**
+- M1 Task 4 started. Orkin (planner section), Sturtevant, Jacopin and Red Blob re-read before applying them. Jacopin states in writing that GOAP searches backwards from the goal (p117), now the source note on the regressive-A* decision; one overstatement in our Jacopin notes fixed (Tomb Raider and Deus Ex "sometimes" used forward search). Red Blob's goal test on pop and re-push on a cheaper path shaped the design.
+- Design note docs/notes/m1-regressive-search.md: node = unsatisfied goal facts as a uint64 mask plus parent, action, G and depth; heap open list ordered by F with ties to the older node; best-cost map used for lookups only; goal test on pop; the three endings; walking parents from the found node already gives execution order.
+- Code written by Claude at Enrique's request, not yet reviewed or committed: EcoPlanSearch.h/.cpp (`EcoPlanner::Plan`), `FEcoWorldState::GetBits()`, eight search tests, and a shared test header (EcoPlannerTests.h/.cpp) for the test flags and tags, because adding a third test file made the unity build merge the files and the per-file copies collided. Project files regenerated. All 18 tests pass; the test phase takes about 0.3 s.
+- AI and Games Conference 2025 programme (London, 3–4 November 2025) added from the planning chat's review: 13 reading-map entries graded from abstracts and chapter titles (Recommended: Jacopin's planning analytics M1, Muñoz Gallego's Subnautica 2 behaviour trees M2, Rodríguez Codes's living-world recipe book and Petrov's KCD2 perception M5, Weusten's Avatar NPC management M8), the Recommended ones also in the plan's Reading lists; Smrček's 2025 video added to his GDC 2026 entry; Weusten and Shaw on "Recordings to check later". Claude Code checked that all 11 video links open the named talks. Reading map: 134 graded entries. The channel has 25 of the 32 sessions and no 2025 playlist; the 7 unpublished talks were not found by channel or global search on 2026-11-26.
+- Reviewed and not relevant to EcoSim (2025 programme): On-Device Generative Agents (Atelico); reinforcement learning for agents at scale; How to bully AI (Meaning Machine); Latent Landscapes (ML terrain in Prologue); Navigating Legal Frontiers; on-device ML for mobile (Arm); small language models on AWS; Press A for Assistance; From Metrics to Meaning (Sokoban pathfinding metrics); No API. No Problem; Bringing Research to Life in AAA (EA); How to Build a Friend; Variety in Autonomous Playtesting (NHL 26); When Research Meets Release Dates (Riot); the investment panel; Gemini in Unreal Engine; Simulation-Based AI with LLMs (Simon Lucas); But why is it saying that?
+
+**Decisions**
+- Task 4 implementation choices are settled in the design note (GetBits accessor, per-action masks, invalid goal ids read as satisfied until the M4 validator, ties to the lower node index). No design-level decisions.
+
+**Open questions**
+- The planning chat's 2025 summary links Rodríguez Codes's personality and mood to "the M9 alertness draft". That draft was not adopted (2026-11-25); alertness is the open M5 question below, so the talk is filed against M4 traits and M5 instead.
+
+**Next task**
+- Enrique reviews the Task 4 code; then commit, tick the plan tasks and log the reference uses (Step 6 of the plan).
+
+**Numbers**: 18 planner tests passing (5 registry, 5 world state, 8 search), code uncommitted pending review; benchmark not measured yet.
+
 ## 2026-11-24 (session spanning 2026-11-17 to 2026-11-24)
 
 **Done**
