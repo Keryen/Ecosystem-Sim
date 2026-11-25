@@ -153,3 +153,28 @@ Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026), is listed
 
 ## Not relevant to this project
 Racing (except Melder’s heat vision chapter, listed under M6), Kinect and depth-camera tracking (Jurney's segment of Off the Beaten Path, GDC 2012), shooter combat, RTS and strategy search (MCTS, minimax), narrative and analytics chapters, and grid pathfinding optimisations that Unreal's NavMesh already covers.
+
+## Game AI Uncovered (CRC Press, print and ebook only)
+
+Volume Three's full contents were checked on Routledge (https://www.routledge.com/Game-AI-Uncovered-Volume-Three/Roberts/p/book/9781032532561); grades come from titles and the publisher's blurb, not a read. Volumes One and Two: no full contents found online; partial listings mention an Unreal AI framework for Hood: Outlaws and Legends and NPC tethering (Volume One), and decision-making architectures and automated testing with AI planning (Volume Two), which would be worth checking if you have the books.
+
+- Recommended · Decision-making · Book · Game AI Uncovered 3, ch. 16 · Character Utility Behaviour Graph (David Wooldridge) · Utility-based behaviour selection, for M2 goal scoring
+- Recommended · Navigation and steering · Book · Game AI Uncovered 3, ch. 19 · Creature Navigation in the Air and on the Ground (Jason Lok Heng Chin) · Creature ground locomotion, for the M2 adapter
+- Recommended · Debugging and tools · Book · Game AI Uncovered 3, ch. 20 · Debug: Identifying and Presenting Useful Information (Dale Green) · M3 debugger presentation
+- Recommended · Architecture · Book · Game AI Uncovered 3, ch. 6 · Creating Characters Using Components (John Reynolds) · Component-built characters, for M4 species as data
+- Recommended · Testing and reproducibility · Book · Game AI Uncovered 3, ch. 9 · Automated Testing for All Developers (Matthias Siemonsmeier) · Test workflow, for M2 world tests and M7
+- Recommended · Ecosystem and simulation · Book · Game AI Uncovered 3, ch. 15 · AI Spawning Fundamentals (Bruno Rebaque) · Spawn and despawn mechanics for births, deaths and M8 tier changes; not a population-keeping spawner
+- Optional · Architecture · Book · Game AI Uncovered 3, ch. 14 · Behaviour Engine and Language: A Heterogeneous State Machine System (Eric S. Le Saux) · Possibly relevant to the M2 executor
+- Optional · Animation · Book · Game AI Uncovered 3, ch. 11 · Animation-Driven Behaviour (Johan Holthausen) · Possible link between locomotion and animation
+- Optional · Architecture · Book · Game AI Uncovered 3, ch. 21 · Not All AIs Are Made the Same (Tobias Karlsson) · Possibly per-species variation
+- Optional · Navigation and steering · Book · Game AI Uncovered 3, ch. 12 · JP-DRS: Jump-Point Directed Recursion Search (Paul Roberts) · Path search variant; background only
+- Optional · Navigation and steering · Book · Game AI Uncovered 3, ch. 4 · A Simple 3D Waypoint Grid in Eve: Valkyrie (Allan Bruce) · Only if creatures ever need 3D paths
+
+## Recordings to check later
+
+Talks whose recording was not available or not found on 2026-11-25. Check again when the related milestone starts.
+- Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026): GDC Vault recording not accessible yet (M2)
+- AI and Games Conference 2026 talks, due on the conference's YouTube channel: Kogelnig, Stepping off the shortest path (M2, M6, M9); Marko, Navigation in Kingdom Come: Deliverance; Gieroba, From NPCs to Armies (follow-ups)
+- Kogelnig, Debugging Across Time and Platforms (AI and Games 2025): on YouTube per Enrique, link still to add (M7)
+- Matěj Marko, Combining GOAP and MBTs (KCD2): GDC Vault page found; a full talk video may also exist (M1)
+- Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014): no recording found (M3)
