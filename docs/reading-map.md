@@ -63,7 +63,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 - Recommended · Architecture · Game AI Pro 360: Guide to Architecture, ch. 21 · Game AI Pro 3, ch. 8 · Modular AI (Kevin Dill and Christopher Dragert) · Building behaviour from reusable modules, like species from parts
 - Recommended · Debugging and tools · [Free PDF](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter42_Building_Custom_Static_Checkers_Using_Declarative_Programming.pdf) · Game AI Pro 3, ch. 42 · Building Custom Static Checkers Using Declarative Programming (Horswill, Zubek, Viglione) · Ideas for edit-time data validation
 - Recommended · Debugging and tools · Unreal docs · Unreal Engine documentation · Data Validation · The framework edit-time validation plugs into
-- Optional · Decision-making · [Free PDF](https://philarchive.org/archive/EVARPT) · Paper, 2011 · Representing Personality Traits as Conditionals (Richard Evans) · Background for the traits task: why actions need post-conditions, not just the motives they satisfy
+- Optional · Decision-making · [Free PDF](https://philarchive.org/archive/EVARPT) · Paper, 2011 · Representing Personality Traits as Conditionals (Richard Evans) · Traits as conditionals from world state to emotion; why actions tagged per type with the motives they promise made Sims repeat failures. Reviewed; takeaways in docs/references.md
 
 ## M5 Ecosystem layer
 

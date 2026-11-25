@@ -14,11 +14,25 @@ Repo (work-in-progress rewrite, no reproduction yet): https://github.com/SebLagu
 
 ## F.E.A.R. GOAP (Tommy Thompson, AI 101; Orkin GDC 2006)
 
-- Execution FSM with three states: GoTo, Animate, UseSmartObject.
-- About 70 goals with context-dependent priority functions; 120 actions; designers assign actions per character type.
-- Plan safety: validate on a copy of world state; per-goal ReplanRequired; recheck preconditions at action activation.
-- Plans usually 1–2 actions long.
+- Execution FSM with three states: GoTo, Animate, UseSmartObject. (In the paper.)
+- About 70 goals with context-dependent priority functions; 120 actions; designers assign actions per character type. (From Tommy Thompson's video; the numbers are not in Orkin's paper.)
+- Plan safety: validate on a copy of world state; per-goal ReplanRequired; recheck preconditions at action activation. (From Tommy Thompson's video; not in the 2006 paper. EcoSim's architecture rule on validating plans and rechecking preconditions stands on its own merits and on the GDC 2015 talk.)
+- Plans usually 1–2 actions long. (Jacopin's GDC 2015 analytics.)
 - Rats replanning far from the player wasted CPU (found by Jacopin; his chapter is Game AI Pro 360: Architecture, ch. 20). Motivates M8.
+
+Checked against Orkin's paper on 2026-11-25 (18 pages; local copy in docs/sources/):
+- STRIPS-like: goals are a desired world state; actions have preconditions and effects (p4–5). Four changes from STRIPS (p10–13): a cost per action, used to guide A* to the cheapest plan (A* searches world states, with actions as edges); no add and delete lists, both preconditions and effects being fixed-size arrays of world-state variables, which "makes it trivial to find the action that will have an effect that satisfies some goal or precondition" (p12); procedural preconditions (CheckProceduralPreconditions, for example running away only if a path to safety exists, checked on demand because pathfinding is expensive); and procedural effects (ActivateAction sets the FSM state and parameters, since effects take time).
+- The paper does not state the search direction. Matching effects to the goal and to preconditions implies backward chaining, and Higley confirms regressive A* at Monolith (GDC 2015); "regressive as in F.E.A.R." is therefore implied, not quoted.
+- World-state variables are 4-byte values: bools, enums, and handles or pointers to a value in the parent goal's or action's precondition array (AtNode, p12). One slot each, so the planner reasons about one weapon and one target; "attention-selection sub-systems outside of the planner" choose which (p12). This is EcoSim's propositional decision.
+- Goal Sets and Action Sets per character type; a rat with no attack action fails to plan KillEnemy and falls back to Patrol (p6). The same goals with different action sets is EcoSim's species-as-data idea.
+- Benefits: decoupling goals and actions through a shared working memory (p7–8), layering simple behaviours (the "seven layer dip", p8–10), and dynamic problem solving: a blocked door is recorded in working memory and replanning finds another way (p10).
+- Squads: a global coordinator re-clusters AI by proximity; squad behaviours fill slots, send orders that each AI weighs against its own goals (fleeing can trump an order), make sure two AI aren't sent to the same node, and monitor progress (p13–14). Complex squad behaviour emerges from simple ones (p14). Dialogue explains intentions and even a lack of action ("I've got nowhere to go!", p15).
+
+To consider in EcoSim:
+- M1 action contract: procedural checks run on demand, only for actions the search actually considers, because they can be expensive (confirms the plan).
+- M2 executor: failures go into working memory and replanning uses them (confirms the failure memory); procedural effects are the executor starting a primitive, not the world changing at once.
+- M3: a creature's equivalent of "I've got nowhere to go!" in the debugger when no plan exists.
+- M5 coordination: the F.E.A.R. squad pattern (slots, orders weighed against own goals, no two members to the same node) next to the Shadow of Mordor and Horizon Zero Dawn group agents.
 
 ## GOAP course, lectures 20 and 32 (watched 2026-11-05)
 

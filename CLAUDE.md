@@ -16,6 +16,9 @@ I want to understand every part of this project and keep the learning.
 - When the last task of a milestone is ticked in docs/plan.md, run the milestone quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in `C:\Unreal Engine\UE_5.8`. For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.
+- When a task applies a reference, re-read that reference at that moment (local copies in docs/sources/), even if we already have notes on it: confirm the notes are correct, look for details they missed, and fix any earlier use that the source contradicts. Notes written from summaries, videos or other chats are leads, not facts, until checked.
+- Log every applied use of a reference in docs/reference-usage.md (date, where it was applied, what was used, whether and when it was checked against the source, who read it), so the planning chat can update the tracker after a sync.
+- GDC slides belong to a GDC talk: when we have slides without the talk's GDC Vault page in docs/sources/LINKS.md, tell me so I can look it up.
 
 ## Current status
 
@@ -64,3 +67,4 @@ After adding, removing, renaming or moving any source file or module, or editing
 - Reading map (Game AI Pro 360 chapters per milestone): docs/reading-map.md
 - Other references and key takeaways: docs/references.md
 - Decisions: docs/decisions.md. Record new decisions there.
+- Reference usage log (which reference was applied where, and whether it was checked): docs/reference-usage.md

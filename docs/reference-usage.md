@@ -1,0 +1,30 @@
+# Reference usage log
+
+Where each reference has actually been applied: code, decisions, design notes and implementation plans. Ideas only written into future tasks in docs/plan.md are not logged until the task uses them. Newest first.
+
+Columns: date · where it was applied · reference · what was used · checked against the source (and when) · read by.
+
+## M1 Planner core
+
+| Date | Applied in | Reference | What was used | Checked | Read by |
+|---|---|---|---|---|---|
+| 2026-11-25 | M1 plan, Task 4 notes | Sturtevant, Introduction to Search for Games | Search as state + valid operators + apply; store the action chain, not copies of states; avoid allocations during search | Yes, full chapter, 2026-11-25 | Enrique, Claude |
+| 2026-11-25 | M1 plan, Task 4 notes | Red Blob Games, Introduction to A* | Open and closed list mechanics | Not re-read by Claude | Enrique |
+| 2026-11-25 | M1 plan, Task 4 notes; decisions.md source note | Orkin, Three States and a Plan (GDC 2006) | A* over world states with actions as edges, cost per action, fixed-size world-state arrays, procedural preconditions; search direction only implied | Yes, full paper, 2026-11-25 | Enrique, Claude |
+| 2026-11-24 | M1 plan, Task 4 constraint | Merrill, Out of Sight (GDC 2014) | Decisions re-runnable from stored inputs, so no TSet or TMap iteration order in the search | Yes, slides, 2026-11-24 | Claude |
+| 2026-11-24 | M1 plan, out-of-scope list and second-plan items | Kogelnig, Debugging Across Time and Platforms (AI and Games 2025) | Same request planned twice gives identical results; costs summed in a fixed order | Yes, full slides, 2026-11-24 | Claude |
+| 2026-11-24 | M1 plan, out-of-scope list | HTN Planner (urosidoki, GitHub) | Development-only search trace as plain data; caller-owned reusable buffers; extension without breaking Plan(Request) | README only (docs pages did not load) | Claude |
+| 2026-11-24 | Code: EcoWorldState.h | Jacopin, Optimizing Practical Planning for Game AI | One uint64 bitset per state; equality and hash as integer operations; a closed set of visited states in Task 4 | Yes, full chapter, 2026-11-16 | Enrique, Claude |
+| 2026-11-24 | Code: EcoPlanTypes.h | Jacopin; GDC 2015 GOAP talk (Jacopin's analytics) | Node and depth budgets; budget defaults sized for plans of 1–3 actions | Jacopin yes; analytics from the transcript | Enrique, Claude |
+| 2026-11-20 | Code: EcoFactRegistry.h and .cpp | Jacopin | The sharing pattern: intern each fact once, a position as its id, a hash map for lookup | Yes, 2026-11-16 | Enrique, Claude |
+| 2026-11-16 | decisions.md: propositional planner | Jacopin; Orkin; GDC 2015 GOAP talk (Higley) | No variables in actions (Jacopin's hot spots are the cost of variables); targets chosen outside the planner (Orkin p12, Higley p43–44); handle-valued facts as the extension path (Mordor, F.E.A.R. AtNode) | Jacopin 2026-11-16; Orkin 2026-11-25; Higley transcript and deck 2026-11-25 | Enrique, Claude |
+| 2026-11-15 | Design note m1-planner-tests.md; RunTests.bat; registry and world-state tests | Skarupke, Automated AI Testing | Pure tests with no world, under 10 ms each, one case per test, tests only for iterating or reproducing bugs, fast pipeline | Yes, full chapter, 2026-11-15 | Claude (Enrique to read) |
+
+## M0 Groundwork and earlier decisions
+
+| Date | Applied in | Reference | What was used | Checked | Read by |
+|---|---|---|---|---|---|
+| 2026-10-28 | decisions.md: regressive A* | GDC 2015 GOAP talk (Higley); Orkin | Regressive A* from the goal's desired state, heuristic = unsatisfied facts | Higley transcript and deck 2026-11-25; Orkin 2026-11-25 (direction implied) | Enrique, Claude |
+| 2026-10-28 | decisions.md and plan: bitset facts, about 10–20 facts | GDC 2015 GOAP talk (Higley) | Planning cost scales with the number of world-state variables; 40 exclusive booleans folded into one enum | Transcript and deck 2026-11-25 | Enrique, Claude |
+| 2026-10-30 | m0-audit.md | Penny de Byl, GOAP course | Baseline for the audit of the legacy port | Course final solution audited | Enrique |
+| 2026-11-13 | M0 close | Game AI Pro 360 Architecture ch. 1 and 2 (Behavior Selection Algorithms; Structural Architecture) | M0 reading | Read | Enrique |
