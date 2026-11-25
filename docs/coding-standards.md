@@ -5,6 +5,8 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 ## C++
 - A function does only what its name says. Keep public interfaces small.
 - Prefer clear names over comments. If a block needs a comment to explain what it does, extract a well-named function.
+- Keep comments short: one line where possible, only what the code can't say. Long comments go unread.
+- A module's comments describe only that module. No mentions of other modules, the sample content (rabbits, species, the debugger) or milestones, even as examples; the coupling should not exist even conceptually. Tests may use sample-like fixtures.
 - `const` for every value that doesn't change: locals, parameters, pointers whose target doesn't change. Make methods const when possible; prefer static when a function uses no members and never will. Exception: no const member variables (they block move construction).
 - Use immediately invoked lambdas to keep complex initialisation const.
 - Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.
