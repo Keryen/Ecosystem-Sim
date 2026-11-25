@@ -4,22 +4,22 @@ EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose
 
 The first example world follows Sebastian Lague's [Coding Adventure: Simulating an Ecosystem](https://www.youtube.com/watch?v=r_It_X7v-1E): plants, rabbits and foxes.
 
-## Example
+## Project status
 
-A rabbit's actions, as the planner sees them:
+EcoSim is under active development. The public API and the species asset format may change between versions; release notes describe what changed and how to migrate.
 
-| Action | Needs | Makes true | Cost |
-|---|---|---|---|
-| Explore | | KnowsWater | 5 |
-| GoToWater | KnowsWater | AtWater | 2 |
-| Drink | AtWater | Hydrated | 1 |
+Feedback and bug reports are welcome.
 
-The rabbit is thirsty, so its goal is `Hydrated`. The planner searches backwards from the goal: `Drink` makes `Hydrated` true but needs `AtWater`; `GoToWater` gives `AtWater` but needs `KnowsWater`. It stops as soon as the remaining needs are already true.
+## Overview
 
-- A rabbit that knows where water is gets `GoToWater → Drink`, cost 3.
-- One that doesn't gets `Explore → GoToWater → Drink`, cost 8.
+The plugin includes:
 
-Nobody wrote that sequence; it falls out of the actions available. These two cases are among the planner's automated tests.
+- A goal-oriented action planner, in its own module with no dependency on the Engine module.
+- A creature component and a world subsystem that updates creatures on a time budget.
+- Species data assets: needs, goals, actions, diet, threats, life cycle and inheritable traits.
+- A Gameplay Debugger category and Visual Logger output for every decision.
+- Editor tools: species asset validation and population graphs.
+- A sample ecosystem with plants, rabbits and foxes, in a separate plugin.
 
 ## How it works
 
@@ -38,7 +38,22 @@ flowchart LR
 - **The world keeps going off-screen.** Simulation state lives outside the actors, so distant creatures can be simulated cheaply, down to a tier with no actor at all.
 - **Species evolve.** Traits such as speed and sense range are inherited from both parents with small mutations.
 
-The design in more depth is in [docs/architecture.md](docs/architecture.md).
+## Example
+
+A rabbit's actions, as the planner sees them:
+
+| Action | Needs | Makes true | Cost |
+|---|---|---|---|
+| Explore | | KnowsWater | 5 |
+| GoToWater | KnowsWater | AtWater | 2 |
+| Drink | AtWater | Hydrated | 1 |
+
+The rabbit is thirsty, so its goal is `Hydrated`. The planner searches backwards from the goal: `Drink` makes `Hydrated` true but needs `AtWater`; `GoToWater` gives `AtWater` but needs `KnowsWater`. It stops as soon as the remaining needs are already true.
+
+- A rabbit that knows where water is gets `GoToWater → Drink`, cost 3.
+- One that doesn't gets `Explore → GoToWater → Drink`, cost 8.
+
+Nobody wrote that sequence; it falls out of the actions available. These two cases are among the planner's automated tests.
 
 ## Requirements
 
@@ -54,6 +69,21 @@ The design in more depth is in [docs/architecture.md](docs/architecture.md).
 
 The batch files expect the engine at `C:\Unreal Engine\UE_5.8`; edit `ENGINE_DIR` at the top of each if yours is elsewhere.
 
+## Debugging decisions
+
+Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan, and the action being executed. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `Plugins/EcoSim/Source/EcoPlanner` | The planner: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
+| `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
+| `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
+| `Plugins/EcoSample` | The sample ecosystem: plants, rabbits and foxes |
+| `Source/EcoSimHost` | Minimal host project that loads the plugins |
+| `docs` | Architecture, decisions, plan and reading notes |
+
 ## Tests
 
 ```
@@ -63,22 +93,18 @@ RunTests.bat EcoSim.Planner     a subset, by name prefix
 
 Builds the editor, runs the automation tests headless and exits non-zero on any failure. The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
 
-## Repository layout
+## Documentation
 
-| Path | Purpose |
-|---|---|
-| `Plugins/EcoSim/Source/EcoPlanner` | The planner: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
-| `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
-| `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
-| `Source/EcoSimHost` | Minimal host project that loads the plugin |
-| `docs` | Architecture, decisions, plan and reading notes |
-
-## References
-
-- Jeff Orkin, *Three States and a Plan: The A.I. of F.E.A.R.* (GDC 2006): the planner's design.
-- Peter Higley, Chris Conway and Éric Jacopin, *GOAP: Ten Years of AI Programming* (GDC 2015): Shadow of Mordor and Tomb Raider in practice.
-- Sebastian Lague, *Coding Adventure: Simulating an Ecosystem*: the first example world.
+Start with the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. The [decision log](docs/decisions.md) records each design choice and why it was made.
 
 ## Author
 
 Enrique Gonzalez Rodriguez ([Keryen](https://github.com/Keryen))
+
+## Third-party software
+
+None. The plugin uses only Unreal Engine modules.
+
+## License
+
+Not chosen yet. Until a license is added, all rights are reserved.

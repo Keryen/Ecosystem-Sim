@@ -66,5 +66,6 @@ After adding, removing, renaming or moving any source file or module, or editing
 - Legacy course port (read-only reference, do not modify; it stays on UE 5.7, never open it with 5.8): `C:\Unreal Engine\Projects\GOAP`. Audit: docs/m0-audit.md
 - Reading map (Game AI Pro 360 chapters per milestone): docs/reading-map.md
 - Other references and key takeaways: docs/references.md
+- Public reference list: REFERENCES.md, a short curated list of the references that shaped the design, with links to where each is published (never to local copies). README.md does not mention references. When a reference becomes central to a system, or an entry stops being relevant, propose the change to me.
 - Decisions: docs/decisions.md. Record new decisions there.
 - Reference usage log (which reference was applied where, and whether it was checked): docs/reference-usage.md
