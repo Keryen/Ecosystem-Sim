@@ -356,6 +356,7 @@ To consider in EcoSim:
 - Split fast and slow test sets in RunTests.bat once world tests exist (planner tests stay in the fast set).
 
 ### Debugging Across Time and Platforms: The Power of Determinism (Richard Kogelnig, Havok; AI and Games Conference 2025)
+Video: https://www.youtube.com/watch?v=H3B_C0qV3ok (AI and Games Conference channel, published 2026-04-15; link found by Enrique 2026-11-25). The notes below come from the slides; the talk is not watched yet.
 Read in full on 2026-11-24 from the slides Enrique supplied (133 pages, text extract; local copy in docs/sources/). Slide numbers are not printed, so points are given in talk order.
 
 - Opening story: some machines computed 42.0f where others got 23.0f for the same inputs. The cause was x87 80-bit extended precision on x86 release builds, rounding differently from 32-bit float.

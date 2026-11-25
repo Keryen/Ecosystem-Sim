@@ -243,7 +243,7 @@ Run months of simulated time in minutes and read what happened.
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf (orig. Game AI Pro Online Edition 2021, ch. 17): Game Balancing using Genetic Algorithms to Generate Player Agents — Kazuko Manabe and Youichiro Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf (orig. Game AI Pro 3, ch. 40): Vintage Random Number Generators — Éric Jacopin
 - Tynan Sylvester, RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods: loss and recovery as part of the story (five minutes)
-- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question and end-state hash regression tests
+- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; video https://www.youtube.com/watch?v=H3B_C0qV3ok; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question and end-state hash regression tests
 
 ## Decision gate
 
