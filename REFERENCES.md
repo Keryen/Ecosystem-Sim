@@ -15,6 +15,10 @@ The talks, papers and book chapters that shaped EcoSim's design. This is a curat
 - Malte Skarupke, [*Automated AI Testing: Simple tests will save you time*](https://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) (Game AI Pro Online Edition 2021, ch. 1). Small, fast tests that run without a world.
 - Richard Kogelnig, [*Debugging Across Time and Platforms: The Power of Determinism*](https://www.havok.com/presentations-and-sessions/) (AI and Games Conference 2025). The same request always produces the same plan.
 
+## Debugging
+
+- Mika Vehkala and Bill Merrill, [*Out of Sight, Out of Mind: Improving Visualization of AI Info*](https://gdcvault.com/play/1020590/Out-of-Sight-Out-of) (GDC 2014). Record small events and the inputs to each decision, so any past decision can be re-run and shown in full.
+
 ## Needs and goal choice
 
 - David "Rez" Graham, [*An Introduction to Utility Theory*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf) (Game AI Pro, ch. 9). Scoring which need becomes the goal.

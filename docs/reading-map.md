@@ -177,7 +177,7 @@ Talks whose recording was not available or not found on 2026-11-25. Check again 
 - AI and Games Conference 2026 talks (all seen in person by Enrique; transcripts to be added when the videos are public): Kogelnig, Stepping off the shortest path; Marko, Navigation in Kingdom Come: Deliverance; Gieroba, From NPCs to Armies; Erode Mani, SCUM's wildlife; Orkin, narrative planning with HTNs; Seth, cognitive models; Moya García, perception and reaction at scale; Brown, climbing navigation; Fray, test automation workshop
 - Kogelnig, Debugging Across Time and Platforms (AI and Games 2025): on YouTube per Enrique, link still to add (M7)
 - Matěj Marko, Combining GOAP and MBTs (KCD2): GDC Vault page found; a full talk video may also exist (M1)
-- Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014): no recording found (M3)
+- Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014), GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of (M3; Claude has read the slides, Enrique has not seen the talk yet)
 
 ## AI and Games Conference 2026 (London, 10–11 November 2026)
 

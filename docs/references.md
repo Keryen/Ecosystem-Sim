@@ -224,6 +224,7 @@ Read in full from the PDFs; page numbers are PDF pages. None of the slide decks 
 - KCD2 costs: trees 2.6 ms (−50%), LOD handling 0.8 ms, navigation 0.7 ms. Advice: know where every NPC is, use threads, move standard logic into code, set limits early (p66–67).
 
 ### Out of Sight, Out of Mind: Improving Visualization of AI Info (Mika Vehkala, Guerrilla; Bill Merrill, Turtle Rock; GDC 2014 AI Summit)
+GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of
 - Vehkala (p1–20): a hierarchical timeline of tracks per actor; Killzone Shadow Fall shows per-bot plan and HTN-task tracks with "activate plan / abort plan" entries (p7–11). Data-agnostic recording, about a week to integrate. Runs as an external tool (ReView), which our Unreal-only rule excludes.
 - Merrill (p21–38), built in about one person-week: record first, visualise second (p26). Self-contained events with small quantised metadata in one contiguous stream with frame markers, oldest purged when full (p27). The timeline is rebuilt by replaying atomic events such as new path, new plan, plan completed (p28). Each event type versions its own serialiser (p29).
 - Store inputs and re-run on scrub where possible; only that subset needs to be deterministic (p30). Keep metadata minimal: a failed node is node id plus failed precondition id pointing at static data; a tactical query is query id plus context, re-run to show every candidate and score (p31).

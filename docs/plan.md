@@ -118,7 +118,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf (orig. Game AI Pro 3, ch. 6): Debugging AI with Instant In-Game Scrubbing — David Young
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf (orig. Game AI Pro 3, ch. 7): But, It Worked on My Machine! How to Build Robust AI for Your Game — Sergio Ocio Barriales
 - Unreal docs: Gameplay Debugger and Visual Logger [core]
-- Mika Vehkala and Bill Merrill, Out of Sight, Out of Mind: Improving Visualization of AI Info (GDC 2014) [core]: Merrill's part, pages 26–32
+- Mika Vehkala and Bill Merrill, Out of Sight, Out of Mind: Improving Visualization of AI Info (GDC 2014), Vault https://gdcvault.com/play/1020590/Out-of-Sight-Out-of [core]: Merrill's part, pages 26–32
 
 ### M4 Species as data
 
