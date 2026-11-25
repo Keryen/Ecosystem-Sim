@@ -174,14 +174,14 @@ Volume Three's full contents were checked on Routledge (https://www.routledge.co
 
 Talks whose recording was not available or not found on 2026-11-25. Check again when the related milestone starts.
 - Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026): GDC Vault recording not accessible yet (M2)
-- AI and Games Conference 2026 talks, due on the conference's YouTube channel: Kogelnig, Stepping off the shortest path (M2, M6, M9); Marko, Navigation in Kingdom Come: Deliverance; Gieroba, From NPCs to Armies (follow-ups)
+- AI and Games Conference 2026 talks (all seen in person by Enrique; transcripts to be added when the videos are public): Kogelnig, Stepping off the shortest path; Marko, Navigation in Kingdom Come: Deliverance; Gieroba, From NPCs to Armies; Erode Mani, SCUM's wildlife; Orkin, narrative planning with HTNs; Seth, cognitive models; Moya García, perception and reaction at scale; Brown, climbing navigation; Fray, test automation workshop
 - Kogelnig, Debugging Across Time and Platforms (AI and Games 2025): on YouTube per Enrique, link still to add (M7)
 - Matěj Marko, Combining GOAP and MBTs (KCD2): GDC Vault page found; a full talk video may also exist (M1)
 - Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014): no recording found (M3)
 
 ## AI and Games Conference 2026 (London, 10–11 November 2026)
 
-Programme: https://www.aiandgamesconference.com/ (talk pages at /schedule/<title-slug>/). Recordings are due on the conference's YouTube channel; none was verified on 2026-11-25. Grades come from titles. The 2025 programme was not found online (the site shows only 2026, and YouTube blocked automated access); Enrique to send the 2025 playlist.
+Enrique attended the event, so every 2026 talk counts as seen, including Kogelnig's, Marko's and Gieroba's listed earlier. Enrique will add the video transcripts when they are public; takeaways are recorded in docs/references.md then. Programme: https://www.aiandgamesconference.com/ (talk pages at /schedule/<title-slug>/). Recordings are due on the conference's YouTube channel; none was verified on 2026-11-25. Grades come from titles. The 2025 programme was not found online (the site shows only 2026, and YouTube blocked automated access); Enrique to send the 2025 playlist.
 
 - Recommended · Ecosystem and simulation · Talk · AI and Games 2026 · The Making of SCUM's Wildlife: Scaling AI for a Live Multiplayer Game (Jayanth Erode Mani, Splash Damage) · Wildlife AI across many creatures (M4, M5, M8)
 - Recommended · Planning · Talk · AI and Games 2026 · I Plan to Tell You a Story: Narrative Planning with HTNs (Jeff Orkin, Bitpart AI) · F.E.A.R.'s planner author on planning over world state today (M1)
@@ -190,4 +190,4 @@ Programme: https://www.aiandgamesconference.com/ (talk pages at /schedule/<title
 - Optional · Navigation and steering · Talk · AI and Games 2026 · Climbing Up The Walls: Navigation for Characters That Defy Gravity (Chris Brown, Kythera AI) · Navigation beyond ground NavMesh, after version 1
 - Optional · Testing and reproducibility · Workshop · AI and Games 2026 · Creating test automation feedback loops with agents and GameDriver (Andrew Fray, Automated AF) · Automated game testing (M7)
 
-Kogelnig's, Marko's and Gieroba's 2026 talks are listed earlier in this map. All six talks above go on the "Recordings to check later" list until their videos are out.
+Kogelnig's, Marko's and Gieroba's 2026 talks are listed earlier in this map. All 2026 talks are on the "Recordings to check later" list until their videos and transcripts are out.
