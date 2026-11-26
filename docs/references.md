@@ -64,7 +64,7 @@ Lecture 32, monitoring agent states (puddles and janitor):
 - Game AI Pro chapters: docs/reading-map.md
 
 ## GOAP: Ten Years of AI Programming (GDC 2015: Peter Higley, Chris Conway, Éric Jacopin)
-Notes checked against the full talk transcript on 2026-11-17.
+Notes checked against the full talk transcript on 2026-11-17. Higley's deck re-read on 2026-11-26 for the second M1 plan: "IsValid() for Desired World State" on actions, which "may require more World State", and "most of the boolean states were folded into one enumeration" are on the slides; no corrections.
 
 Shadow of Mordor (Peter Higley, Monolith):
 - Goals are a fixed-priority list, evaluated top-down. Each goal has a cheap IsValid check (no point in KillEnemy without a known enemy) and declares a desired world state. If no plan is found, the next valid goal is tried. When a plan finishes, the whole list is evaluated again from the top.
@@ -241,6 +241,7 @@ GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of
 - Merrill (p21–38), built in about one person-week: record first, visualise second (p26). Self-contained events with small quantised metadata in one contiguous stream with frame markers, oldest purged when full (p27). The timeline is rebuilt by replaying atomic events such as new path, new plan, plan completed (p28). Each event type versions its own serialiser (p29).
 - Store inputs and re-run on scrub where possible; only that subset needs to be deterministic (p30). Keep metadata minimal: a failed node is node id plus failed precondition id pointing at static data; a tactical query is query id plus context, re-run to show every candidate and score (p31).
 - Result: new engineers found tricky bugs much faster; the team "fixed bugs we weren't even looking for" (p37).
+- Re-read on 2026-11-26 (Merrill's part) for the second M1 plan: no corrections. For the search trace: a failure is stored as ids into static data ("Node ID, Failed Precon ID"), so the trace records action indices and fact ids, never strings.
 
 ### Massive Crowd on Assassin's Creed Unity: AI Recycling (François Cournoyer, Antoine Fortier; GDC 2015 per the file metadata)
 - Old limit: 100 NPCs (p5). The "bulk" system: thousands of cheap meshes plus a pool of full NPCs, in three states by distance: low-res (over 40 m, no entity), puppet (12–40 m, real mesh with low-res behaviour, most components off), autonomous (under 12 m, at most 40) (p7–10). Cost per bulk about 25 µs / 150 µs / 0.5–5 ms, roughly 100:1 (p13).
@@ -327,6 +328,7 @@ To consider in EcoSim:
 - M2 and M4 conversion: setting a fact the species' registry does not contain is a silent no-op today (FEcoWorldState ignores invalid ids). In development builds, report it once with the tag name, as HTN does with unreferenced writes; M4 validation catches the static cases.
 - M3: a Natvis entry for FEcoWorldState showing its bits, so the Visual Studio debugger shows facts without stepping through code. Optional.
 - Not adopted: ahead-of-time compilation of a text domain. EcoSim's domain is the species asset, converted at load; designers stay in the editor.
+- Re-read on 2026-11-26 for the second M1 plan. Two details the notes missed: "the application owns the debugger object", which captures execution "without changing planner logic" (the trace as a caller-owned, optional out-parameter); and scratch memory has an explicit overflow policy, fixed capacity or fixed with overflow to the heap, so EcoSim's caller-owned buffers need the same choice.
 
 ## Added from the claude.ai planning chat (2026-11-24)
 Summaries below come from the planning chat's reading of each source; they have not been re-checked against the sources in Claude Code.
@@ -369,7 +371,7 @@ To consider in EcoSim:
 
 ### Debugging Across Time and Platforms: The Power of Determinism (Richard Kogelnig, Havok; AI and Games Conference 2025)
 Video: https://www.youtube.com/watch?v=H3B_C0qV3ok (AI and Games Conference channel, published 2026-04-15; link found by Enrique 2026-11-25). The notes below come from the slides; the talk is not watched yet.
-Read in full on 2026-11-24 from the slides Enrique supplied (133 pages, text extract; local copy in docs/sources/). Slide numbers are not printed, so points are given in talk order.
+Read in full on 2026-11-24 from the slides Enrique supplied (133 pages, text extract; local copy in docs/sources/). Slide numbers are not printed, so points are given in talk order. Re-read on 2026-11-26 for the second M1 plan (definition, inputs, operation order, language pitfalls, floating-point summary): no corrections. Two details for the planner: "ensure input is in same order" (our tie-break depends on the order of the request's actions, so the caller must build that array in a fixed order), and padding in structs is unspecified, so a hash of a plan request or result is computed field by field, never over raw bytes.
 
 - Opening story: some machines computed 42.0f where others got 23.0f for the same inputs. The cause was x87 80-bit extended precision on x86 release builds, rounding differently from 32-bit float.
 - Time travel debugging exists (WinDbg TTD since late 2024, rr on Linux): record a run and step backwards. Limits: not on all platforms, about 60 fps down to 3, huge traces, and the bug must still reproduce while recording.
@@ -459,3 +461,16 @@ To consider in EcoSim:
 - M7 recorder (mostly covered): the planner analytics task already counts action frequency and failed plans. The Motion Play Logger's plays-versus-variants comparison only applies to animations, so it belongs with the M9 ideas.
 - [Claude] A skittishness gene scaling alertness thresholds and turn speed. It overlaps the M4 behavioural traits and the M7 "more alert with foxes present" scenario.
 - Not adopted: least-recently-used targets on ties in M2 (float costs rarely tie, M1 already breaks ties deterministically, and M2 targets are deliberately sticky); decision entropy in M3 (LLM-specific); citing Abe's hard and soft constraints for M4 action sets (an LLM prompt technique; the action-set idea comes from Orkin); a pre-written M9 attention design note (design notes are written with Enrique before the task).
+
+## Automated AI Testing: Simple tests will save you time (Malte Skarupke, Game AI Pro Online Edition 2021, ch. 1)
+Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf
+Claude's notes (read 2026-11-15, re-read 2026-11-26); Enrique to read and add what stood out.
+- Tests have two dimensions: easy or hard to write, and specific or vague about what broke. Specific tests shorten debugging; vague ones only say something is wrong.
+- A test should be faster to write and run than checking by hand (under a minute), and run in about 0 ms; over 10 ms, rewrite it or delete it, since slow suites stop being run.
+- Most AI bugs reproduce with two characters, as most concurrency bugs reproduce with two threads (Lu 2008) and most distributed bugs with two or three machines (Yuan 2014); simple tests catch hard bugs.
+- His framework runs sequential multi-second tests on fibers, with time-outs on conditions ("this character dies within 30 seconds").
+
+To consider in EcoSim:
+- M1 second plan: the benchmark is slow by design, so it lives under its own test prefix (EcoSim.Benchmark) outside RunTests.bat's default filter; the planner suite stays fast.
+- M1 second plan: each audit-bug regression test is specific, named after the bug it reproduces.
+- M2: world tests with two creatures and time-outs (CQTest), as in his fiber-based tests.
