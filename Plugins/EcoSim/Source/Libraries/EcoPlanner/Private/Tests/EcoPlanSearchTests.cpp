@@ -32,20 +32,6 @@ namespace
 	const FName NAME_Step3(TEXT("Step3"));
 	const FName NAME_Shortcut(TEXT("Shortcut"));
 
-	/** The world most tests share: Explore {} -> {KnowsWater} 5, GoToWater {KnowsWater} -> {AtWater} 2, Drink {AtWater} -> {Hydrated} 1. */
-	TArray<FEcoActionDef> MakeRabbitActions()
-	{
-		return {
-			{ NAME_Explore, {}, { KnowsWater }, 5.f },
-			{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
-			{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
-		};
-	}
-
-	constexpr FEcoActionIndex ExploreIndex = 0;
-	constexpr FEcoActionIndex GoToWaterIndex = 1;
-	constexpr FEcoActionIndex DrinkIndex = 2;
-
 	/** A state where exactly these facts are true. */
 	FEcoWorldState MakeState(const TArray<FEcoFactId>& TrueFacts)
 	{
@@ -73,7 +59,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DrinkWhenWaterKnown, "EcoSim
 
 bool FEcoPlanSearchTest_DrinkWhenWaterKnown::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -88,7 +78,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown,
 
 bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -103,8 +97,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CheaperPlanWins, "EcoSim.Pla
 
 bool FEcoPlanSearchTest_CheaperPlanWins::RunTest(const FString& Parameters)
 {
-	TArray<FEcoActionDef> Actions = MakeRabbitActions();
-	Actions.Add({ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 2.f });
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+		{ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 2.f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -118,8 +115,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostlierShortcutLoses, "EcoS
 
 bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters)
 {
-	TArray<FEcoActionDef> Actions = MakeRabbitActions();
-	Actions.Add({ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 4.f });
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+		{ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 4.f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -133,7 +133,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MultipleGoalFacts, "EcoSim.P
 
 bool FEcoPlanSearchTest_MultipleGoalFacts::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated, KnowsWater } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -147,8 +151,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnreachableGoal, "EcoSim.Pla
 
 bool FEcoPlanSearchTest_UnreachableGoal::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> OnlyExplore = { MakeRabbitActions()[ExploreIndex] };
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, OnlyExplore, FEcoPlanBudget() };
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -161,7 +167,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_GoalAlreadySatisfied, "EcoSi
 
 bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ Hydrated }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -177,7 +185,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect
 
 bool FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ AtWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -191,8 +202,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_IgnoresActionsWithoutEffects
 
 bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Parameters)
 {
-	TArray<FEcoActionDef> Actions = MakeRabbitActions();
-	Actions.Add({ NAME_Idle, {}, {}, 0.1f });
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+		{ NAME_Idle, {}, {}, 0.1f },
+	};
 	const FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -205,7 +219,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_InvalidGoalFactsReadAsSatisf
 
 bool FEcoPlanSearchTest_InvalidGoalFactsReadAsSatisfied::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { INDEX_NONE } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -219,7 +235,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExhausted, "EcoSi
 
 bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
 
@@ -234,7 +254,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExactlyEnough, "E
 
 bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 3;
 
@@ -248,7 +272,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExhausted, "EcoSim
 
 bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 2;
 
@@ -263,7 +291,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExactlyEnough, "Ec
 
 bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 3;
 
@@ -278,9 +310,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan, "
 
 bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> RabbitActions = MakeRabbitActions();
-	const TArray<FEcoActionDef> WithoutExplore = { RabbitActions[GoToWaterIndex], RabbitActions[DrinkIndex] };
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, WithoutExplore, FEcoPlanBudget() };
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -317,6 +351,44 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_SameRequestTwiceIsIdentical, "EcoSim.Planner.Search.SameRequestTwiceIsIdentical", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Parameters)
+{
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+		{ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 3.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult First = EcoPlanner::Plan(Request);
+	const FEcoPlanResult Second = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("The same request gives the same actions"), First.ActionIndices == Second.ActionIndices);
+	TestTrue(TEXT("The same request gives exactly the same cost"), First.TotalCost == Second.TotalCost);
+	TestEqual(TEXT("The same request expands the same number of nodes"), First.NodesExpanded, Second.NodesExpanded);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTieGoesToFirstNode, "EcoSim.Planner.Search.EqualCostTieGoesToFirstNode", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_EqualCostTieGoesToFirstNode::RunTest(const FString& Parameters)
+{
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+		{ NAME_DrinkFromPuddle, { KnowsWater }, { Hydrated }, 3.f },
+	};
+	const FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("Both plans cost 3; the puddle's node is created first, while the root is expanded"), Names(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_DanglingParents, "EcoSim.Planner.Regression.DanglingParents", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
@@ -328,9 +400,8 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 		const FEcoFactId DeadEnd = Hydrated + Index;
 		Actions.Add({ NAME_None, { DeadEnd }, { Hydrated }, 10.f + Index });
 	}
-	const TArray<FEcoActionDef> RabbitActions = MakeRabbitActions();
-	Actions.Add(RabbitActions[GoToWaterIndex]);
-	Actions.Add(RabbitActions[DrinkIndex]);
+	Actions.Add({ NAME_GoToWater, { KnowsWater }, { AtWater }, 1.f });
+	Actions.Add({ NAME_Drink, { AtWater }, { Hydrated }, 1.f });
 
 	FEcoPlanRequest Request{ MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 2;
@@ -369,7 +440,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_UsesRequestState, "EcoSi
 
 bool FEcoPlanRegressionTest_UsesRequestState::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	const FEcoPlanRequest UnknownRequest{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	const FEcoPlanRequest AtWaterRequest{ MakeState({ AtWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
@@ -385,7 +460,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ClearedFactIsUnsatisfied
 
 bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Parameters)
 {
-	const TArray<FEcoActionDef> Actions = MakeRabbitActions();
+	const TArray<FEcoActionDef> Actions = {
+		{ NAME_Explore, {}, { KnowsWater }, 5.f },
+		{ NAME_GoToWater, { KnowsWater }, { AtWater }, 2.f },
+		{ NAME_Drink, { AtWater }, { Hydrated }, 1.f },
+	};
 	FEcoWorldState Current;
 	Current.Set(KnowsWater, true);
 	Current.Set(KnowsWater, false);
