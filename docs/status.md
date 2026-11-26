@@ -18,7 +18,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The planning chat's 2025 summary links Rodríguez Codes's personality and mood to "the M9 alertness draft". That draft was not adopted (2026-11-25); alertness is the open M5 question below, so the talk is filed against M4 traits and M5 instead.
 
 **Next task**
-- Task 4 closed: the rabbit-world test task is ticked; "Action contract" stays open until its procedural check exists (Enrique's choice). Next: Enrique's suggestion to reorganise the plugin's source folders, then write the second M1 plan (procedural check, tie-breaking and plan cache, audit-bug regressions, benchmark, search trace).
+- Task 4 closed: the rabbit-world test task is ticked; "Action contract" stays open until its procedural check exists (Enrique's choice). EcoPlanner moved to Source/Libraries/ at Enrique's suggestion (decisions.md). Next: write the second M1 plan (procedural check, tie-breaking and plan cache, audit-bug regressions, benchmark, search trace).
 
 **Numbers**: 26 planner tests passing (5 registry, 5 world state, 16 search); benchmark not measured yet.
 

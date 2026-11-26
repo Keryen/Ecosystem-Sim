@@ -2,7 +2,7 @@
 
 ## Design note (what and why)
 
-- Tests live in `Plugins/EcoSim/Source/EcoPlanner/Private/Tests/`, written with the classic `IMPLEMENT_SIMPLE_AUTOMATION_TEST` under `#if WITH_DEV_AUTOMATION_TESTS`, flags `EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter`, names `EcoSim.Planner.<Case>`. Same pattern as the engine's `GameplayTagQueryTests.cpp`; `AutomationTest.h` is in Core, so EcoPlanner gains no dependency. CQTest (built on the same base, needs Engine) is reserved for tests that need a world, from M2 on.
+- Tests live in `Plugins/EcoSim/Source/Libraries/EcoPlanner/Private/Tests/`, written with the classic `IMPLEMENT_SIMPLE_AUTOMATION_TEST` under `#if WITH_DEV_AUTOMATION_TESTS`, flags `EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter`, names `EcoSim.Planner.<Case>`. Same pattern as the engine's `GameplayTagQueryTests.cpp`; `AutomationTest.h` is in Core, so EcoPlanner gains no dependency. CQTest (built on the same base, needs Engine) is reserved for tests that need a world, from M2 on.
 - Test facts are native tags defined in the test file with `UE_DEFINE_GAMEPLAY_TAG_STATIC` (`Test.Fact.*`), so tests need no project tag config and never leak into the sample content.
 - Skarupke's rules apply: every test is a pure call (registry, actions, current state, goal → plan) with no world; it runs in under 10 ms; one case per test so a failure says what broke; tests are added only to iterate on a feature or to reproduce a bug (the four audit bugs become regression tests).
 - `RunTests.bat` at the project root runs the `EcoSim.*` tests headless (`-nullrhi`, unattended) so running them is faster than opening the editor; they also appear in Session Frontend.

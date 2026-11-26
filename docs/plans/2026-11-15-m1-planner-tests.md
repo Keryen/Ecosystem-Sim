@@ -1,5 +1,7 @@
 # M1 Planner Tests and Core Implementation Plan
 
+Paths below are as they were when this plan ran. On 2026-11-26 the EcoPlanner module moved to `Plugins/EcoSim/Source/Libraries/EcoPlanner/`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Automation tests inside `EcoPlanner`, run from one batch file, that pin the planner's public API, and the minimal fact registry, world state and regressive A* that make the five rabbit-world cases pass.
