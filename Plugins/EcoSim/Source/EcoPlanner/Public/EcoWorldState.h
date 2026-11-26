@@ -6,7 +6,7 @@
 #include "Templates/TypeHash.h"
 
 /**
- * The value of every fact for one agent, one bit per id of the species' FEcoFactRegistry.
+ * The value of every fact, one bit per id of an FEcoFactRegistry.
  * Facts never set read as false.
  */
 struct ECOPLANNER_API FEcoWorldState
@@ -29,13 +29,19 @@ struct ECOPLANNER_API FEcoWorldState
 		return IsValidId(Id) && (Bits & MaskFor(Id)) != 0;
 	}
 
+	/** All facts as bits, bit Id for fact Id; for bit operations in the search. */
+	uint64 GetBits() const
+	{
+		return Bits;
+	}
+
 	/** Two states are equal when every fact has the same value. */
 	bool operator==(const FEcoWorldState& Other) const
 	{
 		return Bits == Other.Bits;
 	}
 
-	/** Hash for use as a TSet or TMap key, such as the search's set of visited states. Valid within one run only. */
+	/** Hash for TSet and TMap keys. Valid within one run only. */
 	friend uint32 GetTypeHash(const FEcoWorldState& State)
 	{
 		return GetTypeHash(State.Bits);

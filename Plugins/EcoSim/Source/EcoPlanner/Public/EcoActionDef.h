@@ -9,13 +9,10 @@
 /** Position of an action in the array handed to the planner. Not interchangeable with FEcoFactId, though both are int32. */
 using FEcoActionIndex = int32;
 
-/**
- * An action as the planner sees it: which facts it needs, which facts it makes true, and what it costs.
- * Built from a species asset's FEcoAction by EcoSim; the planner never sees the asset itself.
- */
+/** An action as the planner sees it: the facts it needs, the facts it makes true, and its cost. */
 struct ECOPLANNER_API FEcoActionDef
 {
-	/** Name shown in test messages and, later, in the debugger. Not used by the search. */
+	/** Name for test messages and debugging; not used by the search. */
 	FName DebugName;
 
 	/** Facts that must be true before the action can run. */

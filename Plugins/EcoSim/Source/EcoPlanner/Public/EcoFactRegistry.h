@@ -10,8 +10,8 @@
 using FEcoFactId = int32;
 
 /**
- * Maps the GameplayTags a species uses as facts to compact indices, so world states can store facts as bits.
- * Built once per species; ids are assigned in registration order and never change afterwards.
+ * Maps GameplayTags used as facts to compact indices, so world states can store facts as bits.
+ * Ids follow registration order and never change.
  */
 struct ECOPLANNER_API FEcoFactRegistry
 {

@@ -41,13 +41,13 @@ struct ECOPLANNER_API FEcoPlanBudget
 /** Everything one call to the planner needs. */
 struct ECOPLANNER_API FEcoPlanRequest
 {
-	/** The agent's facts now. */
+	/** The facts that hold now. */
 	FEcoWorldState Current;
 
 	/** The facts to reach. */
 	FEcoGoal Goal;
 
-	/** Actions the agent may use. A view, not a copy: the array must outlive the call. */
+	/** Actions the search may use. A view, not a copy: the array must outlive the call. */
 	TConstArrayView<FEcoActionDef> Actions;
 
 	/** Limits for this request. */
@@ -66,6 +66,6 @@ struct ECOPLANNER_API FEcoPlanResult
 	/** Sum of the plan's action costs; 0 for an empty plan. */
 	float TotalCost = 0.f;
 
-	/** Search nodes expanded, for budget tests, benchmarks and the debugger. */
+	/** Search nodes expanded. */
 	int32 NodesExpanded = 0;
 };

@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoFactRegistry.h"
+#include "EcoPlannerTests.h"
 #include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
@@ -11,11 +12,9 @@ namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_KnowsWater, "Test.Fact.KnowsWater");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_AtWater, "Test.Fact.AtWater");
-
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, "EcoSim.Planner.Registry.AssignsSequentialIds", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, "EcoSim.Planner.Registry.AssignsSequentialIds", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_AssignsSequentialIds::RunTest(const FString& Parameters)
 {
@@ -27,7 +26,7 @@ bool FEcoFactRegistryTest_AssignsSequentialIds::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegisterIsIdempotent, "EcoSim.Planner.Registry.RegisterIsIdempotent", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegisterIsIdempotent, "EcoSim.Planner.Registry.RegisterIsIdempotent", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_RegisterIsIdempotent::RunTest(const FString& Parameters)
 {
@@ -41,7 +40,7 @@ bool FEcoFactRegistryTest_RegisterIsIdempotent::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_FindUnknownReturnsNone, "EcoSim.Planner.Registry.FindUnknownReturnsNone", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_FindUnknownReturnsNone, "EcoSim.Planner.Registry.FindUnknownReturnsNone", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_FindUnknownReturnsNone::RunTest(const FString& Parameters)
 {
@@ -51,7 +50,7 @@ bool FEcoFactRegistryTest_FindUnknownReturnsNone::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_GetTagRoundTrips, "EcoSim.Planner.Registry.GetTagRoundTrips", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_GetTagRoundTrips, "EcoSim.Planner.Registry.GetTagRoundTrips", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
 {
@@ -64,7 +63,7 @@ bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RefusesMoreThanMaxFacts, "EcoSim.Planner.Registry.RefusesMoreThanMaxFacts", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RefusesMoreThanMaxFacts, "EcoSim.Planner.Registry.RefusesMoreThanMaxFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_RefusesMoreThanMaxFacts::RunTest(const FString& Parameters)
 {
