@@ -54,6 +54,9 @@ struct ECOPLANNER_API FEcoPlanRequest
 	FEcoPlanBudget Budget;
 };
 
+/** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */
+using FEcoPlanActionIndices = TArray<FEcoActionIndex, TInlineAllocator<8>>;
+
 /** The answer to one planning request. */
 struct ECOPLANNER_API FEcoPlanResult
 {
@@ -61,7 +64,7 @@ struct ECOPLANNER_API FEcoPlanResult
 	EEcoPlanStatus Status = EEcoPlanStatus::NoPlan;
 
 	/** The plan, as indices into FEcoPlanRequest::Actions in execution order. Empty unless Status is Found. */
-	TArray<FEcoActionIndex> ActionIndices;
+	FEcoPlanActionIndices ActionIndices;
 
 	/** Sum of the plan's action costs; 0 for an empty plan. */
 	float TotalCost = 0.f;

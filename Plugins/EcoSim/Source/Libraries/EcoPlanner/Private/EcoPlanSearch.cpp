@@ -5,95 +5,73 @@
 #include "Containers/ArrayView.h"
 #include "Containers/Map.h"
 #include "Math/UnrealMathUtility.h"
-#include "Templates/Tuple.h"
 
-namespace
+namespace EcoPlanner::Private
 {
-	/** An action's facts as bit masks, built once per call. */
-	struct FActionMasks
+	namespace
 	{
-		uint64 Preconditions = 0;
-		uint64 Effects = 0;
-	};
-
-	/** One state reached by the search; the parent links form the plan. */
-	struct FSearchNode
-	{
-		/** Goal facts not yet true in the current state; empty when the plan is complete. */
-		uint64 Unsatisfied = 0;
-
-		/** Node expanded to reach this one; INDEX_NONE for the root. */
-		int32 Parent = INDEX_NONE;
-
-		/** Action applied to the parent; INDEX_NONE for the root. */
-		FEcoActionIndex Action = INDEX_NONE;
-
-		/** Summed action cost from the root. */
-		float G = 0.f;
-
-		/** Actions from the root. */
-		int32 Depth = 0;
-	};
-
-	/** A state at a depth. Keying on depth too keeps a cheaper but deeper path from hiding one that fits MaxDepth. */
-	using FStateKey = TPair<uint64, int32>;
-
-	/** An open-list entry. */
-	struct FOpenEntry
-	{
-		/** G plus the heuristic. */
-		float F = 0.f;
-
-		/** Index into the node array. */
-		int32 NodeIndex = INDEX_NONE;
-	};
-
-	/** Lowest F first; ties go to the older node, so the order depends only on the request. */
-	struct FOpenEntryLess
-	{
-		bool operator()(const FOpenEntry& A, const FOpenEntry& B) const
+		/** Lowest F first; ties go to the older node, so the order depends only on the request. */
+		struct FOpenEntryLess
 		{
-			return A.F != B.F ? A.F < B.F : A.NodeIndex < B.NodeIndex;
+			bool operator()(const FOpenEntry& A, const FOpenEntry& B) const
+			{
+				return A.F != B.F ? A.F < B.F : A.NodeIndex < B.NodeIndex;
+			}
+		};
+
+		/** The facts as a bit mask; invalid ids are skipped, as in FEcoWorldState::Set. */
+		uint64 MakeMask(const TConstArrayView<FEcoFactId> Facts)
+		{
+			FEcoWorldState State;
+			for (const FEcoFactId Fact : Facts)
+			{
+				State.Set(Fact, true);
+			}
+			return State.GetBits();
 		}
+
+		/** One per unsatisfied fact. Admissible and consistent only while each action costs at least its number of effects. */
+		float Heuristic(const uint64 Unsatisfied)
+		{
+			return static_cast<float>(FMath::CountBits64(Unsatisfied));
+		}
+
+		/** True when at least one action makes one of the facts true. */
+		bool AnyActionSatisfies(const TConstArrayView<FActionMasks> ActionMasks, const uint64 Unsatisfied)
+		{
+			return ActionMasks.ContainsByPredicate([Unsatisfied](const FActionMasks& Masks) { return (Masks.Effects & Unsatisfied) != 0; });
+		}
+
+		/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
+		FEcoPlanActionIndices BuildPlan(const TConstArrayView<FSearchNode> Nodes, const int32 FoundIndex)
+		{
+			FEcoPlanActionIndices ActionIndices;
+			for (int32 Index = FoundIndex; Nodes[Index].Parent != INDEX_NONE; Index = Nodes[Index].Parent)
+			{
+				ActionIndices.Add(Nodes[Index].Action);
+			}
+			return ActionIndices;
+		}
+	}
+
+	struct FSearch
+	{
+		static FEcoPlanResult Run(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch);
 	};
-
-	/** The facts as a bit mask; invalid ids are skipped, as in FEcoWorldState::Set. */
-	uint64 MakeMask(const TConstArrayView<FEcoFactId> Facts)
-	{
-		FEcoWorldState State;
-		for (const FEcoFactId Fact : Facts)
-		{
-			State.Set(Fact, true);
-		}
-		return State.GetBits();
-	}
-
-	/** One per unsatisfied fact. Admissible and consistent only while each action costs at least its number of effects. */
-	float Heuristic(const uint64 Unsatisfied)
-	{
-		return static_cast<float>(FMath::CountBits64(Unsatisfied));
-	}
-
-	/** True when at least one action makes one of the facts true. */
-	bool AnyActionSatisfies(const TConstArrayView<FActionMasks> ActionMasks, const uint64 Unsatisfied)
-	{
-		return ActionMasks.ContainsByPredicate([Unsatisfied](const FActionMasks& Masks) { return (Masks.Effects & Unsatisfied) != 0; });
-	}
-
-	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
-	TArray<FEcoActionIndex> BuildPlan(const TConstArrayView<FSearchNode> Nodes, const int32 FoundIndex)
-	{
-		TArray<FEcoActionIndex> ActionIndices;
-		for (int32 Index = FoundIndex; Nodes[Index].Parent != INDEX_NONE; Index = Nodes[Index].Parent)
-		{
-			ActionIndices.Add(Nodes[Index].Action);
-		}
-		return ActionIndices;
-	}
 }
 
-FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request)
+FEcoPlanResult EcoPlanner::Private::FSearch::Run(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch)
 {
+	// Reset first, even when no search follows, so the scratch never reports an earlier call.
+	TArray<FActionMasks>& ActionMasks = Scratch.ActionMasks;
+	TArray<FSearchNode>& Nodes = Scratch.Nodes;
+	TArray<FOpenEntry>& Open = Scratch.Open;
+	TMap<FStateKey, float>& BestCostByState = Scratch.BestCostByState;
+	ActionMasks.Reset();
+	Nodes.Reset();
+	Open.Reset();
+	BestCostByState.Reset();
+
 	FEcoPlanResult Result;
 
 	const uint64 Current = Request.Current.GetBits();
@@ -104,23 +82,16 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request)
 		return Result;
 	}
 
-	const TArray<FActionMasks> ActionMasks = [&Request]()
-	{
-		TArray<FActionMasks> Masks;
-		Masks.Reserve(Request.Actions.Num());
-		for (const FEcoActionDef& Action : Request.Actions)
-		{
-			Masks.Add({ MakeMask(Action.Preconditions), MakeMask(Action.Effects) });
-		}
-		return Masks;
-	}();
-
-	TArray<FSearchNode> Nodes;
+	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
+	ActionMasks.Reserve(Request.Actions.Num());
 	Nodes.Reserve(Request.Budget.MaxNodes);
-	TArray<FOpenEntry> Open;
 	Open.Reserve(Request.Budget.MaxNodes);
-	TMap<FStateKey, float> BestCostByState; // Lookups only, never iterated.
 	BestCostByState.Reserve(Request.Budget.MaxNodes);
+
+	for (const FEcoActionDef& Action : Request.Actions)
+	{
+		ActionMasks.Add({ MakeMask(Action.Preconditions), MakeMask(Action.Effects) });
+	}
 
 	Nodes.Add({ RootUnsatisfied, INDEX_NONE, INDEX_NONE, 0.f, 0 });
 	BestCostByState.Add(FStateKey(RootUnsatisfied, 0), 0.f);
@@ -193,4 +164,15 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request)
 	// A depth cut means a deeper plan might exist.
 	Result.Status = bDepthCut ? EEcoPlanStatus::BudgetExhausted : EEcoPlanStatus::NoPlan;
 	return Result;
+}
+
+FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request)
+{
+	FEcoPlanScratch Scratch;
+	return Plan(Request, Scratch);
+}
+
+FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch)
+{
+	return Private::FSearch::Run(Request, Scratch);
 }
