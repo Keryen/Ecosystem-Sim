@@ -24,7 +24,7 @@ Columns: date · where it was applied · reference · what was used · checked a
 | 2026-11-24 | Code: EcoPlanTypes.h | Jacopin; GDC 2015 GOAP talk (Jacopin's analytics) | Node and depth budgets; budget defaults sized for plans of 1–3 actions | Jacopin yes; analytics from the transcript | Enrique, Claude |
 | 2026-11-20 | Code: EcoFactRegistry.h and .cpp | Jacopin | The sharing pattern: intern each fact once, a position as its id, a hash map for lookup | Yes, 2026-11-16 | Enrique, Claude |
 | 2026-11-16 | decisions.md: propositional planner | Jacopin; Orkin; GDC 2015 GOAP talk (Higley) | No variables in actions (Jacopin's hot spots are the cost of variables); targets chosen outside the planner (Orkin p12, Higley p43–44); handle-valued facts as the extension path (Mordor, F.E.A.R. AtNode) | Jacopin 2026-11-16; Orkin 2026-11-25; Higley transcript and deck 2026-11-25 | Enrique, Claude |
-| 2026-11-15 | Design note m1-planner-tests.md; RunTests.bat; registry and world-state tests | Skarupke, Automated AI Testing | Pure tests with no world, under 10 ms each, one case per test, tests only for iterating or reproducing bugs, fast pipeline | Yes, full chapter, 2026-11-15 | Claude (Enrique to read) |
+| 2026-11-15 | Design note m1-planner-tests.md; RunTests.bat; registry and world-state tests | Skarupke, Automated AI Testing | Pure tests with no world, under 10 ms each, one case per test, tests only for iterating or reproducing bugs, fast pipeline | Yes, full chapter, 2026-11-15; re-read 2026-11-27 | Claude, Enrique (read 2026-11-27) |
 
 ## M0 Groundwork and earlier decisions
 

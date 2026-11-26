@@ -462,15 +462,34 @@ To consider in EcoSim:
 - [Claude] A skittishness gene scaling alertness thresholds and turn speed. It overlaps the M4 behavioural traits and the M7 "more alert with foxes present" scenario.
 - Not adopted: least-recently-used targets on ties in M2 (float costs rarely tie, M1 already breaks ties deterministically, and M2 targets are deliberately sticky); decision entropy in M3 (LLM-specific); citing Abe's hard and soft constraints for M4 action sets (an LLM prompt technique; the action-set idea comes from Orkin); a pre-written M9 attention design note (design notes are written with Enrique before the task).
 
+
 ## Automated AI Testing: Simple tests will save you time (Malte Skarupke, Game AI Pro Online Edition 2021, ch. 1)
 Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf
-Claude's notes (read 2026-11-15, re-read 2026-11-26); Enrique to read and add what stood out.
-- Tests have two dimensions: easy or hard to write, and specific or vague about what broke. Specific tests shorten debugging; vague ones only say something is wrong.
-- A test should be faster to write and run than checking by hand (under a minute), and run in about 0 ms; over 10 ms, rewrite it or delete it, since slow suites stop being run.
-- Most AI bugs reproduce with two characters, as most concurrency bugs reproduce with two threads (Lu 2008) and most distributed bugs with two or three machines (Yuan 2014); simple tests catch hard bugs.
-- His framework runs sequential multi-second tests on fibers, with time-outs on conditions ("this character dies within 30 seconds").
+Read by Claude (2026-11-15, re-read 2026-11-26 and 2026-11-27) and Enrique (2026-11-27).
+
+What stood out to Enrique:
+- Timed tests of AI in game scenarios (functional tests): wait until something becomes true, with a time-out.
+- The test logic running alongside the game loop, so a test can be written as sequential code across many frames.
+- Two agents make AI easy to test. Some behaviour is specific to the player, so some tests need a player (the chapter's answer is below).
+
+Claude's notes, checked against the text:
+- Two dimensions: easy or hard to write, and specific or vague about what broke. "Ten against five, the ten win" is easy but vague; a perception test (see through open ground, not through a wall, then through glass, then from a vehicle) tells you what broke. Make it dynamic: one walks behind a wall, the other stops seeing it, then investigates.
+- Unit tests run in about 0 ms; over 10 ms, rewrite or delete. Writing and running a test should be faster than checking by hand.
+- Most AI bugs reproduce with two characters, as most concurrency bugs with two threads (Lu 2008) and most distributed bugs with two or three machines (Yuan 2014).
+- The framework is built on one function, WaitForOneFrame; WaitUntil(condition, message, time-out) is built on it. He uses a fiber, which runs on the game thread and yields once per frame. A thread also works, but it takes turns with the main thread through two semaphores and everything else sleeps while it runs, so the test never runs concurrently with the game: "nothing else is running".
+- Time-outs are upper bounds ("becomes true within X seconds"), since exact timing varies by a few frames; tests then finish as soon as the condition holds.
+- Pattern: one controlled character with a custom behaviour tree written for the test (waits for a global event, walks to a spot) and one normal character under test, so only one side's behaviour varies.
+- The player question: their AI uses faction only to tell the player from other AI, so setting the controlled character's faction to PLAYER_FACTION gets player-specific behaviour (investigate) without a real player. A test can also ask for a real player character or ghost mode in its preconditions.
+- Setup lives in content: a test level with the characters and a wall; preconditions name the level, camera and player or ghost mode. Unloading the level cleans up; state created in code needs RAII cleanup, because a test can stop at any point.
+- Debugging: pause (stop calling the test; the time-out pauses, the game keeps running), cancel (an interrupted result checked after every wait, through a macro), restart and repeat to reproduce rare problems.
+- Write tests only to iterate on a feature or to reproduce a bug; avoid slow catch-all tests ("spawn every vehicle"), which turn into maintenance; leave things that are hard to test (four-character squads) alone for now.
+- Correction to Enrique's second point: the test does not run in parallel with the game thread. It runs in turns with it (a fiber, or a thread that alternates through semaphores), which is what makes it safe to read and change game state.
+
+Checked in UE 5.8: CQTest's FTestCommandBuilder has Do, Then, Until(Query, Timeout) and StartWhen(Query, Timeout) (Engine/Source/Developer/CQTest/Public/Commands/TestCommandBuilder.h), the equivalent of WaitUntil with a time-out, run frame by frame by the automation framework. Unreal's Functional Testing framework (AFunctionalTest actors placed in test maps, Engine/Source/Developer/FunctionalTesting) is the content-first alternative.
 
 To consider in EcoSim:
-- M1 second plan: the benchmark is slow by design, so it lives under its own test prefix (EcoSim.Benchmark) outside RunTests.bat's default filter; the planner suite stays fast.
-- M1 second plan: each audit-bug regression test is specific, named after the bug it reproduces.
-- M2: world tests with two creatures and time-outs (CQTest), as in his fiber-based tests.
+- M1 finishing plan: the benchmark is slow by design, so it lives under its own test prefix (EcoSim.Benchmark) outside RunTests.bat's default filter; each audit-bug regression test is specific and named after its bug.
+- M2 graybox scenario tests (CQTest, already planned): two creatures on a small test map, one scripted (a fox that walks a fixed route, a resource that appears on a signal) and one normal under test; conditions with time-outs as upper bounds ("the rabbit drinks within 20 seconds"); creatures and resources spawned through RAII-style setup or placed in the map. Start with specific perception-style tests (a rabbit notices water in range, not behind a blocker) before scenario tests.
+- M2: the player question maps onto EcoSim's threats. If creature logic only asks "is this a threat?" through threat tags (M4 relations), a test can tag a scripted creature as the threat instead of spawning a player; the player becomes one more tagged threat later.
+- M2: choose between CQTest scenario tests and Functional Testing maps in the graybox task's design note; CQTest keeps tests in code next to the others, Functional Testing keeps setup in content as Skarupke prefers.
+- M3: pause, restart and repeat for scenario tests from the debug tools, to reproduce rare problems.
