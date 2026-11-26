@@ -8,6 +8,11 @@ Columns: date · where it was applied · reference · what was used · checked a
 
 | Date | Applied in | Reference | What was used | Checked | Read by |
 |---|---|---|---|---|---|
+| 2026-11-26 | Code: EcoPlanSearch.cpp (M1 Task 4) | Sturtevant, Introduction to Search for Games | Nodes hold a parent index and an action index, not copies of states; buffers reserved up front | Yes, full chapter re-read, 2026-11-26 | Enrique, Claude |
+| 2026-11-26 | Code: EcoPlanSearch.cpp (M1 Task 4) | Red Blob Games, Introduction to A* | Priority-queue open list, goal test on pop, re-push on a cheaper path with a best-cost map instead of a closed list | Yes, web page re-read, 2026-11-26 | Enrique, Claude |
+| 2026-11-26 | Code: EcoPlanSearch.cpp (M1 Task 4) | Orkin, Three States and a Plan (GDC 2006) | A* over world states with actions as edges and a cost per action, effects matched to unsatisfied facts | Yes, planner section re-read, 2026-11-26 | Enrique, Claude |
+| 2026-11-26 | Code: EcoPlanSearch.cpp (M1 Task 4) | Jacopin, Optimizing Practical Planning for Game AI | States as bit masks with set operations as bitwise operations; a record of visited states; search backwards from the goal (p117) | Yes, full chapter re-read, 2026-11-26 | Enrique, Claude |
+| 2026-11-26 | Code: EcoPlanSearch.cpp (M1 Task 4) | Higley, Conway and Jacopin, GOAP: Ten Years Old and No Fear! (GDC 2015) | Regressive A* with the heuristic as the count of unsatisfied facts (Higley) | Transcript and deck, 2026-11-25 | Enrique, Claude |
 | 2026-11-26 | decisions.md: regressive A* source note | Jacopin, Optimizing Practical Planning for Game AI | Written statement that GOAP applies actions backwardly from the goal (p117) | Yes, full chapter re-read, 2026-11-26 | Claude |
 | 2026-11-25 | M1 plan, Task 4 notes | Sturtevant, Introduction to Search for Games | Search as state + valid operators + apply; store the action chain, not copies of states; avoid allocations during search | Yes, full chapter, 2026-11-25; re-read 2026-11-26 | Enrique, Claude |
 | 2026-11-25 | M1 plan, Task 4 notes | Red Blob Games, Introduction to A* | Open and closed list mechanics | Yes, web page, re-read by Claude 2026-11-26 (goal test on pop; re-push on a cheaper path) | Enrique, Claude |
