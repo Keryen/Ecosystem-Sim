@@ -12,7 +12,7 @@
 
 | Module | Type | Holds |
 |---|---|---|
-| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search, plan cache. Unit-tested without a world |
+| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search, and a plan cache if the benchmark shows a need. Unit-tested without a world |
 | EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |

@@ -18,7 +18,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The planning chat's 2025 summary links Rodríguez Codes's personality and mood to "the M9 alertness draft". That draft was not adopted (2026-11-25); alertness is the open M5 question below, so the talk is filed against M4 traits and M5 instead.
 
 **Next task**
-- Task 4 closed: the rabbit-world test task is ticked; "Action contract" stays open until its procedural check exists (Enrique's choice). EcoPlanner moved to Source/Libraries/ at Enrique's suggestion (decisions.md). Next: write the second M1 plan (procedural check, tie-breaking and plan cache, audit-bug regressions, benchmark, search trace).
+- Task 4 closed: the rabbit-world test task is ticked; "Action contract" stays open until its procedural check exists (Enrique's choice). EcoPlanner moved to Source/Libraries/ at Enrique's suggestion (decisions.md). Second M1 plan scoped with Enrique: audit-bug regressions, determinism, the development-only search trace, and caller-owned buffers with the benchmark; the procedural check and enum facts moved to M2, the plan cache waits for the benchmark, and "the string-keyed planner is gone" is already true (the legacy port was never imported). Enrique is reading offline: Skarupke, Kogelnig's 2025 talk, Merrill's part of Out of Sight. Next: Enrique reviews the second plan's design note (docs/notes/m1-planner-second-plan.md), then Claude writes the implementation plan.
 
 **Numbers**: 26 planner tests passing (5 registry, 5 world state, 16 search); benchmark not measured yet.
 
@@ -54,7 +54,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Brief non-goals still to confirm: save/load and multiplayer.
 - Genes: blend parents' values or pick one parent per trait? Decide in M5.
 - M7 reproducibility: movement included or simulation state only? Kogelnig's talk points at simulation state plus the reduced tier's path-following adapter, not AIController and CharacterMovement; settle in the M7 design note.
-- Negative preconditions and effects in FEcoActionDef: decide when needs arrive in M2.
+- Negative preconditions and effects, or enum facts, in FEcoActionDef: now the M2 task "Action contract, part 2".
 - M5 alertness: stored levels that change and decay (the plan's Shadow of Mordor-style alertness) or derived from facts and needs each time (Hashimoto's mental states, as the planning chat suggested)? Hysteresis at perception band edges needs per-agent memory either way, and the answer decides whether simulation LOD must preserve alertness on demotion. Settle in the M5 design note.
 - If gaze or attention is ever simulated (M9), where does its selector live: a view-side component, or the anim instance? Check against the "one agent component" rule in the M9 design note.
 - The supplied notes on Graham, the GDC 2024 trick session and The Sims 3 had three errors against the project: "EcoSim has no planner" (it uses GOAP), an M8 idea of steering populations towards target ratios (breaks the safety-net rule), and an overstated "death by a thousand cuts" risk (EcoSim already chooses goal, then target, deterministically).
