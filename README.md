@@ -79,7 +79,7 @@ Press the apostrophe key during Play In Editor to open the Gameplay Debugger, th
 |---|---|
 | `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
 | `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
-| `Plugins/EcoSim/Source/Libraries/EcoPlanner` | The planner library: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
+| `Plugins/EcoSim/Source/EcoPlanner` | The planner library: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
 | `Plugins/EcoSample` | The sample ecosystem: plants, rabbits and foxes |
 | `Source/EcoSimHost` | Minimal host project that loads the plugins |
 | `docs` | Architecture, decisions, plan and reading notes |

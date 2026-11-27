@@ -4,7 +4,7 @@
 
 **Goal:** Finish M1: pin the four M0 audit bugs and the planner's determinism with tests, let callers reuse search memory, record a development-only trace of each search, and measure plans per second at 20, 50 and 100 actions.
 
-**Architecture:** Everything stays in `EcoPlanner` (`Plugins/EcoSim/Source/Libraries/EcoPlanner/`). `Plan(Request)` keeps its signature and becomes a wrapper around a new overload `Plan(Request, Scratch, OutTrace = nullptr)`; the search's node types move into the scratch header. The benchmark is a performance-flagged automation test outside the fast suite.
+**Architecture:** Everything stays in `EcoPlanner` (`Plugins/EcoSim/Source/EcoPlanner/`; it was under `Source/Libraries/` until 2026-11-27). `Plan(Request)` keeps its signature and becomes a wrapper around a new overload `Plan(Request, Scratch, OutTrace = nullptr)`; the search's node types move into the scratch header. The benchmark is a performance-flagged automation test outside the fast suite.
 
 **Tech Stack:** UE 5.8.4, `AutomationTest.h`, `FRandomStream`, `FPlatformTime`, `RunTests.bat` (headless `UnrealEditor-Cmd`).
 
@@ -72,7 +72,7 @@ Names == "Explore, GoToWater, Drink"
 - [ ] **Step 3: Commit after Enrique's review**
 
 ```bash
-git add Plugins/EcoSim/Source/Libraries/EcoPlanner/Private/Tests/EcoPlanSearchTests.cpp
+git add Plugins/EcoSim/Source/EcoPlanner/Private/Tests/EcoPlanSearchTests.cpp
 git commit -m "Add regression tests for the four M0 audit bugs"
 ```
 

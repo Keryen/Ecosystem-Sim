@@ -34,7 +34,7 @@ Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-M
 
 - `EcoSim`: runtime module. Agent component, world subsystem, data assets, base actions, Gameplay Debugger category.
 - `EcoSimEditor`: editor module. Asset validation, asset actions, population graphs.
-- `EcoPlanner`: runtime library module in `Source/Libraries/`, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, A* search (a plan cache only if the benchmark shows a need). Unit-tested without a world.
+- `EcoPlanner`: runtime library module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, A* search (a plan cache only if the benchmark shows a need). Unit-tested without a world.
 - `EcoSample`: sample content outside the framework (plants, rabbits, foxes).
 
 ## Architecture rules

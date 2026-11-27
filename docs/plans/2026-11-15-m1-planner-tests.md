@@ -1,6 +1,6 @@
 # M1 Planner Tests and Core Implementation Plan
 
-Paths below are as they were when this plan ran. On 2026-11-26 the EcoPlanner module moved to `Plugins/EcoSim/Source/Libraries/EcoPlanner/`.
+Paths below are as they were when this plan ran. The EcoPlanner module moved to `Plugins/EcoSim/Source/Libraries/EcoPlanner/` on 2026-11-26 and back to `Plugins/EcoSim/Source/EcoPlanner/` on 2026-11-27.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
