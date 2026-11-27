@@ -107,6 +107,9 @@ struct ECOPLANNER_API FEcoOpenEntry
 	/** G plus the heuristic. */
 	float F = 0.f;
 
+	/** Actions from the root; on equal F the shallower node goes first. */
+	int32 Depth = 0;
+
 	/** Index into the node array. */
 	int32 NodeIndex = INDEX_NONE;
 };

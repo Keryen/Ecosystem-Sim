@@ -4,20 +4,31 @@
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
 #include "Containers/Map.h"
+#include "Math/NumericLimits.h"
 #include "Math/UnrealMathUtility.h"
 
 namespace
 {
-	/** Lowest F first; ties go to the older node, so the order depends only on the request. */
+	/** Lowest F first; then the shallower node, so equal-cost plans with fewer actions win; then the older node. */
 	struct FOpenEntryLess
 	{
 		bool operator()(const FEcoOpenEntry& A, const FEcoOpenEntry& B) const
 		{
-			return A.F != B.F ? A.F < B.F : A.NodeIndex < B.NodeIndex;
+			if (A.F != B.F)
+			{
+				return A.F < B.F;
+			}
+			return A.Depth != B.Depth ? A.Depth < B.Depth : A.NodeIndex < B.NodeIndex;
 		}
 	};
 
-	/** The facts as a bit mask; invalid ids are skipped, as in FEcoWorldState::Set. */
+	/** True when every id fits the registry; an unknown fact can never become true. */
+	bool AreAllKnown(const TConstArrayView<FEcoFactId> Facts)
+	{
+		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
+	}
+
+	/** The facts as a bit mask; unknown ids are left out, as in FEcoWorldState::Set. */
 	uint64 MakeMask(const TConstArrayView<FEcoFactId> Facts)
 	{
 		FEcoWorldState State;
@@ -28,10 +39,10 @@ namespace
 		return State.GetBits();
 	}
 
-	/** One per unsatisfied fact. Admissible and consistent only while each action costs at least its number of effects. */
-	float Heuristic(const uint64 Unsatisfied)
+	/** Lowest possible cost of the unsatisfied facts: their number times the cheapest cost per effect, so it never overestimates. */
+	float Heuristic(const uint64 Unsatisfied, const float CostPerFact)
 	{
-		return static_cast<float>(FMath::CountBits64(Unsatisfied));
+		return static_cast<float>(FMath::CountBits64(Unsatisfied)) * CostPerFact;
 	}
 
 	/** True when at least one action makes one of the facts true. */
@@ -88,6 +99,12 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 	FEcoPlanResult Result;
 
+	if (!AreAllKnown(Request.Goal.RequiredTrue))
+	{
+		Result.Status = EEcoPlanStatus::NoPlan;
+		return Result;
+	}
+
 	const uint64 Current = Request.Current.GetBits();
 	const uint64 RootUnsatisfied = MakeMask(Request.Goal.RequiredTrue) & ~Current;
 	if (RootUnsatisfied == 0)
@@ -102,14 +119,27 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	Open.Reserve(Request.Budget.MaxNodes);
 	BestCostByState.Reserve(Request.Budget.MaxNodes);
 
+	// An action needing an unknown fact gets no effects, so the search never applies it.
+	float CostPerFact = TNumericLimits<float>::Max();
 	for (const FEcoActionDef& Action : Request.Actions)
 	{
-		ActionMasks.Add({ MakeMask(Action.Preconditions), MakeMask(Action.Effects) });
+		const uint64 Effects = AreAllKnown(Action.Preconditions) ? MakeMask(Action.Effects) : 0;
+		ActionMasks.Add({ MakeMask(Action.Preconditions), Effects });
+
+		const int32 NumEffects = FMath::CountBits64(Effects);
+		if (NumEffects > 0)
+		{
+			CostPerFact = FMath::Min(CostPerFact, Action.Cost / NumEffects);
+		}
+	}
+	if (CostPerFact == TNumericLimits<float>::Max())
+	{
+		CostPerFact = 0.f; // No action can apply, so no child is ever created.
 	}
 
 	Nodes.Add({ RootUnsatisfied, INDEX_NONE, INDEX_NONE, 0.f, 0 });
 	BestCostByState.Add(FEcoStateKey(RootUnsatisfied, 0), 0.f);
-	Open.HeapPush({ Heuristic(RootUnsatisfied), 0 }, FOpenEntryLess());
+	Open.HeapPush({ Heuristic(RootUnsatisfied, CostPerFact), 0, 0 }, FOpenEntryLess());
 
 	bool bDepthCut = false;
 	while (!Open.IsEmpty())
@@ -177,7 +207,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 			BestCostByState.Add(ChildKey, ChildG);
 			const int32 ChildIndex = Nodes.Add({ ChildUnsatisfied, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth });
-			Open.HeapPush({ ChildG + Heuristic(ChildUnsatisfied), ChildIndex }, FOpenEntryLess());
+			Open.HeapPush({ ChildG + Heuristic(ChildUnsatisfied, CostPerFact), ChildDepth, ChildIndex }, FOpenEntryLess());
 		}
 	}
 

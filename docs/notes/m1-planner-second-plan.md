@@ -11,7 +11,7 @@ Drafted by Claude; scope and the three choices below agreed with Enrique on 2026
   3. UsesRequestState: two requests that differ only in `Current` get different plans.
   4. ClearedFactIsUnsatisfied: a fact set true, then false, is not satisfied.
   Bug 5 (runtime state on a shared asset) is an architecture rule, checked in M4, not a planner test.
-- **Determinism:** the same request planned twice gives identical indices, cost and node count; equal-cost ties go to the node created first (actions are tried in array order), which is pinned by a test, and `Plan`'s comment says the result depends on the order of the actions (Kogelnig: "ensure input is in same order").
+- **Determinism:** the same request planned twice gives identical indices, cost and node count; equal-cost ties go to the node created first (since 2026-11-27: to the plan with fewer actions first) (actions are tried in array order), which is pinned by a test, and `Plan`'s comment says the result depends on the order of the actions (Kogelnig: "ensure input is in same order").
 - **Trace:** an optional, caller-owned out-parameter, plain data with ids only (Merrill, HTN Planner), compiled out of Shipping builds; tests can assert on it, and M3 renders it.
 - **Buffers:** a caller-owned scratch object reused across calls, through an overload `Plan(Request, Scratch)`; `Plan(Request)` stays as a wrapper, so no test changes. Peak usage is reported per call.
 - **Inline allocators:** the result's action indices sized for `MaxDepth`'s default of 8 (Jacopin's fixed-size plans).

@@ -27,7 +27,7 @@
 
 - The planner thinks in discrete facts; needs are continuous and only drive goal choice.
 - The planner is propositional: actions have no variables, and an action's target (which plant, which water) is chosen outside the search by cost, one plan candidate per nearby resource, then bound by the executor when the action starts.
-- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget. Equal-cost ties go to the node created first, so the same request always gives the same plan. No plan cache: about 1 µs per plan today; revisit in M8.
+- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget. Equal-cost ties go to the plan with fewer actions, then to the node created first, so the same request always gives the same plan. The heuristic is scaled by the cheapest cost per effect, so any positive costs keep plans cheapest, and a goal or precondition naming an unknown fact can never be met. No plan cache: about 1 µs per plan today; revisit in M8.
 - Actions are stateless: const methods, per-agent data in instance data. Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Ecological state in subsystem-owned structs; actors are views.
 - Movement only through IEcoLocomotion.

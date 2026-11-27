@@ -13,6 +13,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
   - 2.5 Benchmark: `EcoSim.Benchmark.Search.*`, outside the fast suite (`RunTests.bat EcoSim.Benchmark`).
   - 2.6 Oracle test, added at Enrique's request: 200 seeded random domains checked against an exhaustive forward search, plus a forward replay of each plan.
 - Final review by a fresh reviewer: no bugs in the production code. Two scratch tests could not fail for the bugs they guard (open-list leak, kept capacity); both strengthened and mutation-checked. Deferred minors are in the progress record.
+- Three design improvements from a retrospective, test-first: the heuristic is scaled by the cheapest cost per effect (fractional costs stay cheapest; a second oracle run uses fractional costs); unknown fact ids are unreachable instead of silently satisfied; equal-cost ties prefer fewer actions. Each new test failed first for its reason.
+- Product direction from Enrique: designers are the main users, programmers extend (simple changes in Blueprint, complex ones in C++). Added an audience section and an "easy to use and extend" goal to docs/brief.md; a user guide in docs/guide/ grown feature by feature from M2; a minimal live debug view in M2; the M4 Blueprint wrapper stays.
 - All M1 tasks ticked in docs/plan.md, with wording matching what was built. M1 is complete; the M1 quiz runs in chat next.
 - Testing practice, at Enrique's suggestion: all test data lives inside each test, with ids (up to 63), action order and costs varied; the shared test header holds only generic helpers. Unity builds stay on.
 - EcoPlanner moved back from `Source/Libraries/` to `Source/`. decisions.md split into current and superseded decisions. README test commands corrected (the default run is the planner tests, not everything); architecture.md and CLAUDE.md describe the planner as built.
@@ -25,7 +27,6 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Unity builds stay on; test data inside tests, uniquely named helpers only.
 
 **Open questions**
-- M4 Blueprint wrapper: keep it for UE5 users, slim it down, or drop it (UE6 ships without Blueprints). Decide before M4.
 - Brief non-goals still to confirm: save/load and multiplayer.
 - Genes: blend parents' values or pick one parent per trait? Decide in M5.
 - M7 reproducibility: movement included or simulation state only? Settle in the M7 design note.
@@ -34,9 +35,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - M2 graybox tests: CQTest scenario tests or Functional Testing maps? Decide in that task's design note.
 
 **Next task**
-- M1 quiz in chat, then M2 (One creature lives): reading list and the first design note.
+- M1 quiz in chat, then M2 (One creature lives): reading list and the first design note. In M2's executor design note: the world subsystem owns one scratch and passes it to every plan.
 
-**Numbers**: 42 planner tests passing (5 registry, 5 world state, 23 search, 4 scratch, 5 trace). Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
+**Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
 
 ## 2026-11-26
 

@@ -230,23 +230,43 @@ bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_InvalidGoalFactsReadAsSatisfied, "EcoSim.Planner.Search.InvalidGoalFactsReadAsSatisfied", EcoPlannerTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownGoalFactIsUnreachable, "EcoSim.Planner.Search.UnknownGoalFactIsUnreachable", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_InvalidGoalFactsReadAsSatisfied::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_UnknownGoalFactIsUnreachable::RunTest(const FString& Parameters)
 {
-	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId Hydrated = 2;
-	static const FName Drink(TEXT("Drink"));
+	constexpr FEcoFactId Unknown = FEcoFactRegistry::MaxFacts;
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 
 	const TArray<FEcoActionDef> Actions = {
-		{ Drink, { AtWater }, { Hydrated }, 1.f },
+		{ DrinkFromPuddle, {}, { Hydrated }, 1.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { INDEX_NONE } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated, Unknown } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A goal made only of invalid ids reads as already satisfied"), Result.Status == EEcoPlanStatus::Found);
-	TestTrue(TEXT("Its plan is empty"), Result.ActionIndices.IsEmpty());
+	TestTrue(TEXT("A goal that needs an unknown fact has no plan, even when its other facts are reachable"), Result.Status == EEcoPlanStatus::NoPlan);
+	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownPreconditionBlocksAction, "EcoSim.Planner.Search.UnknownPreconditionBlocksAction", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 9;
+	static const FName Drink(TEXT("Drink"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoActionDef> Actions = {
+		{ Drink, { INDEX_NONE }, { Hydrated }, 1.f },
+		{ DrinkFromPuddle, {}, { Hydrated }, 5.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("An action needing an unknown fact never applies, so the costlier puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
 	return true;
 }
 
@@ -435,28 +455,81 @@ bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTieGoesToFirstNode, "EcoSim.Planner.Search.EqualCostTieGoesToFirstNode", EcoPlannerTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTiePrefersFewerActions, "EcoSim.Planner.Search.EqualCostTiePrefersFewerActions", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_EqualCostTieGoesToFirstNode::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& Parameters)
 {
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId X1 = 1;
+	constexpr FEcoFactId X2 = 2;
+	constexpr FEcoFactId Y = 3;
+	constexpr FEcoFactId Z = 4;
+	static const FName B1(TEXT("B1"));
+	static const FName B2(TEXT("B2"));
+	static const FName B3(TEXT("B3"));
+	static const FName A1(TEXT("A1"));
+	static const FName A2(TEXT("A2"));
 
-	// The order matters here: it decides which node is created first.
+	// Both plans cost 3. The three-action plan's nodes are listed first and look cheaper early, so its goal node
+	// is created before the two-action plan's; the tie must still go to the plan with fewer actions.
 	const TArray<FEcoActionDef> Actions = {
-		{ GoToWater, { KnowsWater }, { AtWater }, 2.f },
-		{ Drink, { AtWater }, { Hydrated }, 1.f },
-		{ DrinkFromPuddle, { KnowsWater }, { Hydrated }, 3.f },
+		{ B3, { Z }, { Goal }, 1.f },
+		{ B2, { Y }, { Z }, 1.f },
+		{ B1, {}, { Y }, 1.f },
+		{ A2, { X1, X2 }, { Goal }, 2.f },
+		{ A1, {}, { X1, X2 }, 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestEqual(TEXT("Both plans cost 3; the puddle's node is created first, while the root is expanded"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	TestEqual(TEXT("Of two plans costing 3, the one with two actions wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("A1, A2")));
+	TestEqual(TEXT("It costs 3"), Result.TotalCost, 3.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualPlansGoToEarlierAction, "EcoSim.Planner.Search.EqualPlansGoToEarlierAction", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_EqualPlansGoToEarlierAction::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoActionDef> Actions = {
+		{ DrinkFromRiver, {}, { Hydrated }, 2.f },
+		{ DrinkFromPuddle, {}, { Hydrated }, 2.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("Same cost and length: the action listed first wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromRiver")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FractionalCostsStillCheapest, "EcoSim.Planner.Search.FractionalCostsStillCheapest", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Fed = 5;
+	constexpr FEcoFactId Hydrated = 6;
+	static const FName EatAndDrink(TEXT("EatAndDrink"));
+	static const FName Eat(TEXT("Eat"));
+	static const FName Drink(TEXT("Drink"));
+
+	// Costs below one per effect: counting facts alone would overestimate and settle for EatAndDrink at 0.5.
+	const TArray<FEcoActionDef> Actions = {
+		{ EatAndDrink, {}, { Fed, Hydrated }, 0.5f },
+		{ Eat, {}, { Fed }, 0.2f },
+		{ Drink, {}, { Hydrated }, 0.2f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("Two cheap actions at 0.2 each beat one at 0.5"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink, Eat")));
+	TestEqual(TEXT("The plan costs 0.4"), Result.TotalCost, 0.4f);
 	return true;
 }
 
@@ -626,107 +699,131 @@ namespace
 		}
 		return Cheapest;
 	}
+
+	/** How the oracle draws action costs. */
+	enum class EOracleCosts : uint8
+	{
+		WholeNumbers,
+		Fractional,
+	};
+
+	/**
+	 * Plans 200 seeded random domains and checks each against ExhaustiveCheapestCost: same answer, same cost, and a
+	 * plan that replays forward. Whole-number costs are 1-4; fractional costs are 0.1-4.0 regardless of the number
+	 * of effects. Reports the first mismatch with its seed.
+	 */
+	void CheckAgainstExhaustiveSearch(FAutomationTestBase& Test, const EOracleCosts Costs)
+	{
+		constexpr int32 NumDomains = 200;
+		constexpr int32 NumFacts = 6;
+		constexpr int32 NumActions = 7;
+		constexpr int32 MaxDepth = 4;
+		constexpr float CostTolerance = 1.e-4f; // Sums of the same costs in a different order may differ in the last bits.
+
+		for (int32 Seed = 1; Seed <= NumDomains; ++Seed)
+		{
+			FRandomStream Stream(Seed);
+
+			TArray<FEcoActionDef> Actions;
+			for (int32 Index = 0; Index < NumActions; ++Index)
+			{
+				FEcoActionDef Action;
+				const int32 NumEffects = Stream.RandRange(1, 2);
+				while (Action.Effects.Num() < NumEffects)
+				{
+					Action.Effects.AddUnique(Stream.RandRange(0, NumFacts - 1));
+				}
+				const int32 NumPreconditions = Stream.RandRange(0, 2);
+				for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
+				{
+					const FEcoFactId Fact = Stream.RandRange(0, NumFacts - 1);
+					if (!Action.Effects.Contains(Fact))
+					{
+						Action.Preconditions.AddUnique(Fact);
+					}
+				}
+				Action.Cost = Costs == EOracleCosts::Fractional ? Stream.RandRange(1, 40) / 10.f : static_cast<float>(Stream.RandRange(1, 4));
+				Actions.Add(Action);
+			}
+
+			TArray<FEcoFactId> CurrentFacts;
+			for (FEcoFactId Fact = 0; Fact < NumFacts; ++Fact)
+			{
+				if (Stream.FRand() < 0.3f)
+				{
+					CurrentFacts.Add(Fact);
+				}
+			}
+			TArray<FEcoFactId> GoalFacts;
+			const int32 NumGoalFacts = Stream.RandRange(1, 2);
+			while (GoalFacts.Num() < NumGoalFacts)
+			{
+				GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
+			}
+
+			// 6 facts at depths 0-4 allow at most 64 × 5 = 320 states, so MaxNodes never cuts the search.
+			FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
+			Request.Budget.MaxDepth = MaxDepth;
+			Request.Budget.MaxNodes = 1000;
+
+			const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+			TArray<FOracleAction> OracleActions;
+			for (const FEcoActionDef& Action : Actions)
+			{
+				OracleActions.Add({ OracleMask(Action.Preconditions), OracleMask(Action.Effects), Action.Cost });
+			}
+			const uint64 GoalMask = OracleMask(GoalFacts);
+			const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
+
+			const bool bOracleFound = OracleCost >= 0.f;
+			const bool bPlannerFound = Result.Status == EEcoPlanStatus::Found;
+			const bool bSameAnswer = bOracleFound == bPlannerFound && (!bOracleFound || FMath::IsNearlyEqual(Result.TotalCost, OracleCost, CostTolerance));
+			if (!bSameAnswer)
+			{
+				Test.AddError(FString::Printf(TEXT("Seed %d: the planner %s (cost %.3f), the exhaustive search %s (cost %.3f)"), Seed,
+					bPlannerFound ? TEXT("found a plan") : TEXT("found none"), Result.TotalCost,
+					bOracleFound ? TEXT("found a plan") : TEXT("found none"), OracleCost));
+				return;
+			}
+
+			// Replay the plan forward: each action's preconditions hold when it runs, and the goal holds at the end.
+			uint64 State = OracleMask(CurrentFacts);
+			float ReplayCost = 0.f;
+			bool bEveryPreconditionHolds = true;
+			for (const FEcoActionIndex Index : Result.ActionIndices)
+			{
+				const FEcoActionDef& Action = Actions[Index];
+				const uint64 Preconditions = OracleMask(Action.Preconditions);
+				bEveryPreconditionHolds = bEveryPreconditionHolds && (State & Preconditions) == Preconditions;
+				State |= OracleMask(Action.Effects);
+				ReplayCost += Action.Cost;
+			}
+			const bool bGoalReached = (State & GoalMask) == GoalMask;
+			const bool bPlanIsValid = bEveryPreconditionHolds && bGoalReached && FMath::IsNearlyEqual(ReplayCost, Result.TotalCost, CostTolerance);
+			if (bPlannerFound && !bPlanIsValid)
+			{
+				Test.AddError(FString::Printf(TEXT("Seed %d: the plan fails when replayed (preconditions hold: %s, goal reached: %s, cost %.3f of %.3f)"), Seed,
+					bEveryPreconditionHolds ? TEXT("yes") : TEXT("no"), bGoalReached ? TEXT("yes") : TEXT("no"), ReplayCost, Result.TotalCost));
+				return;
+			}
+		}
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearch, "EcoSim.Planner.Search.MatchesExhaustiveSearch", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_MatchesExhaustiveSearch::RunTest(const FString& Parameters)
 {
-	constexpr int32 NumDomains = 200;
-	constexpr int32 NumFacts = 6;
-	constexpr int32 NumActions = 7;
-	constexpr int32 MaxDepth = 4;
+	CheckAgainstExhaustiveSearch(*this, EOracleCosts::WholeNumbers);
+	return true;
+}
 
-	for (int32 Seed = 1; Seed <= NumDomains; ++Seed)
-	{
-		FRandomStream Stream(Seed);
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts, "EcoSim.Planner.Search.MatchesExhaustiveSearchFractionalCosts", EcoPlannerTests::TestFlags)
 
-		TArray<FEcoActionDef> Actions;
-		for (int32 Index = 0; Index < NumActions; ++Index)
-		{
-			FEcoActionDef Action;
-			const int32 NumEffects = Stream.RandRange(1, 2);
-			while (Action.Effects.Num() < NumEffects)
-			{
-				Action.Effects.AddUnique(Stream.RandRange(0, NumFacts - 1));
-			}
-			const int32 NumPreconditions = Stream.RandRange(0, 2);
-			for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
-			{
-				const FEcoFactId Fact = Stream.RandRange(0, NumFacts - 1);
-				if (!Action.Effects.Contains(Fact))
-				{
-					Action.Preconditions.AddUnique(Fact);
-				}
-			}
-			// At least one cost unit per effect keeps the heuristic admissible.
-			Action.Cost = static_cast<float>(Stream.RandRange(NumEffects, 4));
-			Actions.Add(Action);
-		}
-
-		FEcoWorldState Current;
-		TArray<FEcoFactId> CurrentFacts;
-		for (FEcoFactId Fact = 0; Fact < NumFacts; ++Fact)
-		{
-			if (Stream.FRand() < 0.3f)
-			{
-				Current.Set(Fact, true);
-				CurrentFacts.Add(Fact);
-			}
-		}
-		TArray<FEcoFactId> GoalFacts;
-		const int32 NumGoalFacts = Stream.RandRange(1, 2);
-		while (GoalFacts.Num() < NumGoalFacts)
-		{
-			GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
-		}
-
-		// 6 facts at depths 0-4 allow at most 64 × 5 = 320 states, so MaxNodes never cuts the search.
-		FEcoPlanRequest Request{ Current, FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
-		Request.Budget.MaxDepth = MaxDepth;
-		Request.Budget.MaxNodes = 1000;
-
-		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-		TArray<FOracleAction> OracleActions;
-		for (const FEcoActionDef& Action : Actions)
-		{
-			OracleActions.Add({ OracleMask(Action.Preconditions), OracleMask(Action.Effects), Action.Cost });
-		}
-		const uint64 GoalMask = OracleMask(GoalFacts);
-		const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
-
-		const bool bOracleFound = OracleCost >= 0.f;
-		const bool bPlannerFound = Result.Status == EEcoPlanStatus::Found;
-		const bool bSameAnswer = bOracleFound == bPlannerFound && (!bOracleFound || Result.TotalCost == OracleCost);
-		if (!bSameAnswer)
-		{
-			AddError(FString::Printf(TEXT("Seed %d: the planner %s (cost %.1f), the exhaustive search %s (cost %.1f)"), Seed,
-				bPlannerFound ? TEXT("found a plan") : TEXT("found none"), Result.TotalCost,
-				bOracleFound ? TEXT("found a plan") : TEXT("found none"), OracleCost));
-			return true;
-		}
-
-		// Replay the plan forward: each action's preconditions hold when it runs, and the goal holds at the end.
-		uint64 State = OracleMask(CurrentFacts);
-		float ReplayCost = 0.f;
-		bool bEveryPreconditionHolds = true;
-		for (const FEcoActionIndex Index : Result.ActionIndices)
-		{
-			const FEcoActionDef& Action = Actions[Index];
-			const uint64 Preconditions = OracleMask(Action.Preconditions);
-			bEveryPreconditionHolds = bEveryPreconditionHolds && (State & Preconditions) == Preconditions;
-			State |= OracleMask(Action.Effects);
-			ReplayCost += Action.Cost;
-		}
-		const bool bPlanIsValid = bEveryPreconditionHolds && (State & GoalMask) == GoalMask && ReplayCost == Result.TotalCost;
-		if (bPlannerFound && !bPlanIsValid)
-		{
-			AddError(FString::Printf(TEXT("Seed %d: the plan fails when replayed (preconditions hold: %s, goal reached: %s, cost %.1f of %.1f)"), Seed,
-				bEveryPreconditionHolds ? TEXT("yes") : TEXT("no"), (State & GoalMask) == GoalMask ? TEXT("yes") : TEXT("no"), ReplayCost, Result.TotalCost));
-			return true;
-		}
-	}
+bool FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts::RunTest(const FString& Parameters)
+{
+	CheckAgainstExhaustiveSearch(*this, EOracleCosts::Fractional);
 	return true;
 }
 
