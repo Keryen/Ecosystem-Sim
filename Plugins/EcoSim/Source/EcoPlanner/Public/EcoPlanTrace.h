@@ -16,7 +16,7 @@ enum class EEcoTraceEvent : uint8
 	/** A node was expanded. */
 	Expanded,
 
-	/** A child was not added: a path at most as cheap to the same state and depth exists. */
+	/** A child was not added: a path to the same state and depth costing no more already exists. */
 	SkippedNotCheaper,
 
 	/** A node at MaxDepth had children that could apply, and they were cut. */

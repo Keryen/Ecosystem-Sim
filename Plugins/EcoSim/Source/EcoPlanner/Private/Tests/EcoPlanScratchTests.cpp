@@ -13,24 +13,28 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ReuseMatchesFresh, "EcoSim.
 
 bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 {
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId X = 1;
+	constexpr FEcoFactId Y = 2;
 
+	// Two routes to Goal. With MaxNodes 1 the first call stops while {Y} is still queued, so every buffer,
+	// the open list included, holds leftovers the second call must not see.
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { KnowsWater }, 4.f },
-		{ NAME_None, { KnowsWater }, { AtWater }, 3.f },
-		{ NAME_None, { AtWater }, { Hydrated }, 2.f },
+		{ NAME_None, { X }, { Goal }, 1.f },
+		{ NAME_None, { Y }, { Goal }, 1.f },
+		{ NAME_None, {}, { X }, 5.f },
+		{ NAME_None, {}, { Y }, 5.f },
 	};
-	FEcoWorldState WaterKnown;
-	WaterKnown.Set(KnowsWater, true);
-	const FEcoPlanRequest LargerRequest{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanRequest SmallerRequest{ WaterKnown, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest InterruptedRequest{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+	InterruptedRequest.Budget.MaxNodes = 1;
+	const FEcoPlanRequest FullRequest{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
-	EcoPlanner::Plan(LargerRequest, Scratch);
-	const FEcoPlanResult Reused = EcoPlanner::Plan(SmallerRequest, Scratch);
-	const FEcoPlanResult Fresh = EcoPlanner::Plan(SmallerRequest);
+	const FEcoPlanResult Interrupted = EcoPlanner::Plan(InterruptedRequest, Scratch);
+	const FEcoPlanResult Reused = EcoPlanner::Plan(FullRequest, Scratch);
+	const FEcoPlanResult Fresh = EcoPlanner::Plan(FullRequest);
+
+	TestTrue(TEXT("The first call stops on its node budget, leaving work queued"), Interrupted.Status == EEcoPlanStatus::BudgetExhausted);
 
 	TestTrue(TEXT("A reused scratch gives the same actions as a fresh call"), Reused.ActionIndices == Fresh.ActionIndices);
 	TestTrue(TEXT("A reused scratch gives exactly the same cost"), Reused.TotalCost == Fresh.TotalCost);
@@ -108,11 +112,12 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 		{ NAME_None, { AtWater }, { Hydrated }, 1.f },
 	};
 
-	FEcoWorldState WaterKnown;
-	WaterKnown.Set(KnowsWater, true);
+	const FEcoWorldState WaterKnown = EcoPlannerTests::MakeState({ KnowsWater });
 	FEcoPlanRequest LargeRequest{ WaterKnown, FEcoGoal{ { Hydrated } }, LargeActions, FEcoPlanBudget() };
 	LargeRequest.Budget.MaxNodes = 2;
-	const FEcoPlanRequest SmallRequest{ WaterKnown, FEcoGoal{ { Hydrated } }, SmallActions, FEcoPlanBudget() };
+	// The small call's budget is below the capacity already reached, so its own Reserve cannot hide a lost capacity.
+	FEcoPlanRequest SmallRequest{ WaterKnown, FEcoGoal{ { Hydrated } }, SmallActions, FEcoPlanBudget() };
+	SmallRequest.Budget.MaxNodes = 2;
 
 	FEcoPlanScratch Scratch;
 	EcoPlanner::Plan(LargeRequest, Scratch);
@@ -120,7 +125,7 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 	const FEcoPlanResult Small = EcoPlanner::Plan(SmallRequest, Scratch);
 
 	TestTrue(TEXT("The large search needed more than its reservation"), CapacityAfterLarge >= 23);
-	TestTrue(TEXT("Capacity is kept for the next call"), Scratch.GetNodeCapacity() >= CapacityAfterLarge);
+	TestEqual(TEXT("Capacity is kept for the next call"), Scratch.GetNodeCapacity(), CapacityAfterLarge);
 	TestEqual(TEXT("The small plan has two actions"), Small.ActionIndices.Num(), 2);
 	TestTrue(TEXT("The small plan is GoToWater, Drink"), Small.ActionIndices.Num() == 2 && Small.ActionIndices[0] == 0 && Small.ActionIndices[1] == 1);
 	return true;
