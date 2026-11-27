@@ -5,6 +5,7 @@
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
+#include "Math/RandomStream.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -567,6 +568,165 @@ bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Par
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("A fact set back to false must be made true again"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
+	return true;
+}
+
+namespace
+{
+	/** The facts as a bit mask, built here without the planner's helpers. */
+	uint64 OracleMask(const TArray<FEcoFactId>& Facts)
+	{
+		uint64 Mask = 0;
+		for (const FEcoFactId Fact : Facts)
+		{
+			Mask |= static_cast<uint64>(1) << Fact;
+		}
+		return Mask;
+	}
+
+	/** An action as the oracle sees it: masks built once per domain. */
+	struct FOracleAction
+	{
+		uint64 Preconditions = 0;
+		uint64 Effects = 0;
+		float Cost = 0.f;
+	};
+
+	/**
+	 * Cheapest cost of a sequence of at most StepsLeft actions that makes every Goal fact true from State; -1 if none.
+	 * Tries every sequence forward, with no heuristic, so it shares nothing with the planner's backward A*.
+	 */
+	float ExhaustiveCheapestCost(const TArray<FOracleAction>& Actions, const uint64 State, const uint64 Goal, const int32 StepsLeft)
+	{
+		if ((State & Goal) == Goal)
+		{
+			return 0.f;
+		}
+		if (StepsLeft == 0)
+		{
+			return -1.f;
+		}
+
+		float Cheapest = -1.f;
+		for (const FOracleAction& Action : Actions)
+		{
+			const bool bApplicable = (State & Action.Preconditions) == Action.Preconditions;
+			const bool bAddsAFact = (Action.Effects & ~State) != 0; // Effects only add facts, so an action adding nothing never helps.
+			if (!bApplicable || !bAddsAFact)
+			{
+				continue;
+			}
+
+			const float Rest = ExhaustiveCheapestCost(Actions, State | Action.Effects, Goal, StepsLeft - 1);
+			const bool bIsCheaper = Rest >= 0.f && (Cheapest < 0.f || Action.Cost + Rest < Cheapest);
+			if (bIsCheaper)
+			{
+				Cheapest = Action.Cost + Rest;
+			}
+		}
+		return Cheapest;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearch, "EcoSim.Planner.Search.MatchesExhaustiveSearch", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_MatchesExhaustiveSearch::RunTest(const FString& Parameters)
+{
+	constexpr int32 NumDomains = 200;
+	constexpr int32 NumFacts = 6;
+	constexpr int32 NumActions = 7;
+	constexpr int32 MaxDepth = 4;
+
+	for (int32 Seed = 1; Seed <= NumDomains; ++Seed)
+	{
+		FRandomStream Stream(Seed);
+
+		TArray<FEcoActionDef> Actions;
+		for (int32 Index = 0; Index < NumActions; ++Index)
+		{
+			FEcoActionDef Action;
+			const int32 NumEffects = Stream.RandRange(1, 2);
+			while (Action.Effects.Num() < NumEffects)
+			{
+				Action.Effects.AddUnique(Stream.RandRange(0, NumFacts - 1));
+			}
+			const int32 NumPreconditions = Stream.RandRange(0, 2);
+			for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
+			{
+				const FEcoFactId Fact = Stream.RandRange(0, NumFacts - 1);
+				if (!Action.Effects.Contains(Fact))
+				{
+					Action.Preconditions.AddUnique(Fact);
+				}
+			}
+			// At least one cost unit per effect keeps the heuristic admissible.
+			Action.Cost = static_cast<float>(Stream.RandRange(NumEffects, 4));
+			Actions.Add(Action);
+		}
+
+		FEcoWorldState Current;
+		TArray<FEcoFactId> CurrentFacts;
+		for (FEcoFactId Fact = 0; Fact < NumFacts; ++Fact)
+		{
+			if (Stream.FRand() < 0.3f)
+			{
+				Current.Set(Fact, true);
+				CurrentFacts.Add(Fact);
+			}
+		}
+		TArray<FEcoFactId> GoalFacts;
+		const int32 NumGoalFacts = Stream.RandRange(1, 2);
+		while (GoalFacts.Num() < NumGoalFacts)
+		{
+			GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
+		}
+
+		// 6 facts at depths 0-4 allow at most 64 × 5 = 320 states, so MaxNodes never cuts the search.
+		FEcoPlanRequest Request{ Current, FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
+		Request.Budget.MaxDepth = MaxDepth;
+		Request.Budget.MaxNodes = 1000;
+
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+		TArray<FOracleAction> OracleActions;
+		for (const FEcoActionDef& Action : Actions)
+		{
+			OracleActions.Add({ OracleMask(Action.Preconditions), OracleMask(Action.Effects), Action.Cost });
+		}
+		const uint64 GoalMask = OracleMask(GoalFacts);
+		const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
+
+		const bool bOracleFound = OracleCost >= 0.f;
+		const bool bPlannerFound = Result.Status == EEcoPlanStatus::Found;
+		const bool bSameAnswer = bOracleFound == bPlannerFound && (!bOracleFound || Result.TotalCost == OracleCost);
+		if (!bSameAnswer)
+		{
+			AddError(FString::Printf(TEXT("Seed %d: the planner %s (cost %.1f), the exhaustive search %s (cost %.1f)"), Seed,
+				bPlannerFound ? TEXT("found a plan") : TEXT("found none"), Result.TotalCost,
+				bOracleFound ? TEXT("found a plan") : TEXT("found none"), OracleCost));
+			return true;
+		}
+
+		// Replay the plan forward: each action's preconditions hold when it runs, and the goal holds at the end.
+		uint64 State = OracleMask(CurrentFacts);
+		float ReplayCost = 0.f;
+		bool bEveryPreconditionHolds = true;
+		for (const FEcoActionIndex Index : Result.ActionIndices)
+		{
+			const FEcoActionDef& Action = Actions[Index];
+			const uint64 Preconditions = OracleMask(Action.Preconditions);
+			bEveryPreconditionHolds = bEveryPreconditionHolds && (State & Preconditions) == Preconditions;
+			State |= OracleMask(Action.Effects);
+			ReplayCost += Action.Cost;
+		}
+		const bool bPlanIsValid = bEveryPreconditionHolds && (State & GoalMask) == GoalMask && ReplayCost == Result.TotalCost;
+		if (bPlannerFound && !bPlanIsValid)
+		{
+			AddError(FString::Printf(TEXT("Seed %d: the plan fails when replayed (preconditions hold: %s, goal reached: %s, cost %.1f of %.1f)"), Seed,
+				bEveryPreconditionHolds ? TEXT("yes") : TEXT("no"), (State & GoalMask) == GoalMask ? TEXT("yes") : TEXT("no"), ReplayCost, Result.TotalCost));
+			return true;
+		}
+	}
 	return true;
 }
 
