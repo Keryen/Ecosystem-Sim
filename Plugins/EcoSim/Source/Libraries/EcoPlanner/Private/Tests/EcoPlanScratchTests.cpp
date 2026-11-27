@@ -2,7 +2,6 @@
 
 #include "EcoActionDef.h"
 #include "EcoPlannerTests.h"
-#include "EcoPlanScratch.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"

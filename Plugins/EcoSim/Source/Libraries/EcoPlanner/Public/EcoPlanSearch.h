@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "EcoPlanScratch.h"
+#include "EcoPlanTrace.h"
 #include "EcoPlanTypes.h"
 
 namespace EcoPlanner
@@ -13,6 +13,6 @@ namespace EcoPlanner
 	 */
 	ECOPLANNER_API FEcoPlanResult Plan(const FEcoPlanRequest& Request);
 
-	/** As Plan(Request), reusing the caller's scratch memory instead of allocating its own. */
-	ECOPLANNER_API FEcoPlanResult Plan(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch);
+	/** As Plan(Request), reusing the caller's scratch memory; OutTrace, if given, receives the search's steps. */
+	ECOPLANNER_API FEcoPlanResult Plan(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch, FEcoPlanTrace* OutTrace = nullptr);
 }
