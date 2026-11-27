@@ -258,7 +258,35 @@ Measurement: one warm-up call, then 5 repetitions of 1000 calls on one reused sc
 
 - [ ] **Step 5: Commit after Enrique's review** (`git commit -m "Add planner benchmarks"`)
 
-### After Task 5
+### Task 6: Oracle test (added 2026-11-27 at Enrique's request)
+
+**Files:**
+- Modify: `Private/Tests/EcoPlanSearchTests.cpp` (one test at the end, plus a file-local exhaustive search)
+
+**Interfaces:**
+- Consumes: `EcoPlanner::Plan(const FEcoPlanRequest&)`.
+- Produces: nothing new.
+
+The oracle is an independent reference: a forward depth-first search over every action sequence of at most `MaxDepth` steps, with no heuristic, returning the cheapest cost that makes the goal true (or none). With positive effects only, a forward plan exists exactly when the backward search finds one, at the same cost.
+
+```cpp
+// EcoSim.Planner.Search.MatchesExhaustiveSearch
+// 200 random domains from FRandomStream(seed), seeds 1..200: 6 facts, 7 actions, MaxDepth 4, MaxNodes 100000.
+// Each action: 1-2 distinct effects, 0-2 other preconditions, cost RandRange(effects, 4) so the heuristic stays admissible.
+// Current: each fact true with probability 0.3. Goal: 1-2 facts.
+// For each domain:
+//   oracle finds a cost → Status == Found and TotalCost == oracle cost; the plan, replayed forward from Current,
+//   meets every precondition, sums to TotalCost and ends with the goal true
+//   oracle finds none → Status != Found
+// The first mismatch fails with its seed, both costs and both statuses.
+```
+
+- [ ] **Step 1 (Claude): Write the test and the oracle**
+- [ ] **Step 2: Run `RunTests.bat`; expected: 42 tests passing, the new test under 10 ms**
+- [ ] **Step 3: Check the test can fail: an overestimating heuristic (doubled) must make it fail with a seed; revert**
+- [ ] **Step 4: Commit after Enrique's review** (`git commit -m "Add an oracle test against exhaustive search"`)
+
+### After the last task
 
 - [ ] With Enrique, decide from the numbers whether a plan cache is needed; note the answer on the tie-breaking task.
 - [ ] Tick in `docs/plan.md` with the date: Regressive A*, Deterministic tie-breaking, Micro-benchmark, Regression tests. Log applied references in `docs/reference-usage.md`; update `docs/status.md`.

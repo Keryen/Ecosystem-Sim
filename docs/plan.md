@@ -281,7 +281,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 - [ ] Budgeted tier selection inspired by the LOD Trader. Start with KCD2's version: sort by distance, fixed quotas per tier, hysteresis, a round-robin refresh, and agents mid-switch still counting against the budget
 - [ ] Abstract regional simulation using the same rates as the individual one; no top-down steering towards target ratios (unlike The Sims 3's story progression)
 - [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts. Promotion re-dresses a pooled actor from the agent's data and replans, rather than restoring the middle of a plan (Cournoyer, ACU)
-- [ ] Performance benchmark: agent counts vs milliseconds per frame. Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026)
+- [ ] Performance benchmark: agent counts vs milliseconds per frame. Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026). Revisit the plan cache deferred in M1: measure planning cost in the running demo, and add a cache only if planning shows up, weighing its memory against the CPU it saves
 - [ ] Spike: evaluate Mass for the reduced tier (optional)
 
 **Done when:** Leave a region, come back, and its populations have moved on believably.
