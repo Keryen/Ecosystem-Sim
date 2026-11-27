@@ -19,6 +19,7 @@ I want to understand every part of this project and keep the learning.
 - When a task applies a reference, re-read that reference at that moment (local copies in docs/sources/), even if we already have notes on it: confirm the notes are correct, look for details they missed, and fix any earlier use that the source contradicts. Notes written from summaries, videos or other chats are leads, not facts, until checked.
 - Log every applied use of a reference in docs/reference-usage.md (date, where it was applied, what was used, whether and when it was checked against the source, who read it), so the planning chat can update the tracker after a sync.
 - GDC slides belong to a GDC talk: when we have slides without the talk's GDC Vault page in docs/sources/LINKS.md, tell me so I can look it up.
+- Users are mainly designers; programmers extend (simple changes in Blueprint, complex ones in C++). A feature is done only when its user guide page in docs/guide/ is updated, its tooltips are written for designers, and the debugger can show it in tag and action names. docs/guide/ is user-facing; the rest of docs/ is the internal dev record.
 
 ## Current status
 

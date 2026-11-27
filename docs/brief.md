@@ -4,6 +4,12 @@
 
 EcoSim is a C++ plugin for Unreal Engine 5.8 that simulates ecosystems. Species are data assets, every creature's decisions come from a GOAP planner you can inspect in the debugger, and the world keeps living when the player isn't looking. A Behavior Tree or StateTree is a hand-authored script of what to do. EcoSim instead gives a creature needs, goals and actions, lets it work out its own plan, and lets populations rise and fall from those choices. Offspring inherit their parents' traits with small mutations, so species adapt over generations. The first example is a Sebastian Lague-style world of plants, rabbits and foxes.
 
+## Who it is for
+
+- **Designers** are the main users. They build and tune species as data assets, make simple behaviour changes in Blueprint, and debug creatures in the editor without reading code.
+- **Programmers** extend it in C++ when a change needs more: new actions, locomotion adapters, new kinds of needs.
+- Both need documentation written for them, in-editor help (tooltips, sensible limits, validation messages that say how to fix a problem) and a debugger that explains decisions in tag and action names.
+
 ## Goals
 
 1. **Portfolio piece.** A reviewer reading the repo sees clean module boundaries, tested core code, a decision log and explainable AI. *Achieved when* the showcase video (M9) and the repo can be shown to a studio without caveats.
@@ -12,6 +18,7 @@ EcoSim is a C++ plugin for Unreal Engine 5.8 that simulates ecosystems. Species 
 4. **A self-sustaining ecosystem.** Populations grow and shrink from foraging, hunting, mating and dying, not from spawn scripts. *Achieved when* a 20-minute run shows the full cycle without scripting (M6), and 30 simulated days run headless with both species surviving a drought (M7).
 5. **Evolution.** Traits such as speed and sense range are genes: inherited from both parents, mutated slightly, and shaped by who survives. *Achieved when* the recorder shows traits drifting under selection, for example rabbits getting faster when foxes are around (M5 and M7).
 6. **Fab-ready quality.** Built as if it will ship: own modules, validation that doesn't crash the editor, budgets instead of per-actor Tick. Whether it actually ships is decided at the gate after M7.
+8. **Easy to use and extend.** A designer can build, tune and debug a species from the user guide and the editor alone; a programmer can add a C++ or Blueprint action from the programmer guide. *Achieved when* Samuel builds a species from the guide in the M4 usability test, and the M9 showcase species is built the same way.
 7. **Learning.** I understand every part I build: search and A*, utility scoring, plan execution, simulation LOD, and Unreal's module, reflection and subsystem machinery.
 
 ## Non-goals (version 1)
