@@ -2,15 +2,45 @@
 
 #pragma once
 
+#include "Containers/Array.h"
+#include "Containers/UnrealString.h"
+#include "EcoActionDef.h"
+#include "EcoPlanTypes.h"
+#include "EcoWorldState.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-/** Shared by all planner tests; defined once because unity builds merge test files, where per-file copies collide. */
+/**
+ * Generic helpers shared by all planner tests; never test data, which lives inside each test.
+ * Defined once here because unity builds merge test files, where per-file copies collide.
+ */
 namespace EcoPlannerTests
 {
 	/** Any application context, product filter. */
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+
+	/** A state where exactly these facts are true. */
+	inline FEcoWorldState MakeState(const TArray<FEcoFactId>& TrueFacts)
+	{
+		FEcoWorldState State;
+		for (const FEcoFactId Fact : TrueFacts)
+		{
+			State.Set(Fact, true);
+		}
+		return State;
+	}
+
+	/** The plan as "GoToWater, Drink", for readable test messages. */
+	inline FString PlanNames(const FEcoPlanResult& Result, const TArray<FEcoActionDef>& Actions)
+	{
+		TArray<FString> Names;
+		for (const FEcoActionIndex Index : Result.ActionIndices)
+		{
+			Names.Add(Actions.IsValidIndex(Index) ? Actions[Index].DebugName.ToString() : TEXT("<invalid index>"));
+		}
+		return FString::Join(Names, TEXT(", "));
+	}
 }
 
 #endif

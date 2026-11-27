@@ -2,6 +2,21 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-27
+
+**Done**
+- M1 finishing plan (docs/plans/2026-11-26-m1-planner-second.md), all five tasks written by Claude in reviewed pieces:
+  - 2.1 Audit regressions: one test per M0 audit bug; three of them mutation-checked (each fails when its bug is put back).
+  - 2.2 Determinism: same request twice is identical; equal-cost ties go to the node created first, documented on `Plan`.
+  - 2.3 Reusable scratch: `Plan(Request, Scratch)` reuses caller-owned buffers; the result's action indices use an inline array of 8.
+  - 2.4 Search trace: `FEcoPlanTrace`, development-only (`ECOPLANNER_WITH_TRACE`), ids only. At Enrique's suggestion the scratch became a plain struct in EcoPlanTypes.h, with no friend struct or private namespace.
+  - 2.5 Benchmark: `EcoSim.Benchmark.Search.*`, outside the fast suite.
+- Testing practice, at Enrique's suggestion: all test data (fact ids, names, actions) lives inside each test, with ids, action order and costs varied between tests (including facts 61-63, the top of the 64-bit mask); the shared test header holds only generic helpers (test flags, MakeState, PlanNames). Unity builds stay on: with no file-scope test data, test files have nothing to collide on.
+- Skarupke read by Enrique; takeaways, checked notes and the UE equivalents (CQTest `Until`/`StartWhen` with time-outs, Functional Testing maps) in docs/references.md.
+- Task numbering: implementation plans are numbered within a milestone, tasks get sub-numbers (2.1, 2.2…), always with the name.
+
+**Numbers**: 41 planner tests passing. Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
+
 ## 2026-11-26
 
 **Done**
