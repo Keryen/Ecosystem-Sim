@@ -87,11 +87,12 @@ Press the apostrophe key during Play In Editor to open the Gameplay Debugger, th
 ## Tests
 
 ```
-RunTests.bat                    all EcoSim tests
-RunTests.bat EcoSim.Planner     a subset, by name prefix
+RunTests.bat                    the planner tests (EcoSim.Planner)
+RunTests.bat EcoSim.Benchmark   the planner benchmarks (slow by design)
+RunTests.bat EcoSim             everything
 ```
 
-Builds the editor, runs the automation tests headless and exits non-zero on any failure. The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
+Builds the editor, runs the automation tests matching the name prefix headless, and exits non-zero on any failure. Benchmarks report their timings in `Saved/Logs/AutomationTests.log` (lines starting `EcoBenchmark`). The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
 
 ## Documentation
 

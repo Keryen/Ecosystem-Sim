@@ -22,7 +22,7 @@ I want to understand every part of this project and keep the learning.
 
 ## Current status
 
-Milestone M1 (Planner core). M0 closed on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+Milestone M2 (One creature lives) is next. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
@@ -34,7 +34,7 @@ Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-M
 
 - `EcoSim`: runtime module. Agent component, world subsystem, data assets, base actions, Gameplay Debugger category.
 - `EcoSimEditor`: editor module. Asset validation, asset actions, population graphs.
-- `EcoPlanner`: runtime library module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, A* search (a plan cache only if the benchmark shows a need). Unit-tested without a world.
+- `EcoPlanner`: runtime library module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, regressive A* search with reusable scratch memory and a development-only trace. Unit-tested without a world.
 - `EcoSample`: sample content outside the framework (plants, rabbits, foxes).
 
 ## Architecture rules

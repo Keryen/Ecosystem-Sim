@@ -22,3 +22,7 @@ Drafted by Claude; scope and the three choices below agreed with Enrique on 2026
 1. The trace records each expanded node (mask, depth, `G`, the action that produced it), each child skipped because a cheaper path to it exists, and each depth cut; the ending is the result's status, not repeated in the trace. Regressive search does not reject actions for unmet preconditions, so "action X failed precondition Y" does not apply.
 2. Full scratch buffers grow: `MaxNodes` already bounds the work, and a fixed capacity would add a fourth way to fail. Capacity is kept for the next call.
 3. `FEcoPlanResult::ActionIndices` gets an inline allocator now (a public type change; existing callers compile unchanged).
+
+## Outcome (2026-11-27)
+
+Built as planned, plus 2.6 Oracle test (200 random domains against an exhaustive forward search). Changes during the work: the scratch became a plain struct in EcoPlanTypes.h (no friend struct or private namespace); test data lives inside each test; the final review strengthened the two scratch reuse tests. No plan cache (decisions.md). 42 tests, benchmark numbers in status.md.

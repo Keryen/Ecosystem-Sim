@@ -5,19 +5,38 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 ## 2026-11-27
 
 **Done**
-- M1 finishing plan (docs/plans/2026-11-26-m1-planner-second.md), all five tasks written by Claude in reviewed pieces:
-  - 2.1 Audit regressions: one test per M0 audit bug; three of them mutation-checked (each fails when its bug is put back).
+- M1 finishing plan (docs/plans/2026-11-26-m1-planner-second.md) complete, written by Claude in reviewed pieces:
+  - 2.1 Audit regressions: one test per M0 audit bug, each mutation-checked where a faithful mutation exists.
   - 2.2 Determinism: same request twice is identical; equal-cost ties go to the node created first, documented on `Plan`.
-  - 2.3 Reusable scratch: `Plan(Request, Scratch)` reuses caller-owned buffers; the result's action indices use an inline array of 8.
+  - 2.3 Reusable scratch: `Plan(Request, Scratch)` reuses caller-owned buffers; plans use an inline array of 8.
   - 2.4 Search trace: `FEcoPlanTrace`, development-only (`ECOPLANNER_WITH_TRACE`), ids only. At Enrique's suggestion the scratch became a plain struct in EcoPlanTypes.h, with no friend struct or private namespace.
-  - 2.5 Benchmark: `EcoSim.Benchmark.Search.*`, outside the fast suite.
-- Testing practice, at Enrique's suggestion: all test data (fact ids, names, actions) lives inside each test, with ids, action order and costs varied between tests (including facts 61-63, the top of the 64-bit mask); the shared test header holds only generic helpers (test flags, MakeState, PlanNames). Unity builds stay on: with no file-scope test data, test files have nothing to collide on.
+  - 2.5 Benchmark: `EcoSim.Benchmark.Search.*`, outside the fast suite (`RunTests.bat EcoSim.Benchmark`).
+  - 2.6 Oracle test, added at Enrique's request: 200 seeded random domains checked against an exhaustive forward search, plus a forward replay of each plan.
+- Final review by a fresh reviewer: no bugs in the production code. Two scratch tests could not fail for the bugs they guard (open-list leak, kept capacity); both strengthened and mutation-checked. Deferred minors are in the progress record.
+- All M1 tasks ticked in docs/plan.md, with wording matching what was built. M1 is complete; the M1 quiz runs in chat next.
+- Testing practice, at Enrique's suggestion: all test data lives inside each test, with ids (up to 63), action order and costs varied; the shared test header holds only generic helpers. Unity builds stay on.
+- EcoPlanner moved back from `Source/Libraries/` to `Source/`. decisions.md split into current and superseded decisions. README test commands corrected (the default run is the planner tests, not everything); architecture.md and CLAUDE.md describe the planner as built.
 - Skarupke read by Enrique; takeaways, checked notes and the UE equivalents (CQTest `Until`/`StartWhen` with time-outs, Functional Testing maps) in docs/references.md.
-- Task numbering: implementation plans are numbered within a milestone, tasks get sub-numbers (2.1, 2.2…), always with the name.
-- EcoPlanner moved back from `Source/Libraries/` to `Source/` (the folder was only a visual grouping). decisions.md now separates current decisions from superseded ones, each superseded entry pointing to its replacement.
-- No plan cache in M1 (about 1 µs per plan); revisit in M8 with the demo running. 2.6 Oracle test added at Enrique's request: 200 random domains checked against an exhaustive forward search.
+- Task numbering: implementation plans are numbered within a milestone and tasks get sub-numbers, always with the name (M1 core plan 1.1–1.4, M1 finishing plan 2.1–2.6).
 
-**Numbers**: 41 planner tests passing. Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
+**Decisions** (in docs/decisions.md)
+- No plan cache in M1; revisit in M8's performance benchmark with the demo running (the benchmark domains are easy, so 1 µs mostly measures per-call overhead).
+- EcoPlanner lives in `Source/`, next to the other modules.
+- Unity builds stay on; test data inside tests, uniquely named helpers only.
+
+**Open questions**
+- M4 Blueprint wrapper: keep it for UE5 users, slim it down, or drop it (UE6 ships without Blueprints). Decide before M4.
+- Brief non-goals still to confirm: save/load and multiplayer.
+- Genes: blend parents' values or pick one parent per trait? Decide in M5.
+- M7 reproducibility: movement included or simulation state only? Settle in the M7 design note.
+- M5 alertness: stored levels that decay, or derived from facts and needs each time? Settle in the M5 design note.
+- M9: where would an attention selector live, given the one-agent-component rule?
+- M2 graybox tests: CQTest scenario tests or Functional Testing maps? Decide in that task's design note.
+
+**Next task**
+- M1 quiz in chat, then M2 (One creature lives): reading list and the first design note.
+
+**Numbers**: 42 planner tests passing (5 registry, 5 world state, 23 search, 4 scratch, 5 trace). Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
 
 ## 2026-11-26
 
@@ -35,7 +54,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The planning chat's 2025 summary links Rodríguez Codes's personality and mood to "the M9 alertness draft". That draft was not adopted (2026-11-25); alertness is the open M5 question below, so the talk is filed against M4 traits and M5 instead.
 
 **Next task**
-- 1.4 Regressive A* closed: the rabbit-world test task is ticked; "Action contract" was first left open for its procedural check, then ticked the same day when the check moved to M2 (decisions.md). EcoPlanner moved to Source/Libraries/ at Enrique's suggestion (decisions.md). Second M1 plan scoped with Enrique: audit-bug regressions, determinism, the development-only search trace, and caller-owned buffers with the benchmark; the procedural check and enum facts moved to M2, the plan cache waits for the benchmark, and "the string-keyed planner is gone" is already true (the legacy port was never imported). Enrique is reading offline: Skarupke, Kogelnig's 2025 talk, Merrill's part of Out of Sight. Design note settled (Claude's three leans accepted); implementation plan written: docs/plans/2026-11-26-m1-planner-second.md (the "M1 finishing plan"). Naming: implementation plans are numbered within a milestone and their tasks get sub-numbers, always with the name. M1 core plan: 1.1 Fact registry, 1.2 World state, 1.3 Plan types, 1.4 Regressive A*. M1 finishing plan: 2.1 Audit regressions, 2.2 Determinism, 2.3 Reusable scratch, 2.4 Search trace, 2.5 Benchmark.
+- 1.4 Regressive A* closed (the rabbit-world test task ticked); the M1 finishing plan scoped and written: audit regressions, determinism, reusable scratch, search trace, benchmark. The procedural check and enum facts moved to M2.
 
 **Numbers**: 26 planner tests passing (5 registry, 5 world state, 16 search); benchmark not measured yet.
 

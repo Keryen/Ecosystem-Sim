@@ -12,7 +12,7 @@
 
 | Module | Type | Holds |
 |---|---|---|
-| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search, and a plan cache if the benchmark shows a need. Unit-tested without a world |
+| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search over caller-owned reusable scratch memory, and a development-only search trace. Unit-tested without a world |
 | EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |
@@ -27,7 +27,7 @@
 
 - The planner thinks in discrete facts; needs are continuous and only drive goal choice.
 - The planner is propositional: actions have no variables, and an action's target (which plant, which water) is chosen outside the search by cost, one plan candidate per nearby resource, then bound by the executor when the action starts.
-- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget.
+- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget. Equal-cost ties go to the node created first, so the same request always gives the same plan. No plan cache: about 1 µs per plan today; revisit in M8.
 - Actions are stateless: const methods, per-agent data in instance data. Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Ecological state in subsystem-owned structs; actors are views.
 - Movement only through IEcoLocomotion.
