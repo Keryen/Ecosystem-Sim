@@ -13,7 +13,7 @@ Drafted by Claude; Enrique agreed with the plan on 2026-11-26 and reviews the co
 - **Goal test on pop, not on push** (Red Blob): with DrinkFromPuddle at cost 4 its node is already satisfied when pushed, but GoToWater, Drink at cost 3 must win. CheaperPlanWins catches this.
 - **Budgets and the three endings:** popping an empty mask returns Found. Otherwise, if `NodesExpanded == MaxNodes`, return BudgetExhausted; else count the expansion and expand. A node at `MaxDepth` has its children cut; that sets a "depth cut" flag only if some action could have applied, so a dead end does not turn NoPlan into BudgetExhausted. When the open list empties: BudgetExhausted if a depth cut happened, NoPlan if not.
 - **Result:** walking parent links from the found node up to the root yields the actions already in execution order (the node nearest the current state holds the first action), so no reverse step is needed. `TotalCost` is the found node's `G`.
-- **Allocations:** the node array, heap and map are local to the call and reserved up front from `MaxNodes`. Caller-owned reusable buffers come in the second M1 plan without changing `Plan(Request)`.
+- **Allocations:** the node array, heap and map are local to the call and reserved up front from `MaxNodes`. Caller-owned reusable buffers come in the second M1 plan without changing `Plan(Request)`. (Done on 2026-11-26: `FEcoPlanScratch` holds them, and `Plan(Request)` wraps `Plan(Request, Scratch)`.)
 
 ## Settled (2026-11-26; Claude's proposals, accepted by Enrique pending his code review)
 

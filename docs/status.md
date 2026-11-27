@@ -14,6 +14,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Testing practice, at Enrique's suggestion: all test data (fact ids, names, actions) lives inside each test, with ids, action order and costs varied between tests (including facts 61-63, the top of the 64-bit mask); the shared test header holds only generic helpers (test flags, MakeState, PlanNames). Unity builds stay on: with no file-scope test data, test files have nothing to collide on.
 - Skarupke read by Enrique; takeaways, checked notes and the UE equivalents (CQTest `Until`/`StartWhen` with time-outs, Functional Testing maps) in docs/references.md.
 - Task numbering: implementation plans are numbered within a milestone, tasks get sub-numbers (2.1, 2.2…), always with the name.
+- EcoPlanner moved back from `Source/Libraries/` to `Source/` (the folder was only a visual grouping). decisions.md now separates current decisions from superseded ones, each superseded entry pointing to its replacement.
+- No plan cache in M1 (about 1 µs per plan); revisit in M8 with the demo running. 2.6 Oracle test added at Enrique's request: 200 random domains checked against an exhaustive forward search.
 
 **Numbers**: 41 planner tests passing. Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
 
