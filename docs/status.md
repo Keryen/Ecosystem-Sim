@@ -2,6 +2,34 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-11-30
+
+**Done**
+- M1 quiz done in chat and reviewed. Worth re-reading before M2: the admissibility rule behind the heuristic, and what negative effects do to backward search.
+- Docs-vs-code audit from the planning chat, all wording fixes, no decisions or code changed:
+  - plan.md: M1 "Regressive A*" now names the scaled heuristic; M1 "Micro-benchmark" describes the performance-filtered tests instead of "measurement code behind a macro".
+  - brief.md: "Fact" no longer mentions enum facts (an open M2 decision); goals renumbered 1-8.
+  - decisions.md: two entries moved to Superseded: "Visual and debug tools may be generated… I write the systems they display" (replaced by the CLAUDE.md working agreement; generating debug tools freely is still the rule there) and "Watch Blueprint's future in UE6" (resolved by the 2026-11-27 wrapper decision).
+  - notes/m1-planner-second-plan.md: benchmark wording, and the final count of 46 tests in the Outcome.
+  - notes/m1-planner-tests.md: dated note that enum facts moved to M2.
+  - notes/m1-regressive-search.md: dated pointers in the Heuristic and Open list bullets to the Settled updates.
+  - plans/2026-11-26-m1-planner-second.md: an "As built" line under the title.
+  - references.md: Red Blob note says the best-cost key is state and depth.
+
+**Open questions** (for M2's design notes, raised by the audit)
+- Plan candidates: decisions.md and architecture.md say "one plan candidate per nearby resource"; plan.md's context-costs task says candidates are seeded as roots of one search (Conway). `Plan()` takes one goal with a single root at cost 0, and in a regressive search all candidates share the goal facts while a target's cost sits in the first action to run. Decide in that task's design note, then align all three docs.
+- Runtime costs: `FEcoActionDef::Cost` must be greater than zero but nothing enforces it. Distance-based costs can reach 0 at the resource; a zero cost makes the scaled heuristic 0 (still correct, but uniform-cost search), and a negative cost breaks optimality. Decide a floor for computed costs, and whether `Plan` should `ensure` positive costs in development builds.
+- Procedural check: needs a hook in the request that keeps EcoPlanner Engine-free (an EcoPlanner-side interface or function reference that EcoSim implements).
+- Negative effects or enum facts: either changes the search's assumptions (positive-only effect masks; facts already true dropping out). Extend the oracle test in the same task.
+- Fact budget: 64 facts per species, and M5's perception bands each cost one. Set each M2 species' budget in its first design note.
+- Module dependencies: decisions.md (2026-10-30) reviews Public dependencies "at the end of a later milestone". EcoSim gets its first real code in M2: review now or at the end of M2?
+- Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
+
+**Next task**
+- M2 (One creature lives): reading list with the matching "To consider in EcoSim" items, then the first design note.
+
+**Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark unchanged since 2026-11-27: 20 actions 1.23e+06 plans per second, 50 actions 8.61e+05, 100 actions 6.84e+05 (latest run after the retrospective fixes).
+
 ## 2026-11-27
 
 **Done**
@@ -35,7 +63,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - M2 graybox tests: CQTest scenario tests or Functional Testing maps? Decide in that task's design note.
 
 **Next task**
-- M1 quiz done in chat (2026-11-30). Next: M2 (One creature lives): reading list and the first design note. In M2's executor design note: the world subsystem owns one scratch and passes it to every plan.
+- M1 quiz in chat, then M2 (One creature lives): reading list and the first design note. In M2's executor design note: the world subsystem owns one scratch and passes it to every plan.
 
 **Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
 

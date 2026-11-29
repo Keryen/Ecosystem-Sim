@@ -15,7 +15,7 @@ Drafted by Claude; scope and the three choices below agreed with Enrique on 2026
 - **Trace:** an optional, caller-owned out-parameter, plain data with ids only (Merrill, HTN Planner), compiled out of Shipping builds; tests can assert on it, and M3 renders it.
 - **Buffers:** a caller-owned scratch object reused across calls, through an overload `Plan(Request, Scratch)`; `Plan(Request)` stays as a wrapper, so no test changes. Peak usage is reported per call.
 - **Inline allocators:** the result's action indices sized for `MaxDepth`'s default of 8 (Jacopin's fixed-size plans).
-- **Benchmark** (`EcoSim.Benchmark.Search.*`, which `RunTests.bat`'s default `EcoSim.Planner` filter never matches; slow by design, flagged as a performance test): 20, 50 and 100 actions, plus a scaling case (many actions sharing one effect) and a competition case (many equal-cost plans); microseconds, repeated runs, 4 significant digits, measurement code behind a macro (Jacopin). Numbers go in status.md.
+- **Benchmark** (`EcoSim.Benchmark.Search.*`, which `RunTests.bat`'s default `EcoSim.Planner` filter never matches; slow by design, flagged as a performance test): 20, 50 and 100 actions, plus a scaling case (many actions sharing one effect) and a competition case (many equal-cost plans); microseconds, repeated runs, 4 significant digits (Jacopin); built as performance-flagged automation tests, with no timing code in EcoPlanner's sources. Numbers go in status.md.
 
 ## Settled (2026-11-26, Claude's leans accepted by Enrique)
 
@@ -25,4 +25,4 @@ Drafted by Claude; scope and the three choices below agreed with Enrique on 2026
 
 ## Outcome (2026-11-27)
 
-Built as planned, plus 2.6 Oracle test (200 random domains against an exhaustive forward search). Changes during the work: the scratch became a plain struct in EcoPlanTypes.h (no friend struct or private namespace); test data lives inside each test; the final review strengthened the two scratch reuse tests. No plan cache (decisions.md). 42 tests, benchmark numbers in status.md.
+Built as planned, plus 2.6 Oracle test (200 random domains against an exhaustive forward search). Changes during the work: the scratch became a plain struct in EcoPlanTypes.h (no friend struct or private namespace); test data lives inside each test; the final review strengthened the two scratch reuse tests. No plan cache (decisions.md). 42 tests, benchmark numbers in status.md. Final count after the retrospective fixes (2026-11-27): 46 tests (5 registry, 5 world state, 27 search, 4 scratch, 5 trace).

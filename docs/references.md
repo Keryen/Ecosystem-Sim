@@ -60,7 +60,7 @@ Lecture 32, monitoring agent states (puddles and janitor):
   - The loop: pop the lowest-priority node from a priority queue; for each neighbour, new_cost = cost_so_far[current] + edge cost; if the neighbour is new or new_cost is lower than its best known cost, record the cost, push it with priority new_cost + heuristic, and set came_from. No separate closed list: a node reached again more cheaply is pushed again, which the page notes differs from textbook versions.
   - Check the goal when a node is removed from the queue, not when it is added: stopping on add only works when every step costs the same and breaks once costs vary (the page's A→E example).
   - A* finds the optimal path as long as the heuristic never overestimates; a smaller heuristic tends towards Dijkstra, a larger one towards greedy best-first.
-  - To consider in EcoSim, M1 Task 4: test the goal on pop (CheaperPlanWins with DrinkFromPuddle at cost 4 fails if the test is on push, since the puddle node is already satisfied when generated at cost 4 while GoToWater, Drink costs 3); keep a best-cost map keyed by state for lookups only, never iterated.
+  - To consider in EcoSim, M1 Task 4: test the goal on pop (CheaperPlanWins with DrinkFromPuddle at cost 4 fails if the test is on push, since the puddle node is already satisfied when generated at cost 4 while GoToWater, Drink costs 3); keep a best-cost map keyed by state for lookups only, never iterated. As built, the key is state and depth, so a cheaper but deeper path cannot hide a shallower one that fits MaxDepth (the DepthLimitKeepsShallowerPlan fix).
 - Game AI Pro chapters: docs/reading-map.md
 
 ## GOAP: Ten Years of AI Programming (GDC 2015: Peter Higley, Chris Conway, Éric Jacopin)

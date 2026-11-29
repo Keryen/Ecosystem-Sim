@@ -1,5 +1,7 @@
 # M1 Planner, Second Plan: Regressions, Determinism, Scratch, Trace and Benchmark
 
+As built (2026-11-27): the scratch is a plain struct in `EcoPlanTypes.h` (no `EcoPlanScratch.h`, friend struct or private namespace), a second oracle run uses fractional costs, and the final count is 46 tests; see the Outcome section of docs/notes/m1-planner-second-plan.md. The tasks below are kept as planned.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Finish M1: pin the four M0 audit bugs and the planner's determinism with tests, let callers reuse search memory, record a development-only trace of each search, and measure plans per second at 20, 50 and 100 actions.

@@ -33,3 +33,5 @@ const FEcoPlanResult Result = EcoPlanner::Plan(Request);   // Status (Found, NoP
 In the game nothing registers facts or actions by hand: `EcoSim` converts the species asset into these structs once per species (collect the tags its actions and goals mention, register them, turn each `FEcoAction` into an `FEcoActionDef`). The tests feed the structs directly because they test the library, not the asset layer.
 
 Left open until Jacopin is read: how enum facts and the "which facts are specified" mask are stored inside `FEcoWorldState`. The API above does not depend on that choice.
+
+Update (2026-11-27): the world state stays one `uint64` of booleans. Enum facts moved to M2 ("Action contract, part 2"), to be decided together with negative effects (decisions.md, 2026-11-26).
