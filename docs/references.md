@@ -463,6 +463,24 @@ To consider in EcoSim:
 - Not adopted: least-recently-used targets on ties in M2 (float costs rarely tie, M1 already breaks ties deterministically, and M2 targets are deliberately sticky); decision entropy in M3 (LLM-specific); citing Abe's hard and soft constraints for M4 action sets (an LLM prompt technique; the action-set idea comes from Orkin); a pre-written M9 attention design note (design notes are written with Enrique before the task).
 
 
+## Combining GOAP and MBTs to Create NPCs' Behaviors for Kingdom Come: Deliverance II (Matěj Marko, Warhorse; GDC 2025 Game AI Summit)
+GDC Vault: https://gdcvault.com/play/1035576/Game-AI-Summit-Combining-GOAP. Watched by Enrique on 2026-11-30; Claude checked only the public abstract (no slides or transcript available locally).
+
+From the abstract:
+- Designers want to describe the result, not the steps, so the two layers split that way: Modular Behavior Trees (MBTs) say which state the NPC should be in and trigger the change of state; that desired state becomes the GOAP goal, and the planner finds the actions from the current state to it.
+- How each NPC's state is represented is a topic of the talk.
+
+What stood out to Enrique:
+- It is GOAP applied to KCD2's needs; the behaviour trees were the less clear part (the abstract confirms they define the desired state, i.e. choose the goal).
+- Every action costs 1.
+
+Notes:
+- Cost 1 for every action is the same choice as Shadow of Mordor ("path distance is a set cost per action", Higley): the planner returns the shortest plan, the plain fact-count heuristic is exact enough, and every preference lives in the goal layer. EcoSim differs on purpose: M2's distance-based costs let the cheapest target win, which is why the heuristic is scaled by the cheapest cost per effect.
+
+To consider in EcoSim:
+- Architecture comparison for the docs and the portfolio: KCD2 chooses goals with designer-authored trees (control for a story game), EcoSim chooses them from needs and utility (emergence). Same split between "what" and "how".
+- M5 or M9: a designer override that forces a goal (a desired state) on a creature, above utility selection, for scripted moments in a showcase. A small extension point, not a second goal system.
+
 ## Automated AI Testing: Simple tests will save you time (Malte Skarupke, Game AI Pro Online Edition 2021, ch. 1)
 Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf
 Read by Claude (2026-11-15, re-read 2026-11-26 and 2026-11-27) and Enrique (2026-11-27).
