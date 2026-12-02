@@ -4,6 +4,15 @@ Where each reference has actually been applied: code, decisions, design notes an
 
 Columns: date · where it was applied · reference · what was used · checked against the source (and when) · read by.
 
+## M2 One creature lives
+
+| Date | Applied in | Reference | What was used | Checked | Read by |
+|---|---|---|---|---|---|
+| 2026-12-02 | Code: EcoWorldCheck.h, EcoPlanSearch.cpp; design note m2-action-contract.md | Orkin, Three States and a Plan (GDC 2006) | Procedural preconditions evaluated on demand, only for actions the search considers, as `IEcoWorldCheck` (p11-13) | Yes, p11-13 re-read, 2026-12-01 | Enrique, Claude |
+| 2026-12-01 | Code: EcoActionDef.h, EcoPlanSearch.cpp, EcoFactRegistry; design note m2-action-contract.md | Orkin, Three States and a Plan (GDC 2006) | World-state properties with assigned values (p11) as the model for exclusive groups: setting one member makes the others false | Yes, p11-13 re-read, 2026-12-01 | Enrique, Claude |
+| 2026-12-01 | Code: EcoActionDef.h, EcoPlanSearch.cpp; design note m2-action-contract.md | Jacopin, Optimizing Practical Planning for Game AI | Negative literals in preconditions and effects (p121-122): false preconditions and false effects as separate bit masks | Yes, p121-122 re-read, 2026-12-01 | Enrique, Claude |
+| 2026-12-01 | Design note m2-action-contract.md; decisions.md: exclusive groups | Higley, Conway and Jacopin, GOAP: Ten Years Old and No Fear! (GDC 2015) | Shadow of Mordor folded about 40 exclusive booleans into one enum: the problem exclusive groups answer, solved here with false effects instead of a second fact type | Transcript and deck, 2026-11-25 | Enrique, Claude |
+
 ## M1 Planner core
 
 | Date | Applied in | Reference | What was used | Checked | Read by |

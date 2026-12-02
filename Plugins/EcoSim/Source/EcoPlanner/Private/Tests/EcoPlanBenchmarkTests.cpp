@@ -60,7 +60,7 @@ namespace
 		{
 			FEcoActionDef Action;
 			const FEcoFactId Effect = Stream.RandRange(0, 15);
-			Action.Effects.Add(Effect);
+			Action.EffectsTrue.Add(Effect);
 			const int32 NumPreconditions = Stream.RandRange(0, 2);
 			for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
 			{
@@ -69,14 +69,14 @@ namespace
 				{
 					Fact = Stream.RandRange(1, 15);
 				}
-				Action.Preconditions.Add(Fact);
+				Action.PreconditionsTrue.Add(Fact);
 			}
 			Action.Cost = static_cast<float>(Stream.RandRange(1, 4));
 			Actions.Add(Action);
 		}
-		Actions.Add({ NAME_None, { 15 }, { 7 }, 1.f });
-		Actions.Add({ NAME_None, { 7 }, { 3 }, 1.f });
-		Actions.Add({ NAME_None, { 3 }, { 0 }, 1.f });
+		Actions.Add({ .PreconditionsTrue = { 15 }, .EffectsTrue = { 7 }, .Cost = 1.f });
+		Actions.Add({ .PreconditionsTrue = { 7 }, .EffectsTrue = { 3 }, .Cost = 1.f });
+		Actions.Add({ .PreconditionsTrue = { 3 }, .EffectsTrue = { 0 }, .Cost = 1.f });
 		return Actions;
 	}
 
@@ -133,14 +133,14 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 	for (const int32 NumDeadEnds : { 10, 30, 60 })
 	{
 		TArray<FEcoActionDef> Actions = {
-			{ NAME_None, {}, { KnowsWater }, 5.f },
-			{ NAME_None, { KnowsWater }, { AtWater }, 2.f },
-			{ NAME_None, { AtWater }, { Hydrated }, 1.f },
+			{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
+			{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+			{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		};
 		for (int32 Index = 0; Index < NumDeadEnds; ++Index)
 		{
 			const FEcoFactId DeadEnd = Hydrated + 1 + Index;
-			Actions.Add({ NAME_None, { DeadEnd }, { Hydrated }, 1.f });
+			Actions.Add({ .PreconditionsTrue = { DeadEnd }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 		}
 		FEcoWorldState WaterKnown;
 		WaterKnown.Set(KnowsWater, true);
@@ -171,7 +171,7 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 		GoalFacts.Add(Fact);
 		for (int32 Producer = 0; Producer < ProducersPerFact; ++Producer)
 		{
-			Actions.Add({ NAME_None, {}, { Fact }, 1.f });
+			Actions.Add({ .EffectsTrue = { Fact }, .Cost = 1.f });
 		}
 	}
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };

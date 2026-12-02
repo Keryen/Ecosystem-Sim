@@ -2,6 +2,39 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
+
+**Done**
+- M2 reading for the action contract; design note docs/notes/m2-action-contract.md, settled with Enrique on 2026-12-01 and 2026-12-02.
+- M2 task "Action contract, part 2", test-first, code by Claude in reviewed pieces:
+  - `FEcoActionDef`: `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue`, `EffectsFalse`, `Cost`, `bHasWorldCheck`, in that order. All test actions use designated initializers.
+  - Search: nodes hold facts still needed true and still needed false (facts true now no longer drop out, which fixes the rabbit resting at the food); relevance, children, goal test and heuristic cover both; nodes needing a fact both ways are pruned; the state key is a struct (needed true, needed false, depth).
+  - `FEcoFactRegistry::AddExclusiveGroup` and `GetExclusiveEffectsFalse`.
+  - `IEcoWorldCheck` (EcoWorldCheck.h): nullable pointer in the request, asked only for flagged actions and only for children the search would add; `FailedWorldCheck` trace event; trace entries hold NeededTrue and NeededFalse.
+  - Cost guard: costs of 0 or less are unusable, with a development `ensure`. The test uses Core's `FEnsureScope`, because an ensure logs about 20 error lines that expected-error filters cannot match.
+  - Oracle: a third run with false preconditions and effects, overlaps included. Eight search mutations, each caught by at least one test.
+- Benchmarks about 15-20% slower than M1, from the larger state key; not optimised (plan cache and speed are M8 questions).
+- architecture.md aligned with the new action contract.
+
+**Decisions** (also in decisions.md)
+- False preconditions and effects, with exclusive groups in the registry; replaces the enum-facts question.
+- Plan treats costs of 0 or less as unusable, with a development ensure; an unknown fact needed false counts as false.
+- `IEcoWorldCheck` answers valid or not; no cache of its results in Plan.
+- `FEcoActionDef` stays an aggregate with designated initializers; no convenience constructors.
+
+**Open questions** (for planning)
+- Context costs (task 2.7): lean is costs computed by the caller before the search from the current position, since a regressive search does not know where an action starts and the heuristic needs fixed costs. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
+- Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in task 2.7, then align the docs.
+- An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
+- Fact budget: 64 facts per species; each exclusive group value costs one. Set each M2 species' budget in its first design note.
+- Module dependencies: review now or at the end of M2?
+- Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
+
+**Next task**
+- M2: agent component and needs. Reading list with the matching "To consider in EcoSim" items, then the design note.
+
+**Numbers**: 62 planner tests passing (8 registry, 5 world state, 38 search, 4 scratch, 7 trace). Benchmark (Development Editor): 20 actions 1.20e+06 plans per second (0.836 µs), 50 actions 6.96e+05 (1.438 µs), 100 actions 5.81e+05 (1.723 µs); scaling with 10/30/60 dead ends 1.531/5.925/17.97 µs; competition 3.132 µs.
+
 ## 2026-11-30
 
 **Done**

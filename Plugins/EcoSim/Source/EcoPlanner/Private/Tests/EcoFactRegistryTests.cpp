@@ -12,6 +12,10 @@ namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_KnowsWater, "Test.Fact.KnowsWater");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_AtWater, "Test.Fact.AtWater");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_AtBurrow, "Test.Fact.AtBurrow");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_AtFood, "Test.Fact.AtFood");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_Standing, "Test.Fact.Standing");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_Lying, "Test.Fact.Lying");
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, "EcoSim.Planner.Registry.AssignsSequentialIds", EcoPlannerTests::TestFlags)
@@ -81,6 +85,54 @@ bool FEcoFactRegistryTest_RefusesMoreThanMaxFacts::RunTest(const FString& Parame
 
 	TestEqual(TEXT("Registering past capacity returns INDEX_NONE"), Registry.Register(Overflow), INDEX_NONE);
 	TestEqual(TEXT("Num stays at MaxFacts"), Registry.Num(), FEcoFactRegistry::MaxFacts);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse, "EcoSim.Planner.Registry.ExclusiveGroupMakesOthersFalse", EcoPlannerTests::TestFlags)
+
+bool FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString& Parameters)
+{
+	FEcoFactRegistry Registry;
+	const FEcoFactId AtBurrow = Registry.Register(TAG_Test_AtBurrow.GetTag());
+	const FEcoFactId AtWater = Registry.Register(TAG_Test_AtWater.GetTag());
+	const FEcoFactId AtFood = Registry.Register(TAG_Test_AtFood.GetTag());
+	const FEcoFactId KnowsWater = Registry.Register(TAG_Test_KnowsWater.GetTag());
+	Registry.AddExclusiveGroup({ AtBurrow, AtWater, AtFood });
+
+	TestEqual(TEXT("Arriving at the water leaves the burrow and the food"), Registry.GetExclusiveEffectsFalse({ AtWater }), TArray<FEcoFactId>{ AtBurrow, AtFood });
+	TestTrue(TEXT("A fact outside every group makes nothing false"), Registry.GetExclusiveEffectsFalse({ KnowsWater }).IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupsCombine, "EcoSim.Planner.Registry.ExclusiveGroupsCombine", EcoPlannerTests::TestFlags)
+
+bool FEcoFactRegistryTest_ExclusiveGroupsCombine::RunTest(const FString& Parameters)
+{
+	FEcoFactRegistry Registry;
+	const FEcoFactId Standing = Registry.Register(TAG_Test_Standing.GetTag());
+	const FEcoFactId AtFood = Registry.Register(TAG_Test_AtFood.GetTag());
+	const FEcoFactId Lying = Registry.Register(TAG_Test_Lying.GetTag());
+	const FEcoFactId AtBurrow = Registry.Register(TAG_Test_AtBurrow.GetTag());
+	Registry.AddExclusiveGroup({ AtFood, AtBurrow });
+	Registry.AddExclusiveGroup({ Standing, Lying });
+
+	TestEqual(TEXT("Effects in two groups make the other members of both false, never the effects themselves"),
+		Registry.GetExclusiveEffectsFalse({ Lying, AtBurrow }), TArray<FEcoFactId>{ Standing, AtFood });
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupIgnoresUnknownIds, "EcoSim.Planner.Registry.ExclusiveGroupIgnoresUnknownIds", EcoPlannerTests::TestFlags)
+
+bool FEcoFactRegistryTest_ExclusiveGroupIgnoresUnknownIds::RunTest(const FString& Parameters)
+{
+	FEcoFactRegistry Registry;
+	const FEcoFactId AtWater = Registry.Register(TAG_Test_AtWater.GetTag());
+	const FEcoFactId AtFood = Registry.Register(TAG_Test_AtFood.GetTag());
+	constexpr FEcoFactId NeverRegistered = 7;
+	Registry.AddExclusiveGroup({ AtWater, INDEX_NONE, NeverRegistered, AtFood });
+
+	TestEqual(TEXT("Ids that were never registered are left out of the group"), Registry.GetExclusiveEffectsFalse({ AtWater }), TArray<FEcoFactId>{ AtFood });
+	TestTrue(TEXT("An unknown effect makes nothing false"), Registry.GetExclusiveEffectsFalse({ INDEX_NONE, NeverRegistered }).IsEmpty());
 	return true;
 }
 

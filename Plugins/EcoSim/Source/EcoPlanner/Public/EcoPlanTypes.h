@@ -7,8 +7,9 @@
 #include "Containers/Map.h"
 #include "EcoActionDef.h"
 #include "EcoFactRegistry.h"
+#include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
-#include "Templates/Tuple.h"
+#include "Templates/TypeHash.h"
 
 /** How a planning request ended. */
 enum class EEcoPlanStatus : uint8
@@ -54,6 +55,9 @@ struct ECOPLANNER_API FEcoPlanRequest
 
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
+
+	/** Asked before using an action flagged bHasWorldCheck; null lets every flagged action through. Must outlive the call. */
+	const IEcoWorldCheck* WorldCheck = nullptr;
 };
 
 /** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */
@@ -78,15 +82,20 @@ struct ECOPLANNER_API FEcoPlanResult
 /** An action's facts as bit masks, as the search uses them. */
 struct ECOPLANNER_API FEcoActionMasks
 {
-	uint64 Preconditions = 0;
-	uint64 Effects = 0;
+	uint64 PreconditionsTrue = 0;
+	uint64 PreconditionsFalse = 0;
+	uint64 EffectsTrue = 0;
+	uint64 EffectsFalse = 0;
 };
 
 /** One state reached by the search; the parent links form the plan. */
 struct ECOPLANNER_API FEcoSearchNode
 {
-	/** Goal facts not yet true in the current state; empty when the plan is complete. */
-	uint64 Unsatisfied = 0;
+	/** Facts still needed true before the actions from here to the goal; bit Id for fact Id. */
+	uint64 NeededTrue = 0;
+
+	/** Facts still needed false before the actions from here to the goal; bit Id for fact Id. */
+	uint64 NeededFalse = 0;
 
 	/** Node expanded to reach this one; INDEX_NONE for the root. */
 	int32 Parent = INDEX_NONE;
@@ -114,8 +123,20 @@ struct ECOPLANNER_API FEcoOpenEntry
 	int32 NodeIndex = INDEX_NONE;
 };
 
-/** A state at a depth. Keying on depth too keeps a cheaper but deeper path from hiding one that fits MaxDepth. */
-using FEcoStateKey = TPair<uint64, int32>;
+/** A node's needed facts at a depth. Keying on depth too keeps a cheaper but deeper path from hiding one that fits MaxDepth. */
+struct ECOPLANNER_API FEcoStateKey
+{
+	uint64 NeededTrue = 0;
+	uint64 NeededFalse = 0;
+	int32 Depth = 0;
+
+	bool operator==(const FEcoStateKey& Other) const = default;
+
+	friend uint32 GetTypeHash(const FEcoStateKey& Key)
+	{
+		return HashCombineFast(HashCombineFast(GetTypeHash(Key.NeededTrue), GetTypeHash(Key.NeededFalse)), GetTypeHash(Key.Depth));
+	}
+};
 
 /**
  * Search memory owned by the caller and reused across calls, so planning stops allocating once it has grown.

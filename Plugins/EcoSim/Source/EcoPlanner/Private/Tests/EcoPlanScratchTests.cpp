@@ -20,10 +20,10 @@ bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 	// Two routes to Goal. With MaxNodes 1 the first call stops while {Y} is still queued, so every buffer,
 	// the open list included, holds leftovers the second call must not see.
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, { X }, { Goal }, 1.f },
-		{ NAME_None, { Y }, { Goal }, 1.f },
-		{ NAME_None, {}, { X }, 5.f },
-		{ NAME_None, {}, { Y }, 5.f },
+		{ .PreconditionsTrue = { X }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Y }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .EffectsTrue = { X }, .Cost = 5.f },
+		{ .EffectsTrue = { Y }, .Cost = 5.f },
 	};
 	FEcoPlanRequest InterruptedRequest{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 	InterruptedRequest.Budget.MaxNodes = 1;
@@ -52,9 +52,9 @@ bool FEcoPlanScratchTest_ReportsNodesUsed::RunTest(const FString& Parameters)
 
 	// One action per step, so the search creates exactly the root, {F1}, {F0} and the empty node.
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { F0 }, 1.f },
-		{ NAME_None, { F0 }, { F1 }, 1.f },
-		{ NAME_None, { F1 }, { F2 }, 1.f },
+		{ .EffectsTrue = { F0 }, .Cost = 1.f },
+		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
+		{ .PreconditionsTrue = { F1 }, .EffectsTrue = { F2 }, .Cost = 1.f },
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { F2 } }, Actions, FEcoPlanBudget() };
 
@@ -74,8 +74,8 @@ bool FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds::RunTest(const FString& Param
 	constexpr FEcoFactId F1 = 1;
 
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { F0 }, 1.f },
-		{ NAME_None, { F0 }, { F1 }, 1.f },
+		{ .EffectsTrue = { F0 }, .Cost = 1.f },
+		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
 	};
 	FEcoWorldState GoalHolds;
 	GoalHolds.Set(F1, true);
@@ -103,13 +103,13 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 	for (int32 Index = 1; Index <= 20; ++Index)
 	{
 		const FEcoFactId DeadEnd = Hydrated + Index;
-		LargeActions.Add({ NAME_None, { DeadEnd }, { Hydrated }, 10.f + Index });
+		LargeActions.Add({ .PreconditionsTrue = { DeadEnd }, .EffectsTrue = { Hydrated }, .Cost = 10.f + Index });
 	}
-	LargeActions.Add({ NAME_None, { KnowsWater }, { AtWater }, 2.f });
-	LargeActions.Add({ NAME_None, { AtWater }, { Hydrated }, 1.f });
+	LargeActions.Add({ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f });
+	LargeActions.Add({ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 	const TArray<FEcoActionDef> SmallActions = {
-		{ NAME_None, { KnowsWater }, { AtWater }, 2.f },
-		{ NAME_None, { AtWater }, { Hydrated }, 1.f },
+		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 
 	const FEcoWorldState WaterKnown = EcoPlannerTests::MakeState({ KnowsWater });

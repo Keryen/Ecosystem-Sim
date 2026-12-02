@@ -40,10 +40,10 @@
 
 Facts are GameplayTags in the species asset and bit positions in the planner, so actions exist in two shapes:
 
-- `FEcoAction` (EcoSim, in the species asset): what designers edit. Preconditions and effects are `FGameplayTagContainer`s, plus tunables and execution logic.
-- `FEcoActionDef` (EcoPlanner): what the search sees. Preconditions and effects are lists of `FEcoFactId`, plus a cost.
+- `FEcoAction` (EcoSim, in the species asset): what designers edit. Preconditions and effects, each split into facts true and facts false, are `FGameplayTagContainer`s, plus tunables and execution logic.
+- `FEcoActionDef` (EcoPlanner): what the search sees. `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue` and `EffectsFalse` are lists of `FEcoFactId`, plus a cost and `bHasWorldCheck`: the search then asks the request's `IEcoWorldCheck` (implemented in EcoSim) before using the action, for questions facts cannot answer, such as "is there a path to that water?".
 
-When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoActionDef`. An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
+When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoActionDef`. Mutually exclusive facts (one location at a time) are declared once as an exclusive group in the registry, and the conversion adds the other members of a group to `EffectsFalse`. An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
 
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 
@@ -57,13 +57,19 @@ struct ECOSIM_API FEcoAction
 
     virtual ~FEcoAction() = default;
 
-    // Facts that must hold before the planner can choose this action
+    // Facts that must be true, or false, before the planner can choose this action
     UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer Preconditions;
+    FGameplayTagContainer PreconditionsTrue;
 
-    // Facts this action makes true
     UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer Effects;
+    FGameplayTagContainer PreconditionsFalse;
+
+    // Facts this action makes true, or false
+    UPROPERTY(EditAnywhere, Category = "Planning")
+    FGameplayTagContainer EffectsTrue;
+
+    UPROPERTY(EditAnywhere, Category = "Planning")
+    FGameplayTagContainer EffectsFalse;
 
     // Base planning cost before context adjustments
     UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0"))

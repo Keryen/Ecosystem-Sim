@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Containers/Array.h"
+#include "Containers/ArrayView.h"
 #include "Containers/Map.h"
 #include "GameplayTagContainer.h"
 
@@ -30,10 +31,22 @@ struct ECOPLANNER_API FEcoFactRegistry
 	/** Number of registered facts. */
 	int32 Num() const;
 
+	/**
+	 * Declares facts of which at most one is true at a time, such as locations. Ids that were never registered are left out.
+	 * Groups may share facts.
+	 */
+	void AddExclusiveGroup(TConstArrayView<FEcoFactId> Members);
+
+	/** The other members of every group an effect belongs to, in id order, never the effects themselves. Add them to the action's EffectsFalse. */
+	TArray<FEcoFactId> GetExclusiveEffectsFalse(TConstArrayView<FEcoFactId> EffectsTrue) const;
+
 private:
 	/** Registered tags; a tag's position is its id. */
 	TArray<FGameplayTag> Tags;
 
 	/** Reverse lookup from tag to id. */
 	TMap<FGameplayTag, FEcoFactId> IdsByTag;
+
+	/** Members of each exclusive group, as bit masks. */
+	TArray<uint64> ExclusiveGroups;
 };

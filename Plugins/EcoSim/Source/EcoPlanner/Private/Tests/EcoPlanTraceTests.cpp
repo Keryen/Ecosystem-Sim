@@ -5,6 +5,7 @@
 #include "EcoPlanSearch.h"
 #include "EcoPlanTrace.h"
 #include "EcoPlanTypes.h"
+#include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
 #include "Misc/AutomationTest.h"
 
@@ -23,9 +24,9 @@ bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 	constexpr FEcoActionIndex DrinkIndex = 2;
 
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { KnowsWater }, 5.f },
-		{ NAME_None, { KnowsWater }, { AtWater }, 2.f },
-		{ NAME_None, { AtWater }, { Hydrated }, 1.f },
+		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
+		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoWorldState WaterKnown;
 	WaterKnown.Set(KnowsWater, true);
@@ -42,13 +43,13 @@ bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 	const FEcoTraceEntry& Root = Trace.Entries[0];
 	TestTrue(TEXT("The first entry is an expansion"), Root.Event == EEcoTraceEvent::Expanded);
 	TestEqual(TEXT("The root has no producing action"), Root.Action, INDEX_NONE);
-	TestTrue(TEXT("The root needs Hydrated"), Root.Unsatisfied == (static_cast<uint64>(1) << Hydrated));
+	TestTrue(TEXT("The root needs Hydrated"), Root.NeededTrue == (static_cast<uint64>(1) << Hydrated) && Root.NeededFalse == 0);
 	TestEqual(TEXT("The root is at depth 0"), Root.Depth, 0);
 
 	const FEcoTraceEntry& Child = Trace.Entries[1];
 	TestTrue(TEXT("The second entry is an expansion"), Child.Event == EEcoTraceEvent::Expanded);
 	TestEqual(TEXT("Drink produced it"), Child.Action, DrinkIndex);
-	TestTrue(TEXT("It needs AtWater"), Child.Unsatisfied == (static_cast<uint64>(1) << AtWater));
+	TestTrue(TEXT("It needs AtWater"), Child.NeededTrue == (static_cast<uint64>(1) << AtWater));
 	TestEqual(TEXT("It is at depth 1"), Child.Depth, 1);
 	TestEqual(TEXT("It cost Drink's 1"), Child.G, 1.f);
 	return true;
@@ -63,8 +64,8 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 
 	// Puddle and River both reach the empty state at depth 1; River, costlier and second, is skipped.
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { Hydrated }, 2.f },
-		{ NAME_None, {}, { Hydrated }, 5.f },
+		{ .EffectsTrue = { Hydrated }, .Cost = 2.f },
+		{ .EffectsTrue = { Hydrated }, .Cost = 5.f },
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
@@ -74,7 +75,7 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 
 	const bool bRecordsRiver = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
 	{
-		return Entry.Event == EEcoTraceEvent::SkippedNotCheaper && Entry.Action == RiverIndex && Entry.Unsatisfied == 0
+		return Entry.Event == EEcoTraceEvent::SkippedNotCheaper && Entry.Action == RiverIndex && Entry.NeededTrue == 0
 			&& Entry.Depth == 1 && Entry.G == 5.f;
 	});
 	TestTrue(TEXT("River's path is recorded as skipped: a cheaper path to the same state exists"), bRecordsRiver);
@@ -90,9 +91,9 @@ bool FEcoPlanTraceTest_RecordsDepthCut::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 2;
 
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { KnowsWater }, 5.f },
-		{ NAME_None, { KnowsWater }, { AtWater }, 2.f },
-		{ NAME_None, { AtWater }, { Hydrated }, 1.f },
+		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
+		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
@@ -103,9 +104,74 @@ bool FEcoPlanTraceTest_RecordsDepthCut::RunTest(const FString& Parameters)
 
 	const bool bRecordsCut = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
 	{
-		return Entry.Event == EEcoTraceEvent::DepthCut && Entry.Unsatisfied == (static_cast<uint64>(1) << KnowsWater) && Entry.Depth == 2;
+		return Entry.Event == EEcoTraceEvent::DepthCut && Entry.NeededTrue == (static_cast<uint64>(1) << KnowsWater) && Entry.Depth == 2;
 	});
 	TestTrue(TEXT("The node still needing KnowsWater at MaxDepth records a depth cut"), bRecordsCut);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsNeededFalse, "EcoSim.Planner.Trace.RecordsNeededFalse", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanTraceTest_RecordsNeededFalse::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Scared = 0;
+	constexpr FEcoFactId Hydrated = 1;
+	constexpr FEcoActionIndex DrinkIndex = 1;
+
+	const TArray<FEcoActionDef> Actions = {
+		{ .EffectsFalse = { Scared }, .Cost = 1.f },
+		{ .PreconditionsFalse = { Scared }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+	};
+	FEcoWorldState ScaredNow;
+	ScaredNow.Set(Scared, true);
+	const FEcoPlanRequest Request{ ScaredNow, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	FEcoPlanScratch Scratch;
+	FEcoPlanTrace Trace;
+	EcoPlanner::Plan(Request, Scratch, &Trace);
+
+	const bool bRecordsScared = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
+	{
+		return Entry.Event == EEcoTraceEvent::Expanded && Entry.Action == DrinkIndex && Entry.NeededTrue == 0
+			&& Entry.NeededFalse == (static_cast<uint64>(1) << Scared);
+	});
+	TestTrue(TEXT("The node Drink produced is recorded as needing Scared false"), bRecordsScared);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsFailedWorldCheck, "EcoSim.Planner.Trace.RecordsFailedWorldCheck", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Fed = 0;
+	constexpr FEcoActionIndex HuntIndex = 1;
+
+	/** No prey is in reach. */
+	struct FNoPrey final : IEcoWorldCheck
+	{
+		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
+		{
+			return Action != HuntIndex;
+		}
+	};
+	const FNoPrey Check;
+
+	const TArray<FEcoActionDef> Actions = {
+		{ .EffectsTrue = { Fed }, .Cost = 4.f },
+		{ .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
+
+	FEcoPlanScratch Scratch;
+	FEcoPlanTrace Trace;
+	EcoPlanner::Plan(Request, Scratch, &Trace);
+
+	const bool bRecordsHunt = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
+	{
+		return Entry.Event == EEcoTraceEvent::FailedWorldCheck && Entry.Action == HuntIndex
+			&& Entry.NeededTrue == (static_cast<uint64>(1) << Fed) && Entry.Depth == 0;
+	});
+	TestTrue(TEXT("Hunt failing its check is recorded on the node it was tried on"), bRecordsHunt);
 	return true;
 }
 
@@ -119,8 +185,8 @@ bool FEcoPlanTraceTest_IsResetPerCall::RunTest(const FString& Parameters)
 	constexpr FEcoFactId F1 = 1;
 
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { F0 }, 1.f },
-		{ NAME_None, { F0 }, { F1 }, 1.f },
+		{ .EffectsTrue = { F0 }, .Cost = 1.f },
+		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
 	};
 	FEcoWorldState GoalHolds;
 	GoalHolds.Set(F1, true);
@@ -145,10 +211,10 @@ bool FEcoPlanTraceTest_DoesNotChangeResult::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 2;
 
 	const TArray<FEcoActionDef> Actions = {
-		{ NAME_None, {}, { KnowsWater }, 3.f },
-		{ NAME_None, { KnowsWater }, { AtWater }, 4.f },
-		{ NAME_None, { AtWater }, { Hydrated }, 1.f },
-		{ NAME_None, { KnowsWater }, { Hydrated }, 6.f },
+		{ .EffectsTrue = { KnowsWater }, .Cost = 3.f },
+		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 4.f },
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 6.f },
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
