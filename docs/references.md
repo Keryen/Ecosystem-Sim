@@ -532,3 +532,28 @@ To consider in EcoSim:
 - M2 goal monitoring: Ghallab's monitoring rules match the needs' closed-form time to a threshold (m2-needs.md); a running plan can carry a rule such as "Thirst reaches the critical band in 40 s".
 - Plan repair: not needed while plans are 1-5 actions and a plan costs about 1 µs; stability comes from goal and target hysteresis instead. Revisit if believability suffers from plans changing after trivial problems.
 - M8 performance: subsumption pruning (a node needing a superset of the facts of a cheaper node at the same or lower depth is dominated) could cut nodes; measure first.
+
+## AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025) (Éric Jacopin; AI and Games Conference 2025)
+
+Watched by Enrique on 2026-12-03, who supplied the auto-generated transcript; the slides are not available. Names below that the transcript garbles are marked "(transcript)". Read by Claude from the transcript.
+
+What stood out to Enrique: a general survey of GOAP and HTN use across games with analytics, nothing directly applicable.
+
+- Sliding-window load (Shadow of Mordor): count the NPCs that call the planner within a sliding window (100 ms to 2 s). The feared limit of 50 calls was only reached in windows of about 2 s.
+- Planning fails most of the time in shipped games (many failed requests over a 48-minute Assassin's Creed Shadows session), and players do not notice. A failed plan is normal, not an error.
+- Variety: 15 plans for "target unreachable" and 86 ways to "hurt the player" in one 48-minute session. The number of distinct plans per goal measures how much control designers hand to the planner. Plans per goal and goals per game fall off very regularly (log scale).
+- Plan stability: the longer the plan, the longer until the same plan is needed again (a 5-action plan returns after about 1,000 s). Many plans are a single action; HTN games show peaks at longer lengths because designers do not want a method to fail at once.
+- Lifespan is not an argument against planners: NPCs live a couple of minutes on average, plans recur over tens of minutes. Choosing a planner is a software engineering decision.
+- Frame rate: some frame drops correlate with heavy planner calls (Shadow of Mordor and another game); others do not.
+- Goal frequencies fit Weibull distributions closely; Jacopin suggests designing levels from target distributions of goals, and measuring "planning entropy" to detect surprises. Research directions, not practice.
+- Wrong preconditions or effects break the "drop in a new action and it just works" promise: the action set has to be designed as a whole.
+- Immortals Fenyx Rising (transcript: "Immortals Phoenix Rising") prepared dialogue for plan steps far too early.
+- Plans in games are almost never partially ordered.
+- Pointers: the F.E.A.R. SDK and Orkin's paper; Dana Nau's GTPyhop (Jacopin ported it to C++ and Rust); Ghallab, Nau and Traverso's Acting, Planning, and Learning (in docs/sources/); a 30-year-old HTN book (the slide shows Qiang Yang's Intelligent Planning); Bram Ridder at Kythera for planners (transcript: "Bram"), including a GDC 2021 talk on a planner that tests a game; an Unreal HTN graph editor built on behaviour trees, used in Eternal Strands.
+
+To consider in EcoSim (suggestions; raise each in that task's design note):
+- M2 goal selection and executor: NoPlan is an expected outcome. Goal selection falls back to the next goal, and a goal that keeps failing gets a discouragement (Graham) instead of being retried every evaluation.
+- M2 executor: bind targets and prepare animations or sounds when an action starts, never for later steps (Immortals' early dialogue). This confirms the existing rule that the executor binds a target when the action starts.
+- M3 debugger and M7 recorder: count planner calls per sliding window, NoPlan rate per goal, distinct plans per goal, and plan length. These are cheap metrics that show load, failure and variety per species.
+- M8 benchmark: report planner calls per sliding window next to frame time, so a spike in planning can be seen against a frame drop.
+- M4 validation: Jacopin's "think the action set globally" supports using the planner as a checker (every goal reachable from typical start facts).
