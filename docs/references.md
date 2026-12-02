@@ -549,7 +549,7 @@ What stood out to Enrique: a general survey of GOAP and HTN use across games wit
 - Wrong preconditions or effects break the "drop in a new action and it just works" promise: the action set has to be designed as a whole.
 - Immortals Fenyx Rising (transcript: "Immortals Phoenix Rising") prepared dialogue for plan steps far too early.
 - Plans in games are almost never partially ordered.
-- Pointers: the F.E.A.R. SDK and Orkin's paper; Dana Nau's GTPyhop (Jacopin ported it to C++ and Rust); Ghallab, Nau and Traverso's Acting, Planning, and Learning (in docs/sources/); a 30-year-old HTN book (the slide shows Qiang Yang's Intelligent Planning); Bram Ridder at Kythera for planners (transcript: "Bram"), including a GDC 2021 talk on a planner that tests a game; an Unreal HTN graph editor built on behaviour trees, used in Eternal Strands.
+- Pointers: the F.E.A.R. SDK and Orkin's paper; Dana Nau's GTPyhop (Jacopin ported it to C++ and Rust); Ghallab, Nau and Traverso's Acting, Planning, and Learning (in docs/sources/); a 30-year-old HTN book (the slide shows Qiang Yang's Intelligent Planning); Bram Ridder for planners (transcript: "Bram"; at Rebellion for his GDC 2021 talk on a planner that tests a game, at Kythera since), see docs/reading-map.md M7; an Unreal HTN graph editor built on behaviour trees, used in Eternal Strands.
 
 To consider in EcoSim (suggestions; raise each in that task's design note):
 - M2 goal selection and executor: NoPlan is an expected outcome. Goal selection falls back to the next goal, and a goal that keeps failing gets a discouragement (Graham) instead of being retried every evaluation.
@@ -557,3 +557,5 @@ To consider in EcoSim (suggestions; raise each in that task's design note):
 - M3 debugger and M7 recorder: count planner calls per sliding window, NoPlan rate per goal, distinct plans per goal, and plan length. These are cheap metrics that show load, failure and variety per species.
 - M8 benchmark: report planner calls per sliding window next to frame time, so a spike in planning can be seen against a frame drop.
 - M4 validation: Jacopin's "think the action set globally" supports using the planner as a checker (every goal reachable from typical start facts).
+
+Pointers checked on 2026-12-03 (by a research agent; abstracts and pages, nothing watched): Ridder's GDC 2021 talk and AIIDE 2021 keynote, GTPyhop and Maisak's HTN plugin went into the reading map (M7, M3). Epic's experimental HTNPlanner plugin ships a Gameplay Debugger category, added to M2. Not added: Qiang Yang's Intelligent Planning (paywalled, little to offer for 1-5 action plans); Jacopin's GTRusthop and Brutal-Classical-Planner repositories (comparison only); the F.E.A.R. SDK (only unofficial mirrors with no licence; study only, never copy code from it).
