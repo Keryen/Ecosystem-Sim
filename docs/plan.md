@@ -57,7 +57,7 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
 - Peter Higley, Chris Conway and Éric Jacopin, GOAP: Ten Years of AI Programming (GDC 2015): notes checked against the transcript in docs/references.md
 - Matěj Marko, Game AI Summit: Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC) https://gdcvault.com/play/1035576/Game-AI-Summit-Combining-GOAP: GOAP in a shipped open world; watched by Enrique on 2026-11-30, notes in docs/references.md
-- Éric Jacopin, AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025) (AI and Games Conference 2025, video https://www.youtube.com/watch?v=33yHDnPAMGw): compare with his GDC 2015 analytics; also input for M7. Not watched yet
+- Éric Jacopin, AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025) (AI and Games Conference 2025, video https://www.youtube.com/watch?v=33yHDnPAMGw): compare with his GDC 2015 analytics; also input for M7. Watched by Enrique on 2026-12-03
 
 ### M2 One creature lives
 
