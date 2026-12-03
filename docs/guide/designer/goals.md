@@ -64,4 +64,4 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 ## What comes next
 
 - **Planning**: once creatures have actions, the planner turns the winning goal's required facts into a plan, and a goal with no possible plan gives way to the next one.
-- **Seeing goals in play**: the debug view will show each creature's goals with their scores and the factors behind them; see the [Debugging guide](../debugging/README.md).
+- **Seeing goals in play**: the [debug view](../debugging/debug-view.md) shows each creature's goals with their scores and the factors behind them.

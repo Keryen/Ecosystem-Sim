@@ -17,6 +17,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Design note docs/notes/m2-goal-selection.md; highest score in M2, dual utility the first candidate in M6.
 - User guide skeleton in docs/guide/ (designer, programmer, debugging indexes) and the designer Needs page.
 - Designer Goals page.
+- Minimal debug view, part one: the "EcoSim" Gameplay Debugger category shows the selected creature's needs and goal scores by tag name (`EcoDebug::DescribeAgent`, 3 tests); debugging guide page. Plan and running action come with the executor. A Rewind Debugger evaluation added to M3. Needs and goal-selection tasks ticked; Enrique will check the view in the editor once there is something to watch.
 - References:
   - Enrique read Graham's An Introduction to Utility Theory and Lewis's Choosing Effective Utility-Based Considerations; Claude re-checked the sections the needs note uses.
   - Graham's Efficient, Event-Based Simulations re-read by Claude for the needs note.
@@ -41,9 +42,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2: the minimal debug view (needs and goal scores by tag name), which closes the needs and goal-selection tasks; or the executor, which brings the planner, the NoPlan fallback and fact ids for required facts. The needs task stays open until the minimal debug view shows needs by tag name.
+- M2: the plan executor (action lifecycle, the planner call with fact ids for required facts, the NoPlan fallback), after its reading list and design note. The needs task stays open until the minimal debug view shows needs by tag name.
 
-**Numbers**: 97 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition), 9 agents (5 store, 4 component) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+**Numbers**: 100 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition), 12 agents (5 store, 4 component, 3 debug) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
 ## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
 

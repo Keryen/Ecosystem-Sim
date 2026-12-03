@@ -54,4 +54,4 @@ Urgency outside 0 to 1 is clamped, so a curve drawn above 1 still gives 1. A cur
 ## What comes next
 
 - **Satisfying needs**: actions such as Drink lower a need by an amount; covered on the Actions page when actions arrive.
-- **Seeing needs in play**: the debug view will show each creature's needs and their urgency by tag name; see the [Debugging guide](../debugging/README.md).
+- **Seeing needs in play**: the [debug view](../debugging/debug-view.md) shows each creature's needs and their urgency by tag name.
