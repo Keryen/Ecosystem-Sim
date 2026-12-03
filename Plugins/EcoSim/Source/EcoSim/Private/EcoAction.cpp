@@ -1,0 +1,39 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoAction.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction)
+
+FEcoActionResult FEcoActionResult::Running()
+{
+	return { EEcoActionStatus::Running, NAME_None };
+}
+
+FEcoActionResult FEcoActionResult::Succeeded()
+{
+	return { EEcoActionStatus::Succeeded, NAME_None };
+}
+
+FEcoActionResult FEcoActionResult::Failed(const FName Reason)
+{
+	return { EEcoActionStatus::Failed, Reason };
+}
+
+const UScriptStruct* FEcoAction::GetInstanceDataType() const
+{
+	return nullptr;
+}
+
+FEcoActionResult FEcoAction::Start(FEcoActionContext& Context) const
+{
+	return FEcoActionResult::Running();
+}
+
+FEcoActionResult FEcoAction::Tick(FEcoActionContext& Context, const float DeltaSeconds) const
+{
+	return FEcoActionResult::Succeeded();
+}
+
+void FEcoAction::End(FEcoActionContext& Context, const EEcoActionEnd How) const
+{
+}

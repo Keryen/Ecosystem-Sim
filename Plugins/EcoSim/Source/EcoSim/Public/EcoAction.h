@@ -1,0 +1,124 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#pragma once
+
+#include "GameplayTagContainer.h"
+#include "StructUtils/InstancedStruct.h"
+#include "UObject/NameTypes.h"
+#include "EcoAction.generated.h"
+
+struct FEcoAgentState;
+
+/** What a running action reports when it is started or ticked. */
+enum class EEcoActionStatus : uint8
+{
+	/** Still working; tick it again next frame. */
+	Running,
+
+	/** Done; the plan moves to its next action. */
+	Succeeded,
+
+	/** Cannot finish; the plan fails. */
+	Failed,
+};
+
+/** How an action ended, as passed to End. */
+enum class EEcoActionEnd : uint8
+{
+	/** It succeeded. */
+	Succeeded,
+
+	/** It failed. */
+	Failed,
+
+	/** It was stopped before finishing: the creature changed goal or was removed. */
+	Aborted,
+};
+
+/** A status and, for a failure, the reason the debugger shows (for example TargetGone). */
+struct ECOSIM_API FEcoActionResult
+{
+	/** Still working. */
+	static FEcoActionResult Running();
+
+	/** Done. */
+	static FEcoActionResult Succeeded();
+
+	/** Cannot finish, because of Reason. */
+	static FEcoActionResult Failed(const FName Reason);
+
+	/** Running, succeeded or failed. */
+	EEcoActionStatus Status = EEcoActionStatus::Running;
+
+	/** Why it failed; None otherwise. */
+	FName Reason;
+};
+
+/** What an action may read and change while it runs on one creature. */
+struct ECOSIM_API FEcoActionContext
+{
+	/** The creature running the action. */
+	FEcoAgentState& State;
+
+	/** The action's data for this creature, of the type its GetInstanceDataType returns; empty if it needs none. */
+	FInstancedStruct& InstanceData;
+
+	/** Simulation time now, in seconds. */
+	double Now = 0.0;
+
+	/** The instance data as its type; the action must have declared that type. */
+	template <typename T>
+	T& GetInstanceData() const
+	{
+		return InstanceData.GetMutable<T>();
+	}
+};
+
+/**
+ * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
+ * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
+ * executor calls Start once, Tick every frame while it reports Running, and End exactly once however it ends.
+ */
+USTRUCT()
+struct ECOSIM_API FEcoAction
+{
+	GENERATED_BODY()
+
+	virtual ~FEcoAction() = default;
+
+	/** Type of the data this action keeps per creature while it runs, or nullptr if it needs none. */
+	virtual const UScriptStruct* GetInstanceDataType() const;
+
+	/** Called once when the action begins. Return Running to be ticked, or finish at once. */
+	virtual FEcoActionResult Start(FEcoActionContext& Context) const;
+
+	/** Called every frame while the action reports Running. The base action succeeds on its first tick. */
+	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const;
+
+	/** Called exactly once when the action ends, however it ends: release anything it claimed here. */
+	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
+
+	/** Name shown in the debugger, for telling apart two actions of the same type (Go To Water, Go To Food). */
+	UPROPERTY(EditAnywhere, Category = "Action")
+	FName Label;
+
+	/** Facts that must be true before the planner can choose this action. */
+	UPROPERTY(EditAnywhere, Category = "Planning")
+	FGameplayTagContainer PreconditionsTrue;
+
+	/** Facts that must be false before the planner can choose this action. */
+	UPROPERTY(EditAnywhere, Category = "Planning")
+	FGameplayTagContainer PreconditionsFalse;
+
+	/** Facts this action makes true when it succeeds. */
+	UPROPERTY(EditAnywhere, Category = "Planning")
+	FGameplayTagContainer EffectsTrue;
+
+	/** Facts this action makes false when it succeeds. A fact also in Effects True ends up true. */
+	UPROPERTY(EditAnywhere, Category = "Planning")
+	FGameplayTagContainer EffectsFalse;
+
+	/** How costly the planner considers this action; it prefers the cheapest plan. Must be above 0. */
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
+	float Cost = 1.f;
+};

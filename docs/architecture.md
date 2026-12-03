@@ -58,56 +58,16 @@ The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Ac
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 
 ```cpp
-// EcoAction.h  (sketch: the asset-side definition; EcoSim builds an EcoPlanner FEcoActionDef from it, turning tags into fact ids)
-// Stateless definition stored in the species asset; per-agent data lives in instance data.
-USTRUCT()
-struct ECOSIM_API FEcoAction
-{
-    GENERATED_BODY()
-
-    virtual ~FEcoAction() = default;
-
-    // Facts that must be true, or false, before the planner can choose this action
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer PreconditionsTrue;
-
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer PreconditionsFalse;
-
-    // Facts this action makes true, or false
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer EffectsTrue;
-
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer EffectsFalse;
-
-    // Base planning cost before context adjustments
-    UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
-    float BaseCost = 1.f;
-
-    // Type of the per-agent runtime data, or nullptr if the action needs none
-    virtual const UScriptStruct* GetInstanceDataType() const { return nullptr; }
-
-    virtual bool IsApplicable(const FEcoAgentContext& Context) const { return true; }
-    virtual float GetCost(const FEcoAgentContext& Context) const { return BaseCost; }
-
-    // Execution lifecycle; const methods make statelessness a compile-time rule
-    virtual EEcoActionStatus Start(FEcoActionContext& Context) const { return EEcoActionStatus::Running; }
-    virtual EEcoActionStatus Tick(FEcoActionContext& Context, const float DeltaSeconds) const { return EEcoActionStatus::Succeeded; }
-    virtual void End(FEcoActionContext& Context, const EEcoActionStatus Result) const {}
-};
+// FEcoAction exists in code: Plugins/EcoSim/Source/EcoSim/Public/EcoAction.h. In short: a stateless USTRUCT with
+// planning data (Label; PreconditionsTrue and PreconditionsFalse; EffectsTrue and EffectsFalse, as tag containers;
+// Cost, at least 0.01) and const lifecycle methods: Start and Tick return an FEcoActionResult (Running, Succeeded,
+// or Failed with a reason such as TargetGone), and End(Context, Succeeded | Failed | Aborted) runs exactly once.
+// Per-creature data lives in the struct GetInstanceDataType returns. A world-check flag joins it with the
+// context-costs task. Wait (Actions/EcoAction_Wait.h) is the first concrete action.
 ```
 
 ```cpp
-// A new behaviour: derive, expose tunables, and it shows up in every species asset
-USTRUCT()
-struct FEcoDrinkInstanceData
-{
-    GENERATED_BODY()
-
-    float SecondsDrinking = 0.f;
-};
-
+// A new behaviour (sketch): derive, expose tunables, and it shows up in every species asset
 USTRUCT(meta = (DisplayName = "Drink"))
 struct FEcoAction_Drink : public FEcoAction
 {
@@ -117,25 +77,15 @@ struct FEcoAction_Drink : public FEcoAction
     UPROPERTY(EditAnywhere, Category = "Drink", meta = (ClampMin = "0"))
     float ThirstReliefPerSecond = 0.2f;
 
-    virtual const UScriptStruct* GetInstanceDataType() const override { return FEcoDrinkInstanceData::StaticStruct(); }
-
-    virtual bool IsApplicable(const FEcoAgentContext& Context) const override
+    virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
     {
-        return Context.GetKnowledge().HasNearby(EcoTags::Resource_Water);
-    }
-
-    virtual EEcoActionStatus Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
-    {
-        FEcoDrinkInstanceData& InstanceData = Context.GetInstanceData<FEcoDrinkInstanceData>();
-        InstanceData.SecondsDrinking += DeltaSeconds;
-
-        // Where Now comes from (world time or a simulation clock) is decided with the subsystem's clock.
-        const double Now = Context.GetTimeSeconds();
-        FEcoNeedState* const Thirst = Context.GetAgentState().FindNeed(EcoTags::Need_Thirst);
-        Thirst->Reduce(ThirstReliefPerSecond * DeltaSeconds, Now);
-
-        const bool bIsSatisfied = Thirst->GetValue(Now) <= 0.f;
-        return bIsSatisfied ? EEcoActionStatus::Succeeded : EEcoActionStatus::Running;
+        FEcoNeedState* const Thirst = Context.State.FindNeed(EcoTags::Need_Thirst);
+        if (!Thirst)
+        {
+            return FEcoActionResult::Failed(TEXT("NoThirstNeed"));
+        }
+        Thirst->Reduce(ThirstReliefPerSecond * DeltaSeconds, Context.Now);
+        return Thirst->GetValue(Context.Now) <= 0.f ? FEcoActionResult::Succeeded() : FEcoActionResult::Running();
     }
 };
 ```

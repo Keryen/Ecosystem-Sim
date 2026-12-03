@@ -1,0 +1,77 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "Actions/EcoAction_Wait.h"
+#include "EcoAction.h"
+#include "EcoAgentState.h"
+#include "EcoSimTests.h"
+#include "Misc/AutomationTest.h"
+#include "StructUtils/InstancedStruct.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_BaseActionSucceedsOnFirstTick, "EcoSim.Actions.BaseActionSucceedsOnFirstTick", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_BaseActionSucceedsOnFirstTick::RunTest(const FString& Parameters)
+{
+	const FEcoAction Instant;
+	FEcoAgentState Rabbit;
+	FInstancedStruct NoData;
+	FEcoActionContext Context{ Rabbit, NoData, 0.0 };
+
+	TestNull(TEXT("The base action needs no data while it runs"), Instant.GetInstanceDataType());
+	TestTrue(TEXT("Starting it reports Running"), Instant.Start(Context).Status == EEcoActionStatus::Running);
+	TestTrue(TEXT("Its first tick succeeds: an action with no behaviour of its own completes at once"), Instant.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureCarriesItsReason, "EcoSim.Actions.FailureCarriesItsReason", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_FailureCarriesItsReason::RunTest(const FString& Parameters)
+{
+	const FEcoActionResult Gone = FEcoActionResult::Failed(TEXT("TargetGone"));
+	const FEcoActionResult Done = FEcoActionResult::Succeeded();
+
+	TestTrue(TEXT("A failure reports Failed"), Gone.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("And says why, for the debugger"), Gone.Reason, FName(TEXT("TargetGone")));
+	TestTrue(TEXT("A success has no reason"), Done.Reason.IsNone());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitSucceedsAfterItsSeconds, "EcoSim.Actions.WaitSucceedsAfterItsSeconds", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_WaitSucceedsAfterItsSeconds::RunTest(const FString& Parameters)
+{
+	FEcoAction_Wait Rest;
+	Rest.Seconds = 2.f;
+
+	FInstancedStruct Data;
+	Data.InitializeAs(Rest.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, 10.0 };
+
+	TestTrue(TEXT("Waiting keeps its start time in per-creature data"), Data.IsValid());
+	TestTrue(TEXT("Starting a wait reports Running"), Rest.Start(Context).Status == EEcoActionStatus::Running);
+	Context.Now = 11.0;
+	TestTrue(TEXT("One second in, it is still waiting"), Rest.Tick(Context, 1.f).Status == EEcoActionStatus::Running);
+	Context.Now = 12.0;
+	TestTrue(TEXT("After its two seconds, it succeeds"), Rest.Tick(Context, 1.f).Status == EEcoActionStatus::Succeeded);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart, "EcoSim.Actions.WaitOfZeroSecondsSucceedsAtStart", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart::RunTest(const FString& Parameters)
+{
+	FEcoAction_Wait Blink;
+	Blink.Seconds = 0.f;
+
+	FInstancedStruct Data;
+	Data.InitializeAs(Blink.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, 5.0 };
+
+	TestTrue(TEXT("A wait of 0 seconds succeeds as soon as it starts"), Blink.Start(Context).Status == EEcoActionStatus::Succeeded);
+	return true;
+}
+
+#endif
