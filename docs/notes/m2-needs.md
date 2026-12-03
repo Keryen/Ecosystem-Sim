@@ -1,4 +1,4 @@
-# M2 task 2: agent component and needs
+# M2: agent component and needs
 
 Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to Utility Theory, and Lewis, Choosing Effective Utility-Based Considerations (read by Enrique); Graham, Efficient, Event-Based Simulations (re-read by Claude on 2026-12-03). Graham's Practical Utility AI talk is not watched yet; check its curve section before the curves are implemented.
 
@@ -10,7 +10,7 @@ Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, A
 - **One curve, on urgency.** The value changes linearly; designers set the rate as hours from satisfied to desperate. Urgency is the need's curve evaluated at its value, 0 to 1. A curve over time feeding an urgency curve would be two curves composed; one covers the same shapes, stays readable, and keeps the time to a threshold closed-form.
 - **Unreal curves.** `FRuntimeFloatCurve` (Engine, `Curves/CurveFloat.h`): drawn inline in the species asset or shared as a `UCurveFloat`, evaluated with `GetRichCurveConst()->Eval`. Mapping custom input and output ranges onto a curve, or our own curve types, wait until a need asks for them.
 - **Defined in the species asset.** `FEcoNeedDefinition`: a tag under `Need.*`, the urgency curve, hours to desperate, the starting value. The rate is copied into each creature's state, so M4 traits and genes can change one creature's rate without touching the asset (Evans). Needs never become planner facts; they only decide which goal wins (next task).
-- **Satisfying a need takes an amount.** Per Evans 2011, the amount should come from the same data that scored the resource, so the debugger can compare predicted with actual; settled with context costs (task 2.7).
+- **Satisfying a need takes an amount.** Per Evans 2011, the amount should come from the same data that scored the resource, so the debugger can compare predicted with actual; settled in the context-costs task.
 - **Done when:** plain automation tests in EcoSim, without a world, cover the need maths (value at a time, writes, urgency, time to a threshold); every need property has a designer tooltip; docs/guide/ has the Needs page; the minimal debug view task shows needs by tag name.
 
 ## Settled (2026-12-03, Enrique)

@@ -2,6 +2,41 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-03
+
+**Done**
+- Needs design note (docs/notes/m2-needs.md), settled with Enrique: subsystem-owned need state with a handle in the agent component, a deficit from 0 to 1, evaluated when read from value, rate and time, one Unreal urgency curve.
+- Needs code, in reviewed pieces:
+  - `FEcoNeedState`: GetValue, Reduce, SetRate and GetSecondsUntil, no tick. 7 tests, six mutations caught.
+  - `FEcoNeedDefinition` (USTRUCT): Need.* tag, hours to desperate, starting value, urgency curve (linear 0-1 by default), designer tooltips. 5 tests, five mutations caught. EcoSim's CoreUObject, Engine and GameplayTags dependencies became public.
+  - RunTests.bat's default filter is now EcoSim.Planner+EcoSim.Needs (the tests that need no world).
+- References:
+  - Enrique read Graham's An Introduction to Utility Theory and Lewis's Choosing Effective Utility-Based Considerations; Claude re-checked the sections the needs note uses.
+  - Graham's Efficient, Event-Based Simulations re-read by Claude for the needs note.
+  - Ghallab, Nau and Traverso, Acting, Planning, and Learning: read by Claude (sections 1.1-1.2, 2.6, 3.3, 3.5, 24.2-24.3). The M2 search matches the book's definition of backward search; per-step regressed goals noted as an executor idea.
+  - Jacopin's AI Planning Analytics talk watched by Enrique (a general survey); a few practical metrics noted from the transcript. Its pointers were checked: Epic's HTN debugger category (M2), Maisak's HTN plugin and GTPyhop (M3), Ridder's GDC 2021 talk (M7) added to the reading map.
+  - New reading-map grade "Claude checks" for long code, book and plugin references.
+- Docs-vs-docs audit from the planning chat: needs wording in plan.md and brief.md, KCD2 entries, usage rows for the utility chapters.
+
+**Decisions** (also in decisions.md)
+- The five needs decisions from m2-needs.md.
+- Mutation checks stay manual; tests that confirm invalid setups are rejected keep being added.
+- An action's cost has an editor minimum of 0.01, the same floor as computed costs.
+- Tasks are referred to by name, never by number.
+
+**Open questions** (for planning)
+- Graham's Practical Utility AI curve section: check before anchoring urgency curves on 0.5 or offering piecewise-linear presets.
+- Context costs: lean is costs computed by the caller before the search from the current position. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
+- Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in the context-costs task, then align the docs.
+- An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
+- Fact budget: 64 facts per species; each exclusive group value costs one. Set each M2 species' budget in its first design note.
+- Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
+
+**Next task**
+- M2 needs, next piece: where need state lives (per-creature state owned by the world subsystem, the agent component holding a handle). Options first.
+
+**Numbers**: 74 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace) and 12 needs (7 state, 5 definition). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+
 ## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
 
 **Done**
@@ -23,11 +58,10 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - `FEcoActionDef` stays an aggregate with designated initializers; no convenience constructors.
 
 **Open questions** (for planning)
-- Context costs (task 2.7): lean is costs computed by the caller before the search from the current position, since a regressive search does not know where an action starts and the heuristic needs fixed costs. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
-- Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in task 2.7, then align the docs.
+- Context costs: lean is costs computed by the caller before the search from the current position, since a regressive search does not know where an action starts and the heuristic needs fixed costs. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
+- Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in the context-costs task, then align the docs.
 - An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
 - Fact budget: 64 facts per species; each exclusive group value costs one. Set each M2 species' budget in its first design note.
-- Module dependencies: review now or at the end of M2?
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
@@ -250,30 +284,6 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Watch course lectures 20 and 32, then close M0 (M0 quiz in chat).
 - M1 reading, in this order, before writing planner code: Sturtevant, Introduction to Search for Games (essential); Orkin, Three States and a Plan (essential); Jacopin, Optimizing Practical Planning for Game AI (essential); Skarupke, Automated AI Testing (essential); Brewer, Knowledge is Power; Red Blob Games, Introduction to A* (optional). Then tick the last two M0 tasks in docs/plan.md and close M0.
 
-## 2026-10-30 (session spanning 2026-10-28 to 2026-10-30)
+## Earlier sessions (summary)
 
-**Done**
-- Plugin metadata: Category AI, VersionName 0.1.0, CanContainContent false.
-- Added the EcoPlanner (Runtime) and EcoSimEditor (Editor) modules: folders, Build.cs, module .cpp, .uplugin entries. EcoSim depends on EcoPlanner. The editor target compiles; the in-editor load check was skipped.
-- Fixed project file generation: the engine's cached rules assembly (UE5Rules.dll) was stale after the Fab plugin gained a FabToolset module. Rebuilt UE5Rules and UE5ProgramRules from their csproj files; the two manifest JSON files were not recreated. Launcher "Verify" restores them if needed.
-- Added GenerateProjectFiles.bat at the project root.
-- Git with LFS (.gitignore, .gitattributes), first commits, pushed to the private repo Keryen/Ecosystem-Sim.
-- docs/plan.md: M0 "Done when" now says UE 5.8.4 instead of 5.7.
-- M0 audit and the Game AI Pro 360 Architecture ch. 1 and 2 reading are done.
-- Template cleanup: all three plugin modules now use `IMPLEMENT_MODULE(FDefaultModuleImpl, …)` with no module class or public header; own copyright line in every source file; removed template comments and the unused Slate/SlateCore dependencies.
-- Removed the Co-Authored-By lines from history (force-push) and added a no-attribution rule to CLAUDE.md.
-- docs/plan.md is now the progress source of truth; ticked the audit, plugin skeleton and coding standards tasks.
-
-**Decisions** (logged in docs/decisions.md)
-- Module dependencies are not restricted for portability; only for concrete reasons such as testability.
-- Editor-only code lives in EcoSimEditor (type Editor).
-- Dependencies start Public and move to Private when clearly better, reviewed at a later milestone.
-- CanContainContent false; sample content only in EcoSample.
-- Modules without startup logic use FDefaultModuleImpl and no module class.
-- docs/plan.md is the source of truth for progress; planning chats update the tracker page from it.
-
-**Open questions**
-- Course lectures 20 and 32: watched? Not ticked in docs/plan.md until confirmed.
-
-**Next task**
-- Write the one-page brief (docs/brief.md): goals, non-goals, glossary (fact, need, goal, action, plan, species). Then the M0 design note and teach-back for the module setup, and tick off M0 in docs/plan.md.
+2026-10-28 to 2026-10-30: plugin skeleton and groundwork. Plugin metadata (Category AI, 0.1.0, CanContainContent false); the EcoPlanner (Runtime) and EcoSimEditor (Editor) modules added, every module on `FDefaultModuleImpl` with no module class; a stale engine rules assembly fixed so project files generate; GenerateProjectFiles.bat; Git with LFS pushed to the private repo Keryen/Ecosystem-Sim, Co-Authored-By lines removed from history and a no-attribution rule added. The M0 audit and the first Game AI Pro 360 reading were done. Decisions from that session (in decisions.md): dependencies unrestricted except for concrete reasons, start Public, editor code in EcoSimEditor, sample content only in EcoSample, plan.md as the source of truth for progress. Its open question on course lectures 20 and 32 was not carried into later entries.

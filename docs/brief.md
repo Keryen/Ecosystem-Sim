@@ -34,7 +34,7 @@ EcoSim is a C++ plugin for Unreal Engine 5.8 that simulates ecosystems. Species 
 ## Glossary
 
 - **Fact:** a discrete, true-or-false statement about the world as one agent sees it, such as "has food nearby". Facts are named by GameplayTags and stored as bits in a compact world state. The planner only ever reasons over facts.
-- **Need:** a continuous value per agent, such as hunger or thirst, that changes over time along a curve and reports an urgency. The planner never sees needs; they only decide which goal wins.
+- **Need:** a deficit per agent from 0 (satisfied) to 1 (desperate), such as hunger or thirst, that changes at a linear rate over time; one urgency curve per need turns its value into an urgency from 0 to 1. The planner never sees needs; they only decide which goal wins.
 - **Goal:** a set of facts the agent wants to be true, such as "is fed". Each goal gets a utility score from need urgency times goal weight. The highest score wins, with hysteresis so the agent doesn't flicker between goals.
 - **Action:** a stateless step the planner can choose, with preconditions and effects (both facts) and a cost. It is a `FEcoAction`-derived struct in the species asset; per-agent runtime data lives in its instance data. It runs through a few primitives: move, animate, use a resource.
 - **Plan:** the cheapest ordered sequence of actions that turns the current facts into the goal's facts. It is found by regressive A*, searching back from the goal, and is validated on a copy of the state. Preconditions are rechecked when each action starts, and the agent replans if a step fails.

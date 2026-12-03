@@ -72,7 +72,7 @@ struct ECOSIM_API FEcoAction
     FGameplayTagContainer EffectsFalse;
 
     // Base planning cost before context adjustments
-    UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0"))
+    UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
     float BaseCost = 1.f;
 
     // Type of the per-agent runtime data, or nullptr if the action needs none
