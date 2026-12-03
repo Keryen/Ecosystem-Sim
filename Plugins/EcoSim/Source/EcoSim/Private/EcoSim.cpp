@@ -2,6 +2,9 @@
 
 #include "Modules/ModuleManager.h"
 
+// The category class is guarded by WITH_GAMEPLAY_DEBUGGER_MENU and registered under WITH_GAMEPLAY_DEBUGGER, as AIModule
+// does: SetupGameplayDebuggerSupport sets the menu macro to 1 whenever WITH_GAMEPLAY_DEBUGGER is 1, so the class always
+// exists where it is registered.
 #if WITH_GAMEPLAY_DEBUGGER
 #include "Debug/GameplayDebuggerCategory_EcoSim.h"
 #include "GameplayDebugger.h"
