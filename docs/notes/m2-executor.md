@@ -15,6 +15,13 @@ Drafted by Claude on 2026-12-03; proposals until Enrique confirms them (he reads
 - **Not in this task.** Movement goes through `IEcoLocomotion` (locomotion task); rechecking preconditions when an action starts and validating a new plan on a copy of the facts are the safety task. The executor is tested with simple test actions (wait N seconds, then succeed or fail).
 - **Done when:** tests for the cursor, the lifecycle (End always called, once), NoPlan fallback, failure and abort; designer tooltips on action properties; the programmer guide's C++ actions page; the debug view shows the plan and the running action by name, which also closes the minimal debug view task.
 
+## From the references (read by Claude on 2026-12-03, before Enrique's offline reading)
+
+- **Three layers (Côté, 11.4.3).** A deliberating layer decides which task to manage (goal selection and the planner), a sequencing layer runs and switches tasks (the executor and the plan cursor), and a controlling layer holds the actions, each reactive within its own execution. A new decision is needed when the current action or plan completes, or when the context invalidates it (11.3.1): our triggers. Reactions come later as a separate module with a selector that can interrupt the deliberate action, not as goals inside the planner; the graceful abort is what makes that possible.
+- **Orders and handles (Anguelov, 12.6-12.7).** Actions never drive animation. They issue orders to an actuation layer (move to X at a speed, play an animation) and poll a handle each Tick: running, completed, or failed and why. The actuation layer's behaviours have start, execute and stop stages, and stop always cleans up (frees the path, returns to a neutral pose). A new order of the same type updates the running one (move to B replaces move to A) instead of restarting it, which hides oscillation; detect order spam in the debugger. Gameplay values (m/s, degrees) are turned into animation parameters inside the animation Blueprint. For EcoSim this is the shape of `IEcoLocomotion` and an animation primitive, built in the locomotion task; the executor only needs actions to be able to hold a handle in their instance data.
+- **Closed-loop actions (Ramsey).** Behaviour is continuous correction toward a reference, not a fixed sequence replayed: the animal keeps sensing and adjusts when the world changes under it (World of Zoo's players moving the enclosure; Romeo finding a way round the wall). A running action re-checks its target every Tick and corrects, failing only when it cannot. His gosling hands control to whichever controller is most urgent, with a low-priority explore controller always active: the same shape as our goal selection and fallback goal.
+- **Results that explain themselves (Brewer, GDC 2013 trick session; a lead from the planning chat's slide scrape).** An action's result carries a reason, and in development builds where it was raised, so the debugger can say why an action failed.
+
 ## To confirm (Enrique)
 
 1. Actions as stateless USTRUCTs with Start, Tick and an End that is always called; on the component until M4.
@@ -26,5 +33,7 @@ Drafted by Claude on 2026-12-03; proposals until Enrique confirms them (he reads
 7. Graceful abort through End(Aborted) on goal change and removal.
 8. Running actions tick every frame; re-scoring stays staggered.
 9. Locomotion and the precondition recheck stay in their own tasks; test actions only here.
+10. An action's Tick returns a result with a reason (an FName such as "TargetGone"), shown in the debugger (Brewer).
+11. Actions issue orders to adapters and poll a handle each Tick; they never drive animation or movement directly (Anguelov). The adapters themselves come with the locomotion task.
 
-Revisit after Anguelov (the boundary between deciding and the movement and animation primitives) and Ramsey (how an animal's behaviour runs once chosen).
+Revisit with what stood out to Enrique in Anguelov, Ramsey and Côté (the section above is Claude's reading), and in the Subnautica 2 talk, which could not be read automatically.

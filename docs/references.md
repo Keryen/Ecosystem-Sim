@@ -573,3 +573,30 @@ To consider in EcoSim (suggestions; raise each in that task's design note):
 - M4 validation: Jacopin's "think the action set globally" supports using the planner as a checker (every goal reachable from typical start facts).
 
 Pointers checked on 2026-12-03 (by a research agent; abstracts and pages, nothing watched): Ridder's GDC 2021 talk and AIIDE 2021 keynote, GTPyhop and Maisak's HTN plugin went into the reading map (M7, M3). Epic's experimental HTNPlanner plugin ships a Gameplay Debugger category, added to M2. Not added: Qiang Yang's Intelligent Planning (paywalled, little to offer for 1-5 action plans); Jacopin's GTRusthop and Brutal-Classical-Planner repositories (comparison only); the F.E.A.R. SDK (only unofficial mirrors with no licence; study only, never copy code from it).
+
+## Executor chapters read by Claude (2026-12-03), ahead of Enrique's offline reading
+
+### Separation of Concerns Architecture for AI and Animation (Bobby Anguelov, Game AI Pro 2, ch. 12)
+- Reusing the gameplay state machine to drive animation couples code to animation data and hides a third state machine: the animation driver between the two (12.3-12.4).
+- Move the translation of gameplay values (m/s, degrees) into animation parameters into the animgraph (in Unreal, the animation Blueprint), so animators can change graphs without code changes (12.5).
+- An actuation layer sits between decision and animation (sense, decide, actuate): animation behaviours with start, execute and stop stages (plus postprocess); stop always cleans up and returns the graph to a neutral state (12.6).
+- Gameplay issues fire-and-forget orders (a move order with target, speed, end orientation) and gets a handle back to poll completion or failure and why. Behaviour lifetime is independent of the gameplay state that ordered it (shared ownership) (12.6-12.7).
+- The controller schedules behaviours on tracks (one full-body, several layered). A new order of the same type merges into the running behaviour (move to A becomes move to B); a different type terminates the old one through its stop stage, allowing cross-fades. Merging hides oscillation bugs, so detect order spam (12.7).
+
+### A Control-Based Architecture for Animal Behavior (Michael Ramsey, Game AI Pro, ch. 44)
+- Purposeful behaviour must stay believable when the world changes under it (World of Zoo's players rearranging enclosures); Romeo finds a way round the wall instead of pressing against it (44.1).
+- Negative feedback control: perceive, compare with a reference, act on the error, continuously; a gain scales the response (44.2-44.3). Higher-order controllers set the references of lower ones (intelligent cruise control) (44.4).
+- Hediger's flight zone: an animal flees only once a predator is within a distance, to restore its space; defence is continuous spatial assessment (44.5).
+- Controllers for animals work on spatial semantics (food, obstacles, other creatures) and carry a priority; the gosling hands control to whichever of its controllers (stay near mother, food, flee, explore) is most urgent, with explore always active at low priority (44.6-44.7).
+
+### Reactivity and Deliberation in Decision-Making Systems (Carle Côté, Game AI Pro, ch. 11)
+Read by Enrique (reported 2026-12-03); Claude's notes below, Enrique's takeaways to add.
+- Reactivity answers interruptions quickly; deliberation picks the action that can be sustained longest. A new deliberate decision is needed when the current action or plan completes, or the context invalidates it (11.3.1).
+- Raw perception toggling (losing sight of a threat behind cover) makes behaviour oscillate; filter it into a logical state with hysteresis (11.3.1).
+- Mixing reactions into the deliberation model multiplies transitions; keep separate reactivity and deliberation modules with an action selector that can interrupt the deliberate action (11.3.2-11.3.3). Involuntary reactions outrank cognitive ones; cognitive reactions depend on danger awareness (11.4.1).
+- A three-layer hybrid: deliberating (manages tasks), sequencing (action selector), controlling (a pool of actions, each reactive in its own execution) (11.4.3).
+
+To consider in EcoSim:
+- M2 executor: the three layers map onto goal selection and the planner, the executor and plan cursor, and the actions; End(Aborted) is what lets a later reaction module interrupt cleanly (Côté). Actions poll order handles and never drive animation (Anguelov). Actions correct continuously in Tick and fail only when they cannot (Ramsey).
+- M2 locomotion: IEcoLocomotion as orders plus handles; a new move order of the same type updates the running one; the adapter's stop stage always cleans up; order-spam detection in the debug view (Anguelov).
+- M5 perception and threats: filter perception into logical facts with hysteresis (Côté); flight zones as distance bands (Ramsey, Hediger); reactions as their own module above the executor, involuntary before cognitive (Côté).
