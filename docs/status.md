@@ -8,8 +8,12 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Needs design note (docs/notes/m2-needs.md), settled with Enrique: subsystem-owned need state with a handle in the agent component, a deficit from 0 to 1, evaluated when read from value, rate and time, one Unreal urgency curve.
 - Needs code, in reviewed pieces:
   - `FEcoNeedState`: GetValue, Reduce, SetRate and GetSecondsUntil, no tick. 7 tests, six mutations caught.
-  - `FEcoNeedDefinition` (USTRUCT): Need.* tag, hours to desperate, starting value, urgency curve (linear 0-1 by default), designer tooltips. 5 tests, five mutations caught. EcoSim's CoreUObject, Engine and GameplayTags dependencies became public; project files regenerated after that Build.cs change and after each new source file (Build.bat -projectfiles).
-  - RunTests.bat's default filter is now EcoSim.Planner+EcoSim.Needs (the tests that need no world).
+  - `FEcoNeedDefinition` (USTRUCT): Need.* tag, seconds to desperate, starting value, urgency curve (linear 0-1 by default), designer tooltips. 5 tests, five mutations caught. EcoSim's CoreUObject, Engine and GameplayTags dependencies became public; project files regenerated after that Build.cs change and after each new source file (Build.bat -projectfiles).
+  - `FEcoAgentStore` with generational `FEcoAgentHandle`s and `FEcoAgentState` (a creature's needs by tag): 4 tests, six mutations caught.
+  - `UEcoSimSubsystem` (world subsystem owning the store; time is world time through `GetTimeSeconds`) and `UEcoAgentComponent` (adds the creature on BeginPlay, removes it on EndPlay, holds the handle; needs set on the component until the species asset exists): 2 world tests on `EcoSimTests::FTestWorld`, a test world modelled on CQTest's `FActorTestSpawner`; four mutations caught.
+  - After the planning-chat audit: `Reduce` clamps to 0-1 (new test), const parameters in headers, "simulation time" wording, time to desperate in seconds (`SecondsToDesperate`, default 180 s).
+  - RunTests.bat's default filter is now EcoSim.Planner+EcoSim.Needs+EcoSim.Agents (the fast tests).
+- User guide skeleton in docs/guide/ (designer, programmer, debugging indexes) and the designer Needs page.
 - References:
   - Enrique read Graham's An Introduction to Utility Theory and Lewis's Choosing Effective Utility-Based Considerations; Claude re-checked the sections the needs note uses.
   - Graham's Efficient, Event-Based Simulations re-read by Claude for the needs note.
@@ -21,6 +25,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 **Decisions** (also in decisions.md)
 - The five needs decisions from m2-needs.md.
 - Mutation checks stay manual; tests that confirm invalid setups are rejected keep being added.
+- `Reduce` clamps to 0-1; the clock is world time behind one subsystem function; no default constructor on `FEcoNeedState` yet; time to desperate in seconds; no REFERENCES.md change for the needs design yet.
 - An action's cost has an editor minimum of 0.01, the same floor as computed costs.
 - Tasks are referred to by name, never by number.
 
@@ -33,9 +38,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2 needs, next piece: where need state lives (per-creature state owned by the world subsystem, the agent component holding a handle). Options first.
+- M2 goal selection, after Enrique checks the curve section of Graham's Practical Utility AI talk (reading list and design note first). The needs task stays open until the minimal debug view shows needs by tag name.
 
-**Numbers**: 74 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace) and 12 needs (7 state, 5 definition). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+**Numbers**: 81 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition) and 6 agents (4 store, 2 component). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
 ## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
 
