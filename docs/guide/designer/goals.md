@@ -1,0 +1,67 @@
+# Goals
+
+A goal is something a creature tries to achieve: drink, eat, rest, explore. Needs make goals urgent; the creature pursues the goal with the highest score, and the planner works out the actions to reach it.
+
+## How a creature chooses
+
+- Each goal is driven by one need (Drink by thirst, Eat by hunger). Its **score** is that need's urgency times the goal's **weight**. See [Needs](needs.md) for how urgency comes from a need.
+- The goal with the **highest score wins**. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
+- A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal.
+- **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
+- **When it chooses.** A creature re-scores its goals every **Evaluation Seconds**, not every frame. Creatures added together re-score at different moments, so a herd does not all change its mind on the same frame.
+- **Goals that fail.** When a creature cannot find any way to reach a goal, that goal is held back for a while: its score is multiplied by **Failure Discouragement**, which recovers to normal over **Discouragement Seconds**. The creature tries something else instead of retrying the same goal over and over. (This takes effect once creatures have actions to plan with.)
+
+### A worked example
+
+A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.4 and its hunger urgency 0.3.
+
+| Goal | Score |
+|---|---|
+| Drink | 0.4 × 10 = 4 |
+| Eat | 0.3 × 10 = 3 |
+| Explore | 0.2 |
+
+The rabbit goes to drink. While it does, Drink gets the inertia bonus (4 × 1.25 = 5), so hunger has to climb above 0.5 before Eat takes over.
+
+## Setting up goals
+
+Goals are set on the creature's **Eco Agent** component, under **Goals** (see [Needs](needs.md) for adding the component).
+
+1. Under **Goals**, add one entry per goal and fill in its properties.
+2. Under **Goal Selection**, adjust how the creature chooses, or keep the defaults.
+
+Goals are read once, when the creature begins play; editing a creature that is already playing has no effect on it.
+
+> For now each creature holds its own goals. When species assets arrive, goals move there, so every rabbit shares one list.
+
+### Goal properties
+
+| Property | What it does | Default |
+|---|---|---|
+| **Tag** | The goal's name, a gameplay tag under `Goal` (for example `Goal.Drink`). The debugger shows goals by this tag. | None |
+| **Required Facts** | What must be true for the goal to be reached (for example `AtWater` and `Hydrated`). The planner uses these once creatures have actions. | Empty |
+| **Need** | The need that makes this goal urgent (for example `Need.Thirst`). Leave empty for a fallback goal. | None |
+| **Weight** | How much the goal matters compared with the creature's other goals. | 1 |
+
+Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
+
+### Goal Selection properties
+
+| Property | What it does | Default |
+|---|---|---|
+| **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. | 1.25 |
+| **Failure Discouragement** | Multiplies a goal's score right after the creature found no way to reach it. 0 blocks the goal at first; 1 does not hold it back. | 0.1 |
+| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. 0 means failures are not held against a goal. | 30 |
+| **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
+
+## Tuning tips
+
+- **Use weight tiers.** Survival goals (drink, eat, flee) about ten times the weight of everyday ones (rest, socialise), and the fallback goal far below both. Then a desperate need always wins, and everyday goals fill the gaps.
+- **Creatures switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
+- **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
+- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0.
+
+## What comes next
+
+- **Planning**: once creatures have actions, the planner turns the winning goal's required facts into a plan, and a goal with no possible plan gives way to the next one.
+- **Seeing goals in play**: the debug view will show each creature's goals with their scores and the factors behind them; see the [Debugging guide](../debugging/README.md).

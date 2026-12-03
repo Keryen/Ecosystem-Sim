@@ -7,7 +7,7 @@ A need is something a creature has to keep satisfied: thirst, hunger, rest. Each
 - A need's value goes from **0 (satisfied)** to **1 (desperate)**. Higher always means it matters more.
 - The value grows at a steady rate. You set the rate as the number of seconds a need takes to go from satisfied to desperate when nothing satisfies it.
 - The **urgency curve** turns the value into an **urgency** from 0 (can wait) to 1 (most urgent). Urgency is what the creature compares when it decides what to do next, so the curve is where you shape behaviour: a thirst that is ignored until it gets serious, a fear that spikes at once.
-- Needs are not facts the planner reasons about. They only decide which goal the creature pursues; the planner then works out how to reach it.
+- Needs are not facts the planner reasons about. They only decide which goal the creature pursues (see [Goals](goals.md)); the planner then works out how to reach it.
 - Time is simulation time, which for now follows game time: needs stop growing while the game is paused and grow faster or slower with time dilation.
 
 ## Adding needs to a creature
