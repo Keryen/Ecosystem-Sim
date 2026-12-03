@@ -30,6 +30,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Tasks are referred to by name, never by number.
 
 **Open questions** (for planning)
+- Goal selection mode: highest score in M2; revisit weighted random or dual utility in M6 if behaviour looks mechanical. Also decide then whether creatures get a per-creature spread (starting-value range, jitter on rates).
 - Context costs: lean is costs computed by the caller before the search from the current position. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
 - Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in the context-costs task, then align the docs.
 - An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
