@@ -130,4 +130,160 @@ bool FEcoAgentStoreTest_ForEachVisitsLiveCreatures::RunTest(const FString& Param
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState, "EcoSim.Agents.Store.RemovingSelfDuringForEachKeepsState", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FString& Parameters)
+{
+	TArray<FEcoNeedDefinition> Needs;
+	Needs.AddDefaulted(2);
+	Needs[0].Tag = TAG_AgentStoreTest_Thirst.GetTag();
+	Needs[1].Tag = TAG_AgentStoreTest_Hunger.GetTag();
+
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Rabbit = Store.Add({ .Needs = Needs }, 0.0);
+	Store.Add({ .Needs = Needs }, 0.0);
+
+	int32 Visits = 0;
+	bool bRabbitStillFound = false;
+	int32 NeedsAfterRemoval = 0;
+	Store.ForEach([&](FEcoAgentState& State)
+	{
+		++Visits;
+		if (&State == Store.Find(Rabbit))
+		{
+			// The rabbit is killed by its own action: its actor ends play and removes it from the store.
+			Store.Remove(Rabbit);
+			bRabbitStillFound = Store.Find(Rabbit) == &State;
+			NeedsAfterRemoval = State.Needs.Num();
+		}
+	});
+
+	TestEqual(TEXT("Both creatures are visited"), Visits, 2);
+	TestTrue(TEXT("Removed mid-loop, the rabbit stays alive until the loop ends"), bRabbitStillFound);
+	TestEqual(TEXT("So its state is untouched while the action still runs on it"), NeedsAfterRemoval, 2);
+	TestNull(TEXT("After the loop, its handle finds nothing"), Store.Find(Rabbit));
+	TestEqual(TEXT("After the loop, one creature is left"), Store.Num(), 1);
+	TestEqual(TEXT("And the rabbit's slot is recycled for the next creature"), Store.Add({}, 1.0).Index, Rabbit.Index);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingAnotherDuringForEachWaitsForLoopEnd, "EcoSim.Agents.Store.RemovingAnotherDuringForEachWaitsForLoopEnd", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_RemovingAnotherDuringForEachWaitsForLoopEnd::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Fox = Store.Add({}, 0.0);
+	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0);
+
+	bool bSecondRemoveFailed = false;
+	TArray<const FEcoAgentState*> Visited;
+	Store.ForEach([&](FEcoAgentState& State)
+	{
+		Visited.Add(&State);
+		if (&State == Store.Find(Fox))
+		{
+			Store.Remove(Rabbit);
+			bSecondRemoveFailed = !Store.Remove(Rabbit);
+		}
+	});
+
+	TestEqual(TEXT("The fox eats the rabbit before the rabbit's turn; the rabbit lives out this tick and is still updated"), Visited.Num(), 2);
+	TestNull(TEXT("After the loop, the rabbit is gone"), Store.Find(Rabbit));
+	TestTrue(TEXT("Removing it twice in the same loop fails"), bSecondRemoveFailed);
+	TestTrue(TEXT("Its slot is freed once, so two new creatures get different slots"), Store.Add({}, 1.0).Index != Store.Add({}, 1.0).Index);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddingDuringForEachMovesNothing, "EcoSim.Agents.Store.AddingDuringForEachMovesNothing", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& Parameters)
+{
+	TArray<FEcoNeedDefinition> Needs;
+	Needs.AddDefaulted(1);
+	Needs[0].Tag = TAG_AgentStoreTest_Fatigue.GetTag();
+
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Mother = Store.Add({ .Needs = Needs }, 0.0);
+	const FEcoAgentState* const MotherBefore = Store.Find(Mother);
+
+	int32 Visits = 0;
+	bool bMotherStayedPut = true;
+	FEcoAgentHandle Newborn;
+	bool bNewbornFoundDuringLoop = true;
+	Store.ForEach([&](FEcoAgentState& State)
+	{
+		++Visits;
+		// A litter born during the mother's update: far more than the array can hold without growing.
+		for (int32 Index = 0; Index < 500; ++Index)
+		{
+			Newborn = Store.Add({ .Needs = Needs }, 0.0);
+		}
+		bNewbornFoundDuringLoop = Store.Find(Newborn) != nullptr;
+		bMotherStayedPut = &State == MotherBefore && State.Needs.Num() == 1;
+	});
+
+	TestTrue(TEXT("Adding creatures never moves existing ones, so the mother's state is still valid"), bMotherStayedPut);
+	TestEqual(TEXT("Creatures born during the loop are not updated until the next tick"), Visits, 1);
+	TestFalse(TEXT("A creature born during the loop is not findable until the loop ends"), bNewbornFoundDuringLoop);
+	TestNotNull(TEXT("After the loop, its handle finds it"), Store.Find(Newborn));
+
+	int32 NextTickVisits = 0;
+	Store.ForEach([&NextTickVisits](FEcoAgentState&) { ++NextTickVisits; });
+	TestEqual(TEXT("On the next tick, every creature is updated"), NextTickVisits, 501);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot, "EcoSim.Agents.Store.AddedDuringForEachWaitsEvenInFreeSlot", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	const FEcoAgentHandle First = Store.Add({}, 0.0);
+	const FEcoAgentHandle Gone = Store.Add({}, 0.0);
+	Store.Add({}, 0.0);
+	Store.Remove(Gone);
+
+	int32 Visits = 0;
+	Store.ForEach([&](FEcoAgentState& State)
+	{
+		++Visits;
+		if (&State == Store.Find(First))
+		{
+			// Born while the first creature updates; the free slot after it must not be reused this tick.
+			Store.Add({}, 0.0);
+		}
+	});
+
+	TestEqual(TEXT("Only the two creatures alive when the tick began are updated"), Visits, 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives, "EcoSim.Agents.Store.AddedAndRemovedInOneLoopNeverLives", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	Store.Add({}, 0.0);
+
+	FEcoAgentHandle Egg;
+	bool bRemoveSucceeded = false;
+	bool bSecondRemoveFailed = false;
+	Store.ForEach([&](FEcoAgentState&)
+	{
+		// An egg is laid and eaten in the same tick.
+		Egg = Store.Add({}, 0.0);
+		bRemoveSucceeded = Store.Remove(Egg);
+		bSecondRemoveFailed = !Store.Remove(Egg);
+	});
+
+	TestTrue(TEXT("Removing a creature added in the same loop succeeds"), bRemoveSucceeded);
+	TestTrue(TEXT("Removing it twice fails"), bSecondRemoveFailed);
+	TestEqual(TEXT("It never joins the store"), Store.Num(), 1);
+	TestNull(TEXT("Its handle finds nothing"), Store.Find(Egg));
+	const FEcoAgentHandle Next = Store.Add({}, 1.0);
+	TestEqual(TEXT("Its slot is free for the next creature"), Next.Index, Egg.Index);
+	TestNull(TEXT("The egg's old handle does not find the new occupant"), Store.Find(Egg));
+	return true;
+}
+
 #endif

@@ -22,7 +22,7 @@ public:
 	/** Removes the creature; false if the handle finds nothing. */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
 
-	/** The creature's state, or nullptr if the handle finds nothing. Valid until the next AddAgent. */
+	/** The creature's state, or nullptr if the handle finds nothing. Valid until the next AddAgent outside the subsystem's tick. */
 	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
 
