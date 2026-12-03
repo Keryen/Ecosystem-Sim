@@ -279,6 +279,8 @@ GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of
 - Selection: highest score, weighted random, top-N, cut-offs, temperature. Random methods over many similar options suffer "death by a thousand cuts". Two passes (pick the action, then the target) beat action-target pairs.
 - Re-evaluate on a timer of a few seconds and keep acting until the next choice is ready; time-slicing fixed about 90% of The Sims 4's performance problems.
 
+Watched by Enrique on 2026-12-03. What stood out to Enrique: practical tips on setting up scoring, and on making one action's value comparable with another's; mostly habits for combining scores, shown across several examples. He did not see a deep treatment of the 0.5 anchor. Checked by Claude against the summary in docs/sources/: its anchor examples are arithmetically consistent (0.1^0.3 ≈ 0.50 and 0.5^0.3 ≈ 0.81; 0.25^0.5 = 0.50 and 0.5^0.5 ≈ 0.71), so they likely come from the slides. Reading: pick the input that should feel ordinary and draw the curve through 0.5 there, so considerations combined by the geometric mean stay comparable. It matters only when a decision combines several considerations.
+
 ### Notes: The Simplest AI Trick in the Book (four speakers, GDC 2024 AI Summit; GDC Vault 1034564)
 - Discouragements (Graham): adding considerations that sit at 1 inflates a geometric mean (0.08 alone, 0.54 with three gates). Fix: score = (∏ considerations)^(1/n) × ∏ discouragements. Discouragements also model repetition (×0.5) and distance.
 - Navmesh point location: check last frame's polygon and its neighbours first (temporal coherence).

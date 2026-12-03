@@ -30,7 +30,6 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Tasks are referred to by name, never by number.
 
 **Open questions** (for planning)
-- Graham's Practical Utility AI curve section: check before anchoring urgency curves on 0.5 or offering piecewise-linear presets.
 - Context costs: lean is costs computed by the caller before the search from the current position. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
 - Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in the context-costs task, then align the docs.
 - An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
@@ -38,7 +37,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2 goal selection, after Enrique checks the curve section of Graham's Practical Utility AI talk (reading list and design note first). The needs task stays open until the minimal debug view shows needs by tag name.
+- M2 goal selection: reading list and design note first. Graham's Practical Utility AI talk watched; its 0.5 anchor is tuning advice for combined considerations. The needs task stays open until the minimal debug view shows needs by tag name.
 
 **Numbers**: 81 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition) and 6 agents (4 store, 2 component). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 

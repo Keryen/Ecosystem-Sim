@@ -1,6 +1,6 @@
 # M2: agent component and needs
 
-Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to Utility Theory, and Lewis, Choosing Effective Utility-Based Considerations (read by Enrique); Graham, Efficient, Event-Based Simulations (re-read by Claude on 2026-12-03). Graham's Practical Utility AI talk is not watched yet; check its curve section before the curves are implemented.
+Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to Utility Theory, and Lewis, Choosing Effective Utility-Based Considerations (read by Enrique); Graham, Efficient, Event-Based Simulations (re-read by Claude on 2026-12-03). Graham's Practical Utility AI talk, watched by Enrique on 2026-12-03: its 0.5 anchor is tuning advice for when considerations are combined, so nothing in the needs code depends on it.
 
 ## Design note (what and why)
 
