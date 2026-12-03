@@ -1,0 +1,45 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#pragma once
+
+#include "Containers/ArrayView.h"
+#include "GameplayTagContainer.h"
+#include "EcoGoalDefinition.generated.h"
+
+struct FEcoAgentState;
+struct FEcoNeedDefinition;
+
+/** A goal as designers define it in a species: what it wants, which need drives it, and how much it matters. */
+USTRUCT()
+struct ECOSIM_API FEcoGoalDefinition
+{
+	GENERATED_BODY()
+
+	/**
+	 * How pressing the goal is now, from 0 to 1: the urgency of its driving need, 1 for a goal with no need (so its
+	 * score is its weight), or 0 if the creature does not have the need. The goal's score is this times Weight.
+	 */
+	float GetUrgency(const FEcoAgentState& State, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now) const;
+
+	/** Name of the goal, under Goal (for example Goal.Drink). The debugger shows goals by this tag. */
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Goal"))
+	FGameplayTag Tag;
+
+	/** Facts the creature's plan must make true to reach this goal (for example AtWater and Hydrated). */
+	UPROPERTY(EditAnywhere, Category = "Goal")
+	FGameplayTagContainer RequiredFacts;
+
+	/**
+	 * The need that makes this goal urgent (for example Need.Thirst). Leave empty for a fallback goal such as
+	 * exploring: its score is then always its weight, so keep that weight low.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Need"))
+	FGameplayTag Need;
+
+	/**
+	 * How much this goal matters compared with the creature's other goals; its score is its need's urgency times this.
+	 * Use tiers: survival goals about ten times the weight of everyday ones.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0"))
+	float Weight = 1.f;
+};

@@ -3,10 +3,8 @@
 #pragma once
 
 #include "Containers/Array.h"
-#include "Containers/ArrayView.h"
 #include "EcoAgentState.h"
-
-struct FEcoNeedDefinition;
+#include "Templates/Function.h"
 
 /**
  * Refers to one creature in an FEcoAgentStore. The generation tells a creature apart from a later one that
@@ -30,8 +28,8 @@ struct ECOSIM_API FEcoAgentHandle
 /** Every creature's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed. */
 struct ECOSIM_API FEcoAgentStore
 {
-	/** Adds a creature whose needs start from NeedDefinitions at Now, and returns its handle. */
-	FEcoAgentHandle Add(const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now);
+	/** Adds a creature of the given kind, its needs starting at Now, and returns its handle. */
+	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
 
 	/** Removes the creature; false if the handle finds nothing. Its slot is reused by a later Add. */
 	bool Remove(const FEcoAgentHandle& Handle);
@@ -43,6 +41,9 @@ struct ECOSIM_API FEcoAgentStore
 	/** Number of creatures in the store. */
 	int32 Num() const;
 
+	/** Calls Visit on every creature in the store, in slot order. Visit must not add or remove creatures. */
+	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
+
 private:
 	/** One creature's place in the store. */
 	struct FSlot
@@ -52,6 +53,9 @@ private:
 
 		/** Bumped on every removal, so handles from earlier creatures in this slot stop matching. */
 		uint32 Generation = 1;
+
+		/** True while a creature occupies the slot, so iteration skips free slots. */
+		bool bInUse = false;
 	};
 
 	/** All slots, live and free; a slot's position is a handle's Index. */

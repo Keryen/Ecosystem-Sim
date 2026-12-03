@@ -4,6 +4,8 @@
 
 #include "Components/ActorComponent.h"
 #include "EcoAgentStore.h"
+#include "EcoGoalDefinition.h"
+#include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoAgentComponent.generated.h"
 
@@ -26,6 +28,16 @@ public:
 	/** The creature's needs: what each is called, how fast it grows and how urgent it feels. Read once, when the creature starts playing. */
 	UPROPERTY(EditAnywhere, Category = "Needs")
 	TArray<FEcoNeedDefinition> Needs;
+
+	// TODO(Enrique) - moves to the species asset with Needs.
+	/** The creature's goals: what each wants, which need drives it and how much it matters. Read once, when the creature starts playing. */
+	UPROPERTY(EditAnywhere, Category = "Goals")
+	TArray<FEcoGoalDefinition> Goals;
+
+	// TODO(Enrique) - moves to the species asset with Needs.
+	/** How the creature chooses between its goals and how often it re-scores them. */
+	UPROPERTY(EditAnywhere, Category = "Goals")
+	FEcoGoalSelectionSettings GoalSelection;
 
 protected:
 	/** Adds the creature to the world's EcoSim subsystem. */

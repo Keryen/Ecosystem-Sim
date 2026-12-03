@@ -2,22 +2,22 @@
 
 #pragma once
 
-#include "Containers/ArrayView.h"
 #include "EcoAgentStore.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "EcoSimSubsystem.generated.h"
 
-struct FEcoNeedDefinition;
-
-/** Owns the ecological state of one game world: every creature's data, kept apart from the actors that show it. */
+/**
+ * Owns the ecological state of one game world: every creature's data, kept apart from the actors that show it.
+ * Ticks once per frame to re-score the goals of the creatures that are due; actors never tick for the simulation.
+ */
 UCLASS()
-class ECOSIM_API UEcoSimSubsystem : public UWorldSubsystem
+class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	/** Adds a creature whose needs start from NeedDefinitions now, and returns its handle. */
-	FEcoAgentHandle AddAgent(const TConstArrayView<FEcoNeedDefinition> NeedDefinitions);
+	/** Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its handle. */
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
 
 	/** Removes the creature; false if the handle finds nothing. */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
@@ -31,6 +31,12 @@ public:
 	 * time dilation; the one place to change if the simulation gets its own clock.
 	 */
 	double GetTimeSeconds() const;
+
+	/** Re-scores the goals of every creature that is due. */
+	virtual void Tick(const float DeltaTime) override;
+
+	/** Stat for profiling the subsystem's tick. */
+	virtual TStatId GetStatId() const override;
 
 protected:
 	/** Only game and PIE worlds simulate; editor and preview worlds get no subsystem. */

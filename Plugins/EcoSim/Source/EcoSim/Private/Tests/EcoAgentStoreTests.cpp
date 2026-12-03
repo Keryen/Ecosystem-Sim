@@ -28,7 +28,7 @@ bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 	Needs[1].StartingValue = 0.5f;
 
 	FEcoAgentStore Store;
-	const FEcoAgentHandle Rabbit = Store.Add(Needs, 10.0);
+	const FEcoAgentHandle Rabbit = Store.Add({ .Needs = Needs }, 10.0);
 
 	TestEqual(TEXT("The store holds one creature"), Store.Num(), 1);
 	const FEcoAgentState* const State = Store.Find(Rabbit);
@@ -74,9 +74,9 @@ bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Param
 	Needs[0].Tag = TAG_AgentStoreTest_Fatigue.GetTag();
 
 	FEcoAgentStore Store;
-	const FEcoAgentHandle Dead = Store.Add(Needs, 0.0);
+	const FEcoAgentHandle Dead = Store.Add({ .Needs = Needs }, 0.0);
 	Store.Remove(Dead);
-	const FEcoAgentHandle Born = Store.Add(Needs, 5.0);
+	const FEcoAgentHandle Born = Store.Add({ .Needs = Needs }, 5.0);
 
 	TestEqual(TEXT("The newborn reuses the dead creature's slot"), Born.Index, Dead.Index);
 	TestNull(TEXT("The dead creature's handle does not find the newborn"), Store.Find(Dead));
@@ -108,6 +108,25 @@ bool FEcoAgentStoreTest_InvalidHandlesFindNothing::RunTest(const FString& Parame
 	TestNull(TEXT("A default handle finds nothing, even with a creature in slot 0"), Store.Find(FEcoAgentHandle()));
 	TestNull(TEXT("A handle past the end finds nothing"), Store.Find(OutOfRange));
 	TestNull(TEXT("A zero-filled handle finds nothing: slots start at generation 1"), Store.Find(Zeroed));
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ForEachVisitsLiveCreatures, "EcoSim.Agents.Store.ForEachVisitsLiveCreatures", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_ForEachVisitsLiveCreatures::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	const FEcoAgentHandle First = Store.Add({}, 0.0);
+	const FEcoAgentHandle Second = Store.Add({}, 0.0);
+	Store.Add({}, 0.0);
+	Store.Remove(Second);
+
+	TArray<FEcoAgentState*> Visited;
+	Store.ForEach([&Visited](FEcoAgentState& State) { Visited.Add(&State); });
+
+	TestEqual(TEXT("Only the two live creatures are visited, not the freed slot"), Visited.Num(), 2);
+	TestTrue(TEXT("The first creature is among them"), Visited.Contains(Store.Find(First)));
 	return true;
 }
 

@@ -3,13 +3,15 @@
 #include "EcoAgentStore.h"
 #include "EcoNeedDefinition.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now)
+FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
 {
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
 	FSlot& Slot = Slots[Index];
+	Slot.bInUse = true;
+	Slot.State.Definitions = Definitions;
 
-	Slot.State.Needs.Reserve(NeedDefinitions.Num());
-	for (const FEcoNeedDefinition& Definition : NeedDefinitions)
+	Slot.State.Needs.Reserve(Definitions.Needs.Num());
+	for (const FEcoNeedDefinition& Definition : Definitions.Needs)
 	{
 		Slot.State.Needs.Add({ Definition.Tag, Definition.MakeState(Now) });
 	}
@@ -25,6 +27,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 
 	FSlot& Slot = Slots[Handle.Index];
 	Slot.State = FEcoAgentState();
+	Slot.bInUse = false;
 	++Slot.Generation;
 	FreeSlots.Add(Handle.Index);
 	return true;
@@ -44,4 +47,15 @@ const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle) const
 int32 FEcoAgentStore::Num() const
 {
 	return Slots.Num() - FreeSlots.Num();
+}
+
+void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
+{
+	for (FSlot& Slot : Slots)
+	{
+		if (Slot.bInUse)
+		{
+			Visit(Slot.State);
+		}
+	}
 }
