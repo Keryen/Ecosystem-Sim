@@ -129,7 +129,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 
 A new species is a data asset; new behaviour is a small C++ subclass.
 
-- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle
+- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle. Moves the needs, goals and selection settings off the agent component, and replaces the per-creature copies in `FEcoAgentDefinitions` with one shared pointer to the asset (decision 2026-12-03)
 - [ ] Needs and goals as data: curves, thresholds, weights
 - [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive. The cost UPROPERTY is clamped to at least 0.01 in the editor (ClampMin metadata, the same floor the context-costs task applies to computed costs), since the planner treats a cost of 0 or less as unusable; any positive cost keeps the search finding the cheapest plan
 - [ ] Ecological relations as data: diet and threat tags
@@ -283,7 +283,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 - [ ] Budgeted tier selection inspired by the LOD Trader. Start with KCD2's version: sort by distance, fixed quotas per tier, hysteresis, a round-robin refresh, and agents mid-switch still counting against the budget
 - [ ] Abstract regional simulation using the same rates as the individual one; no top-down steering towards target ratios (unlike The Sims 3's story progression)
 - [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts. Promotion re-dresses a pooled actor from the agent's data and replans, rather than restoring the middle of a plan (Cournoyer, ACU)
-- [ ] Performance benchmark: agent counts vs milliseconds per frame. Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026). Revisit the plan cache deferred in M1: measure planning cost in the running demo, and add a cache only if planning shows up, weighing its memory against the CPU it saves
+- [ ] Performance benchmark: agent counts vs milliseconds per frame. Also measure per-creature heap allocations; if they show up, consider inline allocators on the per-creature arrays (decision 2026-12-03). Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026). Revisit the plan cache deferred in M1: measure planning cost in the running demo, and add a cache only if planning shows up, weighing its memory against the CPU it saves
 - [ ] Spike: evaluate Mass for the reduced tier (optional)
 
 **Done when:** Leave a region, come back, and its populations have moved on believably.
