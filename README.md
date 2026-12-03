@@ -87,7 +87,7 @@ Press the apostrophe key during Play In Editor to open the Gameplay Debugger, th
 ## Tests
 
 ```
-RunTests.bat                    the fast tests that need no world (EcoSim.Planner, EcoSim.Needs)
+RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents)
 RunTests.bat EcoSim.Benchmark   the planner benchmarks (slow by design)
 RunTests.bat EcoSim             everything
 ```

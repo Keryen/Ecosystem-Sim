@@ -1,0 +1,40 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#pragma once
+
+#include "Components/ActorComponent.h"
+#include "EcoAgentStore.h"
+#include "EcoNeedDefinition.h"
+#include "EcoAgentComponent.generated.h"
+
+/**
+ * Makes an actor a creature in the ecosystem. Its state lives in the world's EcoSim subsystem, not here, so it
+ * outlives the actor; the component only holds the handle. Does not tick.
+ */
+UCLASS(ClassGroup = "EcoSim", meta = (BlueprintSpawnableComponent))
+class ECOSIM_API UEcoAgentComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UEcoAgentComponent();
+
+	/** This creature's handle in the world's EcoSim subsystem; unset before BeginPlay and after EndPlay. */
+	const FEcoAgentHandle& GetAgentHandle() const;
+
+	// TODO(Enrique) - moves to the species asset when the species-as-data task (M4) adds it.
+	/** The creature's needs: what each is called, how fast it grows and how urgent it feels. Read once, when the creature starts playing. */
+	UPROPERTY(EditAnywhere, Category = "Needs")
+	TArray<FEcoNeedDefinition> Needs;
+
+protected:
+	/** Adds the creature to the world's EcoSim subsystem. */
+	virtual void BeginPlay() override;
+
+	/** Removes the creature from the world's EcoSim subsystem. */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	/** Set while the creature is in the subsystem. */
+	FEcoAgentHandle AgentHandle;
+};
