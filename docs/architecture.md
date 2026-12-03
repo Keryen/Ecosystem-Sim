@@ -12,7 +12,7 @@
 
 | Module | Type | Holds |
 |---|---|---|
-| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search over caller-owned reusable scratch memory, and a development-only search trace. Unit-tested without a world |
+| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search over caller-owned reusable scratch memory, a development-only search trace, and a plan cursor that steps through a plan. Unit-tested without a world |
 | EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |
@@ -48,6 +48,12 @@ When a species loads, EcoSim registers every tag its actions and goals mention i
 ## Needs
 
 A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a higher value means more priority. Its definition, `FEcoNeedDefinition`, lives in the species asset: a `Need.*` tag, seconds from satisfied to desperate, a starting value, and one urgency curve (`FRuntimeFloatCurve`) that turns the value into an urgency from 0 to 1. Each creature's `FEcoNeedState` is owned by the world subsystem, inside that creature's state; the agent component holds only a handle. A need stores its value at its last change, its rate and the time of that change, and is evaluated when read, so nothing ticks and off-screen creatures stay correct. Needs never become planner facts; they only decide which goal wins. Design note: docs/notes/m2-needs.md.
+
+## Goals and execution
+
+Each goal (`FEcoGoalDefinition`: a `Goal.*` tag, the facts it requires, its driving need, a tiered weight) scores its need's urgency times its weight; the current goal's score is multiplied by an inertia factor and a goal that just failed by a discouragement that fades back to 1. The highest score wins. The world subsystem, a tickable world subsystem, re-scores each creature on a staggered timer through plain functions (`EcoGoals`), so the logic is tested without a world. Design note: docs/notes/m2-goal-selection.md.
+
+The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Actions are stateless `FEcoAction` structs: `Start`, `Tick` (a result with a reason) and an `End` that always runs, whether the action succeeded, failed or was aborted, so it always releases what it claimed. A creature runs one action at a time, with one instance-data struct for it. Actions issue orders to movement and animation adapters and poll a handle; they never drive movement or animation themselves. A creature plans again when its goal changes or its plan ends; NoPlan falls through the goal ranking. Design note: docs/notes/m2-executor.md.
 
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 

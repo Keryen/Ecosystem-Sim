@@ -18,12 +18,16 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - User guide skeleton in docs/guide/ (designer, programmer, debugging indexes) and the designer Needs page.
 - Designer Goals page.
 - Minimal debug view, part one: the "EcoSim" Gameplay Debugger category shows the selected creature's needs and goal scores by tag name (`EcoDebug::DescribeAgent`, 3 tests); debugging guide page. Plan and running action come with the executor. A Rewind Debugger evaluation added to M3. Needs and goal-selection tasks ticked; Enrique will check the view in the editor once there is something to watch.
+- Debug view goal lines coloured as in Subnautica 2's debugger: green for the current goal, orange for scored but not chosen, red for a score of 0.
+- Plan executor design note settled (docs/notes/m2-executor.md): stateless `FEcoAction` with Start, Tick (a result with a reason) and an End that always runs; one instance-data struct per running action; the plan cursor in EcoPlanner; planning on goal change and when a plan ends, NoPlan through the goal ranking; effects applied on success; graceful abort; actions order adapters and poll handles.
+- `FEcoPlanCursor` in EcoPlanner (Running, Completed, Failed; finished plans ignore later calls): 4 tests, five mutations caught.
 - References:
   - Enrique read Graham's An Introduction to Utility Theory and Lewis's Choosing Effective Utility-Based Considerations; Claude re-checked the sections the needs note uses.
   - Graham's Efficient, Event-Based Simulations re-read by Claude for the needs note.
   - Ghallab, Nau and Traverso, Acting, Planning, and Learning: read by Claude (sections 1.1-1.2, 2.6, 3.3, 3.5, 24.2-24.3). The M2 search matches the book's definition of backward search; per-step regressed goals noted as an executor idea.
   - Jacopin's AI Planning Analytics talk watched by Enrique (a general survey); a few practical metrics noted from the transcript. Its pointers were checked: Epic's HTN debugger category (M2), Maisak's HTN plugin and GTPyhop (M3), Ridder's GDC 2021 talk (M7) added to the reading map.
   - New reading-map grade "Claude checks" for long code, book and plugin references.
+  - For the executor, read by Claude: Côté (Enrique had read it), Anguelov and Ramsey (Enrique reads them offline), the Subnautica 2 talk from Enrique's transcript, and Brewer's 2013 trick segment from the planning chat's slide scrape. The Sims 3 talk moved to M3's reading; the GDC 2024 discouragements segment became optional.
 - Docs-vs-docs audit from the planning chat: needs wording in plan.md and brief.md, KCD2 entries, usage rows for the utility chapters.
 
 **Decisions** (also in decisions.md)
@@ -32,6 +36,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - `Reduce` clamps to 0-1; the clock is world time behind one subsystem function; no default constructor on `FEcoNeedState` yet; time to desperate in seconds; no REFERENCES.md change for the needs design yet.
 - An action's cost has an editor minimum of 0.01, the same floor as computed costs.
 - Tasks are referred to by name, never by number.
+- Goal selection: highest score after an inertia multiplier, staggered re-scoring, a fading discouragement; goal logic in plain functions; definitions copied per creature until M4; the evaluation reuses its buffer, no inline allocators until M8 measures.
+- The minimal debug view is a Gameplay Debugger category; a Rewind Debugger track is evaluated against the Visual Logger in M3.
+- The plan executor's design (see the note); the Gameplay Ability System is not used as the execution layer.
 
 **Open questions** (for planning)
 - Goal selection mode: highest score in M2; revisit weighted random or dual utility in M6 if behaviour looks mechanical. Also decide then whether creatures get a per-creature spread (starting-value range, jitter on rates).
@@ -42,9 +49,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2: the plan executor, design note settled (docs/notes/m2-executor.md); code in reviewed pieces, starting with the plan cursor in EcoPlanner. The needs task stays open until the minimal debug view shows needs by tag name.
+- M2: the plan executor, next piece: the `FEcoAction` base struct (planning data, Start, Tick and End with a result and reason, the instance-data hook) with a test action. The needs task stays open until the minimal debug view shows needs by tag name.
 
-**Numbers**: 100 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition), 12 agents (5 store, 4 component, 3 debug) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+**Numbers**: 104 tests passing: 66 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 12 agents (5 store, 4 component, 3 debug) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
 ## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
 
