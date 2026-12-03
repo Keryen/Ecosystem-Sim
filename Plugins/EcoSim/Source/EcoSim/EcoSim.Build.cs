@@ -18,5 +18,7 @@ public class EcoSim : ModuleRules
 				"GameplayTags",
 			}
 			);
+
+		SetupGameplayDebuggerSupport(Target);
 	}
 }
