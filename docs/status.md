@@ -42,7 +42,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2: the plan executor (action lifecycle, the planner call with fact ids for required facts, the NoPlan fallback), after its reading list and design note. The needs task stays open until the minimal debug view shows needs by tag name.
+- M2: the plan executor, design note settled (docs/notes/m2-executor.md); code in reviewed pieces, starting with the plan cursor in EcoPlanner. The needs task stays open until the minimal debug view shows needs by tag name.
 
 **Numbers**: 100 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition), 12 agents (5 store, 4 component, 3 debug) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 

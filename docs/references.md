@@ -600,3 +600,26 @@ To consider in EcoSim:
 - M2 executor: the three layers map onto goal selection and the planner, the executor and plan cursor, and the actions; End(Aborted) is what lets a later reaction module interrupt cleanly (Côté). Actions poll order handles and never drive animation (Anguelov). Actions correct continuously in Tick and fail only when they cannot (Ramsey).
 - M2 locomotion: IEcoLocomotion as orders plus handles; a new move order of the same type updates the running one; the adapter's stop stage always cleans up; order-spam detection in the debug view (Anguelov).
 - M5 perception and threats: filter perception into logical facts with hysteresis (Côté); flight zones as distance bands (Ramsey, Hediger); reactions as their own module above the executor, involuntary before cognitive (Côté).
+
+## Powering Up Behaviour Trees in Subnautica 2 (Antonio Muñoz Gallego, Unknown Worlds; AI and Games Conference 2025)
+
+Transcript supplied by Enrique on 2026-12-03 (auto-generated; slides not seen). Read by Claude from the transcript.
+
+- Creative goals set against Subnautica 1's feedback: fuzziness (creatures were too predictable), reactivity (robotic, no reaction to a bigger predator) and designer friendliness (designers depended on programmers with state machines).
+- Behaviour trees kept for their readability and workflow; their weaknesses: a fixed top-to-bottom, left-to-right priority, binary decisions, the first valid branch always wins, tree duplication, and evaluation merged with execution.
+- A utility selector node scores every child action (decision factors normalised to 0-1 and multiplied, so a 0 vetoes the action; they multiply rather than average because their game is "more binary"), then picks by highest score or weighted random, chosen per selector. Dual utility (Dill) gives designers ranks: higher-rank buckets are checked first (defend before breed or expand). Designers only trusted the system once ranks gave them control.
+- One main tree per creature holds the decision making (ranks as columns, decision factors as decorators); each action is a sub-behaviour tree where the gameplay executes. An action that should always be available uses a constant utility factor.
+- Example: the Halfmoon flees, wanders or is curious; weighted random makes some curious and others flee, its temper attribute tilts the choice, and a higher-rank flee takes over when the player is very close. The same creature and tree give different experiences.
+- A utility service re-runs the same scoring every few milliseconds while an action executes and interrupts it when a more useful action appears (evaluation decoupled from execution). That made creatures flicker; the fix was two factors: a run time (utility held at 1 for some seconds after starting, a commitment) and a cooldown (utility held at 0 for some seconds after executing).
+- Decision factors read generic data: attributes (hunger, health, temper, stamina) and per-creature archetype data that changes how an attribute affects behaviour; a target factor fed by perception with awareness, attack policy, filters on distance and bulk (flee only from larger creatures).
+- The AI debugger shows every action's rank, score and each factor's output, coloured: red for zero utility, green for the selected action, orange for scored but not selected.
+- Execution goes through the Gameplay Ability System, chosen for multiplayer replication and as a common language across departments; behaviour-tree tasks and services wrap abilities and effects. A bite reduces the creature's stamina, which makes another bite less likely. Replicated gameplay tags ("aggressive") drive the animation state machine on clients, so animators keep control of it; sometimes a sound is cheaper feedback than an animation.
+- Takeaways: classic techniques are still powerful, extend the engine's own features, and listen to your game and your team (their designers' skills shaped the decisions).
+
+To consider in EcoSim:
+- M2 executor (confirms): decisions decoupled from execution, re-scoring while an action runs, and interrupting it when a clearly better goal appears; our inertia multiplier answers the flicker they hit.
+- M2 debug view: colour each goal line by state, as their debugger does: green for the current goal, red for a score of 0, orange for scored but not chosen.
+- M4 traits: attributes from per-species data modulating decision factors (their temper) fit traits scaling need curves or goal weights.
+- M2 locomotion and animation: drive the animation Blueprint from state (tags or parameters) rather than playing montages from actions, so animators keep the state machine (matches Anguelov).
+- M6 selection revisit: their per-selector choice between highest score and weighted random, plus ranks, is Dill's dual utility in an Unreal production; a "minimum commitment" (their run time) and a cooldown after success are alternatives to our inertia and discouragement if creatures still flicker.
+- Not adopted: the Gameplay Ability System as the execution layer. Its main draw is multiplayer replication, which EcoSim does not target in version 1, and it would add a dependency and a second action model next to the planner's. Revisit only if multiplayer becomes a goal.

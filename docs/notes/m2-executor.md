@@ -1,6 +1,6 @@
 # M2: plan executor
 
-Drafted by Claude on 2026-12-03; proposals until Enrique confirms them (he reads Anguelov and Ramsey offline, and the note is revisited with what stood out). Sources: Orkin, Three States and a Plan (execution and re-planning re-read by Claude, 2026-12-03); the HTN Planner README (plan cursor); Smrcek, KCD (graceful abort, notes); Ghallab, Nau and Traverso (acting with lazy lookahead, per-step regressed goals); the M0 audit (claims leaked on failure); Jacopin, AI Planning Analytics (bind at start); the StateTree instance-data pattern.
+Drafted by Claude; decisions confirmed by Enrique on 2026-12-03 (he reads Anguelov and Ramsey offline, and the note is revisited with what stood out). Sources: Orkin, Three States and a Plan (execution and re-planning re-read by Claude, 2026-12-03); the HTN Planner README (plan cursor); Smrcek, KCD (graceful abort, notes); Ghallab, Nau and Traverso (acting with lazy lookahead, per-step regressed goals); the M0 audit (claims leaked on failure); Jacopin, AI Planning Analytics (bind at start); the StateTree instance-data pattern.
 
 ## Design note (what and why)
 
@@ -21,8 +21,9 @@ Drafted by Claude on 2026-12-03; proposals until Enrique confirms them (he reads
 - **Orders and handles (Anguelov, 12.6-12.7).** Actions never drive animation. They issue orders to an actuation layer (move to X at a speed, play an animation) and poll a handle each Tick: running, completed, or failed and why. The actuation layer's behaviours have start, execute and stop stages, and stop always cleans up (frees the path, returns to a neutral pose). A new order of the same type updates the running one (move to B replaces move to A) instead of restarting it, which hides oscillation; detect order spam in the debugger. Gameplay values (m/s, degrees) are turned into animation parameters inside the animation Blueprint. For EcoSim this is the shape of `IEcoLocomotion` and an animation primitive, built in the locomotion task; the executor only needs actions to be able to hold a handle in their instance data.
 - **Closed-loop actions (Ramsey).** Behaviour is continuous correction toward a reference, not a fixed sequence replayed: the animal keeps sensing and adjusts when the world changes under it (World of Zoo's players moving the enclosure; Romeo finding a way round the wall). A running action re-checks its target every Tick and corrects, failing only when it cannot. His gosling hands control to whichever controller is most urgent, with a low-priority explore controller always active: the same shape as our goal selection and fallback goal.
 - **Results that explain themselves (Brewer, GDC 2013 trick session; a lead from the planning chat's slide scrape).** An action's result carries a reason, and in development builds where it was raised, so the debugger can say why an action failed.
+- **Evaluation decoupled from execution (Subnautica 2, transcript).** A utility service keeps re-scoring while an action runs and interrupts it when a more useful one appears; the flicker that caused was fixed with a commitment time and a cooldown. Our staggered re-score, goal-change abort and inertia multiplier are the same shape. Execution there runs through the Gameplay Ability System for multiplayer, which EcoSim does not need in version 1.
 
-## To confirm (Enrique)
+## Settled (2026-12-03, Enrique)
 
 1. Actions as stateless USTRUCTs with Start, Tick and an End that is always called; on the component until M4.
 2. One instance-data struct per running action, StateTree-style, built now.
@@ -36,4 +37,4 @@ Drafted by Claude on 2026-12-03; proposals until Enrique confirms them (he reads
 10. An action's Tick returns a result with a reason (an FName such as "TargetGone"), shown in the debugger (Brewer).
 11. Actions issue orders to adapters and poll a handle each Tick; they never drive animation or movement directly (Anguelov). The adapters themselves come with the locomotion task.
 
-Revisit with what stood out to Enrique in Anguelov, Ramsey and Côté (the section above is Claude's reading), and in the Subnautica 2 talk, which could not be read automatically.
+Revisit with what stood out to Enrique in Anguelov, Ramsey, Côté and the Subnautica 2 talk (the section above is Claude's reading).
