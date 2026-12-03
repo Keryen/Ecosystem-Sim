@@ -25,7 +25,7 @@ Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.
 ```
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
-- **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. The goal the creature is pursuing is marked with **>**. See [Goals](../designer/goals.md).
+- **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. The goal the creature is pursuing is marked with **>**. Goal names are coloured: green for the goal being pursued, orange for goals that scored but were not chosen, red for goals that scored 0. See [Goals](../designer/goals.md).
 - **Next re-score**: how long until the creature weighs its goals again.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.

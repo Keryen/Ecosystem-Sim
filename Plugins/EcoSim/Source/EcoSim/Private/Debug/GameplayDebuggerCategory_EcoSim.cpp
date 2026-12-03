@@ -81,7 +81,8 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	CanvasContext.Printf(TEXT("{white}Goals  {grey}(urgency x weight x inertia x discouragement = score; next re-score in %.2f s)"), Info.SecondsToNextEvaluation);
 	for (const FEcoGoalDebugLine& Goal : Info.Goals)
 	{
-		const TCHAR* const Marker = Goal.bIsCurrent ? TEXT("{green}> ") : TEXT("{white}  ");
+		// As in Subnautica 2's debugger: green for the goal being pursued, red for a score of 0, orange for scored but not chosen.
+		const TCHAR* const Marker = Goal.bIsCurrent ? TEXT("{green}> ") : Goal.Score <= 0.f ? TEXT("{red}  ") : TEXT("{orange}  ");
 		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f x %.2f x %.2f x %.2f = {yellow}%.2f"),
 			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score);
 	}
