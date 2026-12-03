@@ -93,7 +93,6 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Dave Mark’s GDC AI Summit talks on utility AI
 - David “Rez” Graham, Practical Utility AI (GDC 2024, Vault 1034572) [core]: normalised curves, geometric mean, action before target, time-sliced re-evaluation
 - The Simplest AI Trick in the Book, Graham's segment (GDC 2024, Vault 1034564) [core]: discouragements
-- Richard Evans, Modeling Individual Personalities in The Sims 3 (GDC 2010) [core]: tiered motive weights, traits as motives, counterfactual debug sliders
 - Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter
 - Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
 - Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making
@@ -120,6 +119,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 - Explainability as a product feature, not just a dev convenience
 
 **Reading:**
+- Richard Evans, Modeling Individual Personalities in The Sims 3 (GDC 2010) [core]: tiered motive weights, traits as motives, counterfactual debug sliders (moved from M2 on 2026-12-03)
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter03_Logging_Visualization_in_FINAL_FANTASY_XV.pdf (orig. Game AI Pro 3, ch. 3): Logging Visualization in FINAL FANTASY XV — Johnson, Gravot, Minamino, Guðmundsson, Skubch, Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf (orig. Game AI Pro 3, ch. 6): Debugging AI with Instant In-Game Scrubbing — David Young
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf (orig. Game AI Pro 3, ch. 7): But, It Worked on My Machine! How to Build Robust AI for Your Game — Sergio Ocio Barriales
