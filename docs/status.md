@@ -38,7 +38,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2 goal selection: design note written (docs/notes/m2-goal-selection.md); next, the scoring and selection code in reviewed pieces, starting with `FEcoGoalDefinition` and the pure scoring functions. Enrique is confirming the 2024 trick session (discouragements) through claude.ai. The needs task stays open until the minimal debug view shows needs by tag name.
+- M2 goal selection: design note written (docs/notes/m2-goal-selection.md); next, the scoring and selection code in reviewed pieces, starting with `FEcoGoalDefinition` and the pure scoring functions. The needs task stays open until the minimal debug view shows needs by tag name.
 
 **Numbers**: 81 tests passing: 62 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace), 13 needs (8 state, 5 definition) and 6 agents (4 store, 2 component). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 

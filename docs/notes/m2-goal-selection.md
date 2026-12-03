@@ -1,6 +1,6 @@
 # M2: goal selection
 
-Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to Utility Theory and Practical Utility AI (read and watched by Enrique); Evans, The Sims 3 personalities (notes from a summary); Dill, Dual-Utility Reasoning, section 3.3 (checked by Claude); Conway and Jacopin (GDC 2015 decks, AI Planning Analytics); Graham's discouragements segment (notes from a summary; Enrique is confirming the 2024 trick session).
+Drafted by Claude; decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to Utility Theory and Practical Utility AI (read and watched by Enrique); Evans, The Sims 3 personalities (notes from a summary); Dill, Dual-Utility Reasoning, section 3.3 (checked by Claude); Conway and Jacopin (GDC 2015 decks, AI Planning Analytics); Graham's discouragements segment (confirmed from the 2024 video's slides by the planning chat, 2026-12-03).
 
 ## Design note (what and why)
 
