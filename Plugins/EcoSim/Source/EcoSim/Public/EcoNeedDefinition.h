@@ -13,28 +13,28 @@ struct ECOSIM_API FEcoNeedDefinition
 {
 	GENERATED_BODY()
 
-	/** Shortest time to desperate the code accepts, in hours; matches the editor's ClampMin on HoursToDesperate. */
-	static constexpr float MinHoursToDesperate = 0.01f;
+	/** Shortest time to desperate the code accepts, in seconds; matches the editor's ClampMin on SecondsToDesperate. */
+	static constexpr float MinSecondsToDesperate = 1.f;
 
 	/** Starts with a straight urgency line from (0, 0) to (1, 1). */
 	FEcoNeedDefinition();
 
-	/** Deficit added per second of game time. */
+	/** Deficit added per second of simulation time. */
 	float GetRatePerSecond() const;
 
 	/** Urgency at Value (0 satisfied, 1 desperate), read from UrgencyCurve and clamped to 0-1. */
-	float GetUrgency(float Value) const;
+	float GetUrgency(const float Value) const;
 
 	/** One creature's state for this need, at StartingValue from Now. */
-	FEcoNeedState MakeState(double Now) const;
+	FEcoNeedState MakeState(const double Now) const;
 
 	/** Name of the need, under Need (for example Need.Thirst). Goals, actions and the debugger refer to the need by this tag. */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Need"))
 	FGameplayTag Tag;
 
-	/** Hours of game time for this need to go from satisfied to desperate when nothing satisfies it. Smaller values make it grow faster. */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0.01", ForceUnits = "Hours"))
-	float HoursToDesperate = 8.f;
+	/** Seconds of simulation time for this need to go from satisfied to desperate when nothing satisfies it. Smaller values make it grow faster. */
+	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "1", Units = "Seconds"))
+	float SecondsToDesperate = 180.f;
 
 	/** Value of this need when a creature is spawned: 0 is satisfied, 1 is desperate. */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0", ClampMax = "1"))

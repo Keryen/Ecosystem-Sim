@@ -8,32 +8,32 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_RateComesFromHoursToDesperate, "EcoSim.Needs.Definition.RateComesFromHoursToDesperate", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate, "EcoSim.Needs.Definition.RateComesFromSecondsToDesperate", EcoSimTests::TestFlags)
 
-bool FEcoNeedDefinitionTest_RateComesFromHoursToDesperate::RunTest(const FString& Parameters)
+bool FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate::RunTest(const FString& Parameters)
 {
 	FEcoNeedDefinition Thirst;
-	Thirst.HoursToDesperate = 2.f;
+	Thirst.SecondsToDesperate = 120.f;
 	Thirst.StartingValue = 0.25f;
 
 	const FEcoNeedState State = Thirst.MakeState(50.0);
 
 	TestNearlyEqual(TEXT("A new creature starts at the starting value"), State.GetValue(50.0), 0.25f);
-	TestNearlyEqual(TEXT("After one of the two hours, half the range has been added"), State.GetValue(50.0 + 3600.0), 0.75f);
+	TestNearlyEqual(TEXT("After 60 of the 120 seconds, half the range has been added"), State.GetValue(50.0 + 60.0), 0.75f);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_ZeroHoursUsesMinimum, "EcoSim.Needs.Definition.ZeroHoursUsesMinimum", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum, "EcoSim.Needs.Definition.ZeroSecondsUsesMinimum", EcoSimTests::TestFlags)
 
-bool FEcoNeedDefinitionTest_ZeroHoursUsesMinimum::RunTest(const FString& Parameters)
+bool FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum::RunTest(const FString& Parameters)
 {
 	FEcoNeedDefinition Panic;
-	Panic.HoursToDesperate = 0.f;
+	Panic.SecondsToDesperate = 0.f;
 
 	const FEcoNeedState State = Panic.MakeState(0.0);
-	const float SecondsAtMinimum = FEcoNeedDefinition::MinHoursToDesperate * 3600.f;
+	const float SecondsAtMinimum = FEcoNeedDefinition::MinSecondsToDesperate;
 
-	TestNearlyEqual(TEXT("Zero hours does not divide by zero: the need starts at its starting value"), State.GetValue(0.0), 0.f);
+	TestNearlyEqual(TEXT("Zero seconds does not divide by zero: the need starts at its starting value"), State.GetValue(0.0), 0.f);
 	TestNearlyEqual(TEXT("Halfway through the minimum time the need is at 0.5"), State.GetValue(SecondsAtMinimum / 2.0), 0.5f);
 	return true;
 }

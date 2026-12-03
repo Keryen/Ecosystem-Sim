@@ -18,7 +18,7 @@ float FEcoNeedState::GetValue(const double Now) const
 
 void FEcoNeedState::Reduce(const float Amount, const double Now)
 {
-	Value = FMath::Max(GetValue(Now) - Amount, 0.f);
+	Value = FMath::Clamp(GetValue(Now) - Amount, 0.f, 1.f);
 	LastChangeTime = Now;
 }
 

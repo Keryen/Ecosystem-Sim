@@ -15,8 +15,7 @@ FEcoNeedDefinition::FEcoNeedDefinition()
 
 float FEcoNeedDefinition::GetRatePerSecond() const
 {
-	constexpr float SecondsPerHour = 3600.f;
-	return 1.f / (FMath::Max(HoursToDesperate, MinHoursToDesperate) * SecondsPerHour);
+	return 1.f / FMath::Max(SecondsToDesperate, MinSecondsToDesperate);
 }
 
 float FEcoNeedDefinition::GetUrgency(const float Value) const

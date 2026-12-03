@@ -47,7 +47,7 @@ When a species loads, EcoSim registers every tag its actions and goals mention i
 
 ## Needs
 
-A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a higher value means more priority. Its definition, `FEcoNeedDefinition`, lives in the species asset: a `Need.*` tag, hours from satisfied to desperate, a starting value, and one urgency curve (`FRuntimeFloatCurve`) that turns the value into an urgency from 0 to 1. Each creature's `FEcoNeedState` is owned by the world subsystem, inside that creature's state; the agent component holds only a handle. A need stores its value at its last change, its rate and the time of that change, and is evaluated when read, so nothing ticks and off-screen creatures stay correct. Needs never become planner facts; they only decide which goal wins. Design note: docs/notes/m2-needs.md.
+A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a higher value means more priority. Its definition, `FEcoNeedDefinition`, lives in the species asset: a `Need.*` tag, seconds from satisfied to desperate, a starting value, and one urgency curve (`FRuntimeFloatCurve`) that turns the value into an urgency from 0 to 1. Each creature's `FEcoNeedState` is owned by the world subsystem, inside that creature's state; the agent component holds only a handle. A need stores its value at its last change, its rate and the time of that change, and is evaluated when read, so nothing ticks and off-screen creatures stay correct. Needs never become planner facts; they only decide which goal wins. Design note: docs/notes/m2-needs.md.
 
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 

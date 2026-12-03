@@ -57,6 +57,20 @@ bool FEcoNeedStateTest_ReduceStopsAtZero::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_NegativeReduceStaysInRange, "EcoSim.Needs.State.NegativeReduceStaysInRange", EcoSimTests::TestFlags)
+
+bool FEcoNeedStateTest_NegativeReduceStaysInRange::RunTest(const FString& Parameters)
+{
+	FEcoNeedState Fear(0.9f, -0.1f, 0.0);
+
+	// A scare raises the need by 0.6; stored unclamped, 1.5 would read 1 for five seconds before falling.
+	Fear.Reduce(-0.6f, 0.0);
+
+	TestNearlyEqual(TEXT("A negative amount raises the need, up to 1"), Fear.GetValue(0.0), 1.f);
+	TestNearlyEqual(TEXT("Recovery starts from 1 at once"), Fear.GetValue(1.0), 0.9f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SetRateKeepsValue, "EcoSim.Needs.State.SetRateKeepsValue", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_SetRateKeepsValue::RunTest(const FString& Parameters)
