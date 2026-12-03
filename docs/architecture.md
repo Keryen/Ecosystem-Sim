@@ -45,6 +45,10 @@ Facts are GameplayTags in the species asset and bit positions in the planner, so
 
 When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoActionDef`. Mutually exclusive facts (one location at a time) are declared once as an exclusive group in the registry, and the conversion adds the other members of a group to `EffectsFalse`. An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
 
+## Needs
+
+A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a higher value means more priority. Its definition, `FEcoNeedDefinition`, lives in the species asset: a `Need.*` tag, hours from satisfied to desperate, a starting value, and one urgency curve (`FRuntimeFloatCurve`) that turns the value into an urgency from 0 to 1. Each creature's `FEcoNeedState` is owned by the world subsystem, inside that creature's state; the agent component holds only a handle. A need stores its value at its last change, its rate and the time of that change, and is evaluated when read, so nothing ticks and off-screen creatures stay correct. Needs never become planner facts; they only decide which goal wins. Design note: docs/notes/m2-needs.md.
+
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 
 ```cpp
@@ -119,10 +123,12 @@ struct FEcoAction_Drink : public FEcoAction
         FEcoDrinkInstanceData& InstanceData = Context.GetInstanceData<FEcoDrinkInstanceData>();
         InstanceData.SecondsDrinking += DeltaSeconds;
 
-        FEcoNeed& Thirst = Context.GetNeeds().Get(EcoTags::Need_Thirst);
-        Thirst.Reduce(ThirstReliefPerSecond * DeltaSeconds);
+        // Where Now comes from (world time or a simulation clock) is decided with the subsystem's clock.
+        const double Now = Context.GetTimeSeconds();
+        FEcoNeedState* const Thirst = Context.GetAgentState().FindNeed(EcoTags::Need_Thirst);
+        Thirst->Reduce(ThirstReliefPerSecond * DeltaSeconds, Now);
 
-        const bool bIsSatisfied = Thirst.IsSatisfied();
+        const bool bIsSatisfied = Thirst->GetValue(Now) <= 0.f;
         return bIsSatisfied ? EEcoActionStatus::Succeeded : EEcoActionStatus::Running;
     }
 };

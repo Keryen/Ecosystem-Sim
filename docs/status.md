@@ -8,7 +8,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Needs design note (docs/notes/m2-needs.md), settled with Enrique: subsystem-owned need state with a handle in the agent component, a deficit from 0 to 1, evaluated when read from value, rate and time, one Unreal urgency curve.
 - Needs code, in reviewed pieces:
   - `FEcoNeedState`: GetValue, Reduce, SetRate and GetSecondsUntil, no tick. 7 tests, six mutations caught.
-  - `FEcoNeedDefinition` (USTRUCT): Need.* tag, hours to desperate, starting value, urgency curve (linear 0-1 by default), designer tooltips. 5 tests, five mutations caught. EcoSim's CoreUObject, Engine and GameplayTags dependencies became public.
+  - `FEcoNeedDefinition` (USTRUCT): Need.* tag, hours to desperate, starting value, urgency curve (linear 0-1 by default), designer tooltips. 5 tests, five mutations caught. EcoSim's CoreUObject, Engine and GameplayTags dependencies became public; project files regenerated after that Build.cs change and after each new source file (Build.bat -projectfiles).
   - RunTests.bat's default filter is now EcoSim.Planner+EcoSim.Needs (the tests that need no world).
 - References:
   - Enrique read Graham's An Introduction to Utility Theory and Lewis's Choosing Effective Utility-Based Considerations; Claude re-checked the sections the needs note uses.

@@ -28,5 +28,5 @@ Drafted by Claude; decisions chosen by Enrique on 2026-12-01. Sources re-read th
 
 4. Names: GOAP's Preconditions and Effects, split into True and False lists rather than one list of (fact, value) pairs. Separate lists match Unreal's tag containers (GAS `ActivationRequiredTags` / `ActivationBlockedTags`), cannot hold a fact both ways in one list, and cost the search nothing: it builds the same masks either way.
 5. `IEcoWorldCheck`, not "procedural" (ambiguous) or "context". It only answers valid or not.
-6. Context costs (a 10 m path versus a 100 m one) wait for the context-costs task. Lean: computed by the caller before the search from the current position, since a regressive search does not know where an action starts, and the heuristic needs costs fixed for the whole search. 2.7 also decides whether the on-demand check is still needed.
+6. Context costs (a 10 m path versus a 100 m one) wait for the context-costs task. Lean: computed by the caller before the search from the current position, since a regressive search does not know where an action starts, and the heuristic needs costs fixed for the whole search. The context-costs task also decides whether the on-demand check is still needed.
 7. No cache of check results in `Plan`: repeats are rare, and only the implementation knows what a result depends on, so it caches if needed.

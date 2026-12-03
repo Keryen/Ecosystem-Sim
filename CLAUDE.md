@@ -23,7 +23,7 @@ I want to understand every part of this project and keep the learning.
 
 ## Current status
 
-Milestone M2 (One creature lives) is next. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
