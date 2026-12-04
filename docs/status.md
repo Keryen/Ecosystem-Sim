@@ -2,6 +2,35 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-04
+
+**Done**
+- Plan executor, in reviewed pieces:
+  - `FEcoAction` contract and the Wait action (stateless USTRUCT: Start, Tick and End with a context and a result carrying a reason; per-creature instance data): 4 tests.
+  - `FEcoAgentPlanning`: a creature's actions and goals turned into planner data when it is added, every tag becoming a fact; actions on the component as `TArray<TInstancedStruct<FEcoAction>>`, copied into `FEcoAgentDefinitions`: 5 tests.
+  - Store fix: a creature added during the subsystem's tick crashed `AddAgent` (Find returns nothing until the loop ends); the store now staggers the first re-score when it creates the creature. 1 test, mutation caught.
+  - `FEcoRunningPlan` (goal, cursor, started flag, instance data, failure reason) on each creature, and a test-only action that reports its lifecycle calls.
+  - In review, not yet committed: `EcoPlanExecution::Tick` (start or tick the current action; on finish End, then effects and the next action in the same frame, or failure with discouragement; a re-score request when a plan ends) and `EcoGoals::RequestEvaluation`: 8 tests, five mutations caught. `FEcoActionResult::Failed` ensures a reason is given (1 test).
+- Rename: `FEcoActionDef` → `FEcoPlanAction`, `FEcoGoal` → `FEcoPlanGoal`, `FEcoActionMasks` → `FEcoPlanActionMasks`, `EEcoPlanStatus` → `EEcoPlanSearchStatus`.
+- README reordered with the user guide linked and an "In development" line; REFERENCES.md lists every reference applied so far and nothing ahead of use (YouTube links added for Jacopin's analytics talk and Subnautica 2); design-note headers name the decisions and sources only.
+- Remote Control: `remoteControlAtStartup` set in the user settings; it works for terminal sessions (`claude --remote-control`), not the Visual Studio integration.
+- Planning-chat audit of 48d04e7..b31a819: items 1 and 7 fixed; items 2-6 (removal and End(Aborted), garbage collection of action data, facts past the limit, exclusive groups, starting facts and the action context) answered with options, decisions pending.
+
+**Decisions** (also in decisions.md)
+- Naming: `FEcoPlan…` is what the planner reads, `…Definition` is what designers author; one-file helpers in anonymous namespaces.
+- REFERENCES.md holds every applied reference, linked where possible, added in the commit that applies it.
+- The README's one "In development" line changes only when a major part starts working.
+- Executor: free functions in `EcoPlanExecution` with the state in `FEcoRunningPlan`; an action that finishes starts the next one in the same frame.
+
+**Open questions** (for planning)
+- Audit items 2-6, to decide before the subsystem wiring piece.
+- Carried over: goal selection mode (M6); context costs and plan candidates (context-costs task); fact budget per species; brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
+
+**Next task**
+- M2: the plan executor, next piece: wire `EcoPlanExecution::Tick` into the subsystem before goal re-scoring, plan when the chosen goal changes (shared scratch, NoPlan falling through the ranking) and abort the running action with End(Aborted), after deciding audit items 2-6.
+
+**Numbers**: 119 tests passing at b31a819: 66 planner (8 registry, 5 world state, 34 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 23 agents (11 store, 5 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 4 actions; 128 with the executor piece in review. Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+
 ## 2026-12-03
 
 **Done**
@@ -271,35 +300,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - M1 reading first, in this order: Orkin, Three States and a Plan (essential, before anything else); Jacopin, Optimizing Practical Planning for Game AI (essential, before the world state task); Sturtevant, Introduction to Search for Games and Red Blob's A* (before the A* task); Skarupke, Automated AI Testing (before the first test); Brewer, Knowledge is Power (any time).
 - Then the M1 design note in docs/notes/ and the first task: the fact registry and bitset world state.
 
-## 2026-11-04
-
-**Done**
-- Late 2026-10-30 changes, not logged then: the plugin author (`CreatedBy`) is "Keryen"; copyright headers keep the full legal name. Both written into docs/coding-standards.md.
-- Wrote docs/brief.md from the project docs and decisions: what it is, six goals tied to milestone "done when" lines, non-goals, and a glossary (fact, need, goal, action, plan, species, agent, instance data, simulation LOD). Reviewed and revised; M0 task ticked.
-- Created docs/notes/m0-module-setup.md: design note for the module setup. docs/notes/ holds one design note per task from now on.
-- Teach-backs dropped from files. Instead, CLAUDE.md now asks for a short quiz in chat at the end of each milestone, and a reading list before each milestone or new task.
-- Brief revised: Blueprint as a secondary extension point, EcoPlanner without Engine for testability (not portability), evolution as a goal, a trait glossary entry, no fixed agent-count target.
-- Genetics integrated into docs/plan.md: traits as data (M4), genes required with births (M5), trait drift in the recorder and the M7 "Done when", gene distributions preserved across tiers (M8). Also added a Blueprint action wrapper task (M4). Fixed plan.md's header, which still called the tracker the source of truth.
-- Confirmed that only course lectures 20 and 32 need watching; the audit covers lectures 19–33 from the final solution's code.
-
-**Decisions** (logged in docs/decisions.md)
-- C++ core with data-driven behaviour; Blueprint subclassing allowed but secondary.
-- Visual and debug tools may be generated; the systems they show are written by hand.
-- Genetics is part of the core plan.
-- No fixed agent-count target; the M8 benchmark decides the selling point.
-- Actions can be written in C++ or Blueprint (wrapper action); a required M4 task. C++ actions are stateless; Blueprint actions are stateless by default (one shared object per species, like anim notifies), with opt-in per-agent instancing reconsidered in M4 after the usability test.
-- Fixed stale plan text: M1's dependency line (Core, CoreUObject, GameplayTags) and the dropped side quest S.
-- Debug tools use only Unreal's systems; the ImGui spike is dropped.
-- Keep the Blueprint layer thin and revisit it when UE6's direction (Verse) is clear.
-
-**Open questions**
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-
-**Next task**
-- Watch course lectures 20 and 32, then close M0 (M0 quiz in chat).
-- M1 reading, in this order, before writing planner code: Sturtevant, Introduction to Search for Games (essential); Orkin, Three States and a Plan (essential); Jacopin, Optimizing Practical Planning for Game AI (essential); Skarupke, Automated AI Testing (essential); Brewer, Knowledge is Power; Red Blob Games, Introduction to A* (optional). Then tick the last two M0 tasks in docs/plan.md and close M0.
-
 ## Earlier sessions (summary)
+
+2026-11-04: docs/brief.md written (goals, non-goals, glossary) and design notes started in docs/notes/; teach-backs replaced by milestone quizzes in chat and reading lists before tasks; genetics joined the core plan (traits M4, genes M5, drift in the M7 recorder, distributions across tiers in M8); C++ core with Blueprint actions through a thin, stateless-by-default wrapper (an M4 task); debug tools use Unreal's systems only; no fixed agent-count target. Open then: brief non-goals (save/load, multiplayer) and blending or picking genes (M5), both carried into later entries.
 
 2026-10-28 to 2026-10-30: plugin skeleton and groundwork. Plugin metadata (Category AI, 0.1.0, CanContainContent false); the EcoPlanner (Runtime) and EcoSimEditor (Editor) modules added, every module on `FDefaultModuleImpl` with no module class; a stale engine rules assembly fixed so project files generate; GenerateProjectFiles.bat; Git with LFS pushed to the private repo Keryen/Ecosystem-Sim, Co-Authored-By lines removed from history and a no-attribution rule added. The M0 audit and the first Game AI Pro 360 reading were done. Decisions from that session (in decisions.md): dependencies unrestricted except for concrete reasons, start Public, editor code in EcoSimEditor, sample content only in EcoSample, plan.md as the source of truth for progress. Its open question on course lectures 20 and 32 was not carried into later entries.
