@@ -35,8 +35,8 @@ struct ECOSIM_API FEcoAgentHandle
 struct ECOSIM_API FEcoAgentStore
 {
 	/**
-	 * Adds a creature of the given kind, its needs starting at Now, and returns its handle. During ForEach the handle is
-	 * returned at once but the creature is created when the loop ends, so the handle finds nothing until then.
+	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot, and
+	 * returns its handle. During ForEach the handle is returned at once but the creature is created when the loop ends, so the handle finds nothing until then.
 	 */
 	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
 
@@ -86,8 +86,8 @@ private:
 		bool bCancelled = false;
 	};
 
-	/** Puts a creature in a slot. */
-	void Occupy(FSlot& Slot, const FEcoAgentDefinitions& Definitions, const double Now) const;
+	/** Puts a creature in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
+	void Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now);
 
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);

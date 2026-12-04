@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentStore.h"
+#include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 
 FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
@@ -14,7 +15,7 @@ FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, con
 	}
 
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
-	Occupy(Slots[Index], Definitions, Now);
+	Occupy(Index, Definitions, Now);
 	return { Index, Slots[Index].Generation };
 }
 
@@ -78,8 +79,9 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	ApplyPending();
 }
 
-void FEcoAgentStore::Occupy(FSlot& Slot, const FEcoAgentDefinitions& Definitions, const double Now) const
+void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now)
 {
+	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Definitions = Definitions;
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
@@ -88,6 +90,7 @@ void FEcoAgentStore::Occupy(FSlot& Slot, const FEcoAgentDefinitions& Definitions
 		Slot.State.Needs.Add({ Definition.Tag, Definition.MakeState(Now) });
 	}
 	Slot.State.Planning.Build(Definitions);
+	Slot.State.NextEvaluationTime = Now + EcoGoals::GetFirstEvaluationDelay(Index, Definitions.GoalSelection.EvaluationSeconds);
 }
 
 void FEcoAgentStore::Vacate(const int32 Index)
@@ -112,7 +115,7 @@ void FEcoAgentStore::ApplyPending()
 	{
 		const int32 Index = Slots.AddDefaulted();
 		check(Index == Pending.Index);
-		Occupy(Slots[Index], Pending.Definitions, Pending.Now);
+		Occupy(Index, Pending.Definitions, Pending.Now);
 		if (Pending.bCancelled)
 		{
 			Vacate(Index);

@@ -8,11 +8,7 @@
 
 FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitions)
 {
-	const double Now = GetTimeSeconds();
-	const FEcoAgentHandle Handle = Agents.Add(Definitions, Now);
-	FEcoAgentState* const State = Agents.Find(Handle);
-	State->NextEvaluationTime = Now + EcoGoals::GetFirstEvaluationDelay(Handle.Index, Definitions.GoalSelection.EvaluationSeconds);
-	return Handle;
+	return Agents.Add(Definitions, GetTimeSeconds());
 }
 
 bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle& Handle)

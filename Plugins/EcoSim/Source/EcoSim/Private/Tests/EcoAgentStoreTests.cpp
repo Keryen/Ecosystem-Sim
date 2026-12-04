@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentStore.h"
+#include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
@@ -230,6 +231,36 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 	int32 NextTickVisits = 0;
 	Store.ForEach([&NextTickVisits](FEcoAgentState&) { ++NextTickVisits; });
 	TestEqual(TEXT("On the next tick, every creature is updated"), NextTickVisits, 501);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddStaggersFirstReScore, "EcoSim.Agents.Store.AddStaggersFirstReScore", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_AddStaggersFirstReScore::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.GoalSelection.EvaluationSeconds = 2.f;
+
+	FEcoAgentStore Store;
+	Store.Add(Rabbit, 0.0);
+	const FEcoAgentHandle Second = Store.Add(Rabbit, 10.0);
+	FEcoAgentHandle Newborn;
+	Store.ForEach([&](FEcoAgentState&)
+	{
+		if (!Newborn.IsSet())
+		{
+			Newborn = Store.Add(Rabbit, 20.0);
+		}
+	});
+
+	const FEcoAgentState* const SecondState = Store.Find(Second);
+	const FEcoAgentState* const NewbornState = Store.Find(Newborn);
+	if (!TestNotNull(TEXT("The second rabbit exists"), SecondState) || !TestNotNull(TEXT("The newborn exists after the loop"), NewbornState))
+	{
+		return true;
+	}
+	TestEqual(TEXT("A creature's first re-score is staggered by its slot, counted from when it was added"), SecondState->NextEvaluationTime, 10.0 + EcoGoals::GetFirstEvaluationDelay(Second.Index, 2.f));
+	TestEqual(TEXT("A creature added during the loop is staggered the same way once it is created"), NewbornState->NextEvaluationTime, 20.0 + EcoGoals::GetFirstEvaluationDelay(Newborn.Index, 2.f));
 	return true;
 }
 
