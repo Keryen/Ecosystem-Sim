@@ -1,18 +1,8 @@
 # EcoSim
 
-EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts.
+EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
-The first example world follows Sebastian Lague's [Coding Adventure: Simulating an Ecosystem](https://www.youtube.com/watch?v=r_It_X7v-1E): plants, rabbits and foxes.
-
-## Project status
-
-EcoSim is under active development. The public API and the species asset format may change between versions; release notes describe what changed and how to migrate.
-
-Feedback and bug reports are welcome.
-
-## Overview
-
-The plugin includes:
+## Features
 
 - A goal-oriented action planner, in its own module with no dependency on the Engine module.
 - A creature component and a world subsystem that updates creatures on a time budget.
@@ -55,6 +45,20 @@ The rabbit is thirsty, so its goal is `Hydrated`. The planner searches backwards
 
 Nobody wrote that sequence; it falls out of the actions available. These two cases are among the planner's automated tests.
 
+## Debugging decisions
+
+Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan, and the action being executed. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
+
+## Documentation
+
+The [user guide](docs/guide/README.md) is where to start:
+
+- [Designer guide](docs/guide/designer/README.md): building creatures in the editor without code (species, needs, goals and actions).
+- [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint.
+- [Debugging guide](docs/guide/debugging/README.md): the in-game debug view and what each part means.
+
+For how EcoSim is built, read the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. The [decision log](docs/decisions.md) records each design choice and why it was made, and [REFERENCES.md](REFERENCES.md) lists the talks, papers and books behind the design.
+
 ## Requirements
 
 - Unreal Engine 5.8.4
@@ -69,21 +73,6 @@ Nobody wrote that sequence; it falls out of the actions available. These two cas
 
 The batch files expect the engine at `C:\Unreal Engine\UE_5.8`; edit `ENGINE_DIR` at the top of each if yours is elsewhere.
 
-## Debugging decisions
-
-Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan, and the action being executed. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
-
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
-| `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
-| `Plugins/EcoSim/Source/EcoPlanner` | The planner library: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
-| `Plugins/EcoSample` | The sample ecosystem: plants, rabbits and foxes |
-| `Source/EcoSimHost` | Minimal host project that loads the plugins |
-| `docs` | Architecture, decisions, plan and reading notes |
-
 ## Tests
 
 ```
@@ -94,9 +83,23 @@ RunTests.bat EcoSim             everything
 
 Builds the editor, runs the automation tests matching the name prefix headless, and exits non-zero on any failure. Benchmarks report their timings in `Saved/Logs/AutomationTests.log` (lines starting `EcoBenchmark`). The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
 
-## Documentation
+## Repository layout
 
-Start with the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. The [decision log](docs/decisions.md) records each design choice and why it was made.
+| Path | Purpose |
+|---|---|
+| `Plugins/EcoSim/Source/EcoSim` | Creatures, the world subsystem, species assets, debugger category |
+| `Plugins/EcoSim/Source/EcoSimEditor` | Editor-only tools: asset validation, population graphs |
+| `Plugins/EcoSim/Source/EcoPlanner` | The planner library: facts, world state, actions, search. No dependency on the Engine module, so it is tested without a world |
+| `Plugins/EcoSample` | The sample ecosystem: plants, rabbits and foxes |
+| `Source/EcoSimHost` | Minimal host project that loads the plugins |
+| `docs/guide` | The user guide, for designers and programmers using EcoSim |
+| `docs` | The development record: architecture, decisions, plan and reading notes |
+
+## Project status
+
+EcoSim is under active development. The public API and the species asset format may change between versions; release notes describe what changed and how to migrate.
+
+Feedback and bug reports are welcome.
 
 ## Author
 
