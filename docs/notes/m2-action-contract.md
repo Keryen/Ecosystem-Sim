@@ -1,6 +1,6 @@
 # M2: action contract, part 2
 
-Drafted by Claude; decisions chosen by Enrique on 2026-12-01. Sources re-read the same day: Orkin (world state and procedural preconditions, p11-13), Jacopin (negative literals, p121-122), Higley (enum fold).
+Decisions chosen by Enrique on 2026-12-01. Sources re-read the same day: Orkin (world state and procedural preconditions, p11-13), Jacopin (negative literals, p121-122), Higley (enum fold).
 
 ## Design note (what and why)
 

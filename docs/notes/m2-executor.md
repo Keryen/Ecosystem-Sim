@@ -1,6 +1,6 @@
 # M2: plan executor
 
-Drafted by Claude; decisions confirmed by Enrique on 2026-12-03 (he reads Anguelov and Ramsey offline, and the note is revisited with what stood out). Sources: Orkin, Three States and a Plan (execution and re-planning re-read by Claude, 2026-12-03); the HTN Planner README (plan cursor); Smrcek, KCD (graceful abort, notes); Ghallab, Nau and Traverso (acting with lazy lookahead, per-step regressed goals); the M0 audit (claims leaked on failure); Jacopin, AI Planning Analytics (bind at start); the StateTree instance-data pattern.
+Decisions confirmed by Enrique on 2026-12-03 (he reads Anguelov and Ramsey offline, and the note is revisited with what stood out). Sources: Orkin, Three States and a Plan (execution and re-planning re-read by Claude, 2026-12-03); the HTN Planner README (plan cursor); Smrcek, KCD (graceful abort, notes); Ghallab, Nau and Traverso (acting with lazy lookahead, per-step regressed goals); the M0 audit (claims leaked on failure); Jacopin, AI Planning Analytics (bind at start); the StateTree instance-data pattern.
 
 ## Design note (what and why)
 

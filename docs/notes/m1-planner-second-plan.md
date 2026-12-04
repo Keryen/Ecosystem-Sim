@@ -1,6 +1,6 @@
 # M1 second plan: regressions, determinism, trace, buffers and benchmark
 
-Drafted by Claude; scope and the three choices below agreed with Enrique on 2026-11-26. Sources re-read the same day (docs/references.md). Implementation plan: docs/plans/2026-11-26-m1-planner-second.md.
+Scope and the three choices below agreed with Enrique on 2026-11-26. Sources re-read the same day (docs/references.md). Implementation plan: docs/plans/2026-11-26-m1-planner-second.md.
 
 ## Design note (what and why)
 

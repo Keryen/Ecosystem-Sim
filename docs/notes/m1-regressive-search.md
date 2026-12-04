@@ -1,6 +1,6 @@
 # M1 Task 4: regressive A* (`EcoPlanner::Plan`)
 
-Drafted by Claude; Enrique agreed with the plan on 2026-11-26 and reviews the code after. Sources re-read on 2026-11-26: Orkin, Sturtevant, Jacopin, Red Blob (see docs/references.md).
+Enrique agreed with the plan on 2026-11-26 and reviews the code after. Sources re-read on 2026-11-26: Orkin, Sturtevant, Jacopin, Red Blob (see docs/references.md).
 
 ## Design note (what and why)
 

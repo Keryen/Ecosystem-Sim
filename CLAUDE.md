@@ -58,7 +58,7 @@ Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: con
 
 Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines. Commit locally, but never push: I review and push myself, even when I ask for changes to be "pushed".
 
-README.md describes the finished plugin for its public release (GitHub or Fab), not current progress: never update it for milestone status. Update it only when a design or code change makes it inconsistent with the system (a renamed module, a changed rule, a different build step).
+README.md describes the finished plugin for its public release (GitHub or Fab), not current progress: never update it for milestone status. The one exception is the "In development" line at the top, which says in one sentence which major parts work; update it only when a major part (the planner, the creature runtime, the sample world) starts working, and remove it at release. Update it only when a design or code change makes it inconsistent with the system (a renamed module, a changed rule, a different build step).
 
 After adding, removing, renaming or moving any source file or module, or editing a `.uplugin` or `Build.cs`, regenerate the project files yourself: `Build.bat -projectfiles -project="<uproject>" -game -engine` (the same command `GenerateProjectFiles.bat` runs, without its pause). Say when you did it.
 
