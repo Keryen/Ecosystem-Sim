@@ -9,6 +9,7 @@
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoNeedState.h"
+#include "EcoPlanExecution.h"
 #include "GameplayTagContainer.h"
 #include "StructUtils/InstancedStruct.h"
 
@@ -57,6 +58,9 @@ struct ECOSIM_API FEcoAgentState
 
 	/** The creature's actions and goals as the planner reads them, and the facts it believes. */
 	FEcoAgentPlanning Planning;
+
+	/** The plan the creature is following and its running action. */
+	FEcoRunningPlan RunningPlan;
 
 	/** The goal the creature is pursuing and the goals that failed recently. */
 	FEcoGoalMemory GoalMemory;
