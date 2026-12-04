@@ -3,8 +3,8 @@
 #pragma once
 
 #include "Containers/Array.h"
-#include "EcoActionDef.h"
 #include "EcoFactRegistry.h"
+#include "EcoPlanAction.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
 
@@ -27,8 +27,8 @@ struct ECOSIM_API FEcoAgentPlanning
 	FEcoWorldState Facts;
 
 	/** One per action of the definitions, at the same index. An empty action slot becomes an action that makes nothing true, so it is never planned. */
-	TArray<FEcoActionDef> Actions;
+	TArray<FEcoPlanAction> Actions;
 
 	/** One per goal of the definitions, at the same index. */
-	TArray<FEcoGoal> Goals;
+	TArray<FEcoPlanGoal> Goals;
 };

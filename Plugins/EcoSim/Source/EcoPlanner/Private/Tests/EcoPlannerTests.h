@@ -4,7 +4,7 @@
 
 #include "Containers/Array.h"
 #include "Containers/UnrealString.h"
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
 #include "Misc/AutomationTest.h"
@@ -32,7 +32,7 @@ namespace EcoPlannerTests
 	}
 
 	/** The plan as "GoToWater, Drink", for readable test messages. */
-	inline FString PlanNames(const FEcoPlanResult& Result, const TArray<FEcoActionDef>& Actions)
+	inline FString PlanNames(const FEcoPlanResult& Result, const TArray<FEcoPlanAction>& Actions)
 	{
 		TArray<FString> Names;
 		for (const FEcoActionIndex Index : Result.ActionIndices)

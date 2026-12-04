@@ -3,7 +3,7 @@
 #pragma once
 
 #include "Containers/Array.h"
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 
 /** Whether Plan records traces; off in Shipping builds unless set before this header. */
 #ifndef ECOPLANNER_WITH_TRACE

@@ -31,18 +31,18 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	Actions.Reserve(Definitions.Actions.Num());
 	for (const TInstancedStruct<FEcoAction>& Slot : Definitions.Actions)
 	{
-		FEcoActionDef& Def = Actions.AddDefaulted_GetRef();
+		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
 			continue;
 		}
-		Def.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
-		Def.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
-		Def.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
-		Def.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue);
-		Def.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse);
-		Def.Cost = Action->Cost;
+		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
+		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
+		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
+		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue);
+		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse);
+		PlanAction.Cost = Action->Cost;
 	}
 
 	Goals.Reserve(Definitions.Goals.Num());

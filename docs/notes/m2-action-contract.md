@@ -4,7 +4,7 @@ Drafted by Claude; decisions chosen by Enrique on 2026-12-01. Sources re-read th
 
 ## Design note (what and why)
 
-- **Facts can become false.** `FEcoActionDef` keeps GOAP's precondition and effect wording, split by value: `PreconditionsTrue` / `PreconditionsFalse` (facts that must be true or false before it runs) and `EffectsTrue` / `EffectsFalse` (facts it makes true or false). Without false effects the planner cannot tell that GoToFood leaves the burrow, and a hungry rabbit at its burrow gets "GoToFood, Eat, Rest" and rests at the food.
+- **Facts can become false.** `FEcoPlanAction` keeps GOAP's precondition and effect wording, split by value: `PreconditionsTrue` / `PreconditionsFalse` (facts that must be true or false before it runs) and `EffectsTrue` / `EffectsFalse` (facts it makes true or false). Without false effects the planner cannot tell that GoToFood leaves the burrow, and a hungry rabbit at its burrow gets "GoToFood, Eat, Rest" and rests at the food.
 - **Exclusive groups live in the registry, not in the search.** Designers declare a group once (Location: AtBurrow, AtWater, AtFood); `FEcoFactRegistry::GetExclusiveEffectsFalse(EffectsTrue)` returns the other members of every group an effect touches, and whoever builds the actions adds them to `EffectsFalse`. The search only knows masks: F.E.A.R.'s value assignment (Orkin p11) on one mechanism. Still one `uint64`; each group value costs a fact.
 - **What the search changes:**
   - A node holds the facts still needed true and the facts still needed false, including ones already right now: an earlier action could undo them. The goal test becomes "nothing needed true is false now, nothing needed false is true now". (`Unsatisfied` is replaced by `NeededTrue` and `NeededFalse`.)

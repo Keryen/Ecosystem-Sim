@@ -64,7 +64,7 @@ bool FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts::RunTest(const FString& Param
 	{
 		return true;
 	}
-	const FEcoActionDef& Drink = Planning.Actions[0];
+	const FEcoPlanAction& Drink = Planning.Actions[0];
 	TestEqual(TEXT("Facts needed true carry over"), Drink.PreconditionsTrue, TArray<FEcoFactId>{ AtWater });
 	TestEqual(TEXT("Facts needed false carry over"), Drink.PreconditionsFalse, TArray<FEcoFactId>{ Asleep });
 	TestEqual(TEXT("Facts made true carry over"), Drink.EffectsTrue, TArray<FEcoFactId>{ Hydrated });

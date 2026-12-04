@@ -1,6 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
@@ -50,15 +50,15 @@ namespace
 	 * A seeded random domain over facts 0-15: each random action has one effect and 0-2 other preconditions, cost 1-4,
 	 * then the chain {15} -> {7} -> {3} -> {0} guarantees a plan from {15} to {0}. NumActions counts the chain.
 	 */
-	TArray<FEcoActionDef> MakeRandomDomain(const int32 NumActions)
+	TArray<FEcoPlanAction> MakeRandomDomain(const int32 NumActions)
 	{
 		constexpr int32 ChainLength = 3;
 		FRandomStream Stream(1234);
 
-		TArray<FEcoActionDef> Actions;
+		TArray<FEcoPlanAction> Actions;
 		for (int32 Index = 0; Index < NumActions - ChainLength; ++Index)
 		{
-			FEcoActionDef Action;
+			FEcoPlanAction Action;
 			const FEcoFactId Effect = Stream.RandRange(0, 15);
 			Action.EffectsTrue.Add(Effect);
 			const int32 NumPreconditions = Stream.RandRange(0, 2);
@@ -83,12 +83,12 @@ namespace
 	/** Plans the random domain of NumActions from {15} to {0}, checks a plan exists, then measures it. */
 	void MeasureRandomDomain(FAutomationTestBase& Test, const TCHAR* const Label, const int32 NumActions)
 	{
-		const TArray<FEcoActionDef> Actions = MakeRandomDomain(NumActions);
+		const TArray<FEcoPlanAction> Actions = MakeRandomDomain(NumActions);
 		FEcoWorldState Current;
 		Current.Set(15, true);
-		const FEcoPlanRequest Request{ Current, FEcoGoal{ { 0 } }, Actions, FEcoPlanBudget() };
+		const FEcoPlanRequest Request{ Current, FEcoPlanGoal{ { 0 } }, Actions, FEcoPlanBudget() };
 
-		if (Test.TestTrue(TEXT("The random domain has a plan within the default budget"), EcoPlanner::Plan(Request).Status == EEcoPlanStatus::Found))
+		if (Test.TestTrue(TEXT("The random domain has a plan within the default budget"), EcoPlanner::Plan(Request).Status == EEcoPlanSearchStatus::Found))
 		{
 			MeasurePlan(Test, Label, Request);
 		}
@@ -132,7 +132,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 	// More dead ends of one kind, the same solution (Jacopin's scaling test).
 	for (const int32 NumDeadEnds : { 10, 30, 60 })
 	{
-		TArray<FEcoActionDef> Actions = {
+		TArray<FEcoPlanAction> Actions = {
 			{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 			{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 			{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
@@ -144,7 +144,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 		}
 		FEcoWorldState WaterKnown;
 		WaterKnown.Set(KnowsWater, true);
-		const FEcoPlanRequest Request{ WaterKnown, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+		const FEcoPlanRequest Request{ WaterKnown, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 		const bool bSameSolution = Result.ActionIndices.Num() == 2 && Result.ActionIndices[0] == GoToWaterIndex && Result.ActionIndices[1] == DrinkIndex;
@@ -164,7 +164,7 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 	constexpr int32 ProducersPerFact = 5;
 
 	// Many equal-cost solutions (Jacopin's competition test): any producer of each goal fact will do.
-	TArray<FEcoActionDef> Actions;
+	TArray<FEcoPlanAction> Actions;
 	TArray<FEcoFactId> GoalFacts;
 	for (FEcoFactId Fact = 0; Fact < NumGoalFacts; ++Fact)
 	{
@@ -174,10 +174,10 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 			Actions.Add({ .EffectsTrue = { Fact }, .Cost = 1.f });
 		}
 	}
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-	if (TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanStatus::Found) && TestEqual(TEXT("One action per goal fact"), Result.TotalCost, 4.f))
+	if (TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanSearchStatus::Found) && TestEqual(TEXT("One action per goal fact"), Result.TotalCost, 4.f))
 	{
 		MeasurePlan(*this, TEXT("Competition"), Request);
 	}

@@ -1,6 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 #include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
@@ -26,16 +26,16 @@ bool FEcoPlanSearchTest_DrinkWhenWaterKnown::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanStatus::Found);
+	TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanSearchStatus::Found);
 	TestEqual(TEXT("A rabbit that knows where water is goes there and drinks"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("GoToWater, Drink")));
 	TestEqual(TEXT("The plan costs 2 + 1"), Result.TotalCost, 3.f);
 	return true;
@@ -53,16 +53,16 @@ bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Para
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanStatus::Found);
+	TestTrue(TEXT("A plan is found"), Result.Status == EEcoPlanSearchStatus::Found);
 	TestEqual(TEXT("A rabbit that doesn't know where water is explores first"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
 	TestEqual(TEXT("The plan costs 5 + 2 + 1"), Result.TotalCost, 8.f);
 	return true;
@@ -79,12 +79,12 @@ bool FEcoPlanSearchTest_CheaperPlanWins::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromPuddle, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 2.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -104,12 +104,12 @@ bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters
 	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 	static const FName GoToWater(TEXT("GoToWater"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = DrinkFromPuddle, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 4.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -129,12 +129,12 @@ bool FEcoPlanSearchTest_MultipleGoalFacts::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 4.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 3.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 2.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated, KnowsWater } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated, KnowsWater } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -151,14 +151,14 @@ bool FEcoPlanSearchTest_UnreachableGoal::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 5;
 	static const FName Explore(TEXT("Explore"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("No action makes Hydrated true, so there is no plan"), Result.Status == EEcoPlanStatus::NoPlan);
+	TestTrue(TEXT("No action makes Hydrated true, so there is no plan"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -171,14 +171,14 @@ bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 13;
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Hydrated }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Hydrated }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A goal that already holds is found"), Result.Status == EEcoPlanStatus::Found);
+	TestTrue(TEXT("A goal that already holds is found"), Result.Status == EEcoPlanSearchStatus::Found);
 	TestTrue(TEXT("Its plan is empty"), Result.ActionIndices.IsEmpty());
 	TestEqual(TEXT("An empty plan costs nothing"), Result.TotalCost, 0.f);
 	TestEqual(TEXT("No node is expanded"), Result.NodesExpanded, 0);
@@ -195,11 +195,11 @@ bool FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect::RunTest(const FString& Par
 	static const FName Drink(TEXT("Drink"));
 	static const FName GoToWater(TEXT("GoToWater"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -219,12 +219,12 @@ bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Par
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Idle, .Cost = 0.1f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -240,14 +240,14 @@ bool FEcoPlanSearchTest_UnknownGoalFactIsUnreachable::RunTest(const FString& Par
 	constexpr FEcoFactId Unknown = FEcoFactRegistry::MaxFacts;
 	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated, Unknown } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated, Unknown } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A goal that needs an unknown fact has no plan, even when its other facts are reachable"), Result.Status == EEcoPlanStatus::NoPlan);
+	TestTrue(TEXT("A goal that needs an unknown fact has no plan, even when its other facts are reachable"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -260,11 +260,11 @@ bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& 
 	static const FName Drink(TEXT("Drink"));
 	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { INDEX_NONE }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 5.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -283,17 +283,17 @@ bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A three-action plan with MaxDepth 2 exhausts the budget"), Result.Status == EEcoPlanStatus::BudgetExhausted);
+	TestTrue(TEXT("A three-action plan with MaxDepth 2 exhausts the budget"), Result.Status == EEcoPlanSearchStatus::BudgetExhausted);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -309,12 +309,12 @@ bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Paramet
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 3;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -334,17 +334,17 @@ bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 2;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 exhausts the budget"), Result.Status == EEcoPlanStatus::BudgetExhausted);
+	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 exhausts the budget"), Result.Status == EEcoPlanSearchStatus::BudgetExhausted);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -360,12 +360,12 @@ bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Paramete
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 3;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -385,16 +385,16 @@ bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parame
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("Nothing makes KnowsWater true, so reaching MaxDepth there is no plan, not a budget problem"), Result.Status == EEcoPlanStatus::NoPlan);
+	TestTrue(TEXT("Nothing makes KnowsWater true, so reaching MaxDepth there is no plan, not a budget problem"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 
@@ -415,7 +415,7 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 	static const FName Finish(TEXT("Finish"));
 
 	// Two ways from Z to Y: Direct (1 action, cost 10) or Long1..3 (3 actions, cost 3).
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Start, .EffectsTrue = { Z }, .Cost = 1.f },
 		{ .DebugName = Direct, .PreconditionsTrue = { Z }, .EffectsTrue = { Y }, .Cost = 10.f },
 		{ .DebugName = Long1, .PreconditionsTrue = { Z }, .EffectsTrue = { W2 }, .Cost = 1.f },
@@ -423,7 +423,7 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 		{ .DebugName = Long3, .PreconditionsTrue = { W1 }, .EffectsTrue = { Y }, .Cost = 1.f },
 		{ .DebugName = Finish, .PreconditionsTrue = { Y }, .EffectsTrue = { Goal }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 4;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -440,13 +440,13 @@ bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Para
 	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId Hydrated = 2;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 3.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult First = EcoPlanner::Plan(Request);
 	const FEcoPlanResult Second = EcoPlanner::Plan(Request);
@@ -474,14 +474,14 @@ bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& 
 
 	// Both plans cost 3. The three-action plan's nodes are listed first and look cheaper early, so its goal node
 	// is created before the two-action plan's; the tie must still go to the plan with fewer actions.
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = B3, .PreconditionsTrue = { Z }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .DebugName = B2, .PreconditionsTrue = { Y }, .EffectsTrue = { Z }, .Cost = 1.f },
 		{ .DebugName = B1, .EffectsTrue = { Y }, .Cost = 1.f },
 		{ .DebugName = A2, .PreconditionsTrue = { X1, X2 }, .EffectsTrue = { Goal }, .Cost = 2.f },
 		{ .DebugName = A1, .EffectsTrue = { X1, X2 }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -498,11 +498,11 @@ bool FEcoPlanSearchTest_EqualPlansGoToEarlierAction::RunTest(const FString& Para
 	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
 	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 2.f },
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 2.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -521,12 +521,12 @@ bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Par
 	static const FName Drink(TEXT("Drink"));
 
 	// Costs below one per effect: counting facts alone would overestimate and settle for EatAndDrink at 0.5.
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = EatAndDrink, .EffectsTrue = { Fed, Hydrated }, .Cost = 0.5f },
 		{ .DebugName = Eat, .EffectsTrue = { Fed }, .Cost = 0.2f },
 		{ .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 0.2f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -546,7 +546,7 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 	static const FName Drink(TEXT("Drink"));
 
 	// Twenty costly dead ends come first, so the root's 21 children outgrow the node array's reservation.
-	TArray<FEcoActionDef> Actions;
+	TArray<FEcoPlanAction> Actions;
 	for (int32 Index = 1; Index <= 20; ++Index)
 	{
 		const FEcoFactId DeadEnd = Hydrated + Index;
@@ -555,7 +555,7 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 	Actions.Add({ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 1.f });
 	Actions.Add({ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 
-	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxNodes = 2;
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -577,13 +577,13 @@ bool FEcoPlanRegressionTest_ChildKeepsCurrentFacts::RunTest(const FString& Param
 	static const FName Step3(TEXT("Step3"));
 	static const FName Shortcut(TEXT("Shortcut"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Step1, .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
 		{ .DebugName = Step2, .PreconditionsTrue = { F1 }, .EffectsTrue = { F2 }, .Cost = 1.f },
 		{ .DebugName = Step3, .PreconditionsTrue = { F2 }, .EffectsTrue = { F3 }, .Cost = 1.f },
 		{ .DebugName = Shortcut, .EffectsTrue = { F1 }, .Cost = 10.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ F0 }), FEcoGoal{ { F3 } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ F0 }), FEcoPlanGoal{ { F3 } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -603,13 +603,13 @@ bool FEcoPlanRegressionTest_UsesRequestState::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest UnknownRequest{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanRequest AtWaterRequest{ EcoPlannerTests::MakeState({ AtWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest UnknownRequest{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest AtWaterRequest{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Unknown = EcoPlanner::Plan(UnknownRequest);
 	const FEcoPlanResult AtWaterAlready = EcoPlanner::Plan(AtWaterRequest);
@@ -630,7 +630,7 @@ bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Par
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
@@ -638,7 +638,7 @@ bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Par
 	FEcoWorldState Current;
 	Current.Set(KnowsWater, true);
 	Current.Set(KnowsWater, false);
-	const FEcoPlanRequest Request{ Current, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ Current, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -661,13 +661,13 @@ bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
 	static const FName Rest(TEXT("Rest"));
 
 	// Going somewhere leaves where the rabbit was, so it must come back to the burrow before resting.
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = GoToFood, .PreconditionsTrue = { KnowsFood }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtBurrow }, .Cost = 2.f },
 		{ .DebugName = GoToBurrow, .EffectsTrue = { AtBurrow }, .EffectsFalse = { AtFood }, .Cost = 2.f },
 		{ .DebugName = Eat, .PreconditionsTrue = { AtFood }, .EffectsTrue = { Fed }, .Cost = 1.f },
 		{ .DebugName = Rest, .PreconditionsTrue = { AtBurrow, Fed }, .EffectsTrue = { Rested }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtBurrow, KnowsFood }), FEcoGoal{ { Rested } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtBurrow, KnowsFood }), FEcoPlanGoal{ { Rested } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -689,12 +689,12 @@ bool FEcoPlanSearchTest_TwoLocationsInOrder::RunTest(const FString& Parameters)
 	static const FName Drink(TEXT("Drink"));
 	static const FName Eat(TEXT("Eat"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = GoToFood, .PreconditionsTrue = { KnowsFood }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtWater }, .Cost = 2.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = Eat, .PreconditionsTrue = { AtFood }, .EffectsTrue = { Fed }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, KnowsFood }), FEcoGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, KnowsFood }), FEcoPlanGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -711,11 +711,11 @@ bool FEcoPlanSearchTest_EffectFalseBlocksAction::RunTest(const FString& Paramete
 	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
 	static const FName DrinkFromBowl(TEXT("DrinkFromBowl"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .EffectsFalse = { AtBurrow }, .Cost = 1.f },
 		{ .DebugName = DrinkFromBowl, .EffectsTrue = { Hydrated }, .Cost = 5.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtBurrow }), FEcoGoal{ { Hydrated, AtBurrow } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtBurrow }), FEcoPlanGoal{ { Hydrated, AtBurrow } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -733,11 +733,11 @@ bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Par
 	static const FName CalmDown(TEXT("CalmDown"));
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = CalmDown, .EffectsFalse = { Startled }, .Cost = 1.f },
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, Startled }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, Startled }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -755,14 +755,14 @@ bool FEcoPlanSearchTest_PreconditionFalseUnmet::RunTest(const FString& Parameter
 	constexpr FEcoFactId Hydrated = 5;
 	static const FName Drink(TEXT("Drink"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, Startled }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, Startled }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("Nothing makes Startled false, so a rabbit that must not be startled cannot drink"), Result.Status == EEcoPlanStatus::NoPlan);
+	TestTrue(TEXT("Nothing makes Startled false, so a rabbit that must not be startled cannot drink"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 
@@ -775,11 +775,11 @@ bool FEcoPlanSearchTest_ContradictoryNodeIsPruned::RunTest(const FString& Parame
 	static const FName Drink(TEXT("Drink"));
 	static const FName LookAround(TEXT("LookAround"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsFalse = { Alert }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = LookAround, .EffectsTrue = { Alert }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated, Alert } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated, Alert } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -796,11 +796,11 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	static const FName DrinkForFree(TEXT("DrinkForFree"));
 	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkForFree, .EffectsTrue = { Hydrated }, .Cost = 0.f },
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	// Handles only the cost guard's ensure, so any other still fails the test. It fires once per session, so its count is not checked.
 	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("cost of 0 or less")) != nullptr; });
@@ -829,11 +829,11 @@ bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameter
 	};
 	const FNoPathToRiver Check;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f, .bHasWorldCheck = true },
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -863,11 +863,11 @@ bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& 
 	};
 	const FCountingCheck Check;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f, .bHasWorldCheck = true },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
 
 	EcoPlanner::Plan(Request);
 
@@ -899,10 +899,10 @@ bool FEcoPlanSearchTest_WorldCheckSeesNeededFacts::RunTest(const FString& Parame
 	};
 	const FRecordingCheck Check;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Hydrated }, .Cost = 1.f, .bHasWorldCheck = true },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
 
 	EcoPlanner::Plan(Request);
 
@@ -1001,10 +1001,10 @@ namespace
 		{
 			FRandomStream Stream(Seed);
 
-			TArray<FEcoActionDef> Actions;
+			TArray<FEcoPlanAction> Actions;
 			for (int32 Index = 0; Index < NumActions; ++Index)
 			{
-				FEcoActionDef Action;
+				FEcoPlanAction Action;
 				const int32 NumEffectsTrue = Stream.RandRange(1, 2);
 				while (Action.EffectsTrue.Num() < NumEffectsTrue)
 				{
@@ -1052,14 +1052,14 @@ namespace
 			}
 
 			// A node needs each of 6 facts true, false or neither, at depths 0-4: at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
-			FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
+			FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoPlanGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
 			Request.Budget.MaxDepth = MaxDepth;
 			Request.Budget.MaxNodes = 5000;
 
 			const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 			TArray<FOracleAction> OracleActions;
-			for (const FEcoActionDef& Action : Actions)
+			for (const FEcoPlanAction& Action : Actions)
 			{
 				OracleActions.Add({ OracleMask(Action.PreconditionsTrue), OracleMask(Action.PreconditionsFalse), OracleMask(Action.EffectsTrue), OracleMask(Action.EffectsFalse), Action.Cost });
 			}
@@ -1067,7 +1067,7 @@ namespace
 			const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
 
 			const bool bOracleFound = OracleCost >= 0.f;
-			const bool bPlannerFound = Result.Status == EEcoPlanStatus::Found;
+			const bool bPlannerFound = Result.Status == EEcoPlanSearchStatus::Found;
 			const bool bSameAnswer = bOracleFound == bPlannerFound && (!bOracleFound || FMath::IsNearlyEqual(Result.TotalCost, OracleCost, CostTolerance));
 			if (!bSameAnswer)
 			{
@@ -1083,7 +1083,7 @@ namespace
 			bool bEveryPreconditionHolds = true;
 			for (const FEcoActionIndex Index : Result.ActionIndices)
 			{
-				const FEcoActionDef& Action = Actions[Index];
+				const FEcoPlanAction& Action = Actions[Index];
 				const uint64 PreconditionsTrue = OracleMask(Action.PreconditionsTrue);
 				bEveryPreconditionHolds = bEveryPreconditionHolds && (State & PreconditionsTrue) == PreconditionsTrue && (State & OracleMask(Action.PreconditionsFalse)) == 0;
 				State = (State & ~OracleMask(Action.EffectsFalse)) | OracleMask(Action.EffectsTrue);

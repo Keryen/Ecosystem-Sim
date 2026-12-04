@@ -5,14 +5,14 @@
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
 #include "Containers/Map.h"
-#include "EcoActionDef.h"
 #include "EcoFactRegistry.h"
+#include "EcoPlanAction.h"
 #include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
 #include "Templates/TypeHash.h"
 
 /** How a planning request ended. */
-enum class EEcoPlanStatus : uint8
+enum class EEcoPlanSearchStatus : uint8
 {
 	/** A plan reaches the goal; it may be empty if the goal already holds. */
 	Found,
@@ -25,7 +25,7 @@ enum class EEcoPlanStatus : uint8
 };
 
 /** What a goal wants: facts that must all be true at the end of the plan. */
-struct ECOPLANNER_API FEcoGoal
+struct ECOPLANNER_API FEcoPlanGoal
 {
 	/** Facts the plan must make true; facts not listed are ignored. */
 	TArray<FEcoFactId> RequiredTrue;
@@ -48,10 +48,10 @@ struct ECOPLANNER_API FEcoPlanRequest
 	FEcoWorldState Current;
 
 	/** The facts to reach. */
-	FEcoGoal Goal;
+	FEcoPlanGoal Goal;
 
 	/** Actions the search may use. A view, not a copy: the array must outlive the call. */
-	TConstArrayView<FEcoActionDef> Actions;
+	TConstArrayView<FEcoPlanAction> Actions;
 
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
@@ -67,7 +67,7 @@ using FEcoPlanActionIndices = TArray<FEcoActionIndex, TInlineAllocator<8>>;
 struct ECOPLANNER_API FEcoPlanResult
 {
 	/** How the search ended. */
-	EEcoPlanStatus Status = EEcoPlanStatus::NoPlan;
+	EEcoPlanSearchStatus Status = EEcoPlanSearchStatus::NoPlan;
 
 	/** The plan, as indices into FEcoPlanRequest::Actions in execution order. Empty unless Status is Found. */
 	FEcoPlanActionIndices ActionIndices;
@@ -80,7 +80,7 @@ struct ECOPLANNER_API FEcoPlanResult
 };
 
 /** An action's facts as bit masks, as the search uses them. */
-struct ECOPLANNER_API FEcoActionMasks
+struct ECOPLANNER_API FEcoPlanActionMasks
 {
 	uint64 PreconditionsTrue = 0;
 	uint64 PreconditionsFalse = 0;
@@ -157,7 +157,7 @@ struct ECOPLANNER_API FEcoPlanScratch
 	}
 
 	/** Masks of the request's actions, by action index. */
-	TArray<FEcoActionMasks> ActionMasks;
+	TArray<FEcoPlanActionMasks> ActionMasks;
 
 	/** Every node created; a node's position is its index. */
 	TArray<FEcoSearchNode> Nodes;

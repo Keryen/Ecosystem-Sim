@@ -10,7 +10,7 @@
 using FEcoActionIndex = int32;
 
 /** An action as the planner sees it: the facts it needs true or false, the facts it makes true or false, and its cost. */
-struct ECOPLANNER_API FEcoActionDef
+struct ECOPLANNER_API FEcoPlanAction
 {
 	/** Name for test messages and debugging; not used by the search. */
 	FName DebugName;

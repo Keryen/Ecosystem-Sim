@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 
 /**
  * A question to the running world, asked on demand for actions flagged bHasWorldCheck before the search uses them.

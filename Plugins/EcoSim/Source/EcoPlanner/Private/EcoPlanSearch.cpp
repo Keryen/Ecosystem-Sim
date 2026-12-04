@@ -59,7 +59,7 @@ namespace
 	}
 
 	/** True when the action makes a needed fact right and makes no needed fact wrong. */
-	bool IsRelevant(const FEcoActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	bool IsRelevant(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
 	{
 		const bool bMakesANeededFactRight = (Masks.EffectsTrue & NeededTrue) != 0 || (Masks.EffectsFalse & NeededFalse) != 0;
 		const bool bMakesANeededFactWrong = (Masks.EffectsFalse & NeededTrue) != 0 || (Masks.EffectsTrue & NeededFalse) != 0;
@@ -67,9 +67,9 @@ namespace
 	}
 
 	/** True when at least one action is relevant to the needed facts. */
-	bool AnyActionIsRelevant(const TConstArrayView<FEcoActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	bool AnyActionIsRelevant(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
 	{
-		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoActionMasks& Masks) { return IsRelevant(Masks, NeededTrue, NeededFalse); });
+		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks) { return IsRelevant(Masks, NeededTrue, NeededFalse); });
 	}
 
 	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
@@ -109,7 +109,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	}
 
 	// Reset first, even when no search follows, so the scratch never reports an earlier call.
-	TArray<FEcoActionMasks>& ActionMasks = Scratch.ActionMasks;
+	TArray<FEcoPlanActionMasks>& ActionMasks = Scratch.ActionMasks;
 	TArray<FEcoSearchNode>& Nodes = Scratch.Nodes;
 	TArray<FEcoOpenEntry>& Open = Scratch.Open;
 	TMap<FEcoStateKey, float>& BestCostByState = Scratch.BestCostByState;
@@ -122,7 +122,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 	if (!AreAllKnown(Request.Goal.RequiredTrue))
 	{
-		Result.Status = EEcoPlanStatus::NoPlan;
+		Result.Status = EEcoPlanSearchStatus::NoPlan;
 		return Result;
 	}
 
@@ -130,7 +130,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	const uint64 RootNeededTrue = MakeMask(Request.Goal.RequiredTrue);
 	if ((RootNeededTrue & ~Current) == 0)
 	{
-		Result.Status = EEcoPlanStatus::Found;
+		Result.Status = EEcoPlanSearchStatus::Found;
 		return Result;
 	}
 
@@ -142,7 +142,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 	// An unusable action gets no effects, true or false, so the search never applies it. An unknown fact needed false is always false.
 	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
-	for (const FEcoActionDef& Action : Request.Actions)
+	for (const FEcoPlanAction& Action : Request.Actions)
 	{
 		const bool bHasValidCost = ensureMsgf(Action.Cost > 0.f, TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
 		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue);
@@ -192,7 +192,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		const bool bHoldsNow = (Node.NeededTrue & ~Current) == 0 && (Node.NeededFalse & Current) == 0;
 		if (bHoldsNow)
 		{
-			Result.Status = EEcoPlanStatus::Found;
+			Result.Status = EEcoPlanSearchStatus::Found;
 			Result.ActionIndices = BuildPlan(Nodes, Entry.NodeIndex);
 			Result.TotalCost = Node.G;
 			return Result;
@@ -200,7 +200,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 		if (Result.NodesExpanded >= Request.Budget.MaxNodes)
 		{
-			Result.Status = EEcoPlanStatus::BudgetExhausted;
+			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
 			return Result;
 		}
 		++Result.NodesExpanded;
@@ -220,7 +220,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 		for (FEcoActionIndex ActionIndex = 0; ActionIndex < ActionMasks.Num(); ++ActionIndex)
 		{
-			const FEcoActionMasks& Masks = ActionMasks[ActionIndex];
+			const FEcoPlanActionMasks& Masks = ActionMasks[ActionIndex];
 			if (!IsRelevant(Masks, Node.NeededTrue, Node.NeededFalse))
 			{
 				continue;
@@ -261,6 +261,6 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	}
 
 	// A depth cut means a deeper plan might exist.
-	Result.Status = bDepthCut ? EEcoPlanStatus::BudgetExhausted : EEcoPlanStatus::NoPlan;
+	Result.Status = bDepthCut ? EEcoPlanSearchStatus::BudgetExhausted : EEcoPlanSearchStatus::NoPlan;
 	return Result;
 }

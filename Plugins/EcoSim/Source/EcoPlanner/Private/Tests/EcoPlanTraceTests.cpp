@@ -1,6 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
-#include "EcoActionDef.h"
+#include "EcoPlanAction.h"
 #include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTrace.h"
@@ -23,14 +23,14 @@ bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 2;
 	constexpr FEcoActionIndex DrinkIndex = 2;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoWorldState WaterKnown;
 	WaterKnown.Set(KnowsWater, true);
-	const FEcoPlanRequest Request{ WaterKnown, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ WaterKnown, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
@@ -63,11 +63,11 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 	constexpr FEcoActionIndex RiverIndex = 1;
 
 	// Puddle and River both reach the empty state at depth 1; River, costlier and second, is skipped.
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { Hydrated }, .Cost = 2.f },
 		{ .EffectsTrue = { Hydrated }, .Cost = 5.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
@@ -90,12 +90,12 @@ bool FEcoPlanTraceTest_RecordsDepthCut::RunTest(const FString& Parameters)
 	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId Hydrated = 2;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Budget.MaxDepth = 2;
 
 	FEcoPlanScratch Scratch;
@@ -118,13 +118,13 @@ bool FEcoPlanTraceTest_RecordsNeededFalse::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 1;
 	constexpr FEcoActionIndex DrinkIndex = 1;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsFalse = { Scared }, .Cost = 1.f },
 		{ .PreconditionsFalse = { Scared }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoWorldState ScaredNow;
 	ScaredNow.Set(Scared, true);
-	const FEcoPlanRequest Request{ ScaredNow, FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ ScaredNow, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
@@ -156,11 +156,11 @@ bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameter
 	};
 	const FNoPrey Check;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { Fed }, .Cost = 4.f },
 		{ .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
@@ -184,14 +184,14 @@ bool FEcoPlanTraceTest_IsResetPerCall::RunTest(const FString& Parameters)
 	constexpr FEcoFactId F0 = 0;
 	constexpr FEcoFactId F1 = 1;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { F0 }, .Cost = 1.f },
 		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
 	};
 	FEcoWorldState GoalHolds;
 	GoalHolds.Set(F1, true);
-	const FEcoPlanRequest SearchedRequest{ FEcoWorldState(), FEcoGoal{ { F1 } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanRequest SatisfiedRequest{ GoalHolds, FEcoGoal{ { F1 } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest SearchedRequest{ FEcoWorldState(), FEcoPlanGoal{ { F1 } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest SatisfiedRequest{ GoalHolds, FEcoPlanGoal{ { F1 } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
@@ -210,13 +210,13 @@ bool FEcoPlanTraceTest_DoesNotChangeResult::RunTest(const FString& Parameters)
 	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId Hydrated = 2;
 
-	const TArray<FEcoActionDef> Actions = {
+	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { KnowsWater }, .Cost = 3.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 4.f },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 6.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
 	FEcoPlanTrace Trace;
