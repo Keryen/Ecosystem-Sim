@@ -114,9 +114,9 @@ bool FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactsPastTheLimitAreLeftOut, "EcoSim.Agents.Planning.FactsPastTheLimitAreLeftOut", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown, "EcoSim.Agents.Planning.FactPastTheLimitStaysUnknown", EcoSimTests::TestFlags)
 
-bool FEcoAgentPlanningTest_FactsPastTheLimitAreLeftOut::RunTest(const FString& Parameters)
+bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& Parameters)
 {
 	UGameplayTagsManager& Manager = UGameplayTagsManager::Get();
 	FEcoAction Greedy;
@@ -128,14 +128,18 @@ bool FEcoAgentPlanningTest_FactsPastTheLimitAreLeftOut::RunTest(const FString& P
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
 
 	// Handles only the overflow ensure, so any other still fails the test. It fires once per session, so its count is not checked.
-	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left out")) != nullptr; });
+	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
 
 	TestEqual(TEXT("The registry holds as many facts as fit"), Planning.Registry.Num(), FEcoFactRegistry::MaxFacts);
 	if (TestEqual(TEXT("One planner action"), Planning.Actions.Num(), 1))
 	{
-		TestEqual(TEXT("The fact that did not fit is left out of the action"), Planning.Actions[0].PreconditionsTrue.Num(), FEcoFactRegistry::MaxFacts);
+		const TArray<FEcoFactId>& Needed = Planning.Actions[0].PreconditionsTrue;
+		if (TestEqual(TEXT("The fact that did not fit stays in the action"), Needed.Num(), FEcoFactRegistry::MaxFacts + 1))
+		{
+			TestEqual(TEXT("As an unknown fact, which the planner can never make true, so the action is unusable rather than easier"), Needed.Last(), static_cast<FEcoFactId>(INDEX_NONE));
+		}
 	}
 	return true;
 }
