@@ -16,6 +16,7 @@ FEcoActionResult FEcoActionResult::Succeeded()
 
 FEcoActionResult FEcoActionResult::Failed(const FName Reason)
 {
+	ensureMsgf(!Reason.IsNone(), TEXT("EcoSim: an action failed without a reason; pass Failed a name the debugger can show, such as TargetGone."));
 	return { EEcoActionStatus::Failed, Reason };
 }
 

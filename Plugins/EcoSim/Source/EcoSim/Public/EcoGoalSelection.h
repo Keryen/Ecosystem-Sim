@@ -109,6 +109,9 @@ namespace EcoGoals
 	 */
 	ECOSIM_API bool UpdateIfDue(FEcoAgentState& State, const double Now);
 
+	/** Makes the creature's re-score due at Now, so the next UpdateIfDue re-scores it, for when its plan ends. */
+	ECOSIM_API void RequestEvaluation(FEcoAgentState& State, const double Now);
+
 	/**
 	 * Delay before a new creature's first re-score, within one interval, so creatures added together re-score at
 	 * different moments. Slot is the creature's slot in the store; consecutive slots land far apart.

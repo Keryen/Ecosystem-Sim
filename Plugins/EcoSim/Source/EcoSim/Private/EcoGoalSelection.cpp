@@ -74,6 +74,11 @@ bool EcoGoals::UpdateIfDue(FEcoAgentState& State, const double Now)
 	return true;
 }
 
+void EcoGoals::RequestEvaluation(FEcoAgentState& State, const double Now)
+{
+	State.NextEvaluationTime = FMath::Min(State.NextEvaluationTime, Now);
+}
+
 double EcoGoals::GetFirstEvaluationDelay(const int32 Slot, const float Interval)
 {
 	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of creatures.

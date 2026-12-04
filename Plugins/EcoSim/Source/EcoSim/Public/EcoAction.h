@@ -44,7 +44,7 @@ struct ECOSIM_API FEcoActionResult
 	/** Done. */
 	static FEcoActionResult Succeeded();
 
-	/** Cannot finish, because of Reason. */
+	/** Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why. */
 	static FEcoActionResult Failed(const FName Reason);
 
 	/** Running, succeeded or failed. */

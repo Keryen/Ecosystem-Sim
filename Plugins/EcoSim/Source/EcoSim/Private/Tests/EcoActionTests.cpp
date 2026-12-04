@@ -6,8 +6,21 @@
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureWithoutReasonIsReported, "EcoSim.Actions.FailureWithoutReasonIsReported", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_FailureWithoutReasonIsReported::RunTest(const FString& Parameters)
+{
+	// Handles only the missing-reason ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("without a reason")) != nullptr; });
+	const FEcoActionResult Silent = FEcoActionResult::Failed(NAME_None);
+
+	TestTrue(TEXT("A failure without a reason is reported but still fails, so the plan stops"), Silent.Status == EEcoActionStatus::Failed);
+	return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_BaseActionSucceedsOnFirstTick, "EcoSim.Actions.BaseActionSucceedsOnFirstTick", EcoSimTests::TestFlags)
 
