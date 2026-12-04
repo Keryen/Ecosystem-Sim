@@ -52,4 +52,27 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	{
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts) });
 	}
+
+	// Groups only after every fact is registered: the registry leaves out members it does not know yet.
+	for (const FGameplayTag& Parent : Definitions.ExclusiveFactGroups)
+	{
+		TArray<FEcoFactId> Members;
+		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
+		{
+			const FGameplayTag Fact = Registry.GetTag(Id);
+			if (Fact.MatchesTag(Parent))
+			{
+				Members.Add(Id);
+			}
+		}
+		Registry.AddExclusiveGroup(Members);
+	}
+
+	for (FEcoPlanAction& PlanAction : Actions)
+	{
+		for (const FEcoFactId Other : Registry.GetExclusiveEffectsFalse(PlanAction.EffectsTrue))
+		{
+			PlanAction.EffectsFalse.AddUnique(Other);
+		}
+	}
 }

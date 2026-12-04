@@ -31,6 +31,9 @@ struct ECOSIM_API FEcoAgentDefinitions
 
 	/** The creature's actions; action indices elsewhere refer to positions in this array. */
 	TArray<TInstancedStruct<FEcoAction>> Actions;
+
+	/** Parent tags whose child facts are mutually exclusive: of the facts under each, at most one is true at a time. */
+	FGameplayTagContainer ExclusiveFactGroups;
 };
 
 /** One need of one creature, with the tag that names it. */

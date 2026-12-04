@@ -46,6 +46,15 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Actions")
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
+	// TODO(Enrique) - moves to the species asset with Needs.
+	/**
+	 * Facts that cannot be true together. Each tag here names a group: of the facts under it, at most one is true at a
+	 * time. List Fact.Location and an action that makes Fact.Location.Water true also makes Fact.Location.Burrow false,
+	 * without listing it. Read once, when the creature starts playing.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
+	FGameplayTagContainer ExclusiveFactGroups;
+
 protected:
 	/** Adds the creature to the world's EcoSim subsystem. */
 	virtual void BeginPlay() override;

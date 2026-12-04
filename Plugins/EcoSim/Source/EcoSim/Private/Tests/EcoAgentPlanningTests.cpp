@@ -19,6 +19,9 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Asleep, "Fact.Test.Planning.Asleep");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Hydrated, "Fact.Test.Planning.Hydrated");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Thirsty, "Fact.Test.Planning.Thirsty");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Location, "Fact.Test.Planning.Location");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtBurrow, "Fact.Test.Planning.Location.Burrow");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtFood, "Fact.Test.Planning.Location.Food");
 
 	/** Drink: needs AtWater and not Asleep, makes Hydrated true and Thirsty false. */
 	TInstancedStruct<FEcoAction> MakeDrink()
@@ -161,6 +164,73 @@ bool FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan::RunTest(const FString& Pa
 	}
 	TestEqual(TEXT("Adding a creature builds its planner actions"), State->Planning.Actions.Num(), 1);
 	TestEqual(TEXT("And its planner goals"), State->Planning.Goals.Num(), 1);
+	return true;
+}
+
+
+namespace
+{
+	/** An action that makes Location true, as moving somewhere does. */
+	TInstancedStruct<FEcoAction> MakeGoTo(const FGameplayTag& Location)
+	{
+		FEcoAction GoTo;
+		GoTo.EffectsTrue.AddTag(Location);
+		return TInstancedStruct<FEcoAction>::Make(GoTo);
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse, "EcoSim.Agents.Planning.ExclusiveGroupMakesOthersFalse", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtBurrow));
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactId AtFood = Planning.Registry.Find(TAG_PlanningTest_AtFood);
+	const FEcoFactId AtBurrow = Planning.Registry.Find(TAG_PlanningTest_AtBurrow);
+	TestEqual(TEXT("Going to the food leaves the burrow: the other members of its group become false effects"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtBurrow });
+	TestEqual(TEXT("And going to the burrow leaves the food"), Planning.Actions[1].EffectsFalse, TArray<FEcoFactId>{ AtFood });
+	TestEqual(TEXT("A group's parent tag is not a fact itself"), Planning.Registry.Find(TAG_PlanningTest_Location), static_cast<FEcoFactId>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts, "EcoSim.Agents.Planning.ExclusiveGroupSeesLaterFacts", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	FEcoGoalDefinition Rest;
+	Rest.RequiredFacts.AddTag(TAG_PlanningTest_AtBurrow);
+	Rabbit.Goals.Add(Rest);
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A group member first mentioned by a goal, after the actions, still becomes a false effect"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ Planning.Registry.Find(TAG_PlanningTest_AtBurrow) });
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate, "EcoSim.Agents.Planning.ExclusiveGroupAddsNoDuplicate", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	TInstancedStruct<FEcoAction> GoToFood = MakeGoTo(TAG_PlanningTest_AtFood);
+	GoToFood.GetMutable().EffectsFalse.AddTag(TAG_PlanningTest_AtBurrow);
+	Rabbit.Actions.Add(GoToFood);
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A false effect the designer already listed is not added twice"), Planning.Actions[0].EffectsFalse.Num(), 1);
 	return true;
 }
 
