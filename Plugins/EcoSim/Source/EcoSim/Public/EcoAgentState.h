@@ -3,15 +3,18 @@
 #pragma once
 
 #include "Containers/Array.h"
+#include "EcoAction.h"
+#include "EcoAgentPlanning.h"
 #include "EcoGoalDefinition.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoNeedState.h"
 #include "GameplayTagContainer.h"
+#include "StructUtils/InstancedStruct.h"
 
 // TODO(Enrique) - replace these per-creature copies with a pointer to the shared species asset when the species-as-data task (M4) adds it.
 /**
- * What kind of creature this is: copies of its need and goal definitions, taken when it is added, so editing a playing
+ * What kind of creature this is: copies of its need, goal and action definitions, taken when it is added, so editing a playing
  * creature's component cannot leave the simulation reading freed memory.
  */
 struct ECOSIM_API FEcoAgentDefinitions
@@ -24,6 +27,9 @@ struct ECOSIM_API FEcoAgentDefinitions
 
 	/** How the creature chooses between its goals. */
 	FEcoGoalSelectionSettings GoalSelection;
+
+	/** The creature's actions; action indices elsewhere refer to positions in this array. */
+	TArray<TInstancedStruct<FEcoAction>> Actions;
 };
 
 /** One need of one creature, with the tag that names it. */
@@ -48,6 +54,9 @@ struct ECOSIM_API FEcoAgentState
 
 	/** The creature's needs, in the order of its need definitions. */
 	TArray<FEcoAgentNeed> Needs;
+
+	/** The creature's actions and goals as the planner reads them, and the facts it believes. */
+	FEcoAgentPlanning Planning;
 
 	/** The goal the creature is pursuing and the goals that failed recently. */
 	FEcoGoalMemory GoalMemory;

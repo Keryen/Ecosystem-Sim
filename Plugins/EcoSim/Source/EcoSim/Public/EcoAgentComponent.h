@@ -3,10 +3,12 @@
 #pragma once
 
 #include "Components/ActorComponent.h"
+#include "EcoAction.h"
 #include "EcoAgentStore.h"
 #include "EcoGoalDefinition.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
+#include "StructUtils/InstancedStruct.h"
 #include "EcoAgentComponent.generated.h"
 
 /**
@@ -38,6 +40,11 @@ public:
 	/** How the creature chooses between its goals and how often it re-scores them. */
 	UPROPERTY(EditAnywhere, Category = "Goals")
 	FEcoGoalSelectionSettings GoalSelection;
+
+	// TODO(Enrique) - moves to the species asset with Needs.
+	/** What the creature can do. Each action's facts tell the planner when it can run and what it achieves. Read once, when the creature starts playing. */
+	UPROPERTY(EditAnywhere, Category = "Actions")
+	TArray<TInstancedStruct<FEcoAction>> Actions;
 
 protected:
 	/** Adds the creature to the world's EcoSim subsystem. */

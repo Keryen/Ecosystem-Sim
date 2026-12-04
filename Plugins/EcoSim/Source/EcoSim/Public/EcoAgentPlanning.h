@@ -1,0 +1,34 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#pragma once
+
+#include "Containers/Array.h"
+#include "EcoActionDef.h"
+#include "EcoFactRegistry.h"
+#include "EcoPlanTypes.h"
+#include "EcoWorldState.h"
+
+struct FEcoAgentDefinitions;
+
+// TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4) adds the shared asset; only Facts stays per creature.
+/**
+ * A creature's actions and goals as the planner reads them, and the facts the creature believes. Built from its
+ * definitions when it is added: every tag its actions and goals mention becomes a fact.
+ */
+struct ECOSIM_API FEcoAgentPlanning
+{
+	/** Rebuilds everything from Definitions. Every fact starts false. */
+	void Build(const FEcoAgentDefinitions& Definitions);
+
+	/** Every fact the creature's actions and goals mention, in the order they are first mentioned. */
+	FEcoFactRegistry Registry;
+
+	/** What the creature believes now, one bit per fact of Registry. */
+	FEcoWorldState Facts;
+
+	/** One per action of the definitions, at the same index. An empty action slot becomes an action that makes nothing true, so it is never planned. */
+	TArray<FEcoActionDef> Actions;
+
+	/** One per goal of the definitions, at the same index. */
+	TArray<FEcoGoal> Goals;
+};

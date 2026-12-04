@@ -87,6 +87,7 @@ void FEcoAgentStore::Occupy(FSlot& Slot, const FEcoAgentDefinitions& Definitions
 	{
 		Slot.State.Needs.Add({ Definition.Tag, Definition.MakeState(Now) });
 	}
+	Slot.State.Planning.Build(Definitions);
 }
 
 void FEcoAgentStore::Vacate(const int32 Index)
