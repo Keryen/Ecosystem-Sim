@@ -12,10 +12,10 @@ Run on 2026-12-06 at ee85c54 by the fresh-eyes reviewer (`.claude/agents/fresh-e
 | 4 | `IEcoWorldCheck::IsValid` receives the state after the action, which cannot answer "is there a path from where the creature is" | Decided, but challenged | Context-costs task, which already asks whether the world check is still needed |
 | 5 | `AddExclusiveGroup` drops facts registered later; nothing reports two members of one group in EffectsTrue; every action builder must expand false effects itself | Still looks wrong | Already an open question; consider freezing the registry once a group exists |
 | 6 | Masks, cost bounds and validation are rebuilt from the actions on every `Plan` call | Still looks wrong | One "compiled domain" design question in M4, with 8 |
-| 7 | A negative `MaxNodes` reaches `TArray::Reserve`, a fatal error; budgets are not validated | Still looks wrong | Fix now: clamp with an ensure in `Plan` |
+| 7 | A negative `MaxNodes` reaches `TArray::Reserve`, a fatal error; budgets are not validated | Still looks wrong | Fixed 2026-12-06: `Plan` reads a negative budget as 0 with an ensure (test NegativeBudgetSearchesNothing, which crashed the editor before the fix) |
 | 8 | Search internals (`FEcoPlanActionMasks`, `FEcoSearchNode`, `FEcoOpenEntry`, `FEcoStateKey`, the scratch buffers) are public exported API | Decided, but challenged (2026-11-27 versus the 2026-12-04 `UE::EcoSim::Private` rule) | With 6 in M4 |
 | 9 | A depth cut counts actions whose child would be contradictory, so BudgetExhausted is reported where no budget would help; the oracle treats both answers as equal | Still looks wrong (low) | Small fix with a test |
-| 10 | Stale texts: the trace macro comment ("set before this header"), `AreAllKnown`'s comment ("fits the registry" while it checks capacity), and m1-regressive-search.md still describing the pre-2026-12-01 node | Still looks wrong (clarity) | Fix now |
+| 10 | Stale texts: the trace macro comment ("set before this header"), `AreAllKnown`'s comment ("fits the registry" while it checks capacity), and m1-regressive-search.md still describing the pre-2026-12-01 node | Still looks wrong (clarity) | Fixed 2026-12-06: both comments corrected; the note's node, root and expansion bullets and settled point 5 carry dated updates |
 
 ## Open questions from the review
 

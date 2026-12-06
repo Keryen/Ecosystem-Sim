@@ -811,6 +811,27 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NegativeBudgetSearchesNothing, "EcoSim.Planner.Search.NegativeBudgetSearchesNothing", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName Drink(TEXT("Drink"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget{ .MaxNodes = -1, .MaxDepth = -1 } };
+
+	// Handles only the budget guard's ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	const FEnsureScope BudgetGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("negative budget")) != nullptr; });
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("A negative budget is read as 0 instead of crashing, so nothing is expanded"), Result.Status, EEcoPlanSearchStatus::BudgetExhausted);
+	TestEqual(TEXT("No node was expanded"), Result.NodesExpanded, 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckBlocksAction, "EcoSim.Planner.Search.WorldCheckBlocksAction", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameters)

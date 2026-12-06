@@ -5,7 +5,7 @@
 #include "Containers/Array.h"
 #include "EcoPlanAction.h"
 
-/** Whether Plan records traces; off in Shipping builds unless set before this header. */
+/** Whether Plan records traces; off in Shipping builds. To change it, define it for every module in a Build.cs: Plan is compiled once, so setting it in one file has no effect on it. */
 #ifndef ECOPLANNER_WITH_TRACE
 #define ECOPLANNER_WITH_TRACE !UE_BUILD_SHIPPING
 #endif

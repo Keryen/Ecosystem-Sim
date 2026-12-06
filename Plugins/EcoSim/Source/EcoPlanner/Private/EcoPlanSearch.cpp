@@ -24,7 +24,7 @@ namespace
 		}
 	};
 
-	/** True when every id fits the registry; an unknown fact can never become true. */
+	/** True when every id is within the registry's capacity, 0 to MaxFacts - 1; an id outside it is unknown and can never become true. */
 	bool AreAllKnown(const TConstArrayView<FEcoFactId> Facts)
 	{
 		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
@@ -137,11 +137,16 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		return Result;
 	}
 
+	// A negative budget would make Reserve fail fatally; it is read as 0, so nothing is expanded.
+	const bool bBudgetIsNegative = Request.Budget.MaxNodes < 0 || Request.Budget.MaxDepth < 0;
+	ensureMsgf(!bBudgetIsNegative, TEXT("EcoPlanner: negative budget (MaxNodes %d, MaxDepth %d) read as 0."), Request.Budget.MaxNodes, Request.Budget.MaxDepth);
+	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
+
 	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
 	ActionMasks.Reserve(Request.Actions.Num());
-	Nodes.Reserve(Request.Budget.MaxNodes);
-	Open.Reserve(Request.Budget.MaxNodes);
-	BestCostByState.Reserve(Request.Budget.MaxNodes);
+	Nodes.Reserve(Budget.MaxNodes);
+	Open.Reserve(Budget.MaxNodes);
+	BestCostByState.Reserve(Budget.MaxNodes);
 
 	// An unusable action gets no effects, true or false, so the search never applies it. An unknown fact needed false is always false.
 	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
@@ -204,7 +209,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			return Result;
 		}
 
-		if (Result.NodesExpanded >= Request.Budget.MaxNodes)
+		if (Result.NodesExpanded >= Budget.MaxNodes)
 		{
 			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
 			return Result;
@@ -215,7 +220,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 		// At MaxDepth, children are cut; it only counts as a cut if some action could have applied.
 		const int32 ChildDepth = Node.Depth + 1;
-		if (ChildDepth > Request.Budget.MaxDepth)
+		if (ChildDepth > Budget.MaxDepth)
 		{
 			if (AnyActionIsRelevant(ActionMasks, Node.NeededTrue, Node.NeededFalse))
 			{
