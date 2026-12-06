@@ -44,6 +44,7 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 	{
 		return;
 	}
+
 	DataPack.ActorName = DebugActor->GetActorNameOrLabel();
 
 	const UEcoAgentComponent* const Agent = DebugActor->FindComponentByClass<UEcoAgentComponent>();
@@ -63,6 +64,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		CanvasContext.Print(TEXT("{grey}Select a creature to see its needs and goals."));
 		return;
 	}
+
 	if (!DataPack.bIsCreature)
 	{
 		CanvasContext.Printf(TEXT("{yellow}%s{grey} is not an EcoSim creature (no Eco Agent component, or not playing)."), *DataPack.ActorName);

@@ -110,16 +110,19 @@ bool FEcoNeedStateTest_SecondsUntilThreshold::RunTest(const FString& Parameters)
 	{
 		TestNearlyEqual(TEXT("From 0.3 at 1 s, 0.8 is 5 s away"), UntilCritical.GetValue(), 5.0);
 	}
+
 	const TOptional<double> UntilRested = Resting.GetSecondsUntil(0.2f, 0.0);
 	if (TestTrue(TEXT("A falling need reaches a lower threshold"), UntilRested.IsSet()))
 	{
 		TestNearlyEqual(TEXT("From 0.6 at -0.2 per second, 0.2 is 2 s away"), UntilRested.GetValue(), 2.0);
 	}
+
 	const TOptional<double> AlreadyThere = Thirst.GetSecondsUntil(0.3f, 1.0);
 	if (TestTrue(TEXT("A need at the threshold has reached it"), AlreadyThere.IsSet()))
 	{
 		TestNearlyEqual(TEXT("It is 0 s away"), AlreadyThere.GetValue(), 0.0);
 	}
+
 	TestFalse(TEXT("A need with no rate never reaches another value"), Steady.GetSecondsUntil(0.8f, 0.0).IsSet());
 	TestFalse(TEXT("A growing need never reaches a threshold below it"), Thirst.GetSecondsUntil(0.1f, 1.0).IsSet());
 	TestFalse(TEXT("A threshold above 1 is never reached, since the need stops at 1"), Thirst.GetSecondsUntil(1.2f, 1.0).IsSet());

@@ -41,6 +41,7 @@ namespace
 		{
 			Plan.Add(Index);
 		}
+
 		Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
 		return Rabbit;
 	}

@@ -43,5 +43,6 @@ TOptional<double> FEcoNeedState::GetSecondsUntil(const float Threshold, const do
 	{
 		return {};
 	}
+
 	return static_cast<double>(Gap) / Rate;
 }

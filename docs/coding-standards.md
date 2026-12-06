@@ -21,6 +21,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - No `using namespace` at file scope.
 - Debug, validation and logging code behind macros so it can compile out.
 - No `FORCEINLINE`/`LIKELY` unless profiling proves it matters.
+- A blank line after the closing brace of a `for`, `while` or `if` block when more code follows, so a function does not read as one paragraph. No blank line is needed before a loop or `if` when the line above sets up what it uses (a variable it fills or reads).
 
 ## Unreal
 - Use reflection only when needed: prefer native structs; a UCLASS deriving directly from UObject is a red flag (consider instanced structs).

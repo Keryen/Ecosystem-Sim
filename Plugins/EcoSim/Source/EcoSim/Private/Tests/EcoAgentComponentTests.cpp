@@ -40,11 +40,13 @@ bool FEcoAgentComponentTest_AddsCreatureOnBeginPlay::RunTest(const FString& Para
 	{
 		return true;
 	}
+
 	const FEcoNeedState* const Thirst = State->FindNeed(TAG_AgentComponentTest_Thirst.GetTag());
 	if (TestNotNull(TEXT("The creature has the need set on its component"), Thirst))
 	{
 		TestNearlyEqual(TEXT("The need starts at the component's starting value"), Thirst->GetValue(Simulation->GetTimeSeconds()), 0.4f);
 	}
+
 	return true;
 }
 
@@ -100,6 +102,7 @@ bool FEcoAgentComponentTest_SubsystemRescoresGoals::RunTest(const FString& Param
 	{
 		return true;
 	}
+
 	TestEqual(TEXT("Its goals have been scored"), State->LastEvaluation.Ranked.Num(), 2);
 	TestEqual(TEXT("It pursues the thirst goal, which outscores the fallback"), State->GoalMemory.CurrentGoal, 1);
 	return true;
@@ -134,6 +137,7 @@ bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& 
 		TestEqual(TEXT("It still scores the three goals it was added with"), State->LastEvaluation.Ranked.Num(), 3);
 		TestEqual(TEXT("It still has the need it was added with"), State->Definitions.Needs.Num(), 1);
 	}
+
 	return true;
 }
 

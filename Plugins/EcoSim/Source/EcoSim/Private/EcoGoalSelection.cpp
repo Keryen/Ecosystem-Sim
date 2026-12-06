@@ -18,6 +18,7 @@ void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 	{
 		LastFailureTimes.Add(NeverFailed);
 	}
+
 	LastFailureTimes[Goal] = Now;
 }
 

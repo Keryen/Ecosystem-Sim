@@ -37,6 +37,7 @@ bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 	{
 		return true;
 	}
+
 	const FEcoNeedState* const Thirst = State->FindNeed(TAG_AgentStoreTest_Thirst.GetTag());
 	const FEcoNeedState* const Hunger = State->FindNeed(TAG_AgentStoreTest_Hunger.GetTag());
 	if (TestNotNull(TEXT("The creature has its thirst"), Thirst))
@@ -44,10 +45,12 @@ bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 		TestNearlyEqual(TEXT("Thirst starts at its starting value"), Thirst->GetValue(10.0), 0.25f);
 		TestNearlyEqual(TEXT("Thirst grows at its definition's rate: 30 of its 60 seconds add 0.5"), Thirst->GetValue(10.0 + 30.0), 0.75f);
 	}
+
 	if (TestNotNull(TEXT("The creature has its hunger"), Hunger))
 	{
 		TestNearlyEqual(TEXT("Hunger starts at its own starting value"), Hunger->GetValue(10.0), 0.5f);
 	}
+
 	TestNull(TEXT("A need the species does not define is not found"), State->FindNeed(TAG_AgentStoreTest_Fatigue.GetTag()));
 	return true;
 }
@@ -86,6 +89,7 @@ bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Param
 	{
 		TestEqual(TEXT("The newborn has only its own needs, none left over from the dead creature"), Newborn->Needs.Num(), 1);
 	}
+
 	TestFalse(TEXT("Removing with the dead creature's handle leaves the newborn alone"), Store.Remove(Dead));
 	TestEqual(TEXT("The newborn is still there"), Store.Num(), 1);
 	return true;
@@ -219,6 +223,7 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 		{
 			Newborn = Store.Add({ .Needs = Needs }, 0.0);
 		}
+
 		bNewbornFoundDuringLoop = Store.Find(Newborn) != nullptr;
 		bMotherStayedPut = &State == MotherBefore && State.Needs.Num() == 1;
 	});
@@ -259,6 +264,7 @@ bool FEcoAgentStoreTest_AddStaggersFirstReScore::RunTest(const FString& Paramete
 	{
 		return true;
 	}
+
 	TestEqual(TEXT("A creature's first re-score is staggered by its slot, counted from when it was added"), SecondState->NextEvaluationTime, 10.0 + EcoGoals::GetFirstEvaluationDelay(Second.Index, 2.f));
 	TestEqual(TEXT("A creature added during the loop is staggered the same way once it is created"), NewbornState->NextEvaluationTime, 20.0 + EcoGoals::GetFirstEvaluationDelay(Newborn.Index, 2.f));
 	return true;

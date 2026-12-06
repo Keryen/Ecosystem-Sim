@@ -19,5 +19,6 @@ float FEcoGoalDefinition::GetUrgency(const FEcoAgentState& State, const TConstAr
 	{
 		return 0.f;
 	}
+
 	return Definition->GetUrgency(NeedState->GetValue(Now));
 }

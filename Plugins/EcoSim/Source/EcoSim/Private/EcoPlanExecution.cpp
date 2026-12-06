@@ -15,6 +15,7 @@ namespace
 		{
 			Facts.Set(Fact, false);
 		}
+
 		for (const FEcoFactId Fact : Action.EffectsTrue)
 		{
 			Facts.Set(Fact, true);

@@ -105,6 +105,7 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 		const FEcoFactId DeadEnd = Hydrated + Index;
 		LargeActions.Add({ .PreconditionsTrue = { DeadEnd }, .EffectsTrue = { Hydrated }, .Cost = 10.f + Index });
 	}
+
 	LargeActions.Add({ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f });
 	LargeActions.Add({ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 	const TArray<FEcoPlanAction> SmallActions = {

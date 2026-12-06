@@ -52,6 +52,7 @@ void FEcoFactRegistry::AddExclusiveGroup(const TConstArrayView<FEcoFactId> Membe
 			Group |= static_cast<uint64>(1) << Member;
 		}
 	}
+
 	ExclusiveGroups.Add(Group);
 }
 
@@ -74,6 +75,7 @@ TArray<FEcoFactId> FEcoFactRegistry::GetExclusiveEffectsFalse(const TConstArrayV
 			FalseBits |= Group;
 		}
 	}
+
 	FalseBits &= ~TrueBits;
 
 	TArray<FEcoFactId> EffectsFalse;
@@ -84,5 +86,6 @@ TArray<FEcoFactId> FEcoFactRegistry::GetExclusiveEffectsFalse(const TConstArrayV
 			EffectsFalse.Add(Id);
 		}
 	}
+
 	return EffectsFalse;
 }

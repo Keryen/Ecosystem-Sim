@@ -37,6 +37,7 @@ bool FEcoAgentDebugTest_DescribesNeedsByName::RunTest(const FString& Parameters)
 	{
 		return true;
 	}
+
 	TestEqual(TEXT("The need is shown by its tag name, never an id"), Info.Needs[0].Name, FString(TEXT("Need.Test.AgentDebug.Thirst")));
 	TestNearlyEqual(TEXT("Its value now"), Info.Needs[0].Value, 0.3f);
 	TestNearlyEqual(TEXT("Its urgency from the need's curve, not the raw value: half of 0.3"), Info.Needs[0].Urgency, 0.15f);
@@ -67,6 +68,7 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	{
 		return true;
 	}
+
 	TestEqual(TEXT("Goals are listed best first, by tag name"), Info.Goals[0].Name, FString(TEXT("Goal.Test.AgentDebug.Drink")));
 	TestTrue(TEXT("The goal being pursued is marked"), Info.Goals[0].bIsCurrent);
 	TestEqual(TEXT("Its driving need is named"), Info.Goals[0].NeedName, FString(TEXT("Need.Test.AgentDebug.Thirst")));

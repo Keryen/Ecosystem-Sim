@@ -33,6 +33,7 @@ void UEcoAgentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		Simulation->RemoveAgent(AgentHandle);
 	}
+
 	AgentHandle = FEcoAgentHandle();
 
 	Super::EndPlay(EndPlayReason);

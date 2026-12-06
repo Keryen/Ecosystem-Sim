@@ -37,6 +37,7 @@ namespace
 			{
 				EcoPlanner::Plan(Request, Scratch);
 			}
+
 			const double Microseconds = (FPlatformTime::Seconds() - StartSeconds) * 1.0e6 / CallsPerRepetition;
 			MinMicroseconds = FMath::Min(MinMicroseconds, Microseconds);
 			MaxMicroseconds = FMath::Max(MaxMicroseconds, Microseconds);
@@ -69,11 +70,14 @@ namespace
 				{
 					Fact = Stream.RandRange(1, 15);
 				}
+
 				Action.PreconditionsTrue.Add(Fact);
 			}
+
 			Action.Cost = static_cast<float>(Stream.RandRange(1, 4));
 			Actions.Add(Action);
 		}
+
 		Actions.Add({ .PreconditionsTrue = { 15 }, .EffectsTrue = { 7 }, .Cost = 1.f });
 		Actions.Add({ .PreconditionsTrue = { 7 }, .EffectsTrue = { 3 }, .Cost = 1.f });
 		Actions.Add({ .PreconditionsTrue = { 3 }, .EffectsTrue = { 0 }, .Cost = 1.f });
@@ -142,6 +146,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 			const FEcoFactId DeadEnd = Hydrated + 1 + Index;
 			Actions.Add({ .PreconditionsTrue = { DeadEnd }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 		}
+
 		FEcoWorldState WaterKnown;
 		WaterKnown.Set(KnowsWater, true);
 		const FEcoPlanRequest Request{ WaterKnown, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
@@ -153,6 +158,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 			MeasurePlan(*this, *FString::Printf(TEXT("Scaling%d"), NumDeadEnds), Request);
 		}
 	}
+
 	return true;
 }
 
@@ -174,6 +180,7 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 			Actions.Add({ .EffectsTrue = { Fact }, .Cost = 1.f });
 		}
 	}
+
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -181,6 +188,7 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 	{
 		MeasurePlan(*this, TEXT("Competition"), Request);
 	}
+
 	return true;
 }
 

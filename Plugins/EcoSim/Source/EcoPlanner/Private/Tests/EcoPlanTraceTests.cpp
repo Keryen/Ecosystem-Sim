@@ -40,6 +40,7 @@ bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 	{
 		return true;
 	}
+
 	const FEcoTraceEntry& Root = Trace.Entries[0];
 	TestTrue(TEXT("The first entry is an expansion"), Root.Event == EEcoTraceEvent::Expanded);
 	TestEqual(TEXT("The root has no producing action"), Root.Action, INDEX_NONE);

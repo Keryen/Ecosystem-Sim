@@ -552,6 +552,7 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 		const FEcoFactId DeadEnd = Hydrated + Index;
 		Actions.Add({ .PreconditionsTrue = { DeadEnd }, .EffectsTrue = { Hydrated }, .Cost = 10.f + Index });
 	}
+
 	Actions.Add({ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 1.f });
 	Actions.Add({ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f });
 
@@ -921,6 +922,7 @@ namespace
 		{
 			Mask |= static_cast<uint64>(1) << Fact;
 		}
+
 		return Mask;
 	}
 
@@ -944,6 +946,7 @@ namespace
 		{
 			return 0.f;
 		}
+
 		if (StepsLeft == 0)
 		{
 			return -1.f;
@@ -966,6 +969,7 @@ namespace
 				Cheapest = Action.Cost + Rest;
 			}
 		}
+
 		return Cheapest;
 	}
 
@@ -1010,6 +1014,7 @@ namespace
 				{
 					Action.EffectsTrue.AddUnique(Stream.RandRange(0, NumFacts - 1));
 				}
+
 				const int32 NumPreconditions = Stream.RandRange(0, 2);
 				for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
 				{
@@ -1019,6 +1024,7 @@ namespace
 						Action.PreconditionsTrue.AddUnique(Fact);
 					}
 				}
+
 				Action.Cost = Costs == EOracleCosts::Fractional ? Stream.RandRange(1, 40) / 10.f : static_cast<float>(Stream.RandRange(1, 4));
 				if (Facts == EOracleFacts::WithFalseFacts)
 				{
@@ -1027,12 +1033,14 @@ namespace
 					{
 						Action.EffectsFalse.Add(MadeFalse);
 					}
+
 					const FEcoFactId MustBeFalse = Stream.RandRange(0, NumFacts - 1);
 					if (Stream.FRand() < 0.5f)
 					{
 						Action.PreconditionsFalse.Add(MustBeFalse);
 					}
 				}
+
 				Actions.Add(Action);
 			}
 
@@ -1044,6 +1052,7 @@ namespace
 					CurrentFacts.Add(Fact);
 				}
 			}
+
 			TArray<FEcoFactId> GoalFacts;
 			const int32 NumGoalFacts = Stream.RandRange(1, 2);
 			while (GoalFacts.Num() < NumGoalFacts)
@@ -1063,6 +1072,7 @@ namespace
 			{
 				OracleActions.Add({ OracleMask(Action.PreconditionsTrue), OracleMask(Action.PreconditionsFalse), OracleMask(Action.EffectsTrue), OracleMask(Action.EffectsFalse), Action.Cost });
 			}
+
 			const uint64 GoalMask = OracleMask(GoalFacts);
 			const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
 
@@ -1089,6 +1099,7 @@ namespace
 				State = (State & ~OracleMask(Action.EffectsFalse)) | OracleMask(Action.EffectsTrue);
 				ReplayCost += Action.Cost;
 			}
+
 			const bool bGoalReached = (State & GoalMask) == GoalMask;
 			const bool bPlanIsValid = bEveryPreconditionHolds && bGoalReached && FMath::IsNearlyEqual(ReplayCost, Result.TotalCost, CostTolerance);
 			if (bPlannerFound && !bPlanIsValid)

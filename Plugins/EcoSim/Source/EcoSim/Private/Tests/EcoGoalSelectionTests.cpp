@@ -45,6 +45,7 @@ bool FEcoGoalSelectionTest_RanksByUrgencyTimesWeight::RunTest(const FString& Par
 	{
 		return true;
 	}
+
 	TestEqual(TEXT("Hunger wins: 0.3 urgency at weight 2 beats thirst's 0.5 at weight 1"), Evaluation.Ranked[0].Goal, 2);
 	TestNearlyEqual(TEXT("Its score is urgency times weight"), Evaluation.Ranked[0].Score, 0.6f);
 	TestNearlyEqual(TEXT("Its urgency is kept for the debugger"), Evaluation.Ranked[0].Urgency, 0.3f);
@@ -227,6 +228,7 @@ bool FEcoGoalSelectionTest_FirstEvaluationsAreSpread::RunTest(const FString& Par
 	{
 		bAllDistinct = bAllDistinct && Delays[Index] - Delays[Index - 1] > Interval / 20.0;
 	}
+
 	TestTrue(TEXT("Eight creatures added in a row re-score at clearly different moments"), bAllDistinct);
 	return true;
 }

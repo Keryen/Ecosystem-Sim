@@ -28,6 +28,7 @@ namespace EcoPlannerTests
 		{
 			State.Set(Fact, true);
 		}
+
 		return State;
 	}
 
@@ -39,6 +40,7 @@ namespace EcoPlannerTests
 		{
 			Names.Add(Actions.IsValidIndex(Index) ? Actions[Index].DebugName.ToString() : TEXT("<invalid index>"));
 		}
+
 		return FString::Join(Names, TEXT(", "));
 	}
 }

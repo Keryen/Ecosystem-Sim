@@ -27,6 +27,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 		{
 			return false;
 		}
+
 		Vacate(Handle.Index);
 		return true;
 	}
@@ -44,6 +45,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 	{
 		return false;
 	}
+
 	PendingRemovals.Add(Handle);
 	return true;
 }
@@ -75,6 +77,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 			Visit(Slot.State);
 		}
 	}
+
 	bIterating = false;
 	ApplyPending();
 }
@@ -89,6 +92,7 @@ void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Defin
 	{
 		Slot.State.Needs.Add({ Definition.Tag, Definition.MakeState(Now) });
 	}
+
 	Slot.State.Planning.Build(Definitions);
 	Slot.State.NextEvaluationTime = Now + EcoGoals::GetFirstEvaluationDelay(Index, Definitions.GoalSelection.EvaluationSeconds);
 }
@@ -108,6 +112,7 @@ void FEcoAgentStore::ApplyPending()
 	{
 		Vacate(Handle.Index);
 	}
+
 	PendingRemovals.Reset();
 
 	// Every pending creature gets the slot its handle names, even a cancelled one, which is then vacated at once.
@@ -121,5 +126,6 @@ void FEcoAgentStore::ApplyPending()
 			Vacate(Index);
 		}
 	}
+
 	PendingAdds.Reset();
 }

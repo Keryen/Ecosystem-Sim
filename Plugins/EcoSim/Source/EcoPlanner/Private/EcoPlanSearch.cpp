@@ -19,6 +19,7 @@ namespace
 			{
 				return A.F < B.F;
 			}
+
 			return A.Depth != B.Depth ? A.Depth < B.Depth : A.NodeIndex < B.NodeIndex;
 		}
 	};
@@ -37,6 +38,7 @@ namespace
 		{
 			State.Set(Fact, true);
 		}
+
 		return State.GetBits();
 	}
 
@@ -80,6 +82,7 @@ namespace
 		{
 			ActionIndices.Add(Nodes[Index].Action);
 		}
+
 		return ActionIndices;
 	}
 
@@ -155,17 +158,20 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		{
 			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Action.Cost / NumEffectsTrue);
 		}
+
 		const int32 NumEffectsFalse = FMath::CountBits64(EffectsFalse);
 		if (NumEffectsFalse > 0)
 		{
 			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Action.Cost / NumEffectsFalse);
 		}
 	}
+
 	// With no action of a kind, no fact of that kind can be fixed, so the bound only has to be finite.
 	if (CostPerFact.MakeTrue == TNumericLimits<float>::Max())
 	{
 		CostPerFact.MakeTrue = 0.f;
 	}
+
 	if (CostPerFact.MakeFalse == TNumericLimits<float>::Max())
 	{
 		CostPerFact.MakeFalse = 0.f;
@@ -203,6 +209,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
 			return Result;
 		}
+
 		++Result.NodesExpanded;
 		Record(OutTrace, EEcoTraceEvent::Expanded, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 
@@ -215,6 +222,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				bDepthCut = true;
 				Record(OutTrace, EEcoTraceEvent::DepthCut, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 			}
+
 			continue;
 		}
 
