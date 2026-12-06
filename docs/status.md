@@ -9,20 +9,28 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Planning-chat audit of 48d04e7..b31a819, items 2-6, settled with Enrique (m2-executor.md points 14-18). Built so far:
   - Unknown ids: a fact past the 64-fact limit stays in its action or goal as `INDEX_NONE`, making it unusable instead of easier (632a147, 1 test).
   - Exclusive groups as parent tags on the component; `Build` registers every fact, then the groups, then expands false effects (b506625, 3 tests, two mutations caught).
-- Still to build from those items: starting facts on the component; End(Aborted) on removal with the re-entry guard; `AddReferencedObjects` for action definitions and instance data; the creature's handle and the subsystem in the action context.
-- Planning-chat audit of 48d04e7..b506625: point 1 (goal facts never become false again) decided with Enrique, below; point 2 is this entry; points 3 (one End when an action removes its own creature, abort or goal change from inside an action, clear `FailureReason` when a plan starts) and 4 (`IsValidIndex` in the executor's ensure, a parent tag left out of its own group, an ensure when starting facts make two group members true) go into the subsystem wiring.
+  - Starting facts on the component, and each need's `SatisfiedFact` and `SatisfiedThreshold` on its definition, set when a creature is added; facts no action or goal mentions are ignored; two starting facts in one exclusive group fire an ensure, which is audit point 4c (d66c7ea, 5 tests, five mutations caught).
+- Still to build from those items: End(Aborted) on removal with the re-entry guard; `AddReferencedObjects` for action definitions and instance data; the creature's handle and the subsystem in the action context.
+- Planning-chat audit of 48d04e7..b506625: point 1 (goal facts never become false again) decided with Enrique, below; point 2 is this entry; points 3 (one End when an action removes its own creature, abort or goal change from inside an action, clear `FailureReason` when a plan starts) and the rest of 4 (`IsValidIndex` in the executor's ensure, a parent tag left out of its own group) go into the subsystem wiring.
+- Coding standards: a blank line after each `for`, `while` or `if` block followed by more code, applied across the plugin (ee85c54).
+- Fresh-eyes reviewer: a project agent (`.claude/agents/fresh-eyes-reviewer.md`) that reads the code, README and guide before the decisions and notes. Its first run reviewed M1 (docs/audits/m1-fresh-review.md): ten findings, all confirmed against the code and triaged by Enrique. Fixed so far:
+  - RunTests.bat reported success when the editor crashed; it now checks the exit code, the final log line and found versus passed counts. Its old "no tests matched" check could never fire, since this engine version does not write the line it searched for (20e4829).
+  - A negative planning budget crashed the editor in `TArray::Reserve`; `Plan` now reads it as 0 with an ensure (1 test). Two stale comments and the M1 search note corrected (e85b6cc).
 - Tracker playground tab and its population finding: see the planning-chat entry below.
 
 **Decisions** (also in decisions.md)
 - Goal facts become false again through needs: a need names a satisfied fact and a threshold given as a need value; the subsystem sets the fact false at the threshold and only actions set it true; a goal already met scores 0; an empty plan counts as the goal met, with no re-score request; the crossing is checked during each creature's update, and Graham's min-heap waits for M8's profiling (m2-executor.md point 19).
+- Each milestone closes with a fresh-eyes review before the quiz; Claude checks every finding against the code, and the triage goes in docs/audits/.
+- Blank line after each `for`, `while` or `if` block (docs/coding-standards.md).
 
 **Open questions** (for planning)
+- From the M1 review, scheduled: a species-like benchmark and dominance pruning, and what the world check receives (context-costs task); float equality in cost ties (context-costs task); a compiled planning domain with private search internals (M4); freezing the registry once groups exist.
 - Carried over: what stabilises the ecosystem (M5/M7, from the playground finding); goal selection mode (M6); context costs and plan candidates (context-costs task); fact budget per species; brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M2: the plan executor, next piece: starting facts and the need's satisfied fact (definition fields, applied after `Build`), then the subsystem wiring with audit points 3 and 4.
+- M1 review findings 9 (a depth cut that should be NoPlan) and 1 (two trace events), one small piece each; then the M2 executor: the threshold check during each creature's update and the 0 score for a goal already met, then the subsystem wiring with audit points 3 and 4.
 
-**Numbers**: 131 tests passing at 8d6113b: 66 planner (8 registry, 5 world state, 34 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 26 agents (11 store, 8 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 13 actions (8 execution, 5 action). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+**Numbers**: 137 tests passing at e85b6cc: 67 planner (8 registry, 5 world state, 35 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 31 agents (11 store, 13 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 13 actions (8 execution, 5 action). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
 ## 2026-12-04 (planning chat: tracker playground)
 
