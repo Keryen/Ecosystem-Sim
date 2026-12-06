@@ -176,6 +176,65 @@ bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameter
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsActionUndoingNeededFact, "EcoSim.Planner.Trace.RecordsActionUndoingNeededFact", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanTraceTest_RecordsActionUndoingNeededFact::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 2;
+	constexpr FEcoFactId Rested = 7;
+	constexpr FEcoActionIndex DrinkAtNightIndex = 0;
+
+	// Drinking at night is cheap but costs the rest the goal also needs.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .EffectsTrue = { Hydrated }, .EffectsFalse = { Rested }, .Cost = 1.f },
+		{ .EffectsTrue = { Hydrated }, .Cost = 3.f },
+		{ .EffectsTrue = { Rested }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated, Rested } }, Actions, FEcoPlanBudget() };
+
+	FEcoPlanScratch Scratch;
+	FEcoPlanTrace Trace;
+	EcoPlanner::Plan(Request, Scratch, &Trace);
+
+	const uint64 Goal = (static_cast<uint64>(1) << Hydrated) | (static_cast<uint64>(1) << Rested);
+	const bool bRecordsDrinkAtNight = Trace.Entries.ContainsByPredicate([Goal](const FEcoTraceEntry& Entry)
+	{
+		return Entry.Event == EEcoTraceEvent::UndoesNeededFact && Entry.Action == DrinkAtNightIndex && Entry.NeededTrue == Goal && Entry.Depth == 0;
+	});
+	TestTrue(TEXT("Drinking at night is recorded as undoing Rested, on the node it was tried on"), bRecordsDrinkAtNight);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsChildNeedingFactBothWays, "EcoSim.Planner.Trace.RecordsChildNeedingFactBothWays", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanTraceTest_RecordsChildNeedingFactBothWays::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Tired = 3;
+	constexpr FEcoFactId AtWater = 9;
+	constexpr FEcoFactId Hydrated = 14;
+	constexpr FEcoActionIndex GoToWaterIndex = 1;
+
+	// Only a tired rabbit walks to the water, and a tired rabbit cannot drink.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Tired }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Tired }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	FEcoPlanScratch Scratch;
+	FEcoPlanTrace Trace;
+	EcoPlanner::Plan(Request, Scratch, &Trace);
+
+	constexpr uint64 TiredBit = static_cast<uint64>(1) << Tired;
+	const bool bRecordsGoToWater = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
+	{
+		return Entry.Event == EEcoTraceEvent::NeedsFactBothWays && Entry.Action == GoToWaterIndex
+			&& (Entry.NeededTrue & Entry.NeededFalse) == TiredBit && Entry.Depth == 2;
+	});
+	TestTrue(TEXT("Going to the water is recorded with the child that needs Tired both true and false"), bRecordsGoToWater);
+	return true;
+}
+
 #endif
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_IsResetPerCall, "EcoSim.Planner.Trace.IsResetPerCall", EcoPlannerTests::TestFlags)

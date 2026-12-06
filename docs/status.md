@@ -16,6 +16,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Fresh-eyes reviewer: a project agent (`.claude/agents/fresh-eyes-reviewer.md`) that reads the code, README and guide before the decisions and notes. Its first run reviewed M1 (docs/audits/m1-fresh-review.md): ten findings, all confirmed against the code and triaged by Enrique. Fixed so far:
   - RunTests.bat reported success when the editor crashed; it now checks the exit code, the final log line and found versus passed counts. Its old "no tests matched" check could never fire, since this engine version does not write the line it searched for (20e4829).
   - A negative planning budget crashed the editor in `TArray::Reserve`; `Plan` now reads it as 0 with an ensure (1 test). Two stale comments and the M1 search note corrected (e85b6cc).
+  - A depth cut counted actions whose child needs a fact both ways, so an impossible plan read as BudgetExhausted; now NoPlan (5e2f118, 1 test).
+  - The trace records two rejections it missed: an action that undoes a needed fact, and a child needing a fact both ways (2 tests, two mutations caught).
+  - Every finding triaged "now" is fixed; findings 3, 4, 5, 6 and 8 are scheduled (audit record).
 - Tracker playground tab and its population finding: see the planning-chat entry below.
 
 **Decisions** (also in decisions.md)
@@ -28,9 +31,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Carried over: what stabilises the ecosystem (M5/M7, from the playground finding); goal selection mode (M6); context costs and plan candidates (context-costs task); fact budget per species; brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
 
 **Next task**
-- M1 review findings 9 (a depth cut that should be NoPlan) and 1 (two trace events), one small piece each; then the M2 executor: the threshold check during each creature's update and the 0 score for a goal already met, then the subsystem wiring with audit points 3 and 4.
+- M2 executor: the threshold check during each creature's update and the 0 score for a goal already met, then the subsystem wiring with audit points 3 and 4.
 
-**Numbers**: 137 tests passing at e85b6cc: 67 planner (8 registry, 5 world state, 35 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 31 agents (11 store, 13 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 13 actions (8 execution, 5 action). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+**Numbers**: 140 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 31 agents (11 store, 13 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 13 actions (8 execution, 5 action). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
 ## 2026-12-04 (planning chat: tracker playground)
 

@@ -60,12 +60,22 @@ namespace
 		return FMath::Max(ToMakeTrue, ToMakeFalse);
 	}
 
+	/** True when the action makes at least one needed fact right. */
+	bool MakesANeededFactRight(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return (Masks.EffectsTrue & NeededTrue) != 0 || (Masks.EffectsFalse & NeededFalse) != 0;
+	}
+
+	/** True when the action makes at least one needed fact wrong. */
+	bool MakesANeededFactWrong(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return (Masks.EffectsFalse & NeededTrue) != 0 || (Masks.EffectsTrue & NeededFalse) != 0;
+	}
+
 	/** True when the action makes a needed fact right and makes no needed fact wrong. */
 	bool IsRelevant(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
 	{
-		const bool bMakesANeededFactRight = (Masks.EffectsTrue & NeededTrue) != 0 || (Masks.EffectsFalse & NeededFalse) != 0;
-		const bool bMakesANeededFactWrong = (Masks.EffectsFalse & NeededTrue) != 0 || (Masks.EffectsTrue & NeededFalse) != 0;
-		return bMakesANeededFactRight && !bMakesANeededFactWrong;
+		return MakesANeededFactRight(Masks, NeededTrue, NeededFalse) && !MakesANeededFactWrong(Masks, NeededTrue, NeededFalse);
 	}
 
 	/** Facts needed true before the action, so that NeededTrue holds after it. Facts true now stay needed: an earlier action could still make them false. */
@@ -249,20 +259,27 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		for (FEcoActionIndex ActionIndex = 0; ActionIndex < ActionMasks.Num(); ++ActionIndex)
 		{
 			const FEcoPlanActionMasks& Masks = ActionMasks[ActionIndex];
-			if (!IsRelevant(Masks, Node.NeededTrue, Node.NeededFalse))
+			if (!MakesANeededFactRight(Masks, Node.NeededTrue, Node.NeededFalse))
 			{
+				continue;
+			}
+
+			if (MakesANeededFactWrong(Masks, Node.NeededTrue, Node.NeededFalse))
+			{
+				Record(OutTrace, EEcoTraceEvent::UndoesNeededFact, ActionIndex, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 				continue;
 			}
 
 			const uint64 ChildNeededTrue = RegressNeededTrue(Masks, Node.NeededTrue);
 			const uint64 ChildNeededFalse = RegressNeededFalse(Masks, Node.NeededFalse);
+			const float ChildG = Node.G + Request.Actions[ActionIndex].Cost;
 			const bool bIsContradictory = (ChildNeededTrue & ChildNeededFalse) != 0;
 			if (bIsContradictory)
 			{
+				Record(OutTrace, EEcoTraceEvent::NeedsFactBothWays, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
 				continue;
 			}
 
-			const float ChildG = Node.G + Request.Actions[ActionIndex].Cost;
 			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse, ChildDepth };
 			const float* const BestCost = BestCostByState.Find(ChildKey);
 			const bool bIsImprovement = BestCost == nullptr || ChildG < *BestCost;

@@ -24,6 +24,12 @@ enum class EEcoTraceEvent : uint8
 
 	/** An action failed FEcoPlanRequest::WorldCheck; the entry holds the node it was tried on. */
 	FailedWorldCheck,
+
+	/** An action makes a needed fact right but another needed fact wrong, so it was not applied; the entry holds the node it was tried on. */
+	UndoesNeededFact,
+
+	/** A child was not added: it would need a fact both true and false. The entry holds the child; the fact is set in both masks. */
+	NeedsFactBothWays,
 };
 
 /** One step of a search, as plain data with ids only. */
