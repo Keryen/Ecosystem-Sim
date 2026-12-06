@@ -2,6 +2,28 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-06 (session spanning 2026-12-04 to 2026-12-06)
+
+**Done**
+- `EcoPlanExecution::Tick` committed (f9ef029), no longer in review: starts or ticks the running action, chains finished actions in the same frame, applies effects on success, discourages the goal on failure and requests a re-score when a plan ends; `EcoGoals::RequestEvaluation`; `FEcoActionResult::Failed` ensures a reason. 8 execution tests and 1 action test, mutations caught.
+- Planning-chat audit of 48d04e7..b31a819, items 2-6, settled with Enrique (m2-executor.md points 14-18). Built so far:
+  - Unknown ids: a fact past the 64-fact limit stays in its action or goal as `INDEX_NONE`, making it unusable instead of easier (632a147, 1 test).
+  - Exclusive groups as parent tags on the component; `Build` registers every fact, then the groups, then expands false effects (b506625, 3 tests, two mutations caught).
+- Still to build from those items: starting facts on the component; End(Aborted) on removal with the re-entry guard; `AddReferencedObjects` for action definitions and instance data; the creature's handle and the subsystem in the action context.
+- Planning-chat audit of 48d04e7..b506625: point 1 (goal facts never become false again) decided with Enrique, below; point 2 is this entry; points 3 (one End when an action removes its own creature, abort or goal change from inside an action, clear `FailureReason` when a plan starts) and 4 (`IsValidIndex` in the executor's ensure, a parent tag left out of its own group, an ensure when starting facts make two group members true) go into the subsystem wiring.
+- Tracker playground tab and its population finding: see the planning-chat entry below.
+
+**Decisions** (also in decisions.md)
+- Goal facts become false again through needs: a need names a satisfied fact and a threshold given as a need value; the subsystem sets the fact false at the threshold and only actions set it true; a goal already met scores 0; an empty plan counts as the goal met, with no re-score request; the crossing is checked during each creature's update, and Graham's min-heap waits for M8's profiling (m2-executor.md point 19).
+
+**Open questions** (for planning)
+- Carried over: what stabilises the ecosystem (M5/M7, from the playground finding); goal selection mode (M6); context costs and plan candidates (context-costs task); fact budget per species; brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
+
+**Next task**
+- M2: the plan executor, next piece: starting facts and the need's satisfied fact (definition fields, applied after `Build`), then the subsystem wiring with audit points 3 and 4.
+
+**Numbers**: 131 tests passing at 8d6113b: 66 planner (8 registry, 5 world state, 34 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 26 agents (11 store, 8 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 13 actions (8 execution, 5 action). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+
 ## 2026-12-04 (planning chat: tracker playground)
 
 **Done**
@@ -282,26 +304,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 **Next task**
 - Enrique: Task 1 step 4, FEcoFactRegistry, until RunTests.bat is green; then Task 2 (world state) and Task 3 (types). Sturtevant before Task 4.
 
-## 2026-11-14
-
-**Done**
-- M1 reading progress: Orkin (Three States and a Plan) and Red Blob's A* introduction read. Takeaways not yet recorded in docs/references.md.
-- Richard Kogelnig, Stepping off the shortest path (AI and Games Conference 2026), watched in person. Notes written in a claude.ai chat from the slides and speaker notes, merged into docs/references.md (new section with a "To consider in EcoSim" list per milestone task) and docs/reading-map.md (M2, M6, M8, M9, after v1). The same lines mirrored into the Reading lists of docs/plan.md. Fray's context steering chapter and the talk's corridor section are now core reading for M6.
-- Pitfall noted: the claude.ai chat produced its files from an older synced copy of docs/references.md, which would have deleted the lectures 20 and 32 notes. Only its new section was appended. Sync the Project before asking claude.ai to produce whole files.
-
-**Decisions**
-- None new. The talk's suggestions are listed under "To consider in EcoSim" in docs/references.md and get raised in each task's design note.
-
-**Open questions**
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-- M7 reproducibility: does a deterministic headless run cover movement (NavMesh and AIController are hard to make deterministic) or only the simulation state (needs, genes, births, deaths)? Decide before the M7 harness design note.
-
-**Next task**
-- Remaining M1 reading: Jacopin (before the world state task), Sturtevant (before the A* task), Skarupke (before the first test), Brewer (any time).
-- M1 design note in docs/notes/, then the fact registry and bitset world state.
-
 ## Earlier sessions (summary)
+
+2026-11-14: M1 reading begun (Orkin and Red Blob read); Kogelnig's Stepping off the shortest path (AI and Games 2026) watched in person, with notes merged into docs/references.md, docs/reading-map.md and the plan's Reading lists (Fray's context steering became core M6 reading). Pitfall noted: a claude.ai chat working from an older synced copy would have deleted notes, so only its new section was appended; sync the Project before asking claude.ai for whole files. No new decisions.
 
 2026-11-13: course lectures 20 and 32 watched (2026-11-05), takeaways in docs/references.md: release claims when an action ends or aborts, reservations against contention, facts derived from one owner, needs change only while an action relieves them, runtime resources do not carve the NavMesh; resources created by deaths or failures (carcasses, droppings) kept as an idea for after M5. CLAUDE.md gained the rules to check references before implementing and to record reading takeaways. M0 quiz done in chat and M0 closed. No new decisions.
 
