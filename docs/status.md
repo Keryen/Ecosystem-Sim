@@ -2,6 +2,25 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-04 (planning chat: tracker playground)
+
+**Done**
+- Playground tab added to the tracker artifact: a browser sandbox of the plants, rabbits and foxes world with a deliberately naive placeholder brain (flee if a fox is in sight, otherwise the most urgent need wins), for balancing needs and population dynamics. Its code is the artifact's own `playground.js`, loaded the first time the tab opens by a `renderPlayground`/`ensurePlayground` loader in `index.html`.
+- CLAUDE.md, under "Current status": tracker syncs keep the loader and never rewrite or remove `playground.js`.
+- No planner or runtime code changed.
+
+**Decisions** (also in decisions.md)
+- The balancing playground is a tab in the tracker artifact, in its own file, not a separate artifact.
+
+**Open questions** (for planning)
+- Finding, not a decision: in the naive sandbox, populations kept collapsing (foxes overshot and ate every rabbit) until two mechanics were added: rabbit refuges (burrows foxes cannot see into) and a mating urge that grows more slowly when hungry. With both, the default seed cycles for over an hour of simulated time. Question for M5/M7: what will stabilise EcoSim's ecosystem, given that population control is only a safety net?
+- Carried over: as in the entry below.
+
+**Next task**
+- Unchanged: see the entry below.
+
+**Numbers**: 119 tests passing at b31a819: 66 planner (8 registry, 5 world state, 34 search, 4 regression, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 23 agents (11 store, 5 planning, 4 component, 3 debug), 13 goals (4 definition, 9 selection) and 4 actions; 128 with the executor piece in review. Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
+
 ## 2026-12-04
 
 **Done**
@@ -282,25 +301,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Remaining M1 reading: Jacopin (before the world state task), Sturtevant (before the A* task), Skarupke (before the first test), Brewer (any time).
 - M1 design note in docs/notes/, then the fact registry and bitset world state.
 
-## 2026-11-13
-
-**Done**
-- Watched course lectures 20 and 32 (2026-11-05); takeaways in docs/references.md: release claims when an action ends or aborts, contention resolved by failure motivates reservations, derive facts from one owner instead of counters, needs change only while an action relieves them, runtime resources should not carve the NavMesh. Idea kept for after M5: deaths or failures that create resources for other species (carcasses, droppings).
-- CLAUDE.md: check references before implementing anything where details matter, and record reading takeaways in docs/references.md.
-- M0 quiz done in chat. M0 closed: all five tasks ticked in docs/plan.md.
-
-**Decisions**
-- None new.
-
-**Open questions**
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-
-**Next task**
-- M1 reading first, in this order: Orkin, Three States and a Plan (essential, before anything else); Jacopin, Optimizing Practical Planning for Game AI (essential, before the world state task); Sturtevant, Introduction to Search for Games and Red Blob's A* (before the A* task); Skarupke, Automated AI Testing (before the first test); Brewer, Knowledge is Power (any time).
-- Then the M1 design note in docs/notes/ and the first task: the fact registry and bitset world state.
-
 ## Earlier sessions (summary)
+
+2026-11-13: course lectures 20 and 32 watched (2026-11-05), takeaways in docs/references.md: release claims when an action ends or aborts, reservations against contention, facts derived from one owner, needs change only while an action relieves them, runtime resources do not carve the NavMesh; resources created by deaths or failures (carcasses, droppings) kept as an idea for after M5. CLAUDE.md gained the rules to check references before implementing and to record reading takeaways. M0 quiz done in chat and M0 closed. No new decisions.
 
 2026-11-04: docs/brief.md written (goals, non-goals, glossary) and design notes started in docs/notes/; teach-backs replaced by milestone quizzes in chat and reading lists before tasks; genetics joined the core plan (traits M4, genes M5, drift in the M7 recorder, distributions across tiers in M8); C++ core with Blueprint actions through a thin, stateless-by-default wrapper (an M4 task); debug tools use Unreal's systems only; no fixed agent-count target. Open then: brief non-goals (save/load, multiplayer) and blending or picking genes (M5), both carried into later entries.
 
