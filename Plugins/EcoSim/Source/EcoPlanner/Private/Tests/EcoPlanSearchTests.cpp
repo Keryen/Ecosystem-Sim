@@ -398,6 +398,30 @@ bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parame
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan, "EcoSim.Planner.Search.ContradictionAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Tired = 3;
+	constexpr FEcoFactId AtWater = 9;
+	constexpr FEcoFactId Hydrated = 14;
+	static const FName GoToWater(TEXT("GoToWater"));
+	static const FName Drink(TEXT("Drink"));
+
+	// Only a tired rabbit walks to the water, and a tired rabbit cannot drink.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Tired }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = GoToWater, .PreconditionsTrue = { Tired }, .EffectsTrue = { AtWater }, .Cost = 2.f },
+	};
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Budget.MaxDepth = 1;
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("Going to the water before drinking would need Tired both true and false, so the cut at MaxDepth is no plan, not a budget problem"), Result.Status == EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan, "EcoSim.Planner.Search.DepthLimitKeepsShallowerPlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Parameters)

@@ -68,10 +68,25 @@ namespace
 		return bMakesANeededFactRight && !bMakesANeededFactWrong;
 	}
 
-	/** True when at least one action is relevant to the needed facts. */
-	bool AnyActionIsRelevant(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	/** Facts needed true before the action, so that NeededTrue holds after it. Facts true now stay needed: an earlier action could still make them false. */
+	uint64 RegressNeededTrue(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue)
 	{
-		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks) { return IsRelevant(Masks, NeededTrue, NeededFalse); });
+		return (NeededTrue & ~Masks.EffectsTrue) | Masks.PreconditionsTrue;
+	}
+
+	/** Facts needed false before the action, so that NeededFalse holds after it. */
+	uint64 RegressNeededFalse(const FEcoPlanActionMasks& Masks, const uint64 NeededFalse)
+	{
+		return (NeededFalse & ~Masks.EffectsFalse) | Masks.PreconditionsFalse;
+	}
+
+	/** True when at least one action is relevant and would give a child needing no fact both true and false. */
+	bool AnyActionGivesAChild(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
+		{
+			return IsRelevant(Masks, NeededTrue, NeededFalse) && (RegressNeededTrue(Masks, NeededTrue) & RegressNeededFalse(Masks, NeededFalse)) == 0;
+		});
 	}
 
 	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
@@ -218,11 +233,11 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		++Result.NodesExpanded;
 		Record(OutTrace, EEcoTraceEvent::Expanded, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 
-		// At MaxDepth, children are cut; it only counts as a cut if some action could have applied.
+		// At MaxDepth, children are cut; it only counts as a cut if some action would have given a child.
 		const int32 ChildDepth = Node.Depth + 1;
 		if (ChildDepth > Budget.MaxDepth)
 		{
-			if (AnyActionIsRelevant(ActionMasks, Node.NeededTrue, Node.NeededFalse))
+			if (AnyActionGivesAChild(ActionMasks, Node.NeededTrue, Node.NeededFalse))
 			{
 				bDepthCut = true;
 				Record(OutTrace, EEcoTraceEvent::DepthCut, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
@@ -239,9 +254,8 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			// Facts true now stay needed: an earlier action could still make them false.
-			const uint64 ChildNeededTrue = (Node.NeededTrue & ~Masks.EffectsTrue) | Masks.PreconditionsTrue;
-			const uint64 ChildNeededFalse = (Node.NeededFalse & ~Masks.EffectsFalse) | Masks.PreconditionsFalse;
+			const uint64 ChildNeededTrue = RegressNeededTrue(Masks, Node.NeededTrue);
+			const uint64 ChildNeededFalse = RegressNeededFalse(Masks, Node.NeededFalse);
 			const bool bIsContradictory = (ChildNeededTrue & ChildNeededFalse) != 0;
 			if (bIsContradictory)
 			{
