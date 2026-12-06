@@ -22,7 +22,42 @@ namespace
 			ensureMsgf(Id != INDEX_NONE, TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
 			Ids.Add(Id);
 		}
+
 		return Ids;
+	}
+
+	/**
+	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact while the need
+	 * starts below its threshold. Tags the registry does not know are ignored. Reports two true facts in one exclusive group.
+	 */
+	FEcoWorldState MakeStartingFacts(const FEcoFactRegistry& Registry, const FEcoAgentDefinitions& Definitions)
+	{
+		FEcoWorldState Facts;
+		for (const FGameplayTag& Tag : Definitions.StartingFacts)
+		{
+			Facts.Set(Registry.Find(Tag), true);
+		}
+
+		for (const FEcoNeedDefinition& Need : Definitions.Needs)
+		{
+			if (Need.StartingValue < Need.SatisfiedThreshold)
+			{
+				Facts.Set(Registry.Find(Need.SatisfiedFact), true);
+			}
+		}
+
+		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
+		{
+			if (!Facts.Get(Id))
+			{
+				continue;
+			}
+
+			const bool bOtherTrue = Registry.GetExclusiveEffectsFalse(MakeArrayView(&Id, 1)).ContainsByPredicate([&Facts](const FEcoFactId Other) { return Facts.Get(Other); });
+			ensureMsgf(!bOtherTrue, TEXT("EcoSim: fact %s and another fact start true in one exclusive group; at most one can be true."), *Registry.GetTag(Id).ToString());
+		}
+
+		return Facts;
 	}
 }
 
@@ -39,6 +74,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		{
 			continue;
 		}
+
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
 		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
 		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
@@ -65,6 +101,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 				Members.Add(Id);
 			}
 		}
+
 		Registry.AddExclusiveGroup(Members);
 	}
 
@@ -75,4 +112,6 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			PlanAction.EffectsFalse.AddUnique(Other);
 		}
 	}
+
+	Facts = MakeStartingFacts(Registry, Definitions);
 }

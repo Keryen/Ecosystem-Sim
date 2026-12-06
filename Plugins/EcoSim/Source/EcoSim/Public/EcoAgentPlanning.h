@@ -17,7 +17,7 @@ struct FEcoAgentDefinitions;
  */
 struct ECOSIM_API FEcoAgentPlanning
 {
-	/** Rebuilds everything from Definitions. Every fact starts false. */
+	/** Rebuilds everything from Definitions. Facts start false, except the starting facts and the satisfied facts of needs that start below their threshold. */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
 	/** Every fact the creature's actions and goals mention, in the order they are first mentioned. */

@@ -22,7 +22,7 @@ void UEcoAgentComponent::BeginPlay()
 
 	if (UEcoSimSubsystem* const Simulation = GetWorld()->GetSubsystem<UEcoSimSubsystem>())
 	{
-		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups });
+		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups, StartingFacts });
 	}
 }
 

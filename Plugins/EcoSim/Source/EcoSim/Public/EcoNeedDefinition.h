@@ -47,4 +47,16 @@ struct ECOSIM_API FEcoNeedDefinition
 	 */
 	UPROPERTY(EditAnywhere, Category = "Need")
 	FRuntimeFloatCurve UrgencyCurve;
+
+	/**
+	 * Fact that is true while this need is satisfied, under Fact (for example Fact.Hydrated). It turns false when the
+	 * need reaches Satisfied Threshold, and only an action that lists it as an effect makes it true again. A goal that
+	 * requires this fact is how a creature comes back to the need. Leave empty if no goal needs it.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Fact"))
+	FGameplayTag SatisfiedFact;
+
+	/** Value of this need at which Satisfied Fact turns false: 0 is satisfied, 1 is desperate. */
+	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0", ClampMax = "1"))
+	float SatisfiedThreshold = 0.5f;
 };

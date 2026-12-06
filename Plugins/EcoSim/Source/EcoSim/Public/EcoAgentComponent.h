@@ -55,6 +55,15 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
 
+	// TODO(Enrique) - moves to the species asset with Needs.
+	/**
+	 * Facts that are true when the creature starts playing (for example Fact.Location.Burrow); every other fact starts
+	 * false. A fact that none of the creature's actions or goals mentions is ignored. A need's satisfied fact starts
+	 * true on its own when the need starts below its threshold.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
+	FGameplayTagContainer StartingFacts;
+
 protected:
 	/** Adds the creature to the world's EcoSim subsystem. */
 	virtual void BeginPlay() override;

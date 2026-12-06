@@ -34,6 +34,9 @@ struct ECOSIM_API FEcoAgentDefinitions
 
 	/** Parent tags whose child facts are mutually exclusive: of the facts under each, at most one is true at a time. */
 	FGameplayTagContainer ExclusiveFactGroups;
+
+	/** Facts the creature believes when it is added; facts no action or goal mentions are ignored. */
+	FGameplayTagContainer StartingFacts;
 };
 
 /** One need of one creature, with the tag that names it. */
