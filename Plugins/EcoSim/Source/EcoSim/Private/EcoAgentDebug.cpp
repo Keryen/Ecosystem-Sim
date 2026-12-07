@@ -30,6 +30,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.Discouragement = Score.Discouragement;
 		Line.Score = Score.Score;
 		Line.bIsCurrent = Score.Goal == State.GoalMemory.CurrentGoal;
+		Line.bIsMet = Score.bIsMet;
 	}
 
 	Info.SecondsToNextEvaluation = FMath::Max(State.NextEvaluationTime - Now, 0.0);

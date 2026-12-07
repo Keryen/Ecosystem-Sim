@@ -345,4 +345,58 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 	return true;
 }
 
+namespace
+{
+	/** A rabbit whose thirst starts at 0.4 and grows 0.1 a second, so it reaches Hydrated's threshold of 0.5 after 1 second. */
+	FEcoAgentState MakeThirstyRabbit()
+	{
+		FEcoAgentState Rabbit;
+		FEcoNeedDefinition Thirst = MakeThirst(0.4f);
+		Thirst.SecondsToDesperate = 10.f;
+		Rabbit.Definitions.Needs.Add(Thirst);
+		Rabbit.Definitions.Goals.Add(MakeStayHydrated());
+		Rabbit.Needs.Add({ Thirst.Tag, Thirst.MakeState(0.0) });
+		Rabbit.Planning.Build(Rabbit.Definitions);
+		return Rabbit;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold, "EcoSim.Agents.Planning.SatisfiedFactTurnsFalseAtThreshold", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	const FEcoFactId Hydrated = Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated);
+
+	TestFalse(TEXT("Below the threshold nothing changes"), Rabbit.UpdateSatisfiedFacts(0.9));
+	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Hydrated));
+	TestTrue(TEXT("Once thirst reaches the threshold, the change is reported"), Rabbit.UpdateSatisfiedFacts(1.1));
+	TestFalse(TEXT("And Hydrated is false"), Rabbit.Planning.Facts.Get(Hydrated));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce, "EcoSim.Agents.Planning.SatisfiedFactChangeIsReportedOnce", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	Rabbit.UpdateSatisfiedFacts(1.1);
+
+	TestFalse(TEXT("A fact already false is not reported again, so the creature does not re-score every frame"), Rabbit.UpdateSatisfiedFacts(2.0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops, "EcoSim.Agents.Planning.SatisfiedFactStaysFalseWhenNeedDrops", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	Rabbit.UpdateSatisfiedFacts(1.1);
+	Rabbit.FindNeed(TAG_PlanningTest_Thirst)->Reduce(1.f, 1.5);
+	Rabbit.UpdateSatisfiedFacts(2.0);
+
+	TestFalse(TEXT("Only an action's effect makes Hydrated true again, never the need dropping back"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	return true;
+}
+
 #endif

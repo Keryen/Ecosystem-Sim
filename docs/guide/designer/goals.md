@@ -6,7 +6,8 @@ A goal is something a creature tries to achieve: drink, eat, rest, explore. Need
 
 - Each goal is driven by one need (Drink by thirst, Eat by hunger). Its **score** is that need's urgency times the goal's **weight**. See [Needs](needs.md) for how urgency comes from a need.
 - The goal with the **highest score wins**. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
-- A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal.
+- A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal. A fallback with no Required Facts makes the creature idle until its next re-score.
+- **Goals already reached.** A goal whose Required Facts all hold is met and scores 0, so the creature turns to something else. It competes again once one of those facts turns false, for example when its need grows past the threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)). A goal with no Required Facts is never met.
 - **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
 - **When it chooses.** A creature re-scores its goals every **Evaluation Seconds**, not every frame. Creatures added together re-score at different moments, so a herd does not all change its mind on the same frame.
 - **Goals that fail.** When a creature cannot find any way to reach a goal, that goal is held back for a while: its score is multiplied by **Failure Discouragement**, which recovers to normal over **Discouragement Seconds**. The creature tries something else instead of retrying the same goal over and over. (This takes effect once creatures have actions to plan with.)
@@ -39,7 +40,7 @@ Goals are read once, when the creature begins play; editing a creature that is a
 | Property | What it does | Default |
 |---|---|---|
 | **Tag** | The goal's name, a gameplay tag under `Goal` (for example `Goal.Drink`). The debugger shows goals by this tag. | None |
-| **Required Facts** | What must be true for the goal to be reached (for example `AtWater` and `Hydrated`). The planner uses these once creatures have actions. | Empty |
+| **Required Facts** | What must be true for the goal to be reached, usually the satisfied fact of the goal's need (for example `Fact.Hydrated`; see [Coming back to a need](needs.md#coming-back-to-a-need)). The planner turns these into a plan. | Empty |
 | **Need** | The need that makes this goal urgent (for example `Need.Thirst`). Leave empty for a fallback goal. | None |
 | **Weight** | How much the goal matters compared with the creature's other goals. | 1 |
 
@@ -59,6 +60,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 - **Use weight tiers.** Survival goals (drink, eat, flee) about ten times the weight of everyday ones (rest, socialise), and the fallback goal far below both. Then a desperate need always wins, and everyday goals fill the gaps.
 - **Creatures switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
 - **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
+- **Require what the goal achieves, not where the creature stands.** Drink should require `Fact.Hydrated`, not `Fact.Location.Water`: a location fact stops holding as soon as the creature walks away, so the goal would never count as reached and would keep competing at low urgency.
 - **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0.
 
 ## What comes next

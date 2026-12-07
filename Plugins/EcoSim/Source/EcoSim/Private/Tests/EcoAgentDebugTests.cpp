@@ -58,7 +58,7 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	Rabbit.LastEvaluation.Ranked.AddDefaulted(3);
 	Rabbit.LastEvaluation.Ranked[0] = { 1, 0.5f, 10.f, 1.25f, 1.f, 6.25f };
 	Rabbit.LastEvaluation.Ranked[1] = { 0, 1.f, 0.2f, 1.f, 1.f, 0.2f };
-	Rabbit.LastEvaluation.Ranked[2] = { 2, 1.f, 1.f, 1.f, 0.f, 0.f };
+	Rabbit.LastEvaluation.Ranked[2] = { 2, 1.f, 1.f, 1.f, 1.f, 0.f, true };
 	Rabbit.GoalMemory.CurrentGoal = 1;
 	Rabbit.NextEvaluationTime = 10.25;
 
@@ -77,6 +77,8 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	TestFalse(TEXT("Other goals are not marked"), Info.Goals[1].bIsCurrent);
 	TestEqual(TEXT("A goal with no need says it is a fallback"), Info.Goals[1].NeedName, FString(TEXT("(fallback)")));
 	TestEqual(TEXT("A goal with no tag still gets a readable name"), Info.Goals[2].Name, FString(TEXT("(goal 2, no tag)")));
+	TestTrue(TEXT("A met goal says so, which is why it scores 0"), Info.Goals[2].bIsMet);
+	TestFalse(TEXT("A goal that is not met does not"), Info.Goals[0].bIsMet);
 	TestNearlyEqual(TEXT("The next re-score is a quarter of a second away"), Info.SecondsToNextEvaluation, 0.25);
 	return true;
 }

@@ -25,7 +25,11 @@ struct ECOSIM_API FEcoGoalDefinition
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Goal"))
 	FGameplayTag Tag;
 
-	/** Facts the creature's plan must make true to reach this goal (for example AtWater and Hydrated). */
+	/**
+	 * Facts the creature's plan must make true to reach this goal, usually its need's satisfied fact (for example
+	 * Fact.Hydrated). Require what the goal achieves, not where the creature stands: a location fact stops holding as
+	 * soon as the creature walks away.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Goal")
 	FGameplayTagContainer RequiredFacts;
 

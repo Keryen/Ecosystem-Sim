@@ -19,7 +19,7 @@ static FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line)
 
 static FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 {
-	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent;
+	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet;
 }
 
 FGameplayDebuggerCategory_EcoSim::FGameplayDebuggerCategory_EcoSim()
@@ -85,6 +85,12 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	{
 		// As in Subnautica 2's debugger: green for the goal being pursued, red for a score of 0, orange for scored but not chosen.
 		const TCHAR* const Marker = Goal.bIsCurrent ? TEXT("{green}> ") : Goal.Score <= 0.f ? TEXT("{red}  ") : TEXT("{orange}  ");
+		if (Goal.bIsMet)
+		{
+			CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  met: every required fact holds = {yellow}0.00"), Marker, *Goal.Name, *Goal.NeedName);
+			continue;
+		}
+
 		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f x %.2f x %.2f x %.2f = {yellow}%.2f"),
 			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score);
 	}

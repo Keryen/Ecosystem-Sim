@@ -256,4 +256,99 @@ bool FEcoGoalSelectionTest_EvaluationReusesItsMemory::RunTest(const FString& Par
 	return true;
 }
 
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalSelectionTest_Hydrated, "Fact.Test.GoalSelection.Hydrated");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalSelectionTest_Fed, "Fact.Test.GoalSelection.Fed");
+
+	/** A rabbit with Goals and StartingFacts whose planning is built, and thirst at 0.8 when Goals use it. */
+	FEcoAgentState MakePlanningRabbit(const TArray<FEcoGoalDefinition>& Goals, const FGameplayTagContainer& StartingFacts)
+	{
+		FEcoAgentState Rabbit;
+		FEcoNeedDefinition& Thirst = Rabbit.Definitions.Needs.AddDefaulted_GetRef();
+		Thirst.Tag = TAG_GoalSelectionTest_Thirst.GetTag();
+		Thirst.StartingValue = 0.8f;
+		Rabbit.Needs.Add({ Thirst.Tag, Thirst.MakeState(0.0) });
+		Rabbit.Definitions.Goals = Goals;
+		Rabbit.Definitions.StartingFacts = StartingFacts;
+		Rabbit.Planning.Build(Rabbit.Definitions);
+		return Rabbit;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_MetGoalScoresZero, "EcoSim.Goals.Selection.MetGoalScoresZero", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_MetGoalScoresZero::RunTest(const FString& Parameters)
+{
+	TArray<FEcoGoalDefinition> Goals;
+	FEcoGoalDefinition& Drink = Goals.AddDefaulted_GetRef();
+	Drink.Need = TAG_GoalSelectionTest_Thirst.GetTag();
+	Drink.RequiredFacts.AddTag(TAG_GoalSelectionTest_Hydrated);
+	Drink.Weight = 10.f;
+	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer(TAG_GoalSelectionTest_Hydrated));
+
+	FEcoGoalEvaluation Evaluation;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+
+	TestTrue(TEXT("Every fact the goal requires holds, so it is met"), Evaluation.Ranked[0].bIsMet);
+	TestEqual(TEXT("A met goal scores 0, however urgent its need"), Evaluation.Ranked[0].Score, 0.f);
+	TestNearlyEqual(TEXT("Its urgency is still kept for the debugger"), Evaluation.Ranked[0].Urgency, 0.8f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_GoalMissingAFactIsNotMet, "EcoSim.Goals.Selection.GoalMissingAFactIsNotMet", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Parameters)
+{
+	TArray<FEcoGoalDefinition> Goals;
+	FEcoGoalDefinition& Picnic = Goals.AddDefaulted_GetRef();
+	Picnic.Need = TAG_GoalSelectionTest_Thirst.GetTag();
+	Picnic.RequiredFacts.AddTag(TAG_GoalSelectionTest_Hydrated);
+	Picnic.RequiredFacts.AddTag(TAG_GoalSelectionTest_Fed);
+	Picnic.Weight = 10.f;
+	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer(TAG_GoalSelectionTest_Hydrated));
+
+	FEcoGoalEvaluation Evaluation;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+
+	TestFalse(TEXT("One of its two facts is still false, so the goal is not met"), Evaluation.Ranked[0].bIsMet);
+	TestNearlyEqual(TEXT("It scores urgency times weight as usual"), Evaluation.Ranked[0].Score, 8.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet, "EcoSim.Goals.Selection.FallbackWithoutFactsIsNeverMet", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString& Parameters)
+{
+	TArray<FEcoGoalDefinition> Goals;
+	Goals.AddDefaulted_GetRef().Weight = 0.2f;
+	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
+
+	FEcoGoalEvaluation Evaluation;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+
+	TestFalse(TEXT("A goal that requires no facts is never met"), Evaluation.Ranked[0].bIsMet);
+	TestNearlyEqual(TEXT("So a fallback keeps its weight as its score"), Evaluation.Ranked[0].Score, 0.2f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal, "EcoSim.Goals.Selection.FallbackOnlyCreatureAlwaysHasAGoal", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal::RunTest(const FString& Parameters)
+{
+	TArray<FEcoGoalDefinition> Goals;
+	Goals.AddDefaulted_GetRef().Weight = 0.2f;
+	FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
+
+	bool bAlwaysHasGoal = true;
+	for (double Now = 0.0; Now < 5.0; Now += 1.0)
+	{
+		EcoGoals::UpdateIfDue(Rabbit, Now);
+		bAlwaysHasGoal = bAlwaysHasGoal && Rabbit.GoalMemory.CurrentGoal == 0;
+	}
+
+	TestTrue(TEXT("A creature whose only goal is a fallback pursues it at every re-score"), bAlwaysHasGoal);
+	return true;
+}
+
 #endif

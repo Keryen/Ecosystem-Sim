@@ -56,6 +56,12 @@ struct ECOSIM_API FEcoAgentState
 	FEcoNeedState* FindNeed(const FGameplayTag& Tag);
 	const FEcoNeedState* FindNeed(const FGameplayTag& Tag) const;
 
+	/**
+	 * Sets each need's satisfied fact false once the need has reached its threshold at Now. Never sets one true: only
+	 * an action's effect does. Returns true when any fact turned false, so the caller can request a goal re-score.
+	 */
+	bool UpdateSatisfiedFacts(const double Now);
+
 	/** What kind of creature this is. */
 	FEcoAgentDefinitions Definitions;
 

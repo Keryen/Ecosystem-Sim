@@ -79,8 +79,11 @@ struct ECOSIM_API FEcoGoalScore
 	/** The discouragement factor from recent failures, 0 to 1. */
 	float Discouragement = 1.f;
 
-	/** Urgency × Weight × Inertia × Discouragement. */
+	/** Urgency × Weight × Inertia × Discouragement, or 0 when the goal is met. */
 	float Score = 0.f;
+
+	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
+	bool bIsMet = false;
 };
 
 /** Every goal's score, best first: the order in which goals are tried when a plan cannot be found. */

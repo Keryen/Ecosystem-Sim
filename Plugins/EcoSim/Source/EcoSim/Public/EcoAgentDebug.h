@@ -38,6 +38,9 @@ struct ECOSIM_API FEcoGoalDebugLine
 
 	/** True for the goal the creature is pursuing. */
 	bool bIsCurrent = false;
+
+	/** True when every fact the goal requires holds, which is why it scores 0. */
+	bool bIsMet = false;
 };
 
 /** A creature's needs and goals in readable form: tag names and numbers, never raw ids. */

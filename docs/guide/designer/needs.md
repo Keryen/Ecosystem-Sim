@@ -28,6 +28,8 @@ Needs are read once, when the creature begins play. Changing them on a creature 
 | **Seconds To Desperate** | Seconds of simulation time for the need to go from satisfied (0) to desperate (1) when nothing satisfies it. Smaller is faster. The smallest value accepted is 1 second. | 180 (3 minutes) |
 | **Starting Value** | The need's value when the creature is spawned, from 0 (satisfied) to 1 (desperate). | 0 |
 | **Urgency Curve** | How urgent the need feels at each value. See below. | A straight line from (0, 0) to (1, 1) |
+| **Satisfied Fact** | A fact under `Fact` that is true while the need is satisfied (for example `Fact.Hydrated`). The goal that deals with this need requires it. See [Coming back to a need](#coming-back-to-a-need). Leave empty if no goal needs it. | None |
+| **Satisfied Threshold** | The need's value at which Satisfied Fact turns false, from 0 (satisfied) to 1 (desperate). | 0.5 |
 
 To create need tags, open **Project Settings > Gameplay Tags** and add tags under `Need`, such as `Need.Thirst` and `Need.Hunger`.
 
@@ -43,6 +45,17 @@ You can draw the curve directly on the need, or create a **Curve Float** asset a
 
 Urgency outside 0 to 1 is clamped, so a curve drawn above 1 still gives 1. A curve with no keys gives an urgency of 0 everywhere, and the creature never treats that need as urgent; keep at least one key.
 
+## Coming back to a need
+
+The planner does not read a need's value; it reasons about facts. A need's **Satisfied Fact** is how the two meet: the fact says "this need is dealt with", and the goal for the need requires it (Drink requires `Fact.Hydrated`).
+
+- When the creature starts, the fact is true if the need's Starting Value is below its **Satisfied Threshold**.
+- When the need grows and reaches the threshold, the fact turns false. The goal is no longer reached, so it competes again with its normal score.
+- Only an action that lists the fact in its **Effects True** makes it true again (Drink makes `Fact.Hydrated` true when it succeeds). An action that is interrupted halfway leaves the fact false, so the creature comes back to finish later.
+- While the fact is true, the goal that requires it is reached and scores 0, whatever the urgency curve says. So the curve only matters from the threshold up: below it, the goal waits. Set the threshold where you want the creature to start caring, and shape the curve above it.
+
+Facts are what actions use and change; see [Actions](actions.md).
+
 ## Examples
 
 | Need | Seconds To Desperate | Starting Value | Curve |
@@ -53,5 +66,5 @@ Urgency outside 0 to 1 is clamped, so a curve drawn above 1 still gives 1. A cur
 
 ## What comes next
 
-- **Satisfying needs**: actions such as Drink lower a need by an amount; covered on the Actions page when actions arrive.
+- **Lowering a need's value**: actions such as Drink will lower a need by an amount; covered on the [Actions](actions.md) page when that arrives.
 - **Seeing needs in play**: the [debug view](../debugging/debug-view.md) shows each creature's needs and their urgency by tag name.

@@ -7,6 +7,21 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoGoalSelection)
 
+namespace
+{
+	/** True when goal Goal requires at least one fact and the creature believes all of them; false for a goal planning does not know. */
+	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
+	{
+		if (!Planning.Goals.IsValidIndex(Goal))
+		{
+			return false;
+		}
+
+		const TArray<FEcoFactId>& Required = Planning.Goals[Goal].RequiredTrue;
+		return !Required.IsEmpty() && !Required.ContainsByPredicate([&Planning](const FEcoFactId Fact) { return !Planning.Facts.Get(Fact); });
+	}
+}
+
 void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 {
 	if (Goal < 0)
@@ -48,7 +63,8 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 		Entry.Weight = Goals[Index].Weight;
 		Entry.Inertia = Index == Memory.CurrentGoal ? Settings.CurrentGoalInertia : 1.f;
 		Entry.Discouragement = Memory.GetDiscouragement(Index, Now, Settings);
-		Entry.Score = Entry.Urgency * Entry.Weight * Entry.Inertia * Entry.Discouragement;
+		Entry.bIsMet = IsMet(State.Planning, Index);
+		Entry.Score = Entry.bIsMet ? 0.f : Entry.Urgency * Entry.Weight * Entry.Inertia * Entry.Discouragement;
 	}
 
 	// Stable, so equal scores keep the goals' order and the result never depends on sorting details.

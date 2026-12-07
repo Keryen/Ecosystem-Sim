@@ -56,7 +56,10 @@ struct ECOSIM_API FEcoNeedDefinition
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Fact"))
 	FGameplayTag SatisfiedFact;
 
-	/** Value of this need at which Satisfied Fact turns false: 0 is satisfied, 1 is desperate. */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0", ClampMax = "1"))
+	/**
+	 * Value of this need at which Satisfied Fact turns false: 0 is satisfied, 1 is desperate. The smallest value is
+	 * 0.01, so the fact never turns false right after the need is satisfied.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0.01", ClampMax = "1"))
 	float SatisfiedThreshold = 0.5f;
 };
