@@ -29,13 +29,17 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	float CurrentGoalInertia = 1.25f;
 
 	/**
-	 * How much a goal is held back right after the creature found no way to reach it: its score is multiplied by this,
-	 * then recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back.
+	 * How much a goal is held back right after it failed (the creature found no way to reach it, or an action of its plan
+	 * failed): its score is multiplied by this, then recovers over Discouragement Seconds. 0 blocks the goal at first; 1
+	 * does not hold it back.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
 	float FailureDiscouragement = 0.1f;
 
-	/** Seconds of simulation time for a goal to recover fully after a failure. 0 means failures are not held against it. */
+	/**
+	 * Seconds of simulation time for a goal to recover fully after a failure; until then it cannot interrupt what the
+	 * creature is doing. 0 means failures are not held against it.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
 
@@ -68,6 +72,9 @@ struct ECOSIM_API FEcoGoalMemory
 
 	/** Goal's discouragement at Now: Settings.FailureDiscouragement right after a failure, rising in a straight line back to 1. */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
+
+	/** True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds before Now. */
+	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
 	 * True while Goal failed less than one re-score interval before Now: it is not planned again until the next regular

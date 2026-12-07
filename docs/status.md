@@ -2,6 +2,25 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-08
+
+**Done**
+- Planning-chat audit of f30929e..9663244: no bugs. Fixes (764d39e): `EcoAgentUpdate.h` states that a plan chosen at a re-score starts its first action on the next frame; DrinksAgainWhenThirstReturns asserts that start frame and counts re-scores; a new frame-update test shows an action that fails as it starts is retried at most once per interval; goals.md says a failed goal waits one re-score interval; the previous entry names the carried-over entry.
+- Point 30 (Enrique took Claude's lean): a goal that failed less than Discouragement Seconds ago can take over a free creature but cannot interrupt a running plan, and is not searched while a plan runs (`FEcoGoalMemory::IsDiscouraged`). Fixes the audit's starvation case: a Hunt whose Chase fails at every start restarted a 2-second Drink at each re-score, so the fox never drank. Test-first, mutation-checked; GoalWithoutPlanDoesNotInterrupt now turns failures off so it still pins point 27. Goals guide, the two discouragement tooltips, architecture.md and point 29's cost updated.
+- Point 22's warning repeats per retry and per creature: logged once per action and need in M4, when actions are shared (note, decisions and the M4 species task in plan.md).
+
+**Decisions** (also in decisions.md)
+- Point 30, and the NeedNotRelieved warning becoming once per action and need in M4.
+
+**Open questions** (for planning)
+- When locomotion brings an open-ended fallback (a wander), a goal that failed once waits the full Discouragement Seconds before it can interrupt it (point 30); revisit then.
+- Carried over: as in the 2026-12-07 entry labelled "M2 executor: points 22-29 and the subsystem wiring".
+
+**Next task**
+- M2 executor piece 3: removal and re-entry (End called once when a creature is removed, an abort or goal change from inside an action, the IsValidIndex ensure, a parent tag left out of its own group), with point 30's hold-back kept in mind for aborts from inside an action. Then pieces 4-6 as in the previous entry.
+
+**Numbers**: 164 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 40 agents (11 store, 18 planning, 4 update, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 24 actions (19 execution, 5 action). Benchmark unchanged: 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-07 (M2 executor: points 22-29 and the subsystem wiring)
 
 **Done**
@@ -272,35 +291,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Numbers**: 62 planner tests passing (8 registry, 5 world state, 38 search, 4 scratch, 7 trace). Benchmark (Development Editor): 20 actions 1.20e+06 plans per second (0.836 µs), 50 actions 6.96e+05 (1.438 µs), 100 actions 5.81e+05 (1.723 µs); scaling with 10/30/60 dead ends 1.531/5.925/17.97 µs; competition 3.132 µs.
 
-## 2026-11-30
-
-**Done**
-- M1 quiz done in chat and reviewed. Worth re-reading before M2: the admissibility rule behind the heuristic, and what negative effects do to backward search.
-- Docs-vs-code audit from the planning chat, all wording fixes, no decisions or code changed:
-  - plan.md: M1 "Regressive A*" now names the scaled heuristic; M1 "Micro-benchmark" describes the performance-filtered tests instead of "measurement code behind a macro".
-  - brief.md: "Fact" no longer mentions enum facts (an open M2 decision); goals renumbered 1-8.
-  - decisions.md: two entries moved to Superseded: "Visual and debug tools may be generated… I write the systems they display" (replaced by the CLAUDE.md working agreement; generating debug tools freely is still the rule there) and "Watch Blueprint's future in UE6" (resolved by the 2026-11-27 wrapper decision).
-  - notes/m1-planner-second-plan.md: benchmark wording, and the final count of 46 tests in the Outcome.
-  - notes/m1-planner-tests.md: dated note that enum facts moved to M2.
-  - notes/m1-regressive-search.md: dated pointers in the Heuristic and Open list bullets to the Settled updates.
-  - plans/2026-11-26-m1-planner-second.md: an "As built" line under the title.
-  - references.md: Red Blob note says the best-cost key is state and depth.
-
-**Open questions** (for M2's design notes, raised by the audit)
-- Plan candidates: decisions.md and architecture.md say "one plan candidate per nearby resource"; plan.md's context-costs task says candidates are seeded as roots of one search (Conway). `Plan()` takes one goal with a single root at cost 0, and in a regressive search all candidates share the goal facts while a target's cost sits in the first action to run. Decide in that task's design note, then align all three docs.
-- Runtime costs: `FEcoActionDef::Cost` must be greater than zero but nothing enforces it. Distance-based costs can reach 0 at the resource; a zero cost makes the scaled heuristic 0 (still correct, but uniform-cost search), and a negative cost breaks optimality. Decide a floor for computed costs, and whether `Plan` should `ensure` positive costs in development builds.
-- Procedural check: needs a hook in the request that keeps EcoPlanner Engine-free (an EcoPlanner-side interface or function reference that EcoSim implements).
-- Negative effects or enum facts: either changes the search's assumptions (positive-only effect masks; facts already true dropping out). Extend the oracle test in the same task.
-- Fact budget: 64 facts per species, and M5's perception bands each cost one. Set each M2 species' budget in its first design note.
-- Module dependencies: decisions.md (2026-10-30) reviews Public dependencies "at the end of a later milestone". EcoSim gets its first real code in M2: review now or at the end of M2?
-- Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
-
-**Next task**
-- M2 (One creature lives): reading list with the matching "To consider in EcoSim" items, then the first design note.
-
-**Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark unchanged since 2026-11-27: 20 actions 1.23e+06 plans per second, 50 actions 8.61e+05, 100 actions 6.84e+05 (latest run after the retrospective fixes).
-
 ## Earlier sessions (summary)
+
+2026-11-30: M1 quiz done and reviewed (worth re-reading: the heuristic's admissibility rule, and what negative effects do to backward search). A docs-vs-code audit from the planning chat fixed wording in plan.md, brief.md, decisions.md (two entries superseded), the M1 notes and references.md; no decisions or code changed. Its open questions (plan candidates as search roots, a floor for runtime costs, the procedural-check hook, negative effects or enum facts, the fact budget, when to review module dependencies) were settled in M2's notes or carried into later entries.
 
 2026-11-26 to 2026-11-27: M1 finished. Regressive A* written (design note docs/notes/m1-regressive-search.md; node = unsatisfied goal facts as a uint64 mask, best cost keyed by state and depth after an audit found a deeper path hiding a plan). The M1 finishing plan built in reviewed pieces: audit regressions, determinism, reusable caller-owned scratch, a development-only search trace, the benchmark (`RunTests.bat EcoSim.Benchmark`) and a 200-domain oracle test; a retrospective added cost-scaled heuristics, unknown ids as unreachable and fewer-action tie-breaks. Product direction: designers are the main users, a user guide in docs/guide/ from M2, a minimal live debug view in M2. Decisions: no plan cache in M1 (revisit in M8), EcoPlanner in `Source/`, unity builds stay on with test data inside each test. The AI and Games 2025 programme was graded into the reading map. Open questions (non-goals, genes, M7 reproducibility, M5 alertness, M9 attention, M2 graybox test style) were carried into later entries. Last numbers: 46 planner tests; 20 actions 1.39e+06 plans per second.
 

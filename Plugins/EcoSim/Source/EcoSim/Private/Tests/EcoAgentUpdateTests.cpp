@@ -14,6 +14,7 @@ namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_UpdateTest_Thirst, "Need.Test.Update.Thirst");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_UpdateTest_Hydrated, "Fact.Test.Update.Hydrated");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_UpdateTest_Fed, "Fact.Test.Update.Fed");
 
 	/** Simulation seconds between two frames. */
 	constexpr double FrameSeconds = 0.1;
@@ -137,6 +138,42 @@ bool FEcoAgentUpdateTest_FailingActionRetriedOncePerInterval::RunTest(const FStr
 
 	TestTrue(TEXT("A Drink that fails as it starts is retried"), Calls.Starts > 1);
 	TestTrue(TEXT("But at most once per half-second re-score interval: 4 times in 2 seconds, not every other frame"), Calls.Starts <= 4);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother, "EcoSim.Agents.Update.FailingGoalDoesNotStarveAnother", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Fox;
+	FEcoGoalDefinition& Hunt = Fox.Definitions.Goals.AddDefaulted_GetRef();
+	Hunt.RequiredFacts.AddTag(TAG_UpdateTest_Fed);
+	Hunt.Weight = 20.f;
+	FEcoGoalDefinition& Quench = Fox.Definitions.Goals.AddDefaulted_GetRef();
+	Quench.RequiredFacts.AddTag(TAG_UpdateTest_Hydrated);
+
+	FEcoTestActionCalls ChaseCalls;
+	FEcoTestAction Chase;
+	Chase.Calls = &ChaseCalls;
+	Chase.TicksToFinish = 0;
+	Chase.bFails = true;
+	Chase.EffectsTrue.AddTag(TAG_UpdateTest_Fed);
+	FEcoTestActionCalls DrinkCalls;
+	FEcoTestAction Drink;
+	Drink.Calls = &DrinkCalls;
+	Drink.TicksToFinish = 20;
+	Drink.EffectsTrue.AddTag(TAG_UpdateTest_Hydrated);
+	Fox.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Chase));
+	Fox.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Drink));
+	Fox.Planning.Build(Fox.Definitions);
+	FEcoPlanScratch Scratch;
+
+	// Hunt's Chase fails as it starts. Even held back (20 x 0.1 = 2), Hunt outranks Quench at every re-score while the 2-second Drink runs.
+	RunFrames(Fox, Scratch, 0, 30);
+
+	TestEqual(TEXT("The held-back Hunt never interrupts the Drink, so it starts once"), DrinkCalls.Starts, 1);
+	TestTrue(TEXT("And finishes"), DrinkCalls.Ends == 1 && DrinkCalls.LastEnd == EEcoActionEnd::Succeeded);
+	TestTrue(TEXT("Hunt is tried again once the fox is free"), ChaseCalls.Starts > 1);
 	return true;
 }
 

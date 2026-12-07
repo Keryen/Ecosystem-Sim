@@ -10,8 +10,8 @@ A goal is something a creature tries to achieve: drink, eat, rest, explore. Need
 - **Goals already reached.** A goal whose Required Facts all hold is met and scores 0, so the creature turns to something else. It competes again once one of those facts turns false, for example when its need grows past the threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)). A goal with no Required Facts is never met.
 - **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
 - **When it chooses.** A creature re-scores its goals every **Evaluation Seconds**, not every frame. Creatures added together re-score at different moments, so a herd does not all change its mind on the same frame.
-- **While a plan runs.** At each re-score the creature keeps its current plan, and its running action, unless a goal ranked above it can be reached. Then it stops the running action and switches. Stopping this way is not a failure.
-- **Goals that fail.** A goal fails when the planner finds no way to reach it, or when an action of its plan fails, including an action that leaves its need too high (see [Actions](actions.md)). A failed goal is held back for a while: its score is multiplied by **Failure Discouragement**, which recovers to normal over **Discouragement Seconds**, and it is not tried again for one re-score interval (**Evaluation Seconds**) after it failed. Meanwhile the creature turns to its next goal, or idles. A goal so much heavier than the others that it still ranks first while held back is retried at each re-score (twice a second at the default) until it works or its need drops.
+- **While a plan runs.** At each re-score the creature keeps its current plan, and its running action, unless a goal ranked above it can be reached. Then it stops the running action and switches. Stopping this way is not a failure. A goal that failed recently (still held back, see below) never interrupts a plan this way; it waits until the creature is free.
+- **Goals that fail.** A goal fails when the planner finds no way to reach it, or when an action of its plan fails, including an action that leaves its need too high (see [Actions](actions.md)). A failed goal is held back for a while: its score is multiplied by **Failure Discouragement**, which recovers to normal over **Discouragement Seconds**, and it is not tried again for one re-score interval (**Evaluation Seconds**) after it failed. Meanwhile the creature turns to its next goal, or idles. A goal so much heavier than the others that it still ranks first while held back is retried whenever the creature is free, at most once per re-score interval, until it works or its need drops; it does not interrupt the creature's other goals while held back, so they still finish.
 
 ### A worked example
 
@@ -53,7 +53,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 |---|---|---|
 | **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. | 1.25 |
 | **Failure Discouragement** | Multiplies a goal's score right after it failed: the planner found no way to reach it, or an action of its plan failed. 0 blocks the goal at first; 1 does not hold it back. | 0.1 |
-| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. 0 means failures are not held against a goal. | 30 |
+| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
 | **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
 
 ## Tuning tips
@@ -63,7 +63,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 - **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
 - **Require what the goal achieves, not where the creature stands.** Drink should require `Fact.Hydrated`, not `Fact.Location.Water`: a location fact stops holding as soon as the creature walks away, so the goal would never count as reached and would keep competing at low urgency.
 - **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0.
-- **A creature keeps retrying a goal that cannot work?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
+- **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
 
 ## What comes next
 

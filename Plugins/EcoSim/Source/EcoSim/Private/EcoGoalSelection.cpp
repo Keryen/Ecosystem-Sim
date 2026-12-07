@@ -48,6 +48,11 @@ float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, cons
 	return FMath::Lerp(Settings.FailureDiscouragement, 1.f, Recovered);
 }
 
+bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
+{
+	return GetDiscouragement(Goal, Now, Settings) < 1.f;
+}
+
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.

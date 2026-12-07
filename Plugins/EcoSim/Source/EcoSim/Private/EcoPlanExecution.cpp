@@ -162,7 +162,14 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
-		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, State.Definitions.GoalSelection))
+		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
+		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
+		{
+			continue;
+		}
+
+		// A goal that failed recently may take over a free creature but not interrupt its plan, so a goal that keeps failing cannot restart another forever.
+		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			continue;
 		}
