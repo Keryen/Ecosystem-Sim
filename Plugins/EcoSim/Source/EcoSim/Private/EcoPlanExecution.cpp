@@ -5,6 +5,7 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoGoalSelection.h"
+#include "EcoPlanSearch.h"
 #include "EcoSimLog.h"
 
 namespace
@@ -118,4 +119,44 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			EcoGoals::RequestEvaluation(State, Now);
 		}
 	}
+}
+
+void EcoPlanExecution::StartPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
+{
+	FEcoRunningPlan& Plan = State.RunningPlan;
+	if (!ensureMsgf(!Plan.bActionStarted, TEXT("EcoSim: a new plan was asked for while an action runs; the action must end first.")))
+	{
+		return;
+	}
+
+	FEcoPlanRequest Request;
+	Request.Current = State.Planning.Facts;
+	Request.Actions = State.Planning.Actions;
+
+	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
+	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
+	{
+		if (Score.Score <= 0.f)
+		{
+			break;
+		}
+
+		Request.Goal = State.Planning.Goals[Score.Goal];
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
+		Score.PlanStatus = Result.Status;
+		if (Result.Status == EEcoPlanSearchStatus::Found)
+		{
+			Plan.Goal = Score.Goal;
+			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
+			State.GoalMemory.CurrentGoal = Score.Goal;
+			return;
+		}
+
+		// Discouraged like a goal whose plan failed, so a goal that cannot be planned stops winning every re-score.
+		State.GoalMemory.RecordFailure(Score.Goal, Now);
+	}
+
+	Plan.Goal = INDEX_NONE;
+	Plan.Cursor = FEcoPlanCursor();
+	State.GoalMemory.CurrentGoal = INDEX_NONE;
 }

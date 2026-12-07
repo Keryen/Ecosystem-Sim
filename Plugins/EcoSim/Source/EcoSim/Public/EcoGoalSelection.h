@@ -4,7 +4,9 @@
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
+#include "EcoPlanTypes.h"
 #include "Math/NumericLimits.h"
+#include "Misc/Optional.h"
 #include "UObject/ObjectMacros.h"
 #include "EcoGoalSelection.generated.h"
 
@@ -84,6 +86,9 @@ struct ECOSIM_API FEcoGoalScore
 
 	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
 	bool bIsMet = false;
+
+	/** How planning for the goal ended at this re-score, for the debugger; unset if it was not planned. */
+	TOptional<EEcoPlanSearchStatus> PlanStatus;
 };
 
 /** Every goal's score, best first: the order in which goals are tried when a plan cannot be found. */
