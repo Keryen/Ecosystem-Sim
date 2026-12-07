@@ -2,7 +2,7 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
-## 2026-12-07 (planning chat: tracker and audit)
+## 2026-12-07 (planning chats: tracker, audits, playground polish)
 
 **Done**
 - Tracker changed by the planning chat: the Playground tab now links the GitHub Pages build (https://keryen.github.io/Ecosystem-Sim/), and `playground.js` was removed from the artifact; an architecture diagram and Samuel's onboarding link were added.
@@ -10,6 +10,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Audit of d29fb81..a5e1cc2: no bugs found; the tests cover the threshold, the single report, the fact staying false when the need drops, met goals, partly met goals and the fallback.
 - Close-milestone skill (4d88180): `.claude/skills/close-milestone` runs a milestone close in order (Done when check, fresh-eyes review, verified findings, triage, audit file, records, quiz in chat); CLAUDE.md points to it instead of listing the steps. Its "Update the records" step also checks README's "In development" line and REFERENCES.md, after the audit of a5e1cc2..69b2f12.
 - Unreal MCP (the editor's experimental MCP server) considered and deferred (4d88180): docs/notes/tooling-unreal-mcp.md says where it would help (graybox maps, filling species assets, tests with the editor open) and where it must not be used (framework code); the M6 graybox task asks to decide on it before starting.
+- Playground polish from a planning chat, reviewed and committed (f464531): a credit drawn into the map's corner so screenshots carry it, and fixes for everything Impeccable's detector (v4.13.2) found at 1280 and 390 px (line length, an overflowing heading, heading levels, placeholder contrast, text wrapping, the experiment note's stripe). Checked in headless Edge: the page mounts and the section titles are h2.
+- Impeccable not set up yet: Node.js is not installed on this machine (no `node`, `npm` or `npx`), and its live mode needs Node 22.18 or newer; the audit of the running page waits for it. Enrique to install Node.
 - No plugin code changed.
 
 **Decisions** (also in decisions.md)
