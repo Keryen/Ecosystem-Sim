@@ -3,12 +3,14 @@
 #pragma once
 
 #include "EcoAgentStore.h"
+#include "EcoPlanTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "EcoSimSubsystem.generated.h"
 
 /**
  * Owns the ecological state of one game world: every creature's data, kept apart from the actors that show it.
- * Ticks once per frame to re-score the goals of the creatures that are due; actors never tick for the simulation.
+ * Updates every creature once per frame: its needs' facts, its running action, and its goals and plan when its
+ * re-score is due. Actors never tick for the simulation.
  */
 UCLASS()
 class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
@@ -32,7 +34,7 @@ public:
 	 */
 	double GetTimeSeconds() const;
 
-	/** Re-scores the goals of every creature that is due. */
+	/** Updates every creature for this frame. */
 	virtual void Tick(const float DeltaTime) override;
 
 	/** Stat for profiling the subsystem's tick. */
@@ -45,4 +47,7 @@ protected:
 private:
 	/** Every creature in this world. */
 	FEcoAgentStore Agents;
+
+	/** The planner's reusable memory, shared by every creature, since they plan one at a time. */
+	FEcoPlanScratch PlanScratch;
 };

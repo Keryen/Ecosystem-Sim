@@ -1,7 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoSimSubsystem.h"
-#include "EcoGoalSelection.h"
+#include "EcoAgentUpdate.h"
 #include "Engine/World.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoSimSubsystem)
@@ -36,7 +36,7 @@ void UEcoSimSubsystem::Tick(const float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	const double Now = GetTimeSeconds();
-	Agents.ForEach([Now](FEcoAgentState& State) { EcoGoals::UpdateIfDue(State, Now); });
+	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime); });
 }
 
 TStatId UEcoSimSubsystem::GetStatId() const

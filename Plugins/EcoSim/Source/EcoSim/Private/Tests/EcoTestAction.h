@@ -3,6 +3,8 @@
 #pragma once
 
 #include "EcoAction.h"
+#include "EcoAgentState.h"
+#include "GameplayTagContainer.h"
 #include "EcoTestAction.generated.h"
 
 /** What a test action's lifecycle calls did, kept by the test because the action itself is stateless. */
@@ -48,14 +50,14 @@ struct FEcoTestAction : public FEcoAction
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
 	{
 		++Calls->Starts;
-		return TicksToFinish == 0 ? Finish() : FEcoActionResult::Running();
+		return TicksToFinish == 0 ? Finish(Context) : FEcoActionResult::Running();
 	}
 
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
 	{
 		++Calls->Ticks;
 		const int32 Ticks = ++Context.GetInstanceData<FEcoTestActionInstanceData>().Ticks;
-		return Ticks >= TicksToFinish ? Finish() : FEcoActionResult::Running();
+		return Ticks >= TicksToFinish ? Finish(Context) : FEcoActionResult::Running();
 	}
 
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override
@@ -71,13 +73,26 @@ struct FEcoTestAction : public FEcoAction
 	/** Fails with reason TestFailure instead of succeeding. */
 	bool bFails = false;
 
+	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
+	FGameplayTag NeedToRelieve;
+
 	/** Where the calls are counted; owned by the test, never null. */
 	FEcoTestActionCalls* Calls = nullptr;
 
 private:
-	/** The result it finishes with: success, or failure if told to fail. */
-	FEcoActionResult Finish() const
+	/** The result it finishes with: failure if told to fail, otherwise success after relieving its need. */
+	FEcoActionResult Finish(const FEcoActionContext& Context) const
 	{
-		return bFails ? FEcoActionResult::Failed(TEXT("TestFailure")) : FEcoActionResult::Succeeded();
+		if (bFails)
+		{
+			return FEcoActionResult::Failed(TEXT("TestFailure"));
+		}
+
+		if (FEcoNeedState* const Need = Context.State.FindNeed(NeedToRelieve))
+		{
+			Need->Reduce(1.f, Context.Now);
+		}
+
+		return FEcoActionResult::Succeeded();
 	}
 };
