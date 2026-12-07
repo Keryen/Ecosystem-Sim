@@ -2,6 +2,26 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-07 (planning chat: tracker and audit)
+
+**Done**
+- Tracker changed by the planning chat: the Playground tab now links the GitHub Pages build (https://keryen.github.io/Ecosystem-Sim/), and `playground.js` was removed from the artifact; an architecture diagram and Samuel's onboarding link were added.
+- CLAUDE.md "Current status" now says `docs/playground/` is the only copy and the tracker tab only links to it; the 2026-12-04 tab decision moved to Superseded in decisions.md.
+- Audit of d29fb81..a5e1cc2: no bugs found; the tests cover the threshold, the single report, the fact staying false when the need drops, met goals, partly met goals and the fallback.
+- No plugin code changed.
+
+**Decisions** (also in decisions.md)
+- The 2026-12-04 decision (playground as a tracker tab in its own file) is superseded by the 2026-12-07 Pages decision.
+
+**Open questions** (for planning)
+- Before piece 2, for Enrique to decide: (a) what happens when an action makes a satisfied fact true while its need is still at or above the threshold (the next update turns it false and the creature re-plans in a loop); (b) whether falling through the ranking on NoPlan stops at goals scoring 0. Each comes with a test.
+- Carried over: as in the entry below.
+
+**Next task**
+- Unchanged: M2 executor piece 2, after (a) and (b) are decided.
+
+**Numbers**: unchanged from the entry below (147 tests).
+
 ## 2026-12-07
 
 **Done**
@@ -275,50 +295,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Numbers**: 26 planner tests passing (5 registry, 5 world state, 16 search); benchmark not measured yet.
 
-## 2026-11-24 (session spanning 2026-11-17 to 2026-11-24)
-
-**Done**
-- GDC 2015 GOAP talk notes checked against the full transcript and expanded; six refinements folded into the plan (M1 procedural check sees desired values, M2 reactions below a threshold and target stickiness, M3 rejected alternatives per decision, M5 distance-delayed events, M7 planner analytics).
-- README rewritten for plugin users (no status, no file names, no extension or roadmap sections; licence deferred).
-- Working agreement changed in CLAUDE.md: pair coding in small reviewable pieces, Enrique understands every line before it is committed; never a whole system in one go. Also: Claude regenerates project files after any file change; member order rule in docs/coding-standards.md.
-- M1 Task 1: RunTests.bat and FEcoFactRegistry, 5 tests green. Visual Studio showed false errors until the solution was reloaded, because EcoPlanner/Public had been empty at the previous regeneration.
-- M1 Task 2: FEcoWorldState (one uint64, Set, Get, operator==, GetTypeHash), paired piece by piece; 10 tests green. Plan task "World state" ticked.
-- M1 Task 3: EcoActionDef.h and EcoPlanTypes.h committed. FEcoPlanBudget kept as a struct (budgets vary per request: tests now, per-agent importance in M8); FEcoActionIndex alias added for readability. The headers get their first compile in Task 4.
-- Supplied talk PDFs copied to docs/sources/ (git-ignored); CLAUDE.md now asks for the matching "To consider in EcoSim" items at the start of each task.
-- Eleven talks reviewed (KCD NPC LOD, AI visualisation, ACU crowds, Pentheny and Fray steering, quadruped locomotion, Nightingale, RimWorld, and notes on Graham's utility AI, the GDC 2024 trick session and The Sims 3 personalities); takeaways in docs/references.md, entries in docs/reading-map.md, refinements folded into docs/plan.md tasks and Reading lists for M1–M9.
-- CLAUDE.md: commit locally, never push (Enrique reviews and pushes); README describes the finished plugin and changes only when the design changes.
-- docs/architecture.md brought in line with CLAUDE.md and decisions.md (propositional planner, Blueprint path, Unreal-only debug tools, needs and genetics in the framework role, a "two shapes" section on FEcoAction vs FEcoActionDef).
-- README rewritten in the style of urosidoki/htn_planner: plain opening sentence, rabbit example with the backwards search, Mermaid loop diagram, layout table, references; Visual Studio 2026 corrected. HTN Planner takeaways in docs/references.md and folded into the plan: development-only search trace (M1), caller-owned search buffers (M1 benchmark), plan cursor (M2), reporting unknown facts (M4), Natvis for the world state (M3). M1 plan: Task 4 must not choose nodes by TSet/TMap iteration.
-- Talk links added to docs/sources/LINKS.md (Cournoyer, Karlsson, Nightingale, RimWorld). Reading map gains a Game AI Uncovered section (Volume Three, 11 chapters graded from titles; Volumes One and Two contents not found online) and a "Recordings to check later" list (Sunshine-Hill GDC 2026, AI and Games 2026 talks, Kogelnig 2025 link, Marko KCD2 video, Merrill 2014). Reading map now has 113 graded entries.
-- Orkin's F.E.A.R. paper read and checked against our notes: two "F.E.A.R. facts" came from Tommy Thompson's video, not the paper, and the paper implies but does not state regressive search (source note added to decisions.md); it confirms targets chosen outside the planner and failure memory. New docs/reference-usage.md logs every applied use of a reference; CLAUDE.md now asks to re-read references when a task applies them, log the use, and flag GDC slides without a talk link.
-- 2026-11-25: README restructured to follow urosidoki/htn_planner's section order (project status, overview, how it works before the example, requirements, build, debugging decisions, layout, tests, documentation, author, third-party software, license). References moved out of the README into a curated REFERENCES.md at the root (14 entries, public links only). GDC Vault page for Vehkala and Merrill's Out of Sight talk found by Enrique (1020590) and added. Kogelnig's GDC 2025 large-world navigation talk (1035587) added to the reading map as Optional, Later (120 graded entries); the 2025 determinism talk video (YouTube H3B_C0qV3ok) found by Enrique and linked.
-- 2026-11-25: Two CAPCOM Open Conference RE:2026 talks (Hashimoto on Resident Evil Requiem's gaze, deaths and hit reactions; Abe, Nomura and Hirata on auto-play QA) added from the planning chat's summary, after Claude Code checked it against the Docswell speaker scripts. Hashimoto's points held; the summary had dropped that Abe's System 2, hard and soft constraints and entropy are LLM techniques. Folded into M3 (top 3 candidates and the margin), M5 (perception bands as facts), M8 (frame-cost heatmap and camera route) and a pointer in M9; two Optional reading-map entries (122 graded entries) and the demo segments on the watch list. Not adopted: least-recently-used targets in M2, decision entropy in M3, a pre-written M9 attention design note, and reference-usage rows (the ideas are not applied yet).
-- Reference review (2026-11-25): Sunshine-Hill's navigation slides and the Evans 2011 paper read; the planning chat's Evans summary corrected (post-conditions do not prevent repeated failure; failure memory and rechecking preconditions do); GDC 2015 Higley and Conway decks checked against the notes (no contradictions, details added); engine features for the M2 adapter confirmed in UE 5.8 (FindPathAsync, CostLimit, HeuristicScale). 15 more free Game AI Pro chapters added to the reading map (now 102 entries) after scanning all 158. Findings folded into M2, M3, M4, M5, M6 and M7 tasks.
-- Planning-chat changes applied: reading map regraded (Essential, Recommended, Optional; [core] in docs/plan.md marks Essential) with a category on every entry; Orkin, Lague and the Unreal debugger docs added to the map as Essential; four new references (Sea of Thieves testing, Evans 2011 traits paper, Horizon Zero Dawn herds, Kogelnig on determinism) with "To consider" notes; a follow-ups section. Kogelnig's determinism talk was not found by web search, then supplied by Enrique and read (next bullet).
-- UE6: Epic's post (checked on unrealengine.com) confirms UE6 will ship without Blueprints or the Actor Gameplay Framework; noted under the "Watch Blueprint's future in UE6" decision, decision pending.
-- CLAUDE.md: the milestone quiz runs when a milestone's last task is ticked; each status entry ends with a "Numbers" line.
-- Kogelnig's determinism talk (AI and Games 2025) read from the slides Enrique supplied; takeaways in docs/references.md, local copy in docs/sources/. M7's fixed-step task now names the reproducibility rules and an end-state hash regression test. Engine check: Game targets compile with /fp:fast, Editor targets with /fp:precise (BuildSettingsVersion V7), so headless editor runs and packaged games differ in floating-point rules.
-
-**Decisions**
-- None new. The talks' suggestions are written into the plan's task wording and raised in each task's design note. The UE6 note records news, not a decision.
-
-**Open questions**
-- M4 Blueprint wrapper: keep it for UE5 users, slim it down, or drop it. Decide before M4.
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-- M7 reproducibility: movement included or simulation state only? Kogelnig's talk points at simulation state plus the reduced tier's path-following adapter, not AIController and CharacterMovement; settle in the M7 design note.
-- Negative preconditions and effects, or enum facts, in FEcoActionDef: now the M2 task "Action contract, part 2".
-- M5 alertness: stored levels that change and decay (the plan's Shadow of Mordor-style alertness) or derived from facts and needs each time (Hashimoto's mental states, as the planning chat suggested)? Hysteresis at perception band edges needs per-agent memory either way, and the answer decides whether simulation LOD must preserve alertness on demotion. Settle in the M5 design note.
-- If gaze or attention is ever simulated (M9), where does its selector live: a view-side component, or the anim instance? Check against the "one agent component" rule in the M9 design note.
-- The supplied notes on Graham, the GDC 2024 trick session and The Sims 3 had three errors against the project: "EcoSim has no planner" (it uses GOAP), an M8 idea of steering populations towards target ratios (breaks the safety-net rule), and an overstated "death by a thousand cuts" risk (EcoSim already chooses goal, then target, deterministically).
-
-**Next task**
-- Sturtevant read (2026-11-25); takeaways in docs/references.md. Reference audit: no PDFs are on GitHub (only notes and links; local copies in the git-ignored docs/sources/). Every reference is in a milestone reading list; 17 design ideas from the notes had not reached the plan's task wording and were folded in (locomotion request context, cheap candidate ranking, claim release on abort, repeat-failure discouragement, fast and slow test sets, determinism test, inline allocators, regressive chain and valid actions in the debugger, facts from one owner, NavMesh carving, Lague grid ideas, Smart Objects as attractors, herd group agents and flee or fight split, carcass idea). Choice routing stays in the reading map only, since the plan has no after-v1 section.
-- Task 4: regressive A* and the rabbit-world tests, paired piece by piece.
-
-**Numbers**: 10 planner tests passing (5 registry, 5 world state); benchmark not measured yet.
-
 ## Earlier sessions (summary)
+
+2026-11-17 to 2026-11-25: M1 tasks 1-3 done (RunTests.bat and FEcoFactRegistry, FEcoWorldState, the action and plan type headers; 10 tests); README rewritten for plugin users in the style of urosidoki/htn_planner, with references moved to a curated REFERENCES.md; CLAUDE.md gained pair coding in small reviewed pieces, commit locally and never push, re-reading references when a task applies them, docs/reference-usage.md, the milestone quiz and the Numbers line; many talks and papers reviewed (Orkin checked against the paper, Sturtevant, Evans, Sunshine-Hill, Kogelnig on determinism, two CAPCOM RE:2026 talks, eleven GDC talks) with takeaways in docs/references.md and refinements folded into the plan and reading map (graded Essential, Recommended, Optional). No new decisions; its open questions (Blueprint wrapper in M4, non-goals, genes, M7 reproducibility, M5 alertness, M9 attention) were carried into later entries or settled since.
 
 2026-11-15 to 2026-11-16: M1 started with the design note docs/notes/m1-planner-tests.md and the plan docs/plans/2026-11-15-m1-planner-tests.md (registry, world state, types, regressive A* with the five rabbit cases plus three edge cases); sources checked first (AutomationTest.h flags in 5.8, the engine's GameplayTagQueryTests.cpp pattern, CQTest, Skarupke's chapter, the automation command line); RunTests.bat and the first five registry tests written, red as expected; Jacopin's chapter read (measure-first method, bitset states, fixed-size plans, scaling and competition tests). Decision: planner tests use the classic automation macros inside EcoPlanner, CQTest from M2 for tests that need a world. Its open questions were carried into later entries.
 

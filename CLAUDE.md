@@ -24,7 +24,7 @@ I want to understand every part of this project and keep the learning.
 ## Current status
 
 Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
-The tracker also has a Playground tab (a browser sandbox of the plants, rabbits and foxes world with a naive placeholder brain, for balancing needs and populations): its code is `playground.js` plus the `renderPlayground`/`ensurePlayground` loader in `index.html`. Tracker syncs keep both and never rewrite or remove `playground.js`.
+The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (https://keryen.github.io/Ecosystem-Sim/) by its own workflow; the repo copy is the only copy. The tracker's Playground tab only links to that page: tracker syncs keep the tab and its `renderPlayground` link, and don't add the playground's code back to the tracker.
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
