@@ -14,10 +14,10 @@ The playground is for questions about **balance**: which needs, rates and ecolog
 
 ## Using it
 
-- **Experiments** at the top each start a new world with one change and say what to watch.
-- **At a glance**: the tiles show each population, its change over the last two minutes and a status; the diagram shows who eats whom; "What just happened" logs droughts, crashes and extinctions.
-- **Map**: hover over a creature for a quick look, click it to follow its needs and reasons in the inspector. Zoom with 1×, 2× and 3×, pick out one species from the key, and use the overlay to see where animals died.
-- **Settings**: every rule and number, presets, and a setup code (one line holding everything that differs from the defaults) to share a setup.
+- **Experiments** at the top each start a new world from the defaults with one change and say what to watch. Anything that replaces your settings (an experiment, Back to defaults, loading a preset or a pasted setup, watching a batch seed) offers "Restore my settings".
+- **At a glance**: the tiles show each population, its change over the last two minutes and a status; on a wide screen they stay in view while you scroll. The diagram shows who eats whom; "What just happened" logs droughts, crashes and extinctions.
+- **Map**: hover over a creature for a quick look, click it (or use Pick a creature in the inspector, which also works from the keyboard) to follow its needs and reasons. Zoom with 1×, 2× and 3× (phones start at 2×), pick out one species from the key, and use the overlay to see where animals died.
+- **Settings**: every rule and number, with an option to show what each one means, a count of changed settings on each card, and a note when changes are waiting for a new world. Presets, and a setup code (one line holding everything that differs from the defaults) to share a setup.
 - **Test across seeds**: run the current settings on many random worlds in the background and see how often every species survives, compare against the defaults or a preset, or sweep one setting across a range. Failed runs come with a short account of how the species died out.
 
 Settings and presets are kept in the browser's local storage. Nothing is loaded from other sites and nothing is sent anywhere.

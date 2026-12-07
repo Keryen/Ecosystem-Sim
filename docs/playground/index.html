@@ -21,8 +21,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-ap
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.15}
 a{color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-header{background:var(--band);color:var(--band-ink);padding:clamp(24px,4vw,44px) 0 clamp(20px,3vw,32px)}
-header h1{font-size:clamp(30px,4.2vw,46px);margin:0 0 10px;text-wrap:balance}
+header{background:var(--band);color:var(--band-ink);padding:clamp(20px,3vw,34px) 0 clamp(18px,2.4vw,26px)}
+header h1{font-size:clamp(30px,3.8vw,42px);margin:0 0 8px;text-wrap:balance}
 header p{margin:0;max-width:62ch;font-size:17px;opacity:.92;text-wrap:pretty}
 #how p{max-width:62ch;text-wrap:pretty}
 header .note{margin-top:12px;font-size:15px;opacity:.8;border-left:3px solid currentColor;padding-left:10px}
@@ -46,8 +46,8 @@ noscript p{padding:24px 0}
   <div class="wrap" id="app"><noscript><p>The playground needs JavaScript.</p></noscript></div>
   <div class="wrap" id="how">
     <h2>How to use it</h2>
-    <p>The world starts running straight away. The tiles along the top show each animal's population and whether it is rising or falling; the diagram beside the map shows who eats whom. Hover over a creature to see what it is doing, or click it to follow its needs and its reason in the inspector.</p>
-    <p>The experiment buttons each start a new world with one change and tell you what to watch. Under Settings every rule can be switched off on its own, and every number can be changed. To test a change properly, use Test across seeds: one run says little, because the same settings can survive on one random world and collapse on another.</p>
+    <p>The world starts running straight away (paused if your system asks for reduced motion; press Play). The tiles along the top show each animal's population and whether it is rising or falling; on a wide screen they stay in view while you scroll, so you can watch the effect of a setting as you change it. The diagram beside the map shows who eats whom. Hover over a creature to see what it is doing, or click it (or press Pick a creature) to follow its needs and its reason in the inspector.</p>
+    <p>The experiment buttons each start a new world from the default settings with one change and tell you what to watch; Restore my settings brings your own settings back. Under Settings every rule can be switched off on its own, and every number can be changed; tick Show what each setting means to read what each number does. To test a change properly, use Test across seeds: one run says little, because the same settings can survive on one random world and collapse on another.</p>
     <p>Settings and presets are kept in this browser only. To share a setup, copy its setup code from Settings and paste it into the same box on another browser.</p>
   </div>
 </main>
@@ -59,7 +59,9 @@ noscript p{padding:24px 0}
 <script>
 {
   const app = document.getElementById("app");
-  try { window.EcoPlayground.mount(app, {autoplay: true, intro: false}); }
+  // Visitors who ask for reduced motion get the world paused; Play starts it.
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try { window.EcoPlayground.mount(app, {autoplay: !still, intro: false}); }
   catch(e){ app.textContent = "The playground could not start: " + (e && e.message); }
 }
 </script>

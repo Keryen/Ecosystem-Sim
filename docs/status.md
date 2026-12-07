@@ -2,6 +2,30 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-07 (playground: Impeccable audit and fixes)
+
+**Done**
+- Impeccable installed at user level (v4.13.2, telemetry off). Node v26.14.0 is installed. The install also added three design-detector hooks to `~/.claude/settings.json` (after UI edits and at session end, in every project).
+- Audit and critique of the playground at 1280 and 390 px, light and dark: two independent Impeccable reviews plus headless-Chrome screenshots and accessibility probes. Scores: audit 15/20, critique 26/40. The detector found nothing.
+- Fixed in `docs/playground/`, all checked in headless Chrome afterwards, with the detector still finding nothing:
+  - **Settings:** experiments, Back to defaults, loading a preset or a pasted setup, and watching a batch seed now offer "Restore my settings"; the old "undo" note was wrong. Saving over a preset and deleting one ask first. Settings show explanations inline (a "Show what each setting means" option), a changed count on each card, and "N changes wait for a new world". Rules spans the full width in three columns.
+  - **Seeing and inspecting:** population tiles stay in view while scrolling on wide screens. "Pick a creature" reaches the inspector from the keyboard, and a map click picks the same creature hover describes.
+  - **Charts and colours:** chart lines reach 3:1 contrast. Browse is olive rather than a second green, and the plant lines are dashed differently. The food web has visible arrows. The phase-plot axis label is no longer clipped.
+  - **Data fixes:** carcass counts are per species (core.js). Tile percentages agree with the status words. The plant tooltip shows percent.
+  - **Accessibility:** screen-reader announcements, distinct names for the six "In this world" checkboxes, chart labels, focus rings.
+  - **Smaller things:** "No deaths yet" before any death, phones start the map at 2×, the world starts paused under reduced motion, and a slightly shorter header.
+  - **Framing:** core.js's header comment no longer calls the rule a stand-in for the planner. Two rules say they are fixed rules, not the animal's choice.
+- Not done (judged not worth it for a showcase page): keyboard shortcuts, keeping focus during batch runs, moving Settings beside the map.
+- No plugin code changed.
+
+**Open questions** (for planning)
+- Keep or remove Impeccable's global hooks (`/impeccable hooks off`).
+
+**Next task**
+- Unchanged: M2 executor piece 2, after (a), (b), 4a and 4b below are decided.
+
+**Numbers**: unchanged (147 tests).
+
 ## 2026-12-07 (planning chats: tracker, audits, playground polish)
 
 **Done**

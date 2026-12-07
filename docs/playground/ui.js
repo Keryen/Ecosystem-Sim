@@ -87,8 +87,8 @@ var RULES = [
   ["territories", "Predators keep territories", "Foxes and wolves don't breed while a same-sex rival is inside their territory, so predators can't outgrow their prey. Off: they breed wherever they are."],
   ["seasons", "Seasons", "Plant growth and pond refill rise in summer and fall in winter, by the season swing under Environment. Off: growth is the same all year."],
   ["droughts", "Scheduled droughts", "Droughts start at the time set under Environment and repeat. Off: none, though the Start drought button still works."],
-  ["preySwitching", "Predators ignore rare prey", "A fox hunts only prey species that make up a fair share of what it has been seeing lately, so a crashing prey is left alone to recover. Off: it hunts whatever is nearest."],
-  ["lonelySearch", "Lonely animals search further", "An adult ready to mate that hasn't found a partner searches further and further, up to three times its normal range. Off: the range never grows."],
+  ["preySwitching", "Predators ignore rare prey", "A fox hunts only prey species that make up a fair share of what it has been seeing lately, so a crashing prey is left alone to recover. A fixed rule here, not a choice the animal makes. Off: it hunts whatever is nearest."],
+  ["lonelySearch", "Lonely animals search further", "An adult ready to mate that hasn't found a partner searches further and further, up to three times its normal range. A fixed rule here, not a choice the animal makes. Off: the range never grows."],
   ["fatReserves", "Fat reserves", "Food eaten beyond full is stored as fat, burned before hunger rises again; plant eaters also nibble early when food is right beside them. Off: no reserves."],
   ["dispersal", "Young animals disperse", "On becoming adult, an animal walks away from where it was born for a while before settling. Off: young stay where they were born."],
   ["carcasses", "Dead animals leave carcasses", "An animal that dies of hunger, thirst or age leaves a carcass. Predators that eat that species, and boars, eat it if it is the nearest food. Off: no carrion."]
@@ -103,8 +103,7 @@ var EXPERIMENTS = [
   {id: "nowolves", label: "Remove the wolves", change: function(p){ p.wolf.on = 0; },
    watch: "Nothing hunts deer or boars any more. Watch them multiply until browse runs short."},
   {id: "nohiding", label: "No hiding places", change: function(p){ p.rules.refuge = 0; },
-   watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."},
-  {id: "defaults", label: "Back to defaults", watch: ""}
+   watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."}
 ];
 var DURATIONS = [[900, "15 min"], [1800, "30 min"], [3600, "1 hour"], [7200, "2 hours"]];
 var SPEEDS = [1, 4, 16, 64];
@@ -200,6 +199,18 @@ function fmtT(t){
   var h = Math.floor(t/3600), m = Math.floor(t/60) % 60, s = t % 60;
   return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s;
 }
+// Chart lines need 3:1 contrast against the page (WCAG 1.4.11). Colours that fall short are darkened on a light
+// page, or lightened on a dark one, a step at a time until they reach it.
+function hexRgb(h){ var m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if(!m) return null; var v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+function relLum(c){ var w = [0.2126, 0.7152, 0.0722]; return c.reduce(function(s, v, i){ v /= 255; return s + w[i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)); }, 0); }
+function contrastOf(a, b){ var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function lineColor(col, bg){
+  var c = hexRgb(col), b = hexRgb(bg); if(!c || !b) return col;
+  var darkBg = relLum(b) < 0.2;
+  for(var k = 0; k < 20 && contrastOf(c, b) < 3; k++) c = c.map(function(v){ return Math.round(darkBg ? v + (255 - v) * 0.12 : v * 0.88); });
+  return "rgb(" + c.join(",") + ")";
+}
+var PLANT_DASH = {plant: [], shrub: [6, 3], browse: [2, 3]};
 function fmtV(v, step){ return step < 1 ? Number(v).toFixed(step < 0.1 ? 2 : 1) : String(Math.round(v)); }
 function mergeParams(src){
   var p = clone(DEFAULTS);
@@ -212,9 +223,9 @@ function mergeParams(src){
 }
 
 var CSS = [
-".pg{--pg-plant:#008a17;--pg-shrub:#ec4647;--pg-browse:#006c10;--pg-rabbit:#6a4ce2;--pg-mouse:#257de0;--pg-deer:#f2a600;--pg-boar:#ee7fac;--pg-fox:#f47230;--pg-wolf:#00b894;--pg-land:#EEF2EA;--pg-fert:#E2EAD9;--pg-burrow:#4A3B2C}",
-"@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#2f9e55;--pg-rabbit:#9887ef;--pg-mouse:#338ced;--pg-deer:#d28e05;--pg-boar:#e24d8b;--pg-fox:#e76624;--pg-wolf:#00a888;--pg-land:#202B26;--pg-fert:#26332B;--pg-burrow:#C9B79A}}",
-":root[data-theme=dark] .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#2f9e55;--pg-rabbit:#9887ef;--pg-mouse:#338ced;--pg-deer:#d28e05;--pg-boar:#e24d8b;--pg-fox:#e76624;--pg-wolf:#00a888;--pg-land:#202B26;--pg-fert:#26332B;--pg-burrow:#C9B79A}",
+".pg{--pg-plant:#008a17;--pg-shrub:#ec4647;--pg-browse:#86701c;--pg-rabbit:#6a4ce2;--pg-mouse:#257de0;--pg-deer:#f2a600;--pg-boar:#ee7fac;--pg-fox:#f47230;--pg-wolf:#00b894;--pg-land:#EEF2EA;--pg-fert:#E2EAD9;--pg-burrow:#4A3B2C}",
+"@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#9887ef;--pg-mouse:#338ced;--pg-deer:#d28e05;--pg-boar:#e24d8b;--pg-fox:#e76624;--pg-wolf:#00a888;--pg-land:#202B26;--pg-fert:#26332B;--pg-burrow:#C9B79A}}",
+":root[data-theme=dark] .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#9887ef;--pg-mouse:#338ced;--pg-deer:#d28e05;--pg-boar:#e24d8b;--pg-fox:#e76624;--pg-wolf:#00a888;--pg-land:#202B26;--pg-fert:#26332B;--pg-burrow:#C9B79A}",
 ".pg-dot.tri{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}",
 ".pg-dot.trid{border-radius:0;clip-path:polygon(0 0,100% 0,50% 100%)}",
 ".pg-dot.hex{border-radius:0;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}",
@@ -284,7 +295,7 @@ var CSS = [
 ".pg-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}",
 ".pg textarea{width:100%;min-height:120px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:8px}",
 ".pg details summary{cursor:pointer;font-weight:500;min-height:32px}",
-".pg-rule{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;margin:10px 0;align-items:start}",
+".pg-rule{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;margin:10px 0;align-items:start;align-content:start}",
 ".pg-rule input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--water)}.pg-rule label{font-size:.92rem;font-weight:500}.pg-rule small{grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}",
 ".pg-rule.changed label{font-weight:700}",
 ".pg-tests{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}",".pg-tests .pg-card{min-width:0}",
@@ -303,7 +314,19 @@ var CSS = [
 ".pg-table .btn{min-height:32px;padding:0 10px;font-size:.85rem}",
 ".pg-table tr.pg-story td{white-space:normal;font-size:.84rem;color:var(--muted);padding-top:0;max-width:60ch}",
 ".pg-table tr.bad:has(+ tr.pg-story) td{border-bottom:0}",
-".pg-swfig{position:relative;margin-top:8px}.pg-swfig canvas{display:block;width:100%}"
+".pg-swfig{position:relative;margin-top:8px}.pg-swfig canvas{display:block;width:100%}",
+// The population tiles stay in view while scrolling through charts and settings, so a change shows its effect.
+"@media (min-width:821px) and (min-height:700px){.pg-glance{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0;margin:-8px 0 4px}}",
+".pg-desc{display:none;grid-column:1/-1;font-size:.8rem;color:var(--muted);line-height:1.4;margin:2px 0 0}.pg-params.explain .pg-desc{display:block}",
+".pg-explain{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;min-height:32px;cursor:pointer}.pg-explain input{width:18px;height:18px;margin:0;accent-color:var(--water)}",
+".pg-params details.pg-rules{grid-column:1/-1}.pg-rulelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 28px}",
+"details.pg-card>summary small.pg-chg{color:var(--warn);font-weight:600}",
+".pg-pending{font-size:.85rem;font-weight:600;color:var(--warn)}",
+".pg-deaths h3 .pg-small{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;font-weight:400;font-variant-numeric:tabular-nums}",
+".pg .btn.sm{min-height:32px;padding:0 10px;font-size:.85rem}",
+".pg-inspbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}",
+".pg-expnote .btn{margin-top:8px}",
+".pg-seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}.pg-legend button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
 ].join("\n");
 
 // Builds the playground inside root. opts.autoplay starts it running; opts.intro: false leaves out the heading and
@@ -330,37 +353,40 @@ function mount(root, opts){
         '<button class="btn primary" id="pg-play">' + (playing ? "Pause" : "Play") + '</button>' +
         '<button class="btn" id="pg-step" title="Advance one second">Step</button>' +
         '<span class="pg-seg" role="group" aria-label="Speed">' + SPEEDS.map(function(s){ return '<button data-speed="' + s + '" aria-pressed="' + (s === speed) + '">' + s + '×</button>'; }).join("") + '</span>' +
-        '<select id="pg-ffsel" aria-label="Fast-forward length"><option value="600">10 min</option><option value="1800" selected>30 min</option><option value="3600">1 hour</option><option value="7200">2 hours</option></select>' +
         '<button class="btn" id="pg-ff" title="Run ahead without drawing the map">Fast-forward</button>' +
+        '<select id="pg-ffsel" aria-label="Fast-forward length"><option value="600">10 min</option><option value="1800" selected>30 min</option><option value="3600">1 hour</option><option value="7200">2 hours</option></select>' +
         '<button class="btn" id="pg-reset" title="Start a new world with the current settings">New world</button>' +
+        '<span class="pg-pending" id="pg-pending" hidden></span>' +
         '<span class="pg-clock" id="pg-clock"></span>' +
       '</div>' +
+      '<div class="pg-vh" id="pg-announce" role="status" aria-live="polite"></div>' +
       '<h2 class="pg-vh">The world right now</h2>' +
       '<div class="pg-glance" id="pg-glance" aria-label="Each species at a glance"></div>' +
       '<div class="pg-main">' +
-        '<div><div class="pg-maptools"><span class="pg-seg" role="group" aria-label="Map zoom">' +
+        '<div><div class="pg-maptools"><span class="pg-small" aria-hidden="true">Zoom</span><span class="pg-seg" role="group" aria-label="Map zoom">' +
           [1, 2, 3].map(function(z){ return '<button data-zoom="' + z + '" aria-pressed="' + (z === 1) + '">' + z + '×</button>'; }).join("") + '</span>' +
           '<label class="pg-small">Overlay <select id="pg-overlay"><option value="">None</option><option value="all">Deaths, last 10 min</option>' +
           '<option value="eaten">Killed by predators, last 10 min</option><option value="starve">Starved or thirsty, last 10 min</option></select></label>' +
-          '<p class="pg-small">Pick out an animal in the key; hover a creature for a quick look, click it to inspect.</p></div>' +
-          '<div class="pg-map" id="pg-mapwrap"><canvas id="pg-map" aria-label="Map of the simulated world. Click a creature to inspect it."></canvas><div class="pg-tip" id="pg-maptip" hidden></div></div>' +
+          '<p class="pg-small">Pick out an animal in the key; hover a creature for a quick look, click or tap it to inspect. Scroll the map when zoomed in.</p></div>' +
+          '<div class="pg-map" id="pg-mapwrap"><canvas id="pg-map" role="img" aria-label="Map of the simulated world. Click a creature to inspect it, or use Pick a creature in the Inspector."></canvas><div class="pg-tip" id="pg-maptip" hidden></div></div>' +
           '<div class="pg-legend" id="pg-legend"></div><div id="pg-ffbox"></div></div>' +
         '<div class="pg-side">' +
           '<div class="pg-card pg-web"><h3>Who eats whom</h3><div id="pg-web"></div><div id="pg-plants"></div><p class="pg-env" id="pg-env"></p></div>' +
           '<div class="pg-card"><h3>What just happened</h3><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
-          '<div class="pg-card"><h3>Inspector</h3><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
+          '<div class="pg-card"><h3>Inspector</h3><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
         '</div>' +
       '</div>' +
       '<h2 class="pg-sec">Populations over time</h2>' +
       '<p class="pg-small">The plant panel shows each plant kind as the share of its tiles that are ripe; each animal panel has its own scale; shaded spans are droughts. The phase plot traces predators against their prey: a loop is a cycle, a spiral inwards is settling, and touching an axis is an extinction.</p>' +
       '<div class="pg-charts">' +
-        '<div class="pg-fig" id="pg-tsfig"><canvas id="pg-ts"></canvas><div class="pg-tip" id="pg-tip" hidden></div></div>' +
-        '<div class="pg-fig" id="pg-phfig"><canvas id="pg-ph" aria-label="Phase plot of predators against prey"></canvas></div>' +
+        '<div class="pg-fig" id="pg-tsfig"><canvas id="pg-ts" role="img" aria-label="Populations over time: ripe plants, then one panel per species, each with its own scale"></canvas><div class="pg-tip" id="pg-tip" hidden></div></div>' +
+        '<div class="pg-fig" id="pg-phfig"><canvas id="pg-ph" role="img" aria-label="Phase plot of all predators against all prey"></canvas></div>' +
       '</div>' +
       '<h2 class="pg-sec">Causes of death</h2>' +
       '<div class="pg-deaths" id="pg-deaths"></div>' +
       '<h2 class="pg-sec">Settings</h2>' +
       '<p class="pg-small">Most settings apply at once. Those marked <em>new world</em> apply when you press New world. Settings and presets are kept in this browser only.</p>' +
+      '<p class="pg-presets" style="margin-bottom:4px"><label class="pg-explain"><input type="checkbox" id="pg-explain"> Show what each setting means</label><span class="pg-pending" id="pg-pending2" hidden></span></p>' +
       '<div class="pg-presets">' +
         '<select id="pg-presel" aria-label="Saved presets"></select>' +
         '<button class="btn" id="pg-load">Load</button>' +
@@ -372,7 +398,7 @@ function mount(root, opts){
       '<div class="pg-params" id="pg-params"></div>' +
       '<details style="margin-top:14px"><summary>Settings as JSON or a setup code (copy into a note, send to someone, or paste either to load)</summary>' +
         '<textarea id="pg-json" spellcheck="false" aria-label="Settings as JSON"></textarea>' +
-        '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg"></span></div>' +
+        '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg" role="status"></span></div>' +
         '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Links to this page don\'t carry settings; share the setup code instead.</p>' +
       '</details>' +
       '<h2 class="pg-sec">Test across seeds</h2>' +
@@ -413,37 +439,61 @@ function mount(root, opts){
     return '<div class="pg-field' + (changed ? ' changed' : '') + '" title="' + escH(f[6]) + '">' +
       '<label for="' + id + '">' + escH(f[1]) + (f[5] ? ' <small>new world</small>' : '') + '</label>' +
       '<output for="' + id + '" id="' + id + '-o">' + fmtV(v, f[4]) + '</output>' +
-      '<input type="range" id="' + id + '" data-g="' + group + '" data-k="' + f[0] + '" min="' + f[2] + '" max="' + f[3] + '" step="' + f[4] + '" value="' + v + '">' +
+      '<input type="range" id="' + id + '" data-g="' + group + '" data-k="' + f[0] + '" min="' + f[2] + '" max="' + f[3] + '" step="' + f[4] + '" value="' + v + '" aria-describedby="' + id + '-d">' +
+      '<small class="pg-desc" id="' + id + '-d">' + escH(f[6]) + '</small>' +
     '</div>';
   }
+  // Each collapsed card says how many of its settings differ from the defaults.
+  function updateChangedCounts(){
+    root.querySelectorAll("#pg-params details").forEach(function(d){
+      var tag = d.querySelector("summary small.pg-chg"); if(!tag) return;
+      var n = d.querySelectorAll(".pg-field.changed, .pg-rule.changed").length;
+      tag.textContent = n ? n + " changed" : ""; tag.hidden = !n;
+    });
+    var rulesOn = root.querySelector("#pg-params .pg-rules summary small");
+    if(rulesOn) rulesOn.textContent = RULES.filter(function(r){ return params.rules[r[0]]; }).length + " of " + RULES.length + " on";
+  }
+  // Settings that only take effect in a new world, and differ from the world that is running.
+  function updatePending(){
+    var n = 0;
+    ALL_WORLD.forEach(function(f){ if(f[5] && params.world[f[0]] !== sim.p.world[f[0]]) n++; });
+    if(params.world.seed !== sim.p.world.seed) n++;
+    SPECIES.forEach(function(sp){
+      if(params[sp].on !== sim.p[sp].on) n++;
+      SPECIES_FIELDS.forEach(function(f){ if(f[5] && f[0] in params[sp] && params[sp][f[0]] !== sim.p[sp][f[0]]) n++; });
+    });
+    var text = n === 1 ? "1 change waits for a new world" : n + " changes wait for a new world";
+    ["pg-pending", "pg-pending2"].forEach(function(id){ var el = $(id); if(el){ el.textContent = text; el.hidden = !n; } });
+  }
   function renderParams(){
-    var html = '<details class="pg-card"><summary><h3>World</h3><small>map, plants, cap</small></summary>' + WORLD_FIELDS.map(function(f){ return fieldHtml("world", f); }).join("") +
-      '<div class="pg-field"><label for="pg-seed">Seed <small>new world</small></label><span></span>' +
+    var html = '<details class="pg-card"><summary><h3>World</h3><small>map, plants, cap</small><small class="pg-chg" hidden></small></summary>' + WORLD_FIELDS.map(function(f){ return fieldHtml("world", f); }).join("") +
+      '<div class="pg-field' + (params.world.seed !== DEFAULTS.world.seed ? ' changed' : '') + '"><label for="pg-seed">Seed <small>new world</small></label><span></span>' +
       '<input type="number" id="pg-seed" style="grid-column:1/-1" min="1" max="99999" step="1" value="' + params.world.seed + '"></div></details>';
 
     SPECIES.forEach(function(sp){
       var d = DEF[sp];
       var onId = "pg-on-" + sp;
-      html += '<details class="pg-card"><summary>' + dotHtml(sp) + '<h3>' + d.name + '</h3><small>' + (params[sp].on ? '' : 'not in this world') + '</small></summary>' +
+      html += '<details class="pg-card"><summary>' + dotHtml(sp) + '<h3>' + d.name + '</h3><small>' + (params[sp].on ? '' : 'not in this world') + '</small><small class="pg-chg" hidden></small></summary>' +
         '<div class="pg-rule' + (params[sp].on !== DEFAULTS[sp].on ? ' changed' : '') + '" style="margin:4px 0 8px"><input type="checkbox" id="' + onId + '" data-on="' + sp + '"' + (params[sp].on ? ' checked' : '') + '>' +
-        '<label for="' + onId + '">In this world <small style="color:var(--muted);font-weight:400">new world</small></label></div>' +
+        '<label for="' + onId + '"><span class="pg-vh">' + d.name + ': </span>In this world <small style="color:var(--muted);font-weight:400">new world</small></label></div>' +
         '<p class="pg-small" style="margin:0 0 4px">Eats ' + d.diet.map(function(f){ return DEF[f] ? DEF[f].name.toLowerCase() : f; }).join(", ") + (d.scavenges ? ' and carcasses' : '') +
         (d.predators.length ? '; hunted by ' + d.predators.map(function(f){ return DEF[f].name.toLowerCase(); }).join(" and ") : '') +
         (d.shelter ? '; hides in ' + (d.shelter === "burrows" ? "burrows" : d.shelter + " thickets") : '') + (d.prefers ? '; prefers ' + DEF[d.diet[0]].name.toLowerCase() : '') + '.</p>' +
         SPECIES_FIELDS.filter(function(f){ return f[0] in params[sp]; }).map(function(f){ return fieldHtml(sp, f); }).join("") + '</details>';
     });
-    html += '<details class="pg-card" open><summary><h3>Rules</h3><small>' + RULES.filter(function(r){ return params.rules[r[0]]; }).length + ' of ' + RULES.length + ' on</small></summary><p class="pg-small" style="margin:0">All on by default. Switch one off to see what it does; the numbers behind them are under Environment and on each species.</p>' +
-      RULES.map(function(r){
+    html += '<details class="pg-card"><summary><h3>Environment</h3><small>seasons, droughts, water</small><small class="pg-chg" hidden></small></summary>' + ENV_FIELDS.map(function(f){ return fieldHtml("world", f); }).join("") + '</details>';
+    html += '<details class="pg-card pg-rules" open><summary><h3>Rules</h3><small>' + RULES.filter(function(r){ return params.rules[r[0]]; }).length + ' of ' + RULES.length + ' on</small></summary><p class="pg-small" style="margin:0">All on by default. Switch one off to see what it does; the numbers behind them are under Environment and on each species.</p>' +
+      '<div class="pg-rulelist">' + RULES.map(function(r){
         var id = "pg-r-" + r[0];
-        return '<div class="pg-rule' + (params.rules[r[0]] !== DEFAULTS.rules[r[0]] ? ' changed' : '') + '"><input type="checkbox" id="' + id + '" data-rule="' + r[0] + '"' + (params.rules[r[0]] ? ' checked' : '') + '>' +
-          '<label for="' + id + '">' + escH(r[1]) + '</label><small>' + escH(r[2]) + '</small></div>';
-      }).join("") + '</details>';
-    html += '<details class="pg-card"><summary><h3>Environment</h3><small>seasons, droughts, water</small></summary>' + ENV_FIELDS.map(function(f){ return fieldHtml("world", f); }).join("") + '</details>';
+        return '<div class="pg-rule' + (params.rules[r[0]] !== DEFAULTS.rules[r[0]] ? ' changed' : '') + '"><input type="checkbox" id="' + id + '" data-rule="' + r[0] + '"' + (params.rules[r[0]] ? ' checked' : '') + ' aria-describedby="' + id + '-d">' +
+          '<label for="' + id + '">' + escH(r[1]) + '</label><small id="' + id + '-d">' + escH(r[2]) + '</small></div>';
+      }).join("") + '</div></details>';
     var openNow = {};
     root.querySelectorAll("#pg-params details").forEach(function(d, k){ openNow[k] = d.open; });
     $("pg-params").innerHTML = html;
     root.querySelectorAll("#pg-params details").forEach(function(d, k){ if(k in openNow) d.open = openNow[k]; });
     $("pg-json").value = JSON.stringify(params, null, 2);
+    updateChangedCounts(); updatePending();
   }
   // Settings that differ from the defaults, as one line of base64 behind a versioned "eco1:" prefix. Bump the
   // version when parameters are renamed or change meaning, so old codes are refused instead of misread.
@@ -465,6 +515,24 @@ function mount(root, opts){
     renderParams();
     if(restart) newWorld(); else applyLive();
   }
+  // Actions that replace all the settings (experiments, defaults, presets, pasted setups, watching a seed) keep the
+  // previous settings, so the note above the controls can offer them back.
+  var undoParams = null;
+  function replaceParams(p, title, text){
+    var before = clone(params);
+    setParams(p, true);
+    undoParams = JSON.stringify(before) !== JSON.stringify(params) ? before : null;
+    showNote(title, text);
+  }
+  function showNote(title, text){
+    var note = $("pg-expnote");
+    note.innerHTML = '<b>' + escH(title) + '</b>' + escH(text || "") +
+      (undoParams ? '<div><button class="btn sm" id="pg-restore">Restore my settings</button></div>' : '');
+    note.hidden = false;
+    announce(title + (text ? " " + text : ""));
+  }
+  // Screen readers hear short status messages through one polite live region.
+  function announce(text){ var el = $("pg-announce"); el.textContent = ""; setTimeout(function(){ el.textContent = text; }, 60); }
   function applyLive(){
     // Live settings go straight into the running simulation.
     ALL_WORLD.forEach(function(f){ if(!f[5]) sim.p.world[f[0]] = params.world[f[0]]; });
@@ -474,7 +542,7 @@ function mount(root, opts){
   function newWorld(){
     cancelFF();
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
-    events = []; lastState = {}; tileCount = {}; renderLegend();
+    events = []; lastState = {}; tileCount = {}; renderLegend(); updatePending();
     sizeMap(); drawAll();
   }
 
@@ -514,6 +582,8 @@ function mount(root, opts){
     var out = {plant: g("--pg-plant"), shrub: g("--pg-shrub"), browse: g("--pg-browse"), land: g("--pg-land"), fert: g("--pg-fert"),
       burrow: g("--pg-burrow"), water: g("--water"), ink: g("--ink"), muted: g("--muted"), line: g("--line"), surface: g("--surface"), sunk: g("--sunk"), warn: g("--warn")};
     SPECIES.forEach(function(sp){ out[sp] = g("--pg-" + sp) || g("--muted"); });
+    var bg = g("--bg"); out.lines = {};
+    SPECIES.concat(["plant", "shrub", "browse"]).forEach(function(k){ out.lines[k] = lineColor(out[k], bg); });
     return out;
   }
   // Faces are drawn once per species, size and colour into small offscreen canvases, then stamped onto the map.
@@ -659,16 +729,19 @@ function mount(root, opts){
     tip.style.left = px + "px"; tip.style.top = py + "px";
   });
   mapC.addEventListener("pointerleave", function(){ $("pg-maptip").hidden = true; });
-  mapC.addEventListener("click", function(e){
-    var r = mapC.getBoundingClientRect();
-    var x = (e.clientX - r.left) / tile - 0.5, y = (e.clientY - r.top) / tile - 0.5, best = null, bd = 2.5*2.5;
-    sim.agents.forEach(function(a){
-      if(!a.alive) return;
-      var d = (a.x-x)*(a.x-x) + (a.y-y)*(a.y-y);
-      if(d < bd){ bd = d; best = a; }
-    });
-    selected = best; drawAll();
-  });
+  // Click picks the same creature hover describes, with a little more reach for small or moving targets.
+  mapC.addEventListener("click", function(e){ selected = creatureAt(e, 1.5); drawAll(); });
+  // Keyboard route to the inspector: steps through living creatures (of the picked-out species, if any) by id.
+  function pickNext(){
+    var pool = sim.agents.filter(function(a){ return a.alive && (!focusSp || a.sp === focusSp); }).sort(function(p, q){ return p.id - q.id; });
+    if(!pool.length){ announce("No creatures to pick."); return; }
+    var cur = selected && selected.alive ? selected.id : -1;
+    selected = pool.filter(function(a){ return a.id > cur; })[0] || pool[0];
+    drawAll();
+    var wrap = $("pg-mapwrap");
+    if(zoom > 1) wrap.scrollTo({left: selected.x * tile - wrap.clientWidth / 2, top: selected.y * tile - wrap.clientHeight / 2});
+    announce(DEF[selected.sp].one + " #" + selected.id + " selected.");
+  }
 
   /* ---- Side panel ---- */
   // Status of a species from its recent history: the chip text, and whether it needs attention.
@@ -702,9 +775,11 @@ function mount(root, opts){
   function renderGlance(){
     $("pg-glance").innerHTML = SPECIES.filter(present).map(function(sp){
       var st = statusOf(sp), tr = st.trend;
-      var arrow = tr === null ? "" : tr > 0.05 ? "▲ " + Math.round(tr * 100) + "%" : tr < -0.05 ? "▼ " + Math.round(-tr * 100) + "%" : "level";
+      // Arrows only where the status says rising or falling (15% or more); smaller changes are shown as a plain number.
+      var pc = tr === null ? 0 : Math.round(tr * 100);
+      var arrow = tr === null || sim.hist.t.length < 2 ? "" : tr >= 0.15 ? "▲ " + pc + "%" : tr <= -0.15 ? "▼ " + -pc + "%" : (pc > 0 ? "+" : pc < 0 ? "−" : "±") + Math.abs(pc) + "%";
       return '<div class="pg-tile ' + st.cls + '"><div class="pg-tile-h">' + dotHtml(sp) + DEF[sp].name + '</div>' +
-        '<div class="pg-tile-n"><b>' + st.now + '</b><span class="pg-tr" title="Change over the last 2 simulated minutes">' + arrow + '</span></div>' +
+        '<div class="pg-tile-n"><b>' + st.now + '</b><span class="pg-tr" title="Change over the last 2 simulated minutes; steady means within 15%">' + arrow + '</span></div>' +
         spark(sp) + '<span class="pg-chip ' + st.cls + '">' + escH(st.label) + '</span></div>';
     }).join("");
   }
@@ -720,7 +795,8 @@ function mount(root, opts){
       DEF[sp].diet.forEach(function(f){
         var to = DEF[f] ? f : kindKey[f]; if(!pos[to] || (DEF[f] && !present(f))) return;
         var a = pos[sp], b = pos[to];
-        edges += '<line x1="' + a[0].toFixed(1) + '" y1="' + (a[1] + 15) + '" x2="' + b[0].toFixed(1) + '" y2="' + (b[1] - 15) + '" stroke="var(--line)" stroke-width="1.5"/>';
+        // Arrows to an animal stop above its name label; arrows to a plant stop at its square.
+        edges += '<line x1="' + a[0].toFixed(1) + '" y1="' + (a[1] + 15) + '" x2="' + b[0].toFixed(1) + '" y2="' + (b[1] - (DEF[f] ? 31 : 14)) + '" stroke="var(--muted)" stroke-opacity=".7" stroke-width="1.4" marker-end="url(#pg-arrow)"/>';
       });
     });
     var nodes = "";
@@ -730,14 +806,15 @@ function mount(root, opts){
       nodes += (st.cls === "bad" ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="16" fill="none" stroke="var(--warn)" stroke-width="2.5"/>' : '') +
         (FACE_URL[sp] ? '<image href="' + FACE_URL[sp] + '" x="' + (p[0] - 14).toFixed(1) + '" y="' + (p[1] - 14) + '" width="28" height="28"/>'
                       : '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1] + '" r="13" fill="var(--pg-' + sp + ')"/>') +
-        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - 18) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + DEF[sp].name + ' <tspan font-weight="700" fill="var(--ink)">' + c[sp] + '</tspan></text>';
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] - 18) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + DEF[sp].name + ' <tspan font-weight="700" fill="var(--ink)">' + c[sp] + '</tspan></text>';
     });
     PLANT_INFO.forEach(function(pi){
       var p = pos[pi[0]];
       nodes += '<rect x="' + (p[0] - 13).toFixed(1) + '" y="' + (p[1] - 11) + '" width="26" height="22" rx="4" fill="var(--pg-' + pi[2] + ')"/>' +
-        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 24) + '" text-anchor="middle" font-size="10" fill="var(--muted)">' + pi[1] + '</text>';
+        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 24) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + pi[1] + '</text>';
     });
-    $("pg-web").innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 14) + '" role="img" aria-label="Food web: lines join each animal to what it eats; numbers are current populations">' + edges + nodes + '</svg>';
+    var defs = '<defs><marker id="pg-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>';
+    $("pg-web").innerHTML = '<svg viewBox="0 0 ' + W + ' ' + (H + 14) + '" role="img" aria-label="Food web: arrows point from each animal to what it eats; numbers are current populations">' + defs + edges + nodes + '</svg>';
     $("pg-plants").innerHTML = PLANT_INFO.map(function(pi){
       if(!tileCount[pi[3]]) tileCount[pi[3]] = plantTiles(pi[3]);
       var pct = Math.round(c[pi[0]] / tileCount[pi[3]] * 100);
@@ -746,7 +823,7 @@ function mount(root, opts){
   }
   // Event log: notable changes, newest first.
   var events = [], lastState = {};
-  function logEvent(text, bad){ events.unshift({t: sim.t, text: text, bad: bad}); events = events.slice(0, 8); }
+  function logEvent(text, bad){ events.unshift({t: sim.t, text: text, bad: bad}); events = events.slice(0, 8); if(bad) announce(text); }
   function watchEvents(){
     var d = sim.droughts.length ? sim.droughts[sim.droughts.length - 1] : null;
     var key = d ? d.from + ":" + (d.to === null) : "";
@@ -777,7 +854,8 @@ function mount(root, opts){
     items.push('<button data-plants="1" class="' + (showPlants ? '' : 'off') + '" aria-pressed="' + showPlants + '" title="Show or hide the plant layer">' +
       '<span class="pg-sw" style="background:var(--pg-plant)"></span><span class="pg-sw" style="background:var(--pg-shrub)"></span><span class="pg-sw" style="background:var(--pg-browse)"></span>Plants: grass, shrubs, browse</button>');
     if(focusSp) items.push('<button data-focus="" aria-pressed="false">Show all</button>');
-    items.push('<span><span class="ring"></span>Burrow</span>', '<span>× Carcass</span>', '<span><span class="pg-dot sq" style="background:var(--water)"></span>Water, paler when low</span>');
+    items.push('<span><span class="ring"></span>Burrow</span>', '<span>× Carcass</span>', '<span><span class="pg-dot sq" style="background:var(--water)"></span>Water, paler when low</span>',
+      '<span>Smaller face: young</span>', '<span>Faded face: hiding</span>');
     $("pg-legend").innerHTML = items.join("");
   }
   function renderSide(){
@@ -804,8 +882,10 @@ function mount(root, opts){
     return '<div class="pg-need"><span>' + label + '</span><span class="m"><span class="' + (v >= 0.75 ? "hot" : "") + '" style="width:' + pct.toFixed(0) + '%"></span></span><b>' + v.toFixed(2) + '</b></div>';
   }
   function renderInspector(){
-    var a = selected, el = $("pg-insp");
-    if(!a){ if(el.dataset.empty !== "1"){ el.dataset.empty = "1"; el.innerHTML = '<p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p>'; } return; }
+    var a = selected, el = $("pg-insp"), pickLabel = a ? "Next creature" : "Pick a creature";
+    if($("pg-pick").textContent !== pickLabel) $("pg-pick").textContent = pickLabel;
+    $("pg-unpick").hidden = !a;
+    if(!a){ if(el.dataset.empty !== "1"){ el.dataset.empty = "1"; el.innerHTML = '<p class="pg-small">Click a creature on the map, or press Pick a creature, to see its needs and why it does what it does.</p>'; } return; }
     el.dataset.empty = "";
     var s = sim.p[a.sp], name = DEF[a.sp].one + " #" + a.id;
     if(!a.alive){ el.innerHTML = '<p><b>' + name + '</b></p><p class="pg-small">Died of ' + ({hunger: "hunger", thirst: "thirst", eaten: "a predator", age: "old age"}[a.cause] || "something") + ' at ' + Math.round(a.age) + ' s old.</p>'; return; }
@@ -842,16 +922,21 @@ function mount(root, opts){
     PLANT_INFO.forEach(function(pi){
       if(!tileCount[pi[3]]) tileCount[pi[3]] = plantTiles(pi[3]);
       var tot = tileCount[pi[3]], data = h[pi[0]];
-      ctx.strokeStyle = C[pi[2]]; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
+      // Each plant kind has its own dash as well as its colour, so the lines can be told apart without colour.
+      ctx.strokeStyle = C.lines[pi[2]]; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.setLineDash(PLANT_DASH[pi[2]]); ctx.beginPath();
       for(var i = 0; i < n; i++){ var x = X(h.t[i]), y = Y(data[i] / tot * 100); if(i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-      ctx.stroke();
+      ctx.stroke(); ctx.setLineDash([]);
     });
-    // Direct labels at the line ends, nudged apart so they don't overlap.
+    // Direct labels at the line ends, nudged apart so they don't overlap, each with a short sample of its line.
     if(!n) return;
-    var labs = PLANT_INFO.map(function(pi){ return {t: pi[1], c: C[pi[2]], y: Y(h[pi[0]][n-1] / tileCount[pi[3]] * 100)}; }).sort(function(a, b){ return a.y - b.y; });
+    var labs = PLANT_INFO.map(function(pi){ return {t: pi[1], k: pi[2], y: Y(h[pi[0]][n-1] / tileCount[pi[3]] * 100)}; }).sort(function(a, b){ return a.y - b.y; });
     for(var k = 1; k < labs.length; k++) if(labs[k].y - labs[k-1].y < 12) labs[k].y = labs[k-1].y + 12;
     ctx.font = "11px " + getComputedStyle(root).fontFamily; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    labs.forEach(function(l){ ctx.fillStyle = C.ink; ctx.fillText(l.t, L + W + 6, l.y); ctx.fillStyle = l.c; ctx.fillRect(L + W + 1, l.y - 1, 4, 2); });
+    labs.forEach(function(l){
+      ctx.fillStyle = C.ink; ctx.fillText(l.t, L + W + 13, l.y);
+      ctx.strokeStyle = C.lines[l.k]; ctx.lineWidth = 2; ctx.setLineDash(PLANT_DASH[l.k].map(function(d){ return d * 0.6; }));
+      ctx.beginPath(); ctx.moveTo(L + W + 2, l.y); ctx.lineTo(L + W + 11, l.y); ctx.stroke(); ctx.setLineDash([]);
+    });
     ctx.font = "12px " + getComputedStyle(root).fontFamily;
   }
   function drawSeries(C){
@@ -859,7 +944,7 @@ function mount(root, opts){
     PANELS = envShown() ? BASE_PANELS.concat([["env", "Plant growth (season × drought)", "muted", true]]) : BASE_PANELS;
     var ph = PANELS.length > 7 ? (narrow ? 60 : 66) : PANELS.length > 4 ? (narrow ? 72 : 82) : (narrow ? 92 : 104), gap = 10, top = 6, bottom = 22;
     var g = prep(tsC, top + PANELS.length*ph + (PANELS.length-1)*gap + bottom), ctx = g.ctx;
-    var h = sim.hist, n = h.t.length, L = narrow ? 34 : 44, R = narrow ? 46 : 54, W = g.w - L - R;
+    var h = sim.hist, n = h.t.length, L = narrow ? 34 : 44, R = narrow ? 54 : 60, W = g.w - L - R;
     var tMax = Math.max(60, h.t[n-1] || 0);
     var X = function(t){ return L + (t / tMax) * W; };
     tsGeom = {L: L, W: W, tMax: tMax, top: top, ph: ph, gap: gap};
@@ -883,7 +968,7 @@ function mount(root, opts){
         ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + W, y); ctx.stroke();
         ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(P[3] ? "×" + (+v.toFixed(2)) : v >= 1000 ? (v/1000) + "k" : String(v), L - 6, y);
       });
-      ctx.strokeStyle = C[P[2]]; ctx.lineWidth = 2; ctx.lineJoin = "round";
+      ctx.strokeStyle = C.lines[P[2]] || C[P[2]]; ctx.lineWidth = 2; ctx.lineJoin = "round";
       ctx.beginPath();
       for(var i = 0; i < n; i++){ var x = X(h.t[i]), y = Y(data[i]); if(i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
       ctx.stroke();
@@ -894,7 +979,7 @@ function mount(root, opts){
       });
       if(hoverIdx >= 0 && hoverIdx < n){
         var hx = X(h.t[hoverIdx]);
-        ctx.fillStyle = C[P[2]]; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
+        ctx.fillStyle = C.lines[P[2]] || C[P[2]]; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(hx, Y(data[hoverIdx]), 4.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
       }
     });
@@ -927,7 +1012,7 @@ function mount(root, opts){
       var x = Math.round(X(mx*f)) + 0.5, y = Math.round(Y(my*f)) + 0.5;
       ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + H); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + W, y); ctx.stroke();
-      ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(String(mx*f), x, T + H + 6);
+      ctx.textAlign = f === 1 ? "right" : "center"; ctx.textBaseline = "top"; ctx.fillText(String(mx*f), f === 1 ? x + 4 : x, T + H + 6);
       ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(String(my*f), L - 6, y);
     });
     ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText("Prey (" + preyIds.map(function(sp){ return DEF[sp].name.toLowerCase(); }).join(" + ") + ")", L + W/2, g.h - 2);
@@ -945,7 +1030,8 @@ function mount(root, opts){
     ctx.globalAlpha = 1;
     var pi = hoverIdx >= 0 && hoverIdx < n ? hoverIdx : n - 1;
     if(n){
-      ctx.fillStyle = C.fox; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
+      // The current point is all predators together, so it takes a neutral colour rather than one species'.
+      ctx.fillStyle = C.water; ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(X(px[pi]), Y(py[pi]), 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
     }
   }
@@ -958,9 +1044,12 @@ function mount(root, opts){
     for(var i = 1; i < n; i++) if(Math.abs(h.t[i] - t) < Math.abs(h.t[best] - t)) best = i;
     hoverIdx = best;
     var tip = $("pg-tip");
-    tip.innerHTML = '<b>' + fmtT(h.t[best]) + '</b><br><i style="background:var(--pg-plant);border-radius:2px"></i>Ripe grass ' + h.plants[best] +
-      '<br><i style="background:var(--pg-shrub)"></i>Ripe shrubs ' + h.shrubs[best] +
-      '<br><i style="background:var(--pg-browse)"></i>Ripe browse ' + h.browse[best] +
+    var ripe = function(pi){
+      if(!tileCount[pi[3]]) tileCount[pi[3]] = plantTiles(pi[3]);
+      var v = h[pi[0]][best];
+      return '<br><i style="background:var(--pg-' + pi[2] + ')"></i>Ripe ' + pi[1].toLowerCase() + ' ' + Math.round(v / tileCount[pi[3]] * 100) + '% <span style="color:var(--muted)">(' + v + ' tiles)</span>';
+    };
+    tip.innerHTML = '<b>' + fmtT(h.t[best]) + '</b>' + PLANT_INFO.map(ripe).join("") +
       SPECIES.map(function(sp){ return '<br><i style="background:var(--pg-' + sp + ')"></i>' + DEF[sp].name + ' ' + h[sp][best]; }).join("") +
       (envShown() ? '<br><i style="background:var(--muted)"></i>Plant growth ×' + (+h.env[best]).toFixed(2) : '');
     tip.hidden = false;
@@ -976,9 +1065,11 @@ function mount(root, opts){
     var labels = {hunger: "Hunger", thirst: "Thirst", eaten: "Eaten", age: "Old age"};
     $("pg-deaths").innerHTML = SPECIES.map(function(sp){
       var d = sim.deaths[sp], tot = CAUSES.reduce(function(s, c){ return s + d[c]; }, 0);
+      var ate = sim.carrionBy[sp] || 0;
       return '<div class="pg-card"><h3>' + DEF[sp].name + ' <span class="pg-small">' + tot + ' deaths, ' + sim.births[sp] + ' births' +
-        (!DEF[sp].plants && sim.carrionEaten ? ', ' + sim.carrionEaten + ' carcasses eaten' : '') + '</span></h3>' +
-        CAUSES.filter(function(c){ return DEF[sp].predators.length || c !== "eaten"; }).map(function(c){
+        (ate ? ', ' + ate + ' carcasses eaten' : '') + '</span></h3>' +
+        (!tot ? '<p class="pg-small">No deaths yet.</p>' : '') +
+        CAUSES.filter(function(c){ return tot && (DEF[sp].predators.length || c !== "eaten"); }).map(function(c){
           var pct = tot ? d[c] / tot * 100 : 0;
           return '<div class="pg-drow"><span>' + labels[c] + '</span><span class="m"><span style="width:' + pct.toFixed(1) + '%;background:var(--pg-' + sp + ')"></span></span><b>' + Math.round(pct) + '%</b></div>';
         }).join("") + '</div>';
@@ -1116,7 +1207,10 @@ function mount(root, opts){
       (j.set === "B" ? batch.resultsB : batch.results).push(r);
       $("pg-bprog").innerHTML = progressHtml(batchJob, t0, "Ran");
       renderBatch();
-    }, function(){ batchJob = null; $("pg-brun").textContent = "Run batch"; $("pg-bprog").innerHTML = ""; renderBatch(); });
+    }, function(){
+      batchJob = null; $("pg-brun").textContent = "Run batch"; $("pg-bprog").innerHTML = ""; renderBatch();
+      announce("Batch finished: every species alive in " + rate(batch.results) + "% of seeds.");
+    });
     $("pg-bprog").innerHTML = progressHtml(batchJob, t0, "Ran");
   }
   function rate(rs){ return rs.length ? Math.round(rs.filter(function(r){ return r.survived; }).length / rs.length * 100) : 0; }
@@ -1134,8 +1228,8 @@ function mount(root, opts){
     var html = staleNote(batch.params) + head +
       '<p class="pg-small">' + ok.length + ' of ' + rs.length + ' runs' + (rs.length < batch.n ? ' so far (' + batch.n + ' planned)' : '') +
       '. ' + (exText.length ? 'Died out: ' + exText.join(", ") + '.' : 'No species died out.') + (med ? ' Typical cycle where measurable: about ' + fmtMin(med) + '.' : '') +
-      (cmp ? ' Both setups ran on the same seeds.' : '') + '</p>' +
-      '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Seed</th><th>Outcome</th>' + (cmp ? '<th>' + escH(batch.otherName) + '</th>' : shown.map(function(sp){ return '<th class="n">' + DEF[sp].name + ', 2nd half</th>'; }).join("") + '<th>Cycle</th>') + '<th></th></tr></thead><tbody>' +
+      (cmp ? ' Both setups ran on the same seeds.' : ' Species columns give the lowest and highest count in the second half of each run.') + '</p>' +
+      '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Seed</th><th>Outcome</th>' + (cmp ? '<th>' + escH(batch.otherName) + '</th>' : shown.map(function(sp){ return '<th class="n">' + DEF[sp].name + '</th>'; }).join("") + '<th>Cycle</th>') + '<th></th></tr></thead><tbody>' +
       rs.map(function(r){
         var rb = bySeedB[r.seed];
         var row = '<tr class="' + (r.survived ? "" : "bad") + '"><td class="n">' + r.seed + '</td><td>' + escH(outcome(r)) + '</td>' +
@@ -1191,7 +1285,7 @@ function mount(root, opts){
       sweep.results[j.value].push(r);
       $("pg-swprog").innerHTML = progressHtml(sweepJob, t0, "Ran");
       renderSweep();
-    }, function(){ sweepJob = null; $("pg-swrun").textContent = "Run sweep"; $("pg-swprog").innerHTML = ""; renderSweep(); });
+    }, function(){ sweepJob = null; $("pg-swrun").textContent = "Run sweep"; $("pg-swprog").innerHTML = ""; renderSweep(); announce("Sweep finished."); });
     $("pg-swprog").innerHTML = progressHtml(sweepJob, t0, "Ran");
     renderSweep();
   }
@@ -1275,17 +1369,14 @@ function mount(root, opts){
   root.addEventListener("pointerout", function(e){ if(e.target && e.target.id === "pg-sw"){ $("pg-swtip").hidden = true; if(swHover !== -1){ swHover = -1; drawSweep(); } } });
 
   function runExperiment(id){
-    var x = EXPERIMENTS.filter(function(e){ return e.id === id; })[0], note = $("pg-expnote");
-    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; }
+    var x = EXPERIMENTS.filter(function(e){ return e.id === id; })[0];
+    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; undoParams = null; showNote(x.label, x.watch); }
     else {
       var p = mergeParams(DEFAULTS);
       if(x.change) x.change(p);
-      setParams(p, true);
+      replaceParams(p, x.label + ": new world from the default settings", x.watch);
     }
     if(!playing){ playing = true; $("pg-play").textContent = "Pause"; }
-    if(x.watch){ note.innerHTML = '<b>' + escH(x.label) + (id === "drought" ? '' : ': new world from the default settings') + '</b>' + escH(x.watch) +
-      (id === "drought" ? '' : ' Press Back to defaults to undo.'); note.hidden = false; }
-    else note.hidden = true;
     renderSide();
   }
 
@@ -1307,9 +1398,15 @@ function mount(root, opts){
     if(b.id === "pg-brun"){ runBatch(); return; }
     if(b.id === "pg-swrun"){ runSweep(); return; }
     if(b.dataset.watch && batch){
-      var wp = clone(batch.params); wp.world.seed = +b.dataset.watch; setParams(wp, true);
+      var wp = clone(batch.params); wp.world.seed = +b.dataset.watch;
+      replaceParams(wp, "Watching seed " + b.dataset.watch + " with the settings the batch ran", "");
       $("pg-mapwrap").scrollIntoView({behavior: "smooth", block: "center"}); return;
     }
+    if(b.id === "pg-restore" && undoParams){
+      var back = undoParams; undoParams = null; setParams(back, true); showNote("Your settings are back, in a new world.", ""); return;
+    }
+    if(b.id === "pg-pick"){ pickNext(); return; }
+    if(b.id === "pg-unpick"){ selected = null; drawAll(); $("pg-pick").focus(); return; }
     if(b.dataset.use && sweep){
       var up = clone(params), uv = +b.dataset.use; up[sweep.g][sweep.f[0]] = uv;
       setParams(up, sweep.f[5]); sweep.now = uv; renderSweep(); return;
@@ -1317,11 +1414,16 @@ function mount(root, opts){
     if(b.id === "pg-reset"){ newWorld(); return; }
     if(b.id === "pg-save"){
       var name = $("pg-name").value.trim(); if(!name){ $("pg-name").focus(); return; }
+      if(presets[name] && !window.confirm("Replace the saved preset “" + name + "” with the current settings?")) return;
       presets[name] = clone(params); lsSet(LS_PRESETS, presets); renderPresets(); $("pg-presel").value = name; $("pg-name").value = ""; return;
     }
-    if(b.id === "pg-load"){ var n = $("pg-presel").value; if(presets[n]) setParams(presets[n], true); return; }
-    if(b.id === "pg-del"){ var n2 = $("pg-presel").value; if(presets[n2]){ delete presets[n2]; lsSet(LS_PRESETS, presets); renderPresets(); } return; }
-    if(b.id === "pg-defaults"){ setParams(DEFAULTS, true); return; }
+    if(b.id === "pg-load"){ var n = $("pg-presel").value; if(presets[n]) replaceParams(presets[n], "Preset “" + n + "” loaded in a new world", ""); return; }
+    if(b.id === "pg-del"){
+      var n2 = $("pg-presel").value;
+      if(presets[n2] && window.confirm("Delete the saved preset “" + n2 + "”?")){ delete presets[n2]; lsSet(LS_PRESETS, presets); renderPresets(); }
+      return;
+    }
+    if(b.id === "pg-defaults"){ replaceParams(DEFAULTS, "Back to defaults: new world with the default settings", ""); return; }
     if(b.id === "pg-copy"){
       var txt = $("pg-json").value;
       var ok = function(){ $("pg-jsonmsg").textContent = "Copied."; };
@@ -1342,7 +1444,7 @@ function mount(root, opts){
         if(/^eco\d*:/.test(txt2) && txt2.indexOf(CODE_PREFIX) !== 0 && txt2.indexOf("eco:") !== 0) throw new Error("version");
         var body = txt2.indexOf(CODE_PREFIX) === 0 ? txt2.slice(CODE_PREFIX.length) : txt2.indexOf("eco:") === 0 ? txt2.slice(4) : null;
         var parsed = body !== null ? JSON.parse(decodeURIComponent(escape(atob(body)))) : JSON.parse(txt2);
-        setParams(parsed, true); $("pg-jsonmsg").textContent = "Loaded into a new world.";
+        replaceParams(parsed, "Pasted settings loaded in a new world", ""); $("pg-jsonmsg").textContent = "Loaded into a new world.";
       } catch(err){ $("pg-jsonmsg").textContent = err && err.message === "version" ? "That setup code is from a different version of the playground." : "That isn’t valid JSON or a setup code."; }
       return;
     }
@@ -1359,6 +1461,7 @@ function mount(root, opts){
       el.parentNode.classList.toggle("changed", v !== DEFAULTS[g][k]);
       lsSet(LS_PARAMS, params); applyLive();
       $("pg-json").value = JSON.stringify(params, null, 2);
+      updateChangedCounts(); updatePending();
     }
   });
   root.addEventListener("change", function(e){
@@ -1367,24 +1470,31 @@ function mount(root, opts){
       params.rules[rk] = e.target.checked ? 1 : 0;
       e.target.parentNode.classList.toggle("changed", params.rules[rk] !== DEFAULTS.rules[rk]);
       lsSet(LS_PARAMS, params); applyLive(); $("pg-json").value = JSON.stringify(params, null, 2);
+      updateChangedCounts();
       return;
     }
+    if(e.target.id === "pg-explain"){ $("pg-params").classList.toggle("explain", e.target.checked); return; }
     if(e.target.id === "pg-swparam"){ sweepDefaults(); return; }
     if(e.target.id === "pg-overlay"){ drawMap(colors()); return; }
     if(e.target.dataset && e.target.dataset.on){
       var osp = e.target.dataset.on; params[osp].on = e.target.checked ? 1 : 0;
       e.target.parentNode.classList.toggle("changed", params[osp].on !== DEFAULTS[osp].on);
       lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+      updateChangedCounts(); updatePending();
       return;
     }
     if(e.target.id === "pg-seed"){
       var v = Math.max(1, Math.min(99999, Math.round(+e.target.value) || 1));
       e.target.value = v; params.world.seed = v; lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+      e.target.parentNode.classList.toggle("changed", v !== DEFAULTS.world.seed);
+      updateChangedCounts(); updatePending();
     }
   });
   var ro = new ResizeObserver(function(){ sizeMap(); drawAll(); drawSweep(); });
   ro.observe($("pg-mapwrap"));
 
+  // On a phone-width screen the whole map at 1× leaves faces too small to tell apart, so it starts at 2×.
+  if(root.clientWidth < 520){ zoom = 2; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.zoom === "2"); }); }
   renderParams(); renderPresets(); renderSweepOptions(); renderLegend(); sizeMap(); drawAll();
   requestAnimationFrame(frame);
   root.__pg = {sim: function(){ return sim; }};

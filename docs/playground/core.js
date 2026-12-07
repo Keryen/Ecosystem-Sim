@@ -4,7 +4,7 @@
 
    Plain JavaScript with no dependencies and no DOM, so the same code runs on the page, in the Web Workers that
    run batch tests, and in Node. ecoCore() returns the simulation API; ui.js builds the page on top of it.
-   The animals' decision-making here is a deliberately simple stand-in for EcoSim's planner. */
+   The animals' decision-making here is deliberately simple and is not EcoSim's planner. */
 function ecoCore(){
 "use strict";
 
@@ -78,7 +78,7 @@ function createSim(params){
     bw: Math.ceil(W/BUCKET), bh: Math.ceil(H/BUCKET), buckets: null,
     hist: {t: [], plants: [], shrubs: [], browse: [], env: []}, every: 1, nextSample: 0,
     pondOf: new Int16Array(W*H).fill(-1), shorePond: new Int16Array(W*H).fill(-1), ponds: [],
-    carcasses: [], carrionEaten: 0, manualDrought: null, droughts: [], env: 1,
+    carcasses: [], carrionEaten: 0, carrionBy: {}, manualDrought: null, droughts: [], env: 1,
     deaths: {},
     births: {}, capHits: 0, extinct: {}, deathLog: [], birthLog: []};
   SPECIES.forEach(function(sp){ sim.deaths[sp] = {hunger: 0, thirst: 0, eaten: 0, age: 0}; sim.births[sp] = 0; sim.extinct[sp] = null; sim.hist[sp] = []; });
@@ -501,7 +501,7 @@ function step(sim){
     if(a.act === "carrion" && dist(a, a.tx, a.ty) <= 1){
       var cidx = -1;
       for(var ci2 = 0; ci2 < sim.carcasses.length; ci2++) if(sim.carcasses[ci2].id === a.tid){ cidx = ci2; break; }
-      if(cidx >= 0){ var cm = sim.carcasses[cidx].meat; sim.carcasses.splice(cidx, 1); sim.carrionEaten++; a.busy = 2; a.busyKind = "eat"; a.busyMeal = cm; a.why = "Eating a carcass"; continue; }
+      if(cidx >= 0){ var cm = sim.carcasses[cidx].meat; sim.carcasses.splice(cidx, 1); sim.carrionEaten++; sim.carrionBy[a.sp] = (sim.carrionBy[a.sp] || 0) + 1; a.busy = 2; a.busyKind = "eat"; a.busyMeal = cm; a.why = "Eating a carcass"; continue; }
       a.act = "explore"; a.think = 0;
     }
     if(a.act === "food" && !def.plants && dist(a, a.tx, a.ty) <= 1){
