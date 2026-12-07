@@ -199,7 +199,7 @@ The world owns resources and populations; creatures are born and die for reasons
 
 A Lague-style world built only from the framework, starting simple and adding the predator last.
 
-- [ ] Graybox map with water, plants and obstacles, placeholder meshes. Initial placement of plants, burrows and starting populations may use k-means as in Nightingale; nothing respawns to keep a population alive
+- [ ] Graybox map with water, plants and obstacles, placeholder meshes. Initial placement of plants, burrows and starting populations may use k-means as in Nightingale; nothing respawns to keep a population alive. Before starting, decide whether to build it through Unreal MCP (docs/notes/tooling-unreal-mcp.md)
 - [ ] Rabbits only: explore, drink, eat, rest, with plants regrowing
 - [ ] Mating: request and accept between two agents, rejection memory that fades
 - [ ] Foxes: hunt and eat rabbits; rabbits flee. Optional: Warframe's "kung fu circle" so foxes take turns (GDC 2024). When a fox attacks, the herd splits into flee and fight groups through its group agent (Horizon Zero Dawn). Fleeing avoids foxes with a filter first and a fallback without it, never large path penalties (Sunshine-Hill, Kogelnig)
