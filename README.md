@@ -4,6 +4,8 @@
 
 EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
+**Try it in your browser:** the [ecosystem playground](https://keryen.github.io/Ecosystem-Sim/) is a sandbox for balancing a woodland food web. Change the rules and numbers and watch which keep predators and prey alive. Its animals use a deliberately simple decision rule, not EcoSim's planner.
+
 ## Features
 
 - A goal-oriented action planner, in its own module with no dependency on the Engine module.
@@ -95,6 +97,7 @@ Builds the editor, runs the automation tests matching the name prefix headless, 
 | `Plugins/EcoSample` | The sample ecosystem: plants, rabbits and foxes |
 | `Source/EcoSimHost` | Minimal host project that loads the plugins |
 | `docs/guide` | The user guide, for designers and programmers using EcoSim |
+| `docs/playground` | The browser ecosystem playground, published to GitHub Pages |
 | `docs` | The development record: architecture, decisions, plan and reading notes |
 
 ## Project status

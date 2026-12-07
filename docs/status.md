@@ -37,7 +37,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - The playground is published on GitHub Pages through its own workflow, so only `docs/playground` is public as a web page; the rest of `docs/` stays repository-only.
 
 **Open questions** (for planning)
-- Whether README.md links the playground: Enrique is deciding.
+- Settled the same day: README.md links the playground (a line under the opening paragraph and a row in the repository layout), so visitors find it from the repo.
 - `docs/playground/ui.js` says "artifact links can't carry settings themselves", which reads oddly on GitHub Pages.
 - Carried over: as in the entry below.
 
