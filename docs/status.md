@@ -8,6 +8,8 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Tracker changed by the planning chat: the Playground tab now links the GitHub Pages build (https://keryen.github.io/Ecosystem-Sim/), and `playground.js` was removed from the artifact; an architecture diagram and Samuel's onboarding link were added.
 - CLAUDE.md "Current status" now says `docs/playground/` is the only copy and the tracker tab only links to it; the 2026-12-04 tab decision moved to Superseded in decisions.md.
 - Audit of d29fb81..a5e1cc2: no bugs found; the tests cover the threshold, the single report, the fact staying false when the need drops, met goals, partly met goals and the fallback.
+- Close-milestone skill (4d88180): `.claude/skills/close-milestone` runs a milestone close in order (Done when check, fresh-eyes review, verified findings, triage, audit file, records, quiz in chat); CLAUDE.md points to it instead of listing the steps. Its "Update the records" step also checks README's "In development" line and REFERENCES.md, after the audit of a5e1cc2..69b2f12.
+- Unreal MCP (the editor's experimental MCP server) considered and deferred (4d88180): docs/notes/tooling-unreal-mcp.md says where it would help (graybox maps, filling species assets, tests with the editor open) and where it must not be used (framework code); the M6 graybox task asks to decide on it before starting.
 - No plugin code changed.
 
 **Decisions** (also in decisions.md)
@@ -15,10 +17,11 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Open questions** (for planning)
 - Before piece 2, for Enrique to decide: (a) what happens when an action makes a satisfied fact true while its need is still at or above the threshold (the next update turns it false and the creature re-plans in a loop); (b) whether falling through the ranking on NoPlan stops at goals scoring 0. Each comes with a test.
+- Also before piece 2: (4a) cache each need's satisfied-fact id when planning is built, instead of a registry lookup per need every frame, and check once that the needs and their definitions line up; (4b) the project-file hook costs about 0.5 s per Write, Edit or shell call, 345 ms of it PowerShell starting: accept it as a known cost, or add `if` filters so PowerShell only starts for likely matches.
 - Carried over: as in the entry below.
 
 **Next task**
-- Unchanged: M2 executor piece 2, after (a) and (b) are decided.
+- Unchanged: M2 executor piece 2, after (a), (b), 4a and 4b are decided.
 
 **Numbers**: unchanged from the entry below (147 tests).
 

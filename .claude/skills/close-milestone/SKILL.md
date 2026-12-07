@@ -43,6 +43,8 @@ Create `docs/audits/mN-fresh-review.md` in the format of `docs/audits/m1-fresh-r
 - `docs/decisions.md`: any decision taken in the triage.
 - `docs/plan.md`: findings moved to later tasks are added to those tasks, in the plan's style.
 - `docs/reference-usage.md`: references applied while fixing.
+- `REFERENCES.md`: when a fix-now item applies a reference not yet listed, add it in the same commit as its `docs/reference-usage.md` row.
+- `README.md`'s "In development" line: per CLAUDE.md it changes when a major part starts working (closing M2 is when the creature runtime does). If it no longer says which major parts work, update it in the close commit.
 - CLAUDE.md "Current status": MN closed on today's date; the next milestone is in progress only once Enrique starts it.
 - `docs/status.md`: an entry for the close, ending with the Numbers line.
 - Commit locally with one message for the close. Never push.
