@@ -29,7 +29,7 @@ Needs are read once, when the creature begins play. Changing them on a creature 
 | **Starting Value** | The need's value when the creature is spawned, from 0 (satisfied) to 1 (desperate). | 0 |
 | **Urgency Curve** | How urgent the need feels at each value. See below. | A straight line from (0, 0) to (1, 1) |
 | **Satisfied Fact** | A fact under `Fact` that is true while the need is satisfied (for example `Fact.Hydrated`). The goal that deals with this need requires it. See [Coming back to a need](#coming-back-to-a-need). Leave empty if no goal needs it. | None |
-| **Satisfied Threshold** | The need's value at which Satisfied Fact turns false, from 0 (satisfied) to 1 (desperate). | 0.5 |
+| **Satisfied Threshold** | The need's value at which Satisfied Fact turns false, from 0 (satisfied) to 1 (desperate). The smallest value is 0.01, so the fact never turns false right after the need is satisfied. | 0.5 |
 
 To create need tags, open **Project Settings > Gameplay Tags** and add tags under `Need`, such as `Need.Thirst` and `Need.Hunger`.
 

@@ -369,7 +369,7 @@ function mount(root, opts){
       '<details style="margin-top:14px"><summary>Settings as JSON or a setup code (copy into a note, send to someone, or paste either to load)</summary>' +
         '<textarea id="pg-json" spellcheck="false" aria-label="Settings as JSON"></textarea>' +
         '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg"></span></div>' +
-        '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it; artifact links can\'t carry settings themselves.</p>' +
+        '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Links to this page don\'t carry settings; share the setup code instead.</p>' +
       '</details>' +
       '<h3 class="pg-sec">Test across seeds</h3>' +
       '<p class="pg-small">One run says little: the same settings can cycle on one seed and collapse on another. These run the settings above on many seeds in the background, without drawing, and stop a run early once a species dies out.</p>' +
