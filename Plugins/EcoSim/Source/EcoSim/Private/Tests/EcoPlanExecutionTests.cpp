@@ -254,9 +254,9 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionRelievingNeedSucceeds, "EcoSim.Actions.Execution.ActionRelievingNeedSucceeds", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds, "EcoSim.Actions.Execution.ActionLeavingNeedBelowThresholdSucceeds", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_ActionRelievingNeedSucceeds::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.2f);
@@ -264,7 +264,7 @@ bool FEcoPlanExecutionTest_ActionRelievingNeedSucceeds::RunTest(const FString& P
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
 	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
 
-	TestTrue(TEXT("A Drink that brings thirst below its threshold succeeds"), Calls.LastEnd == EEcoActionEnd::Succeeded);
+	TestTrue(TEXT("A Drink that finishes with thirst below its threshold succeeds"), Calls.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("The plan completes"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
 	TestTrue(TEXT("And Hydrated is true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	return true;
