@@ -2,6 +2,30 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-07
+
+**Done**
+- M2 executor, piece 1 (bf9be83): `FEcoAgentState::UpdateSatisfiedFacts` sets a need's satisfied fact false once the value reaches its threshold and reports the change once; a goal whose required facts all hold scores 0 (`bIsMet`), shown in the debugger as "met"; a fallback with no required facts is never met and idles. 7 tests, mutations caught. Designer guide: new Actions page (facts, the 64-fact limit, starting facts, exclusive groups), satisfied facts on Needs, met goals and Required Facts on Goals.
+- Planning-chat audit of b506625..d29fb81 settled with Enrique: fallback goals and the threshold edges (m2-executor.md points 20-21, in decisions.md under 2026-12-06), tooltip examples, the guide pages above, and a benchmark re-run after the M1 search fixes, with no regression.
+- Project settings and the project-file hook (52dc992): `.claude/settings.json` denies `git push` and turns off attribution; `regenerate-project-files.ps1` tested by hand (eight silent cases, three regenerating, one failing build) and seen firing live in the session.
+- Ecosystem playground added to `docs/playground/` (767b46b): a self-contained browser page from the planning chat (woodland food web, simple decision rule, batch tests across seeds). Reviewed before committing: no network access or `eval` of input, preset names escaped, pasted setup codes reduced to known numeric settings; the page mounts in headless Edge. The README's Node check was not run (Node is not installed here).
+- GitHub Pages workflow (4fa2f51): `.github/workflows/playground-pages.yml` uploads only `docs/playground`, on pushes to master touching it or by hand. Action majors checked against their GitHub releases: checkout v7, configure-pages v6, upload-pages-artifact v5, deploy-pages v5.
+- No plugin code changed by the playground or the workflow.
+
+**Decisions** (also in decisions.md)
+- Project settings block `git push` and attribution; a hook regenerates the project files.
+- The playground is published on GitHub Pages through its own workflow, so only `docs/playground` is public as a web page; the rest of `docs/` stays repository-only.
+
+**Open questions** (for planning)
+- Whether README.md links the playground: Enrique is deciding.
+- `docs/playground/ui.js` says "artifact links can't carry settings themselves", which reads oddly on GitHub Pages.
+- Carried over: as in the entry below.
+
+**Next task**
+- M2 executor, piece 2: subsystem wiring (threshold check, `EcoPlanExecution::Tick`, `UpdateIfDue`, planning on goal change, an empty plan counting as the goal met) with audit points 3 and 4.
+
+**Numbers**: 147 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 34 agents (11 store, 16 planning, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 13 actions (8 execution, 5 action). Benchmark re-run after the M1 search fixes: 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-06 (session spanning 2026-12-04 to 2026-12-06)
 
 **Done**
@@ -294,28 +318,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Numbers**: 10 planner tests passing (5 registry, 5 world state); benchmark not measured yet.
 
-## 2026-11-16 (session spanning 2026-11-15 to 2026-11-16)
-
-**Done**
-- M1 started. Design note docs/notes/m1-planner-tests.md (test scaffolding, public API sketch, layer split: EcoSim converts the species asset into planner structs; the tests feed them directly).
-- Checked sources before deciding: AutomationTest.h flags in 5.8, the engine's GameplayTagQueryTests.cpp pattern, CQTest's Build.cs and README (it extends FAutomationTestBase and needs Engine), Skarupke's chapter, UGameplayTagsManager::AddNativeGameplayTag, the automation command line and -LOG= flag.
-- Plan docs/plans/2026-11-15-m1-planner-tests.md: four tasks (registry, world state, types, regressive A* with the five rabbit cases plus three edge cases), roles per step.
-- Task 1 steps 1–3: RunTests.bat (build, headless run, log scan, exit code) and EcoFactRegistryTests.cpp (five tests). Build is red for the expected reason: EcoFactRegistry.h does not exist yet.
-- Jacopin's chapter read (free PDF after all); takeaways in docs/references.md. It is forward breadth-first with parameterised actions, not bitset regressive search; its value for us is the measure-first method, the sharing pattern (our registry), bitset states, fixed-size plans, and the scaling and competition tests for the benchmark.
-
-**Decisions** (logged in docs/decisions.md)
-- Planner tests use the classic automation macros inside EcoPlanner; CQTest from M2 for tests that need a world.
-
-**Open questions**
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-- M7 reproducibility: movement included or simulation state only? Decide before the M7 harness design note.
-- Negative preconditions and effects in FEcoActionDef: not needed by the five rabbit cases; decide when needs arrive in M2 (Jacopin has them; Mordor's enum facts are the alternative).
-
-**Next task**
-- Enrique: Task 1 step 4, FEcoFactRegistry, until RunTests.bat is green; then Task 2 (world state) and Task 3 (types). Sturtevant before Task 4.
-
 ## Earlier sessions (summary)
+
+2026-11-15 to 2026-11-16: M1 started with the design note docs/notes/m1-planner-tests.md and the plan docs/plans/2026-11-15-m1-planner-tests.md (registry, world state, types, regressive A* with the five rabbit cases plus three edge cases); sources checked first (AutomationTest.h flags in 5.8, the engine's GameplayTagQueryTests.cpp pattern, CQTest, Skarupke's chapter, the automation command line); RunTests.bat and the first five registry tests written, red as expected; Jacopin's chapter read (measure-first method, bitset states, fixed-size plans, scaling and competition tests). Decision: planner tests use the classic automation macros inside EcoPlanner, CQTest from M2 for tests that need a world. Its open questions were carried into later entries.
 
 2026-11-14: M1 reading begun (Orkin and Red Blob read); Kogelnig's Stepping off the shortest path (AI and Games 2026) watched in person, with notes merged into docs/references.md, docs/reading-map.md and the plan's Reading lists (Fray's context steering became core M6 reading). Pitfall noted: a claude.ai chat working from an older synced copy would have deleted notes, so only its new section was appended; sync the Project before asking claude.ai for whole files. No new decisions.
 
