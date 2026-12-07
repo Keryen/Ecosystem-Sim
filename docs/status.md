@@ -38,7 +38,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Open questions** (for planning)
 - Settled the same day: README.md links the playground (a line under the opening paragraph and a row in the repository layout), so visitors find it from the repo.
-- `docs/playground/ui.js` says "artifact links can't carry settings themselves", which reads oddly on GitHub Pages.
+- Settled the same day: `docs/playground/ui.js` no longer mentions artifact links; it says links to the page don't carry settings and to share the setup code.
 - Carried over: as in the entry below.
 
 **Next task**
