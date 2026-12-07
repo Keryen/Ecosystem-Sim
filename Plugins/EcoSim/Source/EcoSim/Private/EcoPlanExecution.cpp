@@ -55,6 +55,23 @@ namespace
 		State.GoalMemory.RecordFailure(Plan.Goal, Now);
 		EcoGoals::RequestEvaluation(State, Now);
 	}
+
+	/** Ends the creature's running action as aborted and drops its data; does nothing if no action has started. */
+	void AbortRunningAction(FEcoAgentState& State, const double Now)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		if (!Plan.bActionStarted)
+		{
+			return;
+		}
+
+		// An action only starts once Tick found it in its slot, so it is there to end.
+		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
+		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		Action.End(Context, EEcoActionEnd::Aborted);
+		Plan.InstanceData.Reset();
+		Plan.bActionStarted = false;
+	}
 }
 
 void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds)
@@ -121,13 +138,10 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 	}
 }
 
-void EcoPlanExecution::StartPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
+void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
-	if (!ensureMsgf(!Plan.bActionStarted, TEXT("EcoSim: a new plan was asked for while an action runs; the action must end first.")))
-	{
-		return;
-	}
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 
 	FEcoPlanRequest Request;
 	Request.Current = State.Planning.Facts;
@@ -141,11 +155,19 @@ void EcoPlanExecution::StartPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch
 			break;
 		}
 
+		// No better goal had a plan, so the plan already followed stays, without re-planning or restarting its action.
+		if (bPlanRunning && Score.Goal == Plan.Goal)
+		{
+			State.GoalMemory.CurrentGoal = Score.Goal;
+			return;
+		}
+
 		Request.Goal = State.Planning.Goals[Score.Goal];
 		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
 		Score.PlanStatus = Result.Status;
 		if (Result.Status == EEcoPlanSearchStatus::Found)
 		{
+			AbortRunningAction(State, Now);
 			Plan.Goal = Score.Goal;
 			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
 			State.GoalMemory.CurrentGoal = Score.Goal;
@@ -156,6 +178,7 @@ void EcoPlanExecution::StartPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch
 		State.GoalMemory.RecordFailure(Score.Goal, Now);
 	}
 
+	AbortRunningAction(State, Now);
 	Plan.Goal = INDEX_NONE;
 	Plan.Cursor = FEcoPlanCursor();
 	State.GoalMemory.CurrentGoal = INDEX_NONE;

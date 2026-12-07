@@ -41,10 +41,12 @@ namespace EcoPlanExecution
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds);
 
 	/**
-	 * Follows a plan for the best-ranked goal of the last re-score that scores above 0 and has a plan; that goal becomes
-	 * the one the creature pursues. Each goal tried without a plan is discouraged, and every goal tried keeps how its
-	 * planning ended for the debugger. If no goal scoring above 0 has a plan, the creature pursues no goal. An empty plan
-	 * means the goal has nothing left to do: it completes at once and asks for no re-score.
+	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes the
+	 * one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept, its
+	 * action untouched; otherwise its running action is ended as aborted. Each goal tried without a plan is discouraged,
+	 * and every goal tried keeps how its planning ended for the debugger. If no goal scoring above 0 has a plan, the
+	 * creature pursues no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for
+	 * no re-score.
 	 */
-	ECOSIM_API void StartPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now);
+	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now);
 }
