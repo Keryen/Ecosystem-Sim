@@ -23,7 +23,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 **Open questions** (for planning)
 - The previous entries' questions (a), (b), 4a and 4b are decided (points 22-24 and the hook's cost).
 - `.claude/settings.json` lacks `"sessionUrl": false`, so commits from web sessions get a Claude-Session trailer; add it if that is unwanted.
-- Carried over: as in the 2026-12-07 entry below.
+- Carried over: as in the unlabelled 2026-12-07 entry (the third one below this entry).
 
 **Next task**
 - M2 executor piece 3: removal and re-entry (End called once when a creature is removed, an abort or goal change from inside an action, the IsValidIndex ensure, a parent tag left out of its own group). Then piece 4 (AddReferencedObjects, the handle and subsystem in the action context), piece 5 (the debug view shows the plan, the running action, `LastPlanFailure` and each goal's `PlanStatus`), piece 6 (programmer guide for C++ actions), then tick the executor task.
