@@ -16,6 +16,10 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
   - **Smaller things:** "No deaths yet" before any death, phones start the map at 2×, the world starts paused under reduced motion, and a slightly shorter header.
   - **Framing:** core.js's header comment no longer calls the rule a stand-in for the planner. Two rules say they are fixed rules, not the animal's choice.
 - Not done (judged not worth it for a showcase page): keyboard shortcuts, keeping focus during batch runs, moving Settings beside the map.
+- Showcase additions, tested in headless Chrome:
+  - **Link previews:** `og:` and `twitter:` tags with a 1200×630 `preview.png`. The image shows the title, the framing note and live tiles.
+  - **Shareable links:** `#setup=<code>` and `#exp=<id>` open a setup or experiment, through "Copy link to these settings" and the note's "Copy link". A bad link explains itself. The link part is removed from the address after use.
+  - **Animation:** `media/remove-the-wolves.png` is a 2.1 MB animated PNG for the playground README, recorded from the page.
 - No plugin code changed.
 
 **Open questions** (for planning)

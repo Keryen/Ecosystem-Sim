@@ -325,7 +325,7 @@ var CSS = [
 ".pg-deaths h3 .pg-small{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;font-weight:400;font-variant-numeric:tabular-nums}",
 ".pg .btn.sm{min-height:32px;padding:0 10px;font-size:.85rem}",
 ".pg-inspbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}",
-".pg-expnote .btn{margin-top:8px}",
+".pg-notebtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.pg-notebtns .pg-small{margin:0}",
 ".pg-seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}.pg-legend button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
 ].join("\n");
 
@@ -394,12 +394,13 @@ function mount(root, opts){
         '<input type="text" id="pg-name" placeholder="Preset name" aria-label="Preset name" maxlength="40">' +
         '<button class="btn" id="pg-save">Save as preset</button>' +
         '<button class="btn" id="pg-defaults">Back to defaults</button>' +
+        '<button class="btn" id="pg-link" title="Copy a link that opens the playground with these settings">Copy link to these settings</button>' +
       '</div>' +
       '<div class="pg-params" id="pg-params"></div>' +
       '<details style="margin-top:14px"><summary>Settings as JSON or a setup code (copy into a note, send to someone, or paste either to load)</summary>' +
         '<textarea id="pg-json" spellcheck="false" aria-label="Settings as JSON"></textarea>' +
         '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg" role="status"></span></div>' +
-        '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Links to this page don\'t carry settings; share the setup code instead.</p>' +
+        '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Copy link to these settings, above, puts the same code in a link.</p>' +
       '</details>' +
       '<h2 class="pg-sec">Test across seeds</h2>' +
       '<p class="pg-small">One run says little: the same settings can cycle on one seed and collapse on another. These run the settings above on many seeds in the background, without drawing, and stop a run early once a species dies out.</p>' +
@@ -518,18 +519,46 @@ function mount(root, opts){
   // Actions that replace all the settings (experiments, defaults, presets, pasted setups, watching a seed) keep the
   // previous settings, so the note above the controls can offer them back.
   var undoParams = null;
-  function replaceParams(p, title, text){
+  function replaceParams(p, title, text, expId){
     var before = clone(params);
     setParams(p, true);
     undoParams = JSON.stringify(before) !== JSON.stringify(params) ? before : null;
-    showNote(title, text);
+    showNote(title, text, expId);
   }
-  function showNote(title, text){
-    var note = $("pg-expnote");
+  function showNote(title, text, expId){
+    var note = $("pg-expnote"), btns = [];
+    if(undoParams) btns.push('<button class="btn sm" id="pg-restore">Restore my settings</button>');
+    if(expId) btns.push('<button class="btn sm" id="pg-explink" data-link-exp="' + escH(expId) + '" title="Copy a link that opens this experiment">Copy link</button>');
     note.innerHTML = '<b>' + escH(title) + '</b>' + escH(text || "") +
-      (undoParams ? '<div><button class="btn sm" id="pg-restore">Restore my settings</button></div>' : '');
+      (btns.length ? '<div class="pg-notebtns">' + btns.join("") + '<span class="pg-small pg-linkmsg" role="status"></span></div>' : '');
     note.hidden = false;
     announce(title + (text ? " " + text : ""));
+  }
+  // A setup code ("eco1:" + base64 JSON) or plain JSON, back to settings. mergeParams keeps only known numeric settings.
+  function parseSetup(txt){
+    txt = String(txt || "").trim();
+    if(/^eco\d*:/.test(txt) && txt.indexOf(CODE_PREFIX) !== 0 && txt.indexOf("eco:") !== 0) throw new Error("version");
+    var body = txt.indexOf(CODE_PREFIX) === 0 ? txt.slice(CODE_PREFIX.length) : txt.indexOf("eco:") === 0 ? txt.slice(4) : null;
+    return body !== null ? JSON.parse(decodeURIComponent(escape(atob(body)))) : JSON.parse(txt);
+  }
+  // Links carry a setup (#setup=<code>) or an experiment (#exp=<id>) in the part after #, which never reaches a server.
+  function linkFor(hash){ return location.href.split("#")[0] + "#" + hash; }
+  function copyText(text, okMsg){
+    var msg = $("pg-jsonmsg"), note = $("pg-expnote");
+    var show = function(t){ msg.textContent = t; if(!note.hidden){ var s = note.querySelector(".pg-linkmsg"); if(s) s.textContent = t; } announce(t); };
+    try { navigator.clipboard.writeText(text).then(function(){ show(okMsg); }, function(){ window.prompt("Copy this link:", text); }); }
+    catch(err){ window.prompt("Copy this link:", text); }
+  }
+  function openFromLink(){
+    var h = decodeURIComponent((location.hash || "").slice(1)), m;
+    if(!h) return;
+    if((m = /^exp=([a-z]+)$/.exec(h)) && EXPERIMENTS.some(function(x){ return x.id === m[1]; })) runExperiment(m[1]);
+    else if((m = /^setup=(.+)$/.exec(h))){
+      try { replaceParams(parseSetup(m[1]), "Settings from the link you opened, in a new world", ""); }
+      catch(err){ showNote("The link's settings could not be read", err && err.message === "version" ? "They are from a different version of the playground." : "Check that the whole link was copied."); }
+    }
+    // The link has done its job; reloading the page shouldn't apply it again over later changes.
+    if(history.replaceState) history.replaceState(null, "", location.pathname + location.search);
   }
   // Screen readers hear short status messages through one polite live region.
   function announce(text){ var el = $("pg-announce"); el.textContent = ""; setTimeout(function(){ el.textContent = text; }, 60); }
@@ -1370,11 +1399,11 @@ function mount(root, opts){
 
   function runExperiment(id){
     var x = EXPERIMENTS.filter(function(e){ return e.id === id; })[0];
-    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; undoParams = null; showNote(x.label, x.watch); }
+    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; undoParams = null; showNote(x.label, x.watch, id); }
     else {
       var p = mergeParams(DEFAULTS);
       if(x.change) x.change(p);
-      replaceParams(p, x.label + ": new world from the default settings", x.watch);
+      replaceParams(p, x.label + ": new world from the default settings", x.watch, id);
     }
     if(!playing){ playing = true; $("pg-play").textContent = "Pause"; }
     renderSide();
@@ -1439,15 +1468,13 @@ function mount(root, opts){
       return;
     }
     if(b.id === "pg-apply"){
-      var txt2 = $("pg-json").value.trim();
       try {
-        if(/^eco\d*:/.test(txt2) && txt2.indexOf(CODE_PREFIX) !== 0 && txt2.indexOf("eco:") !== 0) throw new Error("version");
-        var body = txt2.indexOf(CODE_PREFIX) === 0 ? txt2.slice(CODE_PREFIX.length) : txt2.indexOf("eco:") === 0 ? txt2.slice(4) : null;
-        var parsed = body !== null ? JSON.parse(decodeURIComponent(escape(atob(body)))) : JSON.parse(txt2);
-        replaceParams(parsed, "Pasted settings loaded in a new world", ""); $("pg-jsonmsg").textContent = "Loaded into a new world.";
+        replaceParams(parseSetup($("pg-json").value), "Pasted settings loaded in a new world", ""); $("pg-jsonmsg").textContent = "Loaded into a new world.";
       } catch(err){ $("pg-jsonmsg").textContent = err && err.message === "version" ? "That setup code is from a different version of the playground." : "That isn’t valid JSON or a setup code."; }
       return;
     }
+    if(b.id === "pg-link"){ copyText(linkFor("setup=" + encodeURIComponent(setupCode(params))), "Link copied: it opens these settings."); return; }
+    if(b.id === "pg-explink"){ copyText(linkFor("exp=" + b.dataset.linkExp), "Link copied: it opens this experiment."); return; }
   });
   root.addEventListener("input", function(e){
     var el = e.target;
@@ -1496,6 +1523,7 @@ function mount(root, opts){
   // On a phone-width screen the whole map at 1× leaves faces too small to tell apart, so it starts at 2×.
   if(root.clientWidth < 520){ zoom = 2; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.zoom === "2"); }); }
   renderParams(); renderPresets(); renderSweepOptions(); renderLegend(); sizeMap(); drawAll();
+  openFromLink(); window.addEventListener("hashchange", openFromLink);
   requestAnimationFrame(frame);
   root.__pg = {sim: function(){ return sim; }};
   return root.__pg;
