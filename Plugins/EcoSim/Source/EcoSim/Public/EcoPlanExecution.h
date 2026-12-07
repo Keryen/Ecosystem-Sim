@@ -4,7 +4,6 @@
 
 #include "EcoPlanCursor.h"
 #include "StructUtils/InstancedStruct.h"
-#include "UObject/NameTypes.h"
 
 struct FEcoAgentState;
 struct FEcoPlanScratch;
@@ -23,12 +22,6 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/** The running action's data, of the type the action declares; empty while no action runs or if it needs none. */
 	FInstancedStruct InstanceData;
-
-	/**
-	 * Why the creature's last plan failed, for the debugger; None until one fails. Kept when a new plan starts, since a
-	 * failure re-scores in the same frame; only the next failure replaces it.
-	 */
-	FName FailureReason;
 };
 
 namespace EcoPlanExecution

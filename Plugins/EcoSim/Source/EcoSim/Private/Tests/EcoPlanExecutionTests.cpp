@@ -149,7 +149,8 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	TestEqual(TEXT("The failed action ends once"), Failing.Ends, 1);
 	TestTrue(TEXT("It ended as a failure"), Failing.LastEnd == EEcoActionEnd::Failed);
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("The failure's reason is kept for the debugger"), Rabbit.RunningPlan.FailureReason, FName(TEXT("TestFailure")));
+	TestEqual(TEXT("The failure's reason is kept for the debugger"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
+	TestTrue(TEXT("With the goal and action that failed, and when"), Rabbit.GoalMemory.LastPlanFailure.Goal == 0 && Rabbit.GoalMemory.LastPlanFailure.Action == 0 && Rabbit.GoalMemory.LastPlanFailure.Time == 2.0);
 	TestFalse(TEXT("A failed action applies no effects"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	TestEqual(TEXT("The goal it served is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
 	TestEqual(TEXT("And the creature re-scores its goals now"), Rabbit.NextEvaluationTime, 2.0);
@@ -202,7 +203,7 @@ bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Para
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
 
 	TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.RunningPlan.FailureReason, FName(TEXT("MissingAction")));
+	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
 	return true;
 }
 
@@ -248,7 +249,7 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Pa
 
 	TestTrue(TEXT("A Drink that leaves thirst above its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.RunningPlan.FailureReason, FName(TEXT("NeedNotRelieved")));
+	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("NeedNotRelieved")));
 	TestFalse(TEXT("Hydrated stays false, so the next update has nothing to undo"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	TestEqual(TEXT("The goal is discouraged, so the creature does not plan Drink again at once"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
 	return true;
@@ -482,6 +483,7 @@ bool FEcoPlanExecutionTest_FailedPlanIsReplanned::RunTest(const FString& Paramet
 	TestEqual(TEXT("Discouraged, the only goal still leads"), Rabbit.GoalMemory.CurrentGoal, 0);
 	TestTrue(TEXT("Its failed plan is not kept: the goal is planned again"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::Found));
 	TestTrue(TEXT("And the new plan runs"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
+	TestEqual(TEXT("The failure stays on record for the debugger after the new plan starts"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
 	return true;
 }
 

@@ -7,6 +7,7 @@
 #include "EcoPlanTypes.h"
 #include "Math/NumericLimits.h"
 #include "Misc/Optional.h"
+#include "UObject/NameTypes.h"
 #include "UObject/ObjectMacros.h"
 #include "EcoGoalSelection.generated.h"
 
@@ -43,6 +44,22 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	float EvaluationSeconds = 0.5f;
 };
 
+/** A creature's last failed plan, kept for the debugger until the next plan fails. */
+struct ECOSIM_API FEcoPlanFailure
+{
+	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a plan fails. */
+	int32 Goal = INDEX_NONE;
+
+	/** The action that failed, as an index into the species' actions; INDEX_NONE until a plan fails. */
+	FEcoActionIndex Action = INDEX_NONE;
+
+	/** Why it failed, as the action reported it (for example TargetGone or NeedNotRelieved). */
+	FName Reason;
+
+	/** Simulation time of the failure. */
+	double Time = 0.0;
+};
+
 /** What one creature remembers about its goals between evaluations. */
 struct ECOSIM_API FEcoGoalMemory
 {
@@ -54,6 +71,9 @@ struct ECOSIM_API FEcoGoalMemory
 
 	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
+
+	/** The creature's last failed plan. Goals that had no plan are not recorded here: their score entries say so. */
+	FEcoPlanFailure LastPlanFailure;
 
 private:
 	/** Marks a goal that never failed: so far in the past that the discouragement formula already gives 1. */

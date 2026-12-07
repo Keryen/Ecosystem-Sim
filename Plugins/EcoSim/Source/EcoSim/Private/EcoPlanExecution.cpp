@@ -46,11 +46,11 @@ namespace
 		}
 	}
 
-	/** Fails the creature's plan for Reason: discourages its goal and asks for a re-score now. */
+	/** Fails the creature's plan for Reason: records the failure, discourages its goal and asks for a re-score now. */
 	void FailPlan(FEcoAgentState& State, const FName Reason, const double Now)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		Plan.FailureReason = Reason;
+		State.GoalMemory.LastPlanFailure = { .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Reason = Reason, .Time = Now };
 		Plan.Cursor.Fail();
 		State.GoalMemory.RecordFailure(Plan.Goal, Now);
 		EcoGoals::RequestEvaluation(State, Now);
