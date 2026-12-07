@@ -5,9 +5,32 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoGoalSelection.h"
+#include "EcoSimLog.h"
 
 namespace
 {
+	/**
+	 * The need that Action leaves at or above its threshold although its true effects include that need's satisfied
+	 * fact, or INDEX_NONE. Such a success counts as failed: the next update would turn the fact false again and the
+	 * creature would plan the same action in a loop.
+	 */
+	int32 FindNeedLeftUnrelieved(const FEcoAgentState& State, const FEcoPlanAction& Action, const double Now)
+	{
+		// UpdateSatisfiedFacts reports needs that do not line up; here they are only kept in range.
+		const int32 Count = FMath::Min3(State.Needs.Num(), State.Definitions.Needs.Num(), State.Planning.NeedSatisfiedFacts.Num());
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const FEcoFactId Fact = State.Planning.NeedSatisfiedFacts[Index];
+			const bool bMakesFactTrue = Fact != INDEX_NONE && Action.EffectsTrue.Contains(Fact);
+			if (bMakesFactTrue && State.Needs[Index].State.GetValue(Now) >= State.Definitions.Needs[Index].SatisfiedThreshold)
+			{
+				return Index;
+			}
+		}
+
+		return INDEX_NONE;
+	}
+
 	/** Makes the action's false effects false, then its true effects true, so a fact in both ends up true. */
 	void ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Action)
 	{
@@ -66,6 +89,17 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
+		// Checked before End, so End learns the action failed.
+		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
+		const int32 Unrelieved = Result.Status == EEcoActionStatus::Succeeded ? FindNeedLeftUnrelieved(State, PlanAction, Now) : INDEX_NONE;
+		if (Unrelieved != INDEX_NONE)
+		{
+			const FEcoNeedDefinition& Need = State.Definitions.Needs[Unrelieved];
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s succeeded but left %s at %.2f, at or above its threshold %.2f, so it counts as failed. An action that makes %s true must bring the need below the threshold."),
+				*PlanAction.DebugName.ToString(), *Need.Tag.ToString(), State.Needs[Unrelieved].State.GetValue(Now), Need.SatisfiedThreshold, *Need.SatisfiedFact.ToString());
+			Result = FEcoActionResult::Failed(TEXT("NeedNotRelieved"));
+		}
+
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
 		Action->End(Context, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed);
 		Plan.InstanceData.Reset();
@@ -77,7 +111,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		ApplyEffects(State.Planning.Facts, State.Planning.Actions[Index]);
+		ApplyEffects(State.Planning.Facts, PlanAction);
 		Plan.Cursor.Advance();
 		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)
 		{

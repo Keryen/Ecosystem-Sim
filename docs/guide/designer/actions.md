@@ -35,6 +35,8 @@ Every action type has these:
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
+
 ### Action types
 
 | Type | What it does |

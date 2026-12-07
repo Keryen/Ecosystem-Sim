@@ -110,7 +110,10 @@ struct ECOSIM_API FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Planning")
 	FGameplayTagContainer PreconditionsFalse;
 
-	/** Facts this action makes true when it succeeds. */
+	/**
+	 * Facts this action makes true when it succeeds. If one is a need's satisfied fact, the action must bring that need
+	 * below its Satisfied Threshold, or it counts as failed.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Planning")
 	FGameplayTagContainer EffectsTrue;
 
