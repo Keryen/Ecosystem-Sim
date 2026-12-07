@@ -284,10 +284,10 @@ namespace
 		return Goal;
 	}
 
-	/** A test action that makes Fact true when it succeeds, after TicksToFinish ticks. */
-	TInstancedStruct<FEcoAction> MakeActionMaking(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const int32 TicksToFinish)
+	/** A test action that makes Fact true when it succeeds, after TicksToFinish ticks; it fails instead if told to. */
+	TInstancedStruct<FEcoAction> MakeActionMaking(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const int32 TicksToFinish, const bool bFails = false)
 	{
-		TInstancedStruct<FEcoAction> Action = MakeTestAction(Calls, TicksToFinish);
+		TInstancedStruct<FEcoAction> Action = MakeTestAction(Calls, TicksToFinish, bFails);
 		Action.GetMutable().EffectsTrue.AddTag(Fact);
 		return Action;
 	}
@@ -464,14 +464,12 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailedPlanIsReplanned, "EcoSim.Actions.Execution.FailedPlanIsReplanned", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry, "EcoSim.Actions.Execution.FailedGoalWaitsOneIntervalBeforeRetry", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_FailedPlanIsReplanned::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Drink;
-	TInstancedStruct<FEcoAction> FailingDrink = MakeTestAction(Drink, 1, true);
-	FailingDrink.GetMutable().EffectsTrue.AddTag(TAG_ExecutionTest_Hydrated);
-	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { FailingDrink });
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 1, true) });
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
@@ -479,11 +477,43 @@ bool FEcoPlanExecutionTest_FailedPlanIsReplanned::RunTest(const FString& Paramet
 
 	EcoGoals::UpdateIfDue(Rabbit, 0.1);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1);
+	TestFalse(TEXT("The goal that just failed is not planned again at the re-score its failure asked for"), GetPlanStatus(Rabbit, 0).IsSet());
+	TestEqual(TEXT("With nothing else to pursue, the creature idles"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 
-	TestEqual(TEXT("Discouraged, the only goal still leads"), Rabbit.GoalMemory.CurrentGoal, 0);
-	TestTrue(TEXT("Its failed plan is not kept: the goal is planned again"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::Found));
+	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f);
+	TestEqual(TEXT("So the failing action does not start again every frame"), Drink.Starts, 1);
+
+	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
+	EcoGoals::UpdateIfDue(Rabbit, NextEvaluationTime);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, NextEvaluationTime);
+	TestTrue(TEXT("At the next regular re-score, one interval later, the goal is planned again"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::Found));
 	TestTrue(TEXT("And the new plan runs"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
 	TestEqual(TEXT("The failure stays on record for the debugger after the new plan starts"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate, "EcoSim.Actions.Execution.TwoFailingGoalsDoNotAlternate", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 20.f), MakeGoal(TAG_ExecutionTest_Fed, 1.f) },
+		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 0, true), MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 0, true) });
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoGoals::UpdateIfDue(Rabbit, 0.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	TestEqual(TEXT("Drink fails as it starts; even discouraged, the Hydrated goal still ranks first, but it waits, so the creature turns to the Fed goal"), Rabbit.RunningPlan.Goal, 1);
+
+	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f);
+	EcoGoals::UpdateIfDue(Rabbit, 0.1);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1);
+	TestEqual(TEXT("Eat fails too, and the Hydrated goal failed less than an interval ago, so the creature idles"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
+
+	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f);
+	TestTrue(TEXT("Rather than starting the two failing actions in turn, every frame"), Drink.Starts == 1 && Eat.Starts == 1);
 	return true;
 }
 

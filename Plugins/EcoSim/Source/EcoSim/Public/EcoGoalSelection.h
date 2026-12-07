@@ -69,6 +69,12 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Goal's discouragement at Now: Settings.FailureDiscouragement right after a failure, rising in a straight line back to 1. */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
+	/**
+	 * True while Goal failed less than one re-score interval before Now: it is not planned again until the next regular
+	 * re-score, so a goal that keeps failing at once cannot be retried every frame.
+	 */
+	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
+
 	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
 

@@ -162,6 +162,11 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
+		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, State.Definitions.GoalSelection))
+		{
+			continue;
+		}
+
 		Request.Goal = State.Planning.Goals[Score.Goal];
 		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
 		Score.PlanStatus = Result.Status;

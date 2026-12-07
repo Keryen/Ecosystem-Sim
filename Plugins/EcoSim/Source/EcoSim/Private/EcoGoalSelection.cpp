@@ -48,6 +48,12 @@ float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, cons
 	return FMath::Lerp(Settings.FailureDiscouragement, 1.f, Recovered);
 }
 
+bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
+{
+	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.
+	return LastFailureTimes.IsValidIndex(Goal) && LastFailureTimes[Goal] + Settings.EvaluationSeconds > Now;
+}
+
 void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,
 	const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
 	FEcoGoalEvaluation& OutEvaluation)
