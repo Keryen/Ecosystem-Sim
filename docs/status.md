@@ -2,6 +2,34 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-07 (M2 executor: points 22-29 and the subsystem wiring)
+
+**Done**
+- Decisions before the wiring settled with Enrique and built test-first, each change mutation-checked by hand (m2-executor.md points 22-29):
+  - Point 24 (742396a): each need's satisfied-fact id is cached at Build; `UpdateSatisfiedFacts` ensures the needs, their definitions and the ids line up.
+  - Point 22 (16c2c1e): an action that succeeds but leaves its need at or above the threshold counts as failed (reason NeedNotRelieved, a warning in the new `LogEcoSim` category); tooltip and Actions guide updated.
+  - Points 23, 25, 26 (3d6d1a3): `EcoPlanExecution::UpdatePlan` walks the goal ranking (goals scoring above 0 only), discourages each goal without a plan, treats running out of budget like no plan, and keeps each tried goal's search status in `FEcoGoalScore::PlanStatus` for the debugger.
+  - Point 27 (f30929e): at a re-score the running plan is kept unless a goal ranked above it has a plan; a switch or a drop ends the running action with `End(Aborted)`, without discouraging its goal.
+- Planning-chat audit of 69b2f12..f30929e: no bugs. Fixes (163f602): the mismatch test no longer counts a once-per-session ensure, the relief test renamed, the hysteresis gap in the Actions guide, architecture.md and points 25 and 27 brought up to date. Then:
+  - Point 26 amended (cd7545e): the last plan failure is a record with goal, action, reason and time, `FEcoGoalMemory::LastPlanFailure`.
+  - Point 28 (af4a55b): a failed goal is not planned again until one re-score interval later (`FEcoGoalMemory::IsWaitingToRetry`), so an action that fails as it starts cannot be retried every frame. At Enrique's challenge, no designer setting: it reuses Evaluation Seconds.
+  - Point 29 (af4a55b): the cost of searching failed goals again at every re-score is an M8 profiling item, with a memo of the facts at the last failed search as the candidate fix.
+- Piece 2c, the subsystem wiring (b079012): `EcoAgentUpdate::Tick` runs one creature per frame without a world (satisfied facts, then the running action, then goals and plan when the re-score is due); the subsystem owns one `FEcoPlanScratch` and calls it for every creature. The test action can now relieve a need. Tests: a creature drinks, drops the goal in the same frame, and drinks again the frame thirst crosses back; an idle fallback re-scores only on its timer. Goals guide updated now that planning is live.
+- The project-file hook regenerated the project files for the new `EcoAgentUpdate` files.
+
+**Decisions** (also in decisions.md)
+- Points 22-29 of docs/notes/m2-executor.md, under 2026-12-07.
+
+**Open questions** (for planning)
+- The previous entries' questions (a), (b), 4a and 4b are decided (points 22-24 and the hook's cost).
+- `.claude/settings.json` lacks `"sessionUrl": false`, so commits from web sessions get a Claude-Session trailer; add it if that is unwanted.
+- Carried over: as in the 2026-12-07 entry below.
+
+**Next task**
+- M2 executor piece 3: removal and re-entry (End called once when a creature is removed, an abort or goal change from inside an action, the IsValidIndex ensure, a parent tag left out of its own group). Then piece 4 (AddReferencedObjects, the handle and subsystem in the action context), piece 5 (the debug view shows the plan, the running action, `LastPlanFailure` and each goal's `PlanStatus`), piece 6 (programmer guide for C++ actions), then tick the executor task.
+
+**Numbers**: 162 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 38 agents (11 store, 18 planning, 2 update, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 24 actions (19 execution, 5 action). Benchmark unchanged since the re-run after the M1 search fixes: 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-07 (playground: Impeccable audit and fixes)
 
 **Done**
@@ -272,64 +300,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark unchanged since 2026-11-27: 20 actions 1.23e+06 plans per second, 50 actions 8.61e+05, 100 actions 6.84e+05 (latest run after the retrospective fixes).
 
-## 2026-11-27
-
-**Done**
-- M1 finishing plan (docs/plans/2026-11-26-m1-planner-second.md) complete, written by Claude in reviewed pieces:
-  - 2.1 Audit regressions: one test per M0 audit bug, each mutation-checked where a faithful mutation exists.
-  - 2.2 Determinism: same request twice is identical; equal-cost ties go to the node created first, documented on `Plan`.
-  - 2.3 Reusable scratch: `Plan(Request, Scratch)` reuses caller-owned buffers; plans use an inline array of 8.
-  - 2.4 Search trace: `FEcoPlanTrace`, development-only (`ECOPLANNER_WITH_TRACE`), ids only. At Enrique's suggestion the scratch became a plain struct in EcoPlanTypes.h, with no friend struct or private namespace.
-  - 2.5 Benchmark: `EcoSim.Benchmark.Search.*`, outside the fast suite (`RunTests.bat EcoSim.Benchmark`).
-  - 2.6 Oracle test, added at Enrique's request: 200 seeded random domains checked against an exhaustive forward search, plus a forward replay of each plan.
-- Final review by a fresh reviewer: no bugs in the production code. Two scratch tests could not fail for the bugs they guard (open-list leak, kept capacity); both strengthened and mutation-checked. Deferred minors are in the progress record.
-- Three design improvements from a retrospective, test-first: the heuristic is scaled by the cheapest cost per effect (fractional costs stay cheapest; a second oracle run uses fractional costs); unknown fact ids are unreachable instead of silently satisfied; equal-cost ties prefer fewer actions. Each new test failed first for its reason.
-- Product direction from Enrique: designers are the main users, programmers extend (simple changes in Blueprint, complex ones in C++). Added an audience section and an "easy to use and extend" goal to docs/brief.md; a user guide in docs/guide/ grown feature by feature from M2; a minimal live debug view in M2; the M4 Blueprint wrapper stays.
-- All M1 tasks ticked in docs/plan.md, with wording matching what was built. M1 is complete; the M1 quiz runs in chat next.
-- Testing practice, at Enrique's suggestion: all test data lives inside each test, with ids (up to 63), action order and costs varied; the shared test header holds only generic helpers. Unity builds stay on.
-- EcoPlanner moved back from `Source/Libraries/` to `Source/`. decisions.md split into current and superseded decisions. README test commands corrected (the default run is the planner tests, not everything); architecture.md and CLAUDE.md describe the planner as built.
-- Skarupke read by Enrique; takeaways, checked notes and the UE equivalents (CQTest `Until`/`StartWhen` with time-outs, Functional Testing maps) in docs/references.md.
-- Task numbering: implementation plans are numbered within a milestone and tasks get sub-numbers, always with the name (M1 core plan 1.1–1.4, M1 finishing plan 2.1–2.6).
-
-**Decisions** (in docs/decisions.md)
-- No plan cache in M1; revisit in M8's performance benchmark with the demo running (the benchmark domains are easy, so 1 µs mostly measures per-call overhead).
-- EcoPlanner lives in `Source/`, next to the other modules.
-- Unity builds stay on; test data inside tests, uniquely named helpers only.
-
-**Open questions**
-- Brief non-goals still to confirm: save/load and multiplayer.
-- Genes: blend parents' values or pick one parent per trait? Decide in M5.
-- M7 reproducibility: movement included or simulation state only? Settle in the M7 design note.
-- M5 alertness: stored levels that decay, or derived from facts and needs each time? Settle in the M5 design note.
-- M9: where would an attention selector live, given the one-agent-component rule?
-- M2 graybox tests: CQTest scenario tests or Functional Testing maps? Decide in that task's design note.
-
-**Next task**
-- M1 quiz in chat, then M2 (One creature lives): reading list and the first design note. In M2's executor design note: the world subsystem owns one scratch and passes it to every plan.
-
-**Numbers**: 46 planner tests passing (5 registry, 5 world state, 27 search, 4 scratch, 5 trace). Benchmark (Development Editor, `/fp:precise`; minimum of 5 × 1000 plans; about 10% spread between runs): 20 actions 1.39e+06 plans per second (0.720 µs), 50 actions 9.29e+05 (1.076 µs), 100 actions 7.56e+05 (1.323 µs); scaling with 10/30/60 dead ends 1.276/4.605/14.66 µs; competition (4 goal facts × 5 producers) 2.358 µs.
-
-## 2026-11-26
-
-**Done**
-- M1 Task 4 started. Orkin (planner section), Sturtevant, Jacopin and Red Blob re-read before applying them. Jacopin states in writing that GOAP searches backwards from the goal (p117), now the source note on the regressive-A* decision; one overstatement in our Jacopin notes fixed (Tomb Raider and Deus Ex "sometimes" used forward search). Red Blob's goal test on pop and re-push on a cheaper path shaped the design.
-- Design note docs/notes/m1-regressive-search.md: node = unsatisfied goal facts as a uint64 mask plus parent, action, G and depth; heap open list ordered by F with ties to the older node; best-cost map used for lookups only; goal test on pop; the three endings; walking parents from the found node already gives execution order.
-- Code written by Claude at Enrique's request, reviewed by Enrique and committed (02496a5): EcoPlanSearch.h/.cpp (`EcoPlanner::Plan`), `FEcoWorldState::GetBits()`, search tests, and a shared test header (EcoPlannerTests.h) holding only the test flags, because adding a third test file made the unity build merge the files and per-file copies collided. One test file per class: the search tests use fact ids directly (the registry has its own tests), so only the registry tests define GameplayTags. Project files regenerated. Comments cut down and stripped of references to other modules, the sample and milestones (new rule in docs/coding-standards.md). An audit found that keying the best-cost map by mask alone let a cheaper but deeper path hide a plan that fit MaxDepth; fixed by keying on (mask, depth), with a regression test (DepthLimitKeepsShallowerPlan). Tests then added for multi-fact goals, exact depth and node budgets, a dead end at MaxDepth (NoPlan, not BudgetExhausted) and invalid goal ids; the two-case tests were split, one case per test. All 26 tests pass.
-- AI and Games Conference 2025 programme (London, 3–4 November 2025) added from the planning chat's review: 13 reading-map entries graded from abstracts and chapter titles (Recommended: Jacopin's planning analytics M1, Muñoz Gallego's Subnautica 2 behaviour trees M2, Rodríguez Codes's living-world recipe book and Petrov's KCD2 perception M5, Weusten's Avatar NPC management M8), the Recommended ones also in the plan's Reading lists; Smrček's 2025 video added to his GDC 2026 entry; Weusten and Shaw on "Recordings to check later". Claude Code checked that all 11 video links open the named talks. Reading map: 134 graded entries. The channel has 25 of the 32 sessions and no 2025 playlist; the 7 unpublished talks were not found by channel or global search on 2026-11-26.
-- Reviewed and not relevant to EcoSim (2025 programme): On-Device Generative Agents (Atelico); reinforcement learning for agents at scale; How to bully AI (Meaning Machine); Latent Landscapes (ML terrain in Prologue); Navigating Legal Frontiers; on-device ML for mobile (Arm); small language models on AWS; Press A for Assistance; From Metrics to Meaning (Sokoban pathfinding metrics); No API. No Problem; Bringing Research to Life in AAA (EA); How to Build a Friend; Variety in Autonomous Playtesting (NHL 26); When Research Meets Release Dates (Riot); the investment panel; Gemini in Unreal Engine; Simulation-Based AI with LLMs (Simon Lucas); But why is it saying that?
-
-**Decisions**
-- Task 4 implementation choices are settled in the design note (GetBits accessor, per-action masks, invalid goal ids read as satisfied until the M4 validator, ties to the lower node index, best cost keyed by state and depth). Action costs are enforced at the asset layer (ClampMin on the M4 cost UPROPERTY), not in the planner loop; noted on the M4 task. No design-level decisions.
-
-**Open questions**
-- The planning chat's 2025 summary links Rodríguez Codes's personality and mood to "the M9 alertness draft". That draft was not adopted (2026-11-25); alertness is the open M5 question below, so the talk is filed against M4 traits and M5 instead.
-
-**Next task**
-- 1.4 Regressive A* closed (the rabbit-world test task ticked); the M1 finishing plan scoped and written: audit regressions, determinism, reusable scratch, search trace, benchmark. The procedural check and enum facts moved to M2.
-
-**Numbers**: 26 planner tests passing (5 registry, 5 world state, 16 search); benchmark not measured yet.
-
 ## Earlier sessions (summary)
+
+2026-11-26 to 2026-11-27: M1 finished. Regressive A* written (design note docs/notes/m1-regressive-search.md; node = unsatisfied goal facts as a uint64 mask, best cost keyed by state and depth after an audit found a deeper path hiding a plan). The M1 finishing plan built in reviewed pieces: audit regressions, determinism, reusable caller-owned scratch, a development-only search trace, the benchmark (`RunTests.bat EcoSim.Benchmark`) and a 200-domain oracle test; a retrospective added cost-scaled heuristics, unknown ids as unreachable and fewer-action tie-breaks. Product direction: designers are the main users, a user guide in docs/guide/ from M2, a minimal live debug view in M2. Decisions: no plan cache in M1 (revisit in M8), EcoPlanner in `Source/`, unity builds stay on with test data inside each test. The AI and Games 2025 programme was graded into the reading map. Open questions (non-goals, genes, M7 reproducibility, M5 alertness, M9 attention, M2 graybox test style) were carried into later entries. Last numbers: 46 planner tests; 20 actions 1.39e+06 plans per second.
 
 2026-11-17 to 2026-11-25: M1 tasks 1-3 done (RunTests.bat and FEcoFactRegistry, FEcoWorldState, the action and plan type headers; 10 tests); README rewritten for plugin users in the style of urosidoki/htn_planner, with references moved to a curated REFERENCES.md; CLAUDE.md gained pair coding in small reviewed pieces, commit locally and never push, re-reading references when a task applies them, docs/reference-usage.md, the milestone quiz and the Numbers line; many talks and papers reviewed (Orkin checked against the paper, Sturtevant, Evans, Sunshine-Hill, Kogelnig on determinism, two CAPCOM RE:2026 talks, eleven GDC talks) with takeaways in docs/references.md and refinements folded into the plan and reading map (graded Essential, Recommended, Optional). No new decisions; its open questions (Blueprint wrapper in M4, non-goals, genes, M7 reproducibility, M5 alertness, M9 attention) were carried into later entries or settled since.
 
