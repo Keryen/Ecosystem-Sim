@@ -220,7 +220,10 @@ var CSS = [
 ".pg-dot.hex{border-radius:0;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}",
 ".pg{padding:24px 0 8px}",
 ".pg-try{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.pg-try .pg-small{margin:0}",
-".pg-expnote{border:1px solid var(--line);border-left:4px solid var(--water);border-radius:6px;background:var(--surface);padding:10px 14px;margin:0 0 12px;font-size:.95rem}.pg-expnote b{display:block;margin-bottom:2px}",
+".pg-expnote{border:1px solid color-mix(in srgb,var(--water) 45%,var(--line));border-radius:6px;background:color-mix(in srgb,var(--water) 9%,var(--surface));padding:10px 14px;margin:0 0 12px;font-size:.95rem;max-width:90ch}.pg-expnote b{display:block;margin-bottom:2px}",
+".pg p{max-width:62ch;text-wrap:pretty}.pg .pg-tile p,.pg .pg-card p{max-width:none}",
+".pg input::placeholder{color:var(--muted);opacity:1}",
+".pg-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
 ".pg-intro{display:grid;gap:6px;margin-bottom:16px}.pg-intro h2{margin:0}.pg-intro p{color:var(--muted);margin:0}",
 ".pg-note{font-size:.88rem;color:var(--muted);border-left:3px solid var(--dusk);padding:2px 0 2px 10px;max-width:72ch}",
 ".pg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}",
@@ -247,8 +250,8 @@ var CSS = [
 ".pg-web svg{width:100%;display:block}",
 ".pg-env{font-size:.85rem;color:var(--muted);margin:6px 0 0}",
 ".pg-log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.86rem}.pg-log li{display:grid;grid-template-columns:3.6em 1fr;gap:6px}.pg-log time{color:var(--muted);font-variant-numeric:tabular-nums}.pg-log .bad{color:var(--warn)}",
-"details.pg-card>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px}details.pg-card>summary::-webkit-details-marker{display:none}",
-"details.pg-card>summary h3{margin:0;flex:1}details.pg-card>summary::after{content:'+';color:var(--muted);font-size:1.2rem}details.pg-card[open]>summary::after{content:'–'}",
+"details.pg-card>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;cursor:pointer;min-height:32px}details.pg-card>summary::-webkit-details-marker{display:none}",
+"details.pg-card>summary h3{margin:0;flex:1 0 auto;white-space:nowrap}details.pg-card>summary::after{content:'+';color:var(--muted);font-size:1.2rem}details.pg-card[open]>summary::after{content:'–'}",
 "details.pg-card>summary small{color:var(--muted);font-size:.8rem}",
 "@media (max-width:820px){.pg-main{grid-template-columns:minmax(0,1fr)}}",
 ".pg-map{position:relative;border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:72vh;background:var(--pg-land);cursor:crosshair;touch-action:manipulation}.pg-map canvas{display:block;max-width:none}",
@@ -265,7 +268,7 @@ var CSS = [
 ".pg-need{display:grid;grid-template-columns:4.5em 1fr 2.6em;gap:8px;align-items:center;font-size:.88rem;margin:3px 0}.pg-need .m{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}.pg-need .m span{display:block;height:100%;background:var(--muted);border-radius:4px}.pg-need .m span.hot{background:var(--warn)}.pg-need b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}",
 ".pg-why{font-size:.9rem;margin:6px 0 0}",
 ".pg-progress{display:flex;gap:10px;align-items:center;font-size:.9rem}.pg-progress .m{width:160px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}.pg-progress .m span{display:block;height:100%;background:var(--water)}",
-".pg h3.pg-sec{font-size:1.25rem;margin:28px 0 4px}",
+".pg .pg-sec{font-size:1.25rem;margin:28px 0 4px}",
 ".pg-charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}",
 "@media (max-width:820px){.pg-charts{grid-template-columns:minmax(0,1fr)}}",
 ".pg-fig{position:relative}.pg-fig canvas{display:block;width:100%}",
@@ -332,6 +335,7 @@ function mount(root, opts){
         '<button class="btn" id="pg-reset" title="Start a new world with the current settings">New world</button>' +
         '<span class="pg-clock" id="pg-clock"></span>' +
       '</div>' +
+      '<h2 class="pg-vh">The world right now</h2>' +
       '<div class="pg-glance" id="pg-glance" aria-label="Each species at a glance"></div>' +
       '<div class="pg-main">' +
         '<div><div class="pg-maptools"><span class="pg-seg" role="group" aria-label="Map zoom">' +
@@ -347,15 +351,15 @@ function mount(root, opts){
           '<div class="pg-card"><h3>Inspector</h3><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
         '</div>' +
       '</div>' +
-      '<h3 class="pg-sec">Populations over time</h3>' +
+      '<h2 class="pg-sec">Populations over time</h2>' +
       '<p class="pg-small">The plant panel shows each plant kind as the share of its tiles that are ripe; each animal panel has its own scale; shaded spans are droughts. The phase plot traces predators against their prey: a loop is a cycle, a spiral inwards is settling, and touching an axis is an extinction.</p>' +
       '<div class="pg-charts">' +
         '<div class="pg-fig" id="pg-tsfig"><canvas id="pg-ts"></canvas><div class="pg-tip" id="pg-tip" hidden></div></div>' +
         '<div class="pg-fig" id="pg-phfig"><canvas id="pg-ph" aria-label="Phase plot of predators against prey"></canvas></div>' +
       '</div>' +
-      '<h3 class="pg-sec">Causes of death</h3>' +
+      '<h2 class="pg-sec">Causes of death</h2>' +
       '<div class="pg-deaths" id="pg-deaths"></div>' +
-      '<h3 class="pg-sec">Settings</h3>' +
+      '<h2 class="pg-sec">Settings</h2>' +
       '<p class="pg-small">Most settings apply at once. Those marked <em>new world</em> apply when you press New world. Settings and presets are kept in this browser only.</p>' +
       '<div class="pg-presets">' +
         '<select id="pg-presel" aria-label="Saved presets"></select>' +
@@ -371,7 +375,7 @@ function mount(root, opts){
         '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg"></span></div>' +
         '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Links to this page don\'t carry settings; share the setup code instead.</p>' +
       '</details>' +
-      '<h3 class="pg-sec">Test across seeds</h3>' +
+      '<h2 class="pg-sec">Test across seeds</h2>' +
       '<p class="pg-small">One run says little: the same settings can cycle on one seed and collapse on another. These run the settings above on many seeds in the background, without drawing, and stop a run early once a species dies out.</p>' +
       '<div class="pg-tests">' +
         '<div class="pg-card"><h3>Batch run</h3>' +
@@ -538,6 +542,20 @@ function mount(root, opts){
     return true;
   }
 
+  // A small credit in the map's corner, drawn into the canvas so screenshots and recordings keep it.
+  var CREDIT_LONG = "EcoSim playground · keryen.github.io/Ecosystem-Sim", CREDIT_SHORT = "EcoSim playground";
+  function drawCredit(ctx, C, w, h){
+    var fs = w < 520 ? 10 : 11;
+    ctx.font = "600 " + fs + "px " + getComputedStyle(root).fontFamily;
+    var text = CREDIT_LONG, tw = ctx.measureText(text).width;
+    if(tw > w * 0.6){ text = CREDIT_SHORT; tw = ctx.measureText(text).width; }
+    var pad = 4, x = w - tw - pad*2 - 6, y = h - fs - pad*2 - 6;
+    ctx.globalAlpha = 0.72; ctx.fillStyle = C.surface; ctx.fillRect(x, y, tw + pad*2, fs + pad*2);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = C.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(text, x + pad, y + pad + 0.5);
+    ctx.globalAlpha = 1;
+  }
+
   // The map is drawn in two layers: plants as pale ground tints (deeper when ripe, with a mark for ripe shrubs and
   // browse), then animals on top, larger than a tile and outlined so they stand out from the ground.
   function drawMap(C){
@@ -615,6 +633,7 @@ function mount(root, opts){
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(sel.x*t + t/2, sel.y*t + t/2, t*1.05, 0, Math.PI*2); ctx.stroke();
     }
+    drawCredit(ctx, C, W*t, H*t);
   }
   function creatureAt(e, reach){
     var r = mapC.getBoundingClientRect();
