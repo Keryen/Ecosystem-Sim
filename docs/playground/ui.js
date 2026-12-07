@@ -10,6 +10,7 @@
 var CORE = ecoCore();
 var createSim = CORE.createSim;
 var step = CORE.step;
+var addAnimals = CORE.addAnimals;
 var counts = CORE.counts;
 var summarize = CORE.summarize;
 var runSummary = CORE.runSummary;
@@ -325,6 +326,7 @@ var CSS = [
 ".pg-deaths h3 .pg-small{font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;font-weight:400;font-variant-numeric:tabular-nums}",
 ".pg .btn.sm{min-height:32px;padding:0 10px;font-size:.85rem}",
 ".pg-inspbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}",
+".pg-add input[type=number]{width:5em}",
 ".pg-notebtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.pg-notebtns .pg-small{margin:0}",
 ".pg-seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}.pg-legend button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
 ].join("\n");
@@ -373,6 +375,7 @@ function mount(root, opts){
         '<div class="pg-side">' +
           '<div class="pg-card pg-web"><h3>Who eats whom</h3><div id="pg-web"></div><div id="pg-plants"></div><p class="pg-env" id="pg-env"></p></div>' +
           '<div class="pg-card"><h3>What just happened</h3><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
+          '<div class="pg-card"><h3>Add animals</h3><div class="pg-inspbar pg-add"><select id="pg-addsp" aria-label="Species to add"></select><input type="number" id="pg-addn" aria-label="How many to add" min="1" max="20" step="1" value="5"><button class="btn sm" id="pg-add">Add</button></div><p class="pg-small">Puts animals into this world on random land, set up like the ones it started with (any age, partly hungry and thirsty). The population cap still applies, and a species that died out comes back.</p></div>' +
           '<div class="pg-card"><h3>Inspector</h3><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
         '</div>' +
       '</div>' +
@@ -571,7 +574,7 @@ function mount(root, opts){
   function newWorld(){
     cancelFF();
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
-    events = []; lastState = {}; tileCount = {}; renderLegend(); updatePending();
+    events = []; lastState = {}; tileCount = {}; renderLegend(); renderAddOptions(); updatePending();
     sizeMap(); drawAll();
   }
 
@@ -875,6 +878,29 @@ function mount(root, opts){
     $("pg-log").innerHTML = events.length ? events.map(function(e){
       return '<li><time>' + fmtT(e.t) + '</time><span class="' + (e.bad ? 'bad' : '') + '">' + escH(e.text) + '</span></li>';
     }).join("") : '<li><time></time><span class="pg-small">Nothing yet.</span></li>';
+  }
+  // Add animals card: only species that are in this world, since turning one on needs a new world.
+  function renderAddOptions(){
+    var sel = $("pg-addsp"), keep = sel.value, list = SPECIES.filter(present);
+    sel.innerHTML = list.map(function(sp){ return '<option value="' + sp + '">' + DEF[sp].name + '</option>'; }).join("");
+    if(list.indexOf(keep) >= 0) sel.value = keep;
+    sel.disabled = $("pg-add").disabled = !list.length;
+  }
+  function addFromCard(){
+    var sp = $("pg-addsp").value, n = Math.max(1, Math.min(20, Math.round(+$("pg-addn").value) || 1));
+    if(!sp) return;
+    $("pg-addn").value = n;
+    var wasGone = sim.extinct[sp] !== null, added = addAnimals(sim, sp, n);
+    var what = (added === 1 ? DEF[sp].one : DEF[sp].name).toLowerCase();
+    if(!added) logEvent("Population cap reached: no " + DEF[sp].name.toLowerCase() + " added.", true);
+    else {
+      var text = "Added " + added + " " + what + (wasGone ? ", bringing them back" : "") + (added < n ? "; the population cap stopped " + (n - added) + " more" : "") + ".";
+      logEvent(text, added < n);
+      if(added === n) announce(text);
+    }
+    // The addition explains the change, so the status it causes is not logged again as a recovery.
+    lastState[sp] = statusOf(sp).label;
+    dirtyCharts = true; renderSide(); drawAll();
   }
   function renderLegend(){
     var items = SPECIES.filter(present).map(function(sp){
@@ -1434,6 +1460,7 @@ function mount(root, opts){
     if(b.id === "pg-restore" && undoParams){
       var back = undoParams; undoParams = null; setParams(back, true); showNote("Your settings are back, in a new world.", ""); return;
     }
+    if(b.id === "pg-add"){ addFromCard(); return; }
     if(b.id === "pg-pick"){ pickNext(); return; }
     if(b.id === "pg-unpick"){ selected = null; drawAll(); $("pg-pick").focus(); return; }
     if(b.dataset.use && sweep){
@@ -1522,7 +1549,7 @@ function mount(root, opts){
 
   // On a phone-width screen the whole map at 1× leaves faces too small to tell apart, so it starts at 2×.
   if(root.clientWidth < 520){ zoom = 2; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.zoom === "2"); }); }
-  renderParams(); renderPresets(); renderSweepOptions(); renderLegend(); sizeMap(); drawAll();
+  renderParams(); renderPresets(); renderSweepOptions(); renderLegend(); renderAddOptions(); sizeMap(); drawAll();
   openFromLink(); window.addEventListener("hashchange", openFromLink);
   requestAnimationFrame(frame);
   root.__pg = {sim: function(){ return sim; }};

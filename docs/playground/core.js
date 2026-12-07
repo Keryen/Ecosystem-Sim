@@ -138,14 +138,8 @@ function createSim(params){
   // Burrows: rabbit refuges that foxes can't see into.
   for(var bI = 0; bI < p.world.burrows; bI++){ var bp = randomLand(sim); sim.burrow[bp[1]*W + bp[0]] = 1; }
   SPECIES.forEach(function(sp){
-    var s = p[sp];
-    if(s.on === 0) return;
-    for(var c = 0; c < s.start; c++){
-      var pos = randomLand(sim);
-      var a = spawn(sim, sp, pos[0], pos[1]);
-      a.age = rnd() * s.mature * 2;
-      a.hunger = rnd()*0.4; a.thirst = rnd()*0.4;
-    }
+    if(p[sp].on === 0) return;
+    for(var c = 0; c < p[sp].start; c++) spawnSettled(sim, sp);
   });
   sample(sim);
   return sim;
@@ -165,6 +159,23 @@ function spawn(sim, sp, x, y){
     fat: 0, lonely: 0, disperse: 0, seen: {}};
   sim.agents.push(a); sim.byId.set(a.id, a);
   return a;
+}
+// An animal on a random land tile, set up like the world's starting animals: any age up to twice maturity, partly hungry and thirsty.
+function spawnSettled(sim, sp){
+  var pos = randomLand(sim), a = spawn(sim, sp, pos[0], pos[1]);
+  a.age = sim.rnd() * sim.p[sp].mature * 2;
+  a.hunger = sim.rnd()*0.4; a.thirst = sim.rnd()*0.4;
+  return a;
+}
+// Adds up to n animals of a species to a running world, within the population cap, and returns how many were added.
+// A species that had died out counts as present again. The history gets a sample at once, so the change shows while paused.
+function addAnimals(sim, sp, n){
+  var alive = 0;
+  sim.agents.forEach(function(a){ if(a.alive) alive++; });
+  var added = Math.max(0, Math.min(n, sim.p.world.cap - alive));
+  for(var i = 0; i < added; i++) spawnSettled(sim, sp);
+  if(added > 0){ sim.extinct[sp] = null; sample(sim); }
+  return added;
 }
 function canMate(sim, a){
   var s = sim.p[a.sp];
@@ -637,7 +648,7 @@ function runSummary(params, seed, T){
   return summarize(sim, T);
 }
 
-return {createSim: createSim, step: step, counts: counts, summarize: summarize, runSummary: runSummary, clone: clone, DEFAULTS: DEFAULTS, SPECIES: SPECIES, SPECIES_DEFS: SPECIES_DEFS, DEF: DEF, CAUSES: CAUSES, DT: DT, waterShare: waterShare, droughtEnd: droughtEnd, inDrought: inDrought, extinctionStory: extinctionStory};
+return {createSim: createSim, step: step, addAnimals: addAnimals, counts: counts, summarize: summarize, runSummary: runSummary, clone: clone, DEFAULTS: DEFAULTS, SPECIES: SPECIES, SPECIES_DEFS: SPECIES_DEFS, DEF: DEF, CAUSES: CAUSES, DT: DT, waterShare: waterShare, droughtEnd: droughtEnd, inDrought: inDrought, extinctionStory: extinctionStory};
 }
 
 if(typeof module !== "undefined") module.exports = ecoCore;
