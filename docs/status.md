@@ -5,7 +5,7 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 ## 2026-12-07 (playground: Impeccable audit and fixes)
 
 **Done**
-- Impeccable installed at user level (v4.13.2, telemetry off). Node v26.14.0 is installed. The install also added three design-detector hooks to `~/.claude/settings.json` (after UI edits and at session end, in every project).
+- Impeccable installed at user level (v4.13.2, telemetry off). Node v26.14.0 is installed. The install also added three design-detector hooks to `~/.claude/settings.json` (session start, after edits, session end, in every project). They were removed at Enrique's request, by deleting their entries from that file rather than with `/impeccable hooks off`, which works per project and writes `.impeccable/config.json` into the repo. The skill stays installed for audits on request; `/impeccable hooks on` brings the hooks back.
 - Audit and critique of the playground at 1280 and 390 px, light and dark: two independent Impeccable reviews plus headless-Chrome screenshots and accessibility probes. Scores: audit 15/20, critique 26/40. The detector found nothing.
 - Fixed in `docs/playground/`, all checked in headless Chrome afterwards, with the detector still finding nothing:
   - **Settings:** experiments, Back to defaults, loading a preset or a pasted setup, and watching a batch seed now offer "Restore my settings"; the old "undo" note was wrong. Saving over a preset and deleting one ask first. Settings show explanations inline (a "Show what each setting means" option), a changed count on each card, and "N changes wait for a new world". Rules spans the full width in three columns.
@@ -20,10 +20,11 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
   - **Link previews:** `og:` and `twitter:` tags with a 1200×630 `preview.png`. The image shows the title, the framing note and live tiles.
   - **Shareable links:** `#setup=<code>` and `#exp=<id>` open a setup or experiment, through "Copy link to these settings" and the note's "Copy link". A bad link explains itself. The link part is removed from the address after use.
   - **Animation:** `media/remove-the-wolves.png` is a 2.1 MB animated PNG for the playground README, recorded from the page.
+- Deployed: both commits are pushed, and the live page serves the new `index.html`, `ui.js` and `preview.png` (checked against https://keryen.github.io/Ecosystem-Sim/). GitHub Pages is free while the repository stays public.
 - No plugin code changed.
 
 **Open questions** (for planning)
-- Keep or remove Impeccable's global hooks (`/impeccable hooks off`).
+- None from this session.
 
 **Next task**
 - Unchanged: M2 executor piece 2, after (a), (b), 4a and 4b below are decided.
