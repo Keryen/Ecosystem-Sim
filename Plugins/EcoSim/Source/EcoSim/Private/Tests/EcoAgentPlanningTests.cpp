@@ -399,4 +399,60 @@ bool FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops::RunTest(const F
 	return true;
 }
 
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Hunger, "Need.Test.Planning.Hunger");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Fatigue, "Need.Test.Planning.Fatigue");
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild, "EcoSim.Agents.Planning.NeedSatisfiedFactsAreCachedAtBuild", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Needs.Add(MakeThirst(0.2f));
+	FEcoNeedDefinition& Hunger = Rabbit.Needs.AddDefaulted_GetRef();
+	Hunger.Tag = TAG_PlanningTest_Hunger;
+	FEcoNeedDefinition& Fatigue = Rabbit.Needs.AddDefaulted_GetRef();
+	Fatigue.Tag = TAG_PlanningTest_Fatigue;
+	Fatigue.SatisfiedFact = TAG_PlanningTest_Unused;
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	if (!TestEqual(TEXT("One satisfied fact per need"), Planning.NeedSatisfiedFacts.Num(), 3))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("A need's satisfied fact is the fact the registry gave it"), Planning.NeedSatisfiedFacts[0], Planning.Registry.Find(TAG_PlanningTest_Hydrated));
+	TestEqual(TEXT("A need without a satisfied fact has none"), Planning.NeedSatisfiedFacts[1], static_cast<FEcoFactId>(INDEX_NONE));
+	TestEqual(TEXT("A satisfied fact no action or goal mentions is unknown"), Planning.NeedSatisfiedFacts[2], static_cast<FEcoFactId>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_MismatchedNeedsAreReported, "EcoSim.Agents.Planning.MismatchedNeedsAreReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	const FEcoAgentNeed ExtraNeed = Rabbit.Needs[0];
+	Rabbit.Needs.Add(ExtraNeed);
+
+	// An ensure fires once per session, so this counts only on the first run in a process, as RunTests.bat gives.
+	int32 Reports = 0;
+	const FEnsureScope Mismatch([&Reports](const FEnsureHandlerArgs& Args)
+	{
+		const bool bIsMismatch = FCString::Strstr(Args.Message, TEXT("do not line up")) != nullptr;
+		Reports += bIsMismatch ? 1 : 0;
+		return bIsMismatch;
+	});
+
+	TestFalse(TEXT("Needs that do not match their definitions change nothing"), Rabbit.UpdateSatisfiedFacts(1.1));
+	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	TestTrue(TEXT("And the mismatch is reported"), Reports > 0);
+	return true;
+}
+
 #endif

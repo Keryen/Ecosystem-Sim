@@ -31,4 +31,7 @@ struct ECOSIM_API FEcoAgentPlanning
 
 	/** One per goal of the definitions, at the same index. */
 	TArray<FEcoPlanGoal> Goals;
+
+	/** One per need of the definitions, at the same index: the need's satisfied fact, or INDEX_NONE when it has none or no action or goal mentions it. */
+	TArray<FEcoFactId> NeedSatisfiedFacts;
 };

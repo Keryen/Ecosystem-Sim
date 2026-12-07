@@ -27,10 +27,11 @@ namespace
 	}
 
 	/**
-	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact while the need
-	 * starts below its threshold. Tags the registry does not know are ignored. Reports two true facts in one exclusive group.
+	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact (from
+	 * NeedSatisfiedFacts, one per need) while the need starts below its threshold. Tags the registry does not know are
+	 * ignored. Reports two true facts in one exclusive group.
 	 */
-	FEcoWorldState MakeStartingFacts(const FEcoFactRegistry& Registry, const FEcoAgentDefinitions& Definitions)
+	FEcoWorldState MakeStartingFacts(const FEcoFactRegistry& Registry, const FEcoAgentDefinitions& Definitions, const TArray<FEcoFactId>& NeedSatisfiedFacts)
 	{
 		FEcoWorldState Facts;
 		for (const FGameplayTag& Tag : Definitions.StartingFacts)
@@ -38,11 +39,12 @@ namespace
 			Facts.Set(Registry.Find(Tag), true);
 		}
 
-		for (const FEcoNeedDefinition& Need : Definitions.Needs)
+		for (int32 Index = 0; Index < Definitions.Needs.Num(); ++Index)
 		{
+			const FEcoNeedDefinition& Need = Definitions.Needs[Index];
 			if (Need.StartingValue < Need.SatisfiedThreshold)
 			{
-				Facts.Set(Registry.Find(Need.SatisfiedFact), true);
+				Facts.Set(NeedSatisfiedFacts[Index], true);
 			}
 		}
 
@@ -113,5 +115,12 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		}
 	}
 
-	Facts = MakeStartingFacts(Registry, Definitions);
+	// Looked up once here so the per-frame threshold check never searches the registry.
+	NeedSatisfiedFacts.Reserve(Definitions.Needs.Num());
+	for (const FEcoNeedDefinition& Need : Definitions.Needs)
+	{
+		NeedSatisfiedFacts.Add(Registry.Find(Need.SatisfiedFact));
+	}
+
+	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);
 }

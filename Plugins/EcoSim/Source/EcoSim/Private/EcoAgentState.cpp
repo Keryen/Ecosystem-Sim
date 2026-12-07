@@ -15,11 +15,17 @@ const FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag) const
 
 bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 {
+	const bool bLinesUp = Needs.Num() == Definitions.Needs.Num() && Needs.Num() == Planning.NeedSatisfiedFacts.Num();
+	if (!ensureMsgf(bLinesUp, TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num()))
+	{
+		return false;
+	}
+
 	bool bAnyTurnedFalse = false;
 	for (int32 Index = 0; Index < Needs.Num(); ++Index)
 	{
 		const FEcoNeedDefinition& Definition = Definitions.Needs[Index];
-		const FEcoFactId Fact = Planning.Registry.Find(Definition.SatisfiedFact);
+		const FEcoFactId Fact = Planning.NeedSatisfiedFacts[Index];
 		const bool bHasReachedThreshold = Needs[Index].State.GetValue(Now) >= Definition.SatisfiedThreshold;
 		if (Planning.Facts.Get(Fact) && bHasReachedThreshold)
 		{
