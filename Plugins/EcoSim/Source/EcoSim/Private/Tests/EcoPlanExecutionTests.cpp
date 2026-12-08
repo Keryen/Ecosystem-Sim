@@ -199,11 +199,29 @@ bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Para
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
 
 	// Handles only the empty-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
-	const FEnsureScope EmptySlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("empty action slot")) != nullptr; });
+	const FEnsureScope EmptySlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
 
 	TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan, "EcoSim.Actions.Execution.ActionIndexOutOfRangeFailsPlan", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 1) });
+	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 3 });
+
+	// Handles only the missing-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	const FEnsureScope MissingSlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+
+	TestTrue(TEXT("A plan that names an action the creature does not have fails instead of reading past the array"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+	TestEqual(TEXT("With the same reason as an empty slot"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
+	TestEqual(TEXT("And the creature's one action never runs"), Calls.Starts, 0);
 	return true;
 }
 

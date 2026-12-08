@@ -97,8 +97,9 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		TArray<FEcoFactId> Members;
 		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
 		{
+			// The parent itself means "somewhere in this group", which every member implies, so it is no member.
 			const FGameplayTag Fact = Registry.GetTag(Id);
-			if (Fact.MatchesTag(Parent))
+			if (Fact != Parent && Fact.MatchesTag(Parent))
 			{
 				Members.Add(Id);
 			}

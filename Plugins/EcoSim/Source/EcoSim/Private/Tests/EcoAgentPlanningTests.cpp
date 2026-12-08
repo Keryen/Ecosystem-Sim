@@ -205,6 +205,26 @@ bool FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup, "EcoSim.Agents.Planning.ParentTagStaysOutOfItsGroup", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtBurrow));
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_Location));
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactId AtBurrow = Planning.Registry.Find(TAG_PlanningTest_AtBurrow);
+	TestNotEqual(TEXT("An action mentions the parent tag, so it is a fact"), Planning.Registry.Find(TAG_PlanningTest_Location), static_cast<FEcoFactId>(INDEX_NONE));
+	TestEqual(TEXT("But it is not a member of its own group: going to the food still only leaves the burrow"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtBurrow });
+	TestTrue(TEXT("And making the parent true leaves no location"), Planning.Actions[2].EffectsFalse.IsEmpty());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts, "EcoSim.Agents.Planning.ExclusiveGroupSeesLaterFacts", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& Parameters)
