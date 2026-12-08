@@ -22,7 +22,9 @@ namespace EcoAgentUpdate
 
 	/**
 	 * Removes the creature from Store, first ending its running action as aborted while what the action holds still
-	 * exists; false if the handle finds nothing. Safe from inside any action, including the creature's own: there the
+	 * exists. Returns true if the handle named a living creature when the call began, even if a removal nested in its End
+	 * removed it first. Store changes asked for during the End wait until the outermost removal or loop returns, so the
+	 * slots never move under a running action. Safe from inside any action, including the creature's own: there the
 	 * abort waits until the action's call returns (EcoPlanExecution::Abort), and the creature is no longer updated.
 	 * Simulation is passed to the action's End; null in world-free tests.
 	 */

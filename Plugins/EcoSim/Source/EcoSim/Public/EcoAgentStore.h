@@ -12,30 +12,35 @@ class FReferenceCollector;
 
 /**
  * Every creature's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
- * Creatures may be added or removed while ForEach runs (an action killing, eating or spawning a creature): the array
- * changes only when the loop ends, so it never changes under the loop.
+ * Creatures may be added or removed while an action runs (killing, eating or spawning a creature): the slot array
+ * changes only when the outermost loop (ForEach) or removal (EcoAgentUpdate::Remove) ends, so it never changes under
+ * a running action.
  */
 struct ECOSIM_API FEcoAgentStore
 {
 	/**
 	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot, and
-	 * returns its handle. During ForEach the handle is returned at once but the creature is created when the loop ends, so the handle finds nothing until then.
+	 * returns its handle. While changes are held (during ForEach or a removal) the handle is returned at once but the
+	 * creature is created when the outermost hold returns, so the handle finds nothing until then.
 	 */
 	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
 
 	/**
-	 * Removes the creature; false if the handle finds nothing. During ForEach it is no longer found, counted or visited
-	 * from then on, but its state stays in place until the loop ends, so an action still running on it is safe; removing
-	 * one added in the same loop cancels it. Its slot is reused by a later Add. Use EcoAgentUpdate::Remove, which also
-	 * ends the creature's running action.
+	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
+	 * visited from then on, but its state stays in place until the outermost hold returns, so an action still running on
+	 * it is safe; removing one added during the same hold cancels it. Its slot is reused by a later Add. Use
+	 * EcoAgentUpdate::Remove, which also ends the creature's running action.
 	 */
 	bool Remove(const FEcoAgentHandle& Handle);
 
-	/** The creature's state, or nullptr if the handle is default, out of range or from a removed creature. Valid until the next Add. */
+	/**
+	 * The creature's state, or nullptr if the handle is default, out of range or from a removed creature. Valid until the
+	 * next Add outside a hold, or until the outermost hold returns; keep the handle, not the pointer, between calls.
+	 */
 	FEcoAgentState* Find(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* Find(const FEcoAgentHandle& Handle) const;
 
-	/** Number of creatures in the store, not counting ones added or removed during a ForEach that has not ended. */
+	/** Number of creatures in the store, not counting ones added or removed during a hold that has not returned. */
 	int32 Num() const;
 
 	/**
@@ -51,8 +56,8 @@ struct ECOSIM_API FEcoAgentStore
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 
 	/**
-	 * Reports the objects every creature refers to, so the garbage collector keeps them. During ForEach this includes
-	 * creatures removed (their action may still run) and added (created from their definitions when the loop ends).
+	 * Reports the objects every creature refers to, so the garbage collector keeps them. While changes are held this
+	 * includes creatures removed (their action may still run) and added (created from their definitions when the hold returns).
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
 
@@ -69,11 +74,11 @@ private:
 		/** True while a creature occupies the slot, so iteration skips free slots. */
 		bool bInUse = false;
 
-		/** True once its creature is removed during ForEach: no longer found or visited, freed when the loop ends. */
+		/** True once its creature is removed while changes are held: no longer found or visited, freed when the hold returns. */
 		bool bRemoving = false;
 	};
 
-	/** A creature added during ForEach, created when the loop ends. */
+	/** A creature added while changes are held, created when the outermost hold returns. */
 	struct FPendingAdd
 	{
 		/** The slot it will occupy, at the end of the array. */
@@ -85,7 +90,7 @@ private:
 		/** Simulation time it was added. */
 		double Now = 0.0;
 
-		/** True if it was removed in the same loop, so it is never created. */
+		/** True if it was removed during the same hold, so it is never created. */
 		bool bCancelled = false;
 	};
 
@@ -110,10 +115,10 @@ private:
 	/** Free slots, reused last-freed first. */
 	TArray<int32> FreeSlots;
 
-	/** Creatures added during ForEach, in the order of the slots they will occupy. */
+	/** Creatures added while changes are held, in the order of the slots they will occupy. */
 	TArray<FPendingAdd> PendingAdds;
 
-	/** Creatures removed during ForEach. */
+	/** Creatures removed while changes are held. */
 	TArray<FEcoAgentHandle> PendingRemovals;
 
 	/** Holds running now, nested ones included; changes are applied when it falls back to 0. */
