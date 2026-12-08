@@ -81,6 +81,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 - 2026-12-08: Point 36: `FEcoActionContext` gets the subsystem as an explicit last parameter (no default); the handle lives on the creature's state. Why: state stays plain data, and a forgotten subsystem can't compile.
 - 2026-12-08: Build scripts and the project-file hook read the engine folder from `UE_ROOT` and stop with a message when it is wrong.
 - 2026-12-08: `EngineAssociation` is "5.8", so the project opens with any launcher install of 5.8.
+- 2026-12-08: After the planning-chat audit of b90be0b..2c096d5 (points 37-40): the store's slot array changes only when the outermost loop or removal ends, so a removal outside the loop holds adds and removals back like `ForEach`, and the self-removal guard goes. `EcoAgentUpdate::Remove` returns true if the creature was alive when the call began. A pending add is cancelled only by a handle with its generation. End is not guaranteed at world end (no `Deinitialize` abort in M2). Why: an End that added a creature outside the loop could reallocate the slots under the executor (use after free, double free); nested removals returned true or false depending on nesting.
 - 2026-12-08: No claude.ai links in tracked files or commit messages (no `Claude-Session` trailer); plain mentions are fine. Dev-record entries stay short. Why: the repo is public and outside readers can't open those links.
 
 ## Superseded (kept for history)
