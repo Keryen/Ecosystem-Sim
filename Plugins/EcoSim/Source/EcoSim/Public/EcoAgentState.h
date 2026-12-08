@@ -4,6 +4,7 @@
 
 #include "Containers/Array.h"
 #include "EcoAction.h"
+#include "EcoAgentHandle.h"
 #include "EcoAgentPlanning.h"
 #include "EcoGoalDefinition.h"
 #include "EcoGoalSelection.h"
@@ -72,6 +73,9 @@ struct ECOSIM_API FEcoAgentState
 
 	/** Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them. */
 	void AddReferencedObjects(FReferenceCollector& Collector);
+
+	/** This creature's handle in the store that holds it, so its actions can name it to the subsystem. */
+	FEcoAgentHandle Handle;
 
 	/** What kind of creature this is. */
 	FEcoAgentDefinitions Definitions;

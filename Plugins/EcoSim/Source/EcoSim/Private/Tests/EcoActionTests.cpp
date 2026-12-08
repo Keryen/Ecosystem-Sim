@@ -29,7 +29,7 @@ bool FEcoActionTest_BaseActionSucceedsOnFirstTick::RunTest(const FString& Parame
 	const FEcoAction Instant;
 	FEcoAgentState Rabbit;
 	FInstancedStruct NoData;
-	FEcoActionContext Context{ Rabbit, NoData, 0.0 };
+	FEcoActionContext Context{ Rabbit, NoData, nullptr, 0.0 };
 
 	TestNull(TEXT("The base action needs no data while it runs"), Instant.GetInstanceDataType());
 	TestTrue(TEXT("Starting it reports Running"), Instant.Start(Context).Status == EEcoActionStatus::Running);
@@ -60,7 +60,7 @@ bool FEcoActionTest_WaitSucceedsAfterItsSeconds::RunTest(const FString& Paramete
 	FInstancedStruct Data;
 	Data.InitializeAs(Rest.GetInstanceDataType());
 	FEcoAgentState Rabbit;
-	FEcoActionContext Context{ Rabbit, Data, 10.0 };
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 10.0 };
 
 	TestTrue(TEXT("Waiting keeps its start time in per-creature data"), Data.IsValid());
 	TestTrue(TEXT("Starting a wait reports Running"), Rest.Start(Context).Status == EEcoActionStatus::Running);
@@ -81,7 +81,7 @@ bool FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart::RunTest(const FString& Par
 	FInstancedStruct Data;
 	Data.InitializeAs(Blink.GetInstanceDataType());
 	FEcoAgentState Rabbit;
-	FEcoActionContext Context{ Rabbit, Data, 5.0 };
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 5.0 };
 
 	TestTrue(TEXT("A wait of 0 seconds succeeds as soon as it starts"), Blink.Start(Context).Status == EEcoActionStatus::Succeeded);
 	return true;

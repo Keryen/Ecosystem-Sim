@@ -5,6 +5,7 @@
 #include "EcoPlanCursor.h"
 #include "StructUtils/InstancedStruct.h"
 
+class UEcoSimSubsystem;
 struct FEcoAgentState;
 struct FEcoPlanScratch;
 
@@ -35,24 +36,27 @@ namespace EcoPlanExecution
 	/**
 	 * Runs the creature's plan for one frame: starts the current action, or ticks it if it already started. An action
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
-	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now.
+	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now. Simulation is
+	 * the subsystem running the creature, passed to its actions; null in world-free tests.
 	 */
-	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds);
+	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
 
 	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes the
 	 * one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept, its
-	 * action untouched; otherwise its running action is ended as aborted. Each goal tried without a plan is discouraged,
-	 * and every goal tried keeps how its planning ended for the debugger. If no goal scoring above 0 has a plan, the
-	 * creature pursues no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for
-	 * no re-score.
+	 * action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged: it
+	 * is skipped until the creature's facts change. Every goal tried keeps how its planning ended for the debugger. If
+	 * no goal scoring above 0 has a plan, a running plan is kept unless its goal is met; otherwise the creature pursues
+	 * no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
+	 * Simulation is passed to an action ended here; null in world-free tests.
 	 */
-	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now);
+	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
 
 	/**
 	 * Ends the creature's running action as aborted and drops its plan, as when the creature is removed. Not a failure:
 	 * nothing is recorded or discouraged. Asked for during one of the creature's own action calls (an action removing
 	 * its own creature), it waits until that call returns, and the call's result is ignored; End never runs twice.
+	 * Simulation is passed to the action's End; null in world-free tests.
 	 */
-	ECOSIM_API void Abort(FEcoAgentState& State, const double Now);
+	ECOSIM_API void Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation);
 }

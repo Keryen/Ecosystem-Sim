@@ -58,6 +58,23 @@ bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKnowsItsHandle, "EcoSim.Agents.Store.CreatureKnowsItsHandle", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_CreatureKnowsItsHandle::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Dead = Store.Add({}, 0.0);
+	Store.Remove(Dead);
+	const FEcoAgentHandle Reborn = Store.Add({}, 0.0);
+	FEcoAgentHandle Newborn;
+	Store.ForEach([&](FEcoAgentState&) { Newborn = Store.Add({}, 0.0); });
+
+	TestTrue(TEXT("A creature's state holds the handle Add returned"), Store.Find(Reborn)->Handle == Reborn);
+	TestFalse(TEXT("Which, in a reused slot, is the new creature's, not the dead one's"), Store.Find(Reborn)->Handle == Dead);
+	TestTrue(TEXT("A creature added during the loop holds its handle once created"), Store.Find(Newborn) && Store.Find(Newborn)->Handle == Newborn);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedHandleFindsNothing, "EcoSim.Agents.Store.RemovedHandleFindsNothing", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_RemovedHandleFindsNothing::RunTest(const FString& Parameters)

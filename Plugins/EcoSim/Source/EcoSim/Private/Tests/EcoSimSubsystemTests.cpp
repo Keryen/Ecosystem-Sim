@@ -2,6 +2,7 @@
 
 #include "Curves/CurveFloat.h"
 #include "EcoAgentState.h"
+#include "EcoPlanTypes.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
@@ -50,6 +51,47 @@ bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Para
 	Simulation->RemoveAgent(Rabbit);
 	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
 	TestTrue(TEXT("Once it is removed, all three are collected, so only the creature kept them"), !UrgencyCurve.IsValid() && !ActionAsset.IsValid() && !HeldAsset.IsValid());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_ActionsGetTheirSubsystem, "EcoSim.Agents.Subsystem.ActionsGetTheirSubsystem", EcoSimTests::TestFlags)
+
+bool FEcoSimSubsystemTest_ActionsGetTheirSubsystem::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	FEcoTestActionCalls Calls;
+	const UEcoSimSubsystem* SimulationAtStart = nullptr;
+	FEcoAgentHandle HandleAtStart;
+	const UEcoSimSubsystem* SimulationAtEnd = nullptr;
+	FEcoTestAction Drink;
+	Drink.Calls = &Calls;
+	Drink.TicksToFinish = 10;
+	Drink.OnStart = [&](FEcoActionContext& Context) { SimulationAtStart = Context.Simulation; HandleAtStart = Context.State.Handle; };
+	Drink.OnEnd = [&](FEcoActionContext& Context) { SimulationAtEnd = Context.Simulation; };
+	FEcoAgentDefinitions Definitions;
+	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Drink));
+	Definitions.Goals.AddDefaulted();
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions);
+
+	// Already following a plan of one Drink, and not re-scoring during the test.
+	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+	FEcoPlanActionIndices Plan;
+	Plan.Add(0);
+	State->RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
+	State->NextEvaluationTime = 100.0;
+
+	TestWorld.World->Tick(LEVELTICK_All, 1.f);
+	TestTrue(TEXT("Started during the subsystem's tick, the action's context holds that subsystem"), Calls.Starts == 1 && SimulationAtStart == Simulation);
+	TestTrue(TEXT("And its creature's state holds the creature's handle"), HandleAtStart == Rabbit);
+
+	Simulation->RemoveAgent(Rabbit);
+	TestTrue(TEXT("Ended because the creature is removed, it gets the subsystem too"), Calls.Ends == 1 && SimulationAtEnd == Simulation);
 	return true;
 }
 

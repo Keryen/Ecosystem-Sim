@@ -94,6 +94,7 @@ void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Defin
 {
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
+	Slot.State.Handle = { Index, Slot.Generation };
 	Slot.State.Definitions = Definitions;
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Definition : Definitions.Needs)

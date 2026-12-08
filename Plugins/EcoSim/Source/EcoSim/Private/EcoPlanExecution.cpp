@@ -70,10 +70,10 @@ namespace
 	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
 	 * End; its plan is then dropped and the caller must ignore the action's result.
 	 */
-	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now)
+	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now };
 		Plan.bInActionCall = true;
 		Action.End(Context, How);
 		Plan.bInActionCall = false;
@@ -89,7 +89,7 @@ namespace
 	}
 
 	/** Ends the creature's running action as aborted, as EndAction; returns false at once if no action has started. */
-	bool AbortRunningAction(FEcoAgentState& State, const double Now)
+	bool AbortRunningAction(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		const FEcoRunningPlan& Plan = State.RunningPlan;
 		if (!Plan.bActionStarted)
@@ -99,11 +99,11 @@ namespace
 
 		// An action only starts once Tick found it in its slot, so it is there to end.
 		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
-		return EndAction(State, Action, EEcoActionEnd::Aborted, Now);
+		return EndAction(State, Action, EEcoActionEnd::Aborted, Now, Simulation);
 	}
 }
 
-void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds)
+void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
@@ -119,7 +119,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)
@@ -138,7 +138,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		// The action aborted its own creature, so its result no longer counts: it only ends, as aborted.
 		if (Plan.bAbortDeferred)
 		{
-			EndAction(State, *Action, EEcoActionEnd::Aborted, Now);
+			EndAction(State, *Action, EEcoActionEnd::Aborted, Now, Simulation);
 			return;
 		}
 
@@ -159,7 +159,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		}
 
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
-		if (EndAction(State, *Action, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed, Now))
+		if (EndAction(State, *Action, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed, Now, Simulation))
 		{
 			return;
 		}
@@ -179,7 +179,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 	}
 }
 
-void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
+void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
@@ -229,7 +229,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		if (Result.Status == EEcoPlanSearchStatus::Found)
 		{
 			// An action that aborts its creature while ending leaves it without a plan, not with the new one.
-			if (AbortRunningAction(State, Now))
+			if (AbortRunningAction(State, Now, Simulation))
 			{
 				return;
 			}
@@ -253,11 +253,11 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		return;
 	}
 
-	AbortRunningAction(State, Now);
+	AbortRunningAction(State, Now, Simulation);
 	DropPlan(State);
 }
 
-void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now)
+void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 {
 	// Ending the action now would run End inside its own Start, Tick or End; Tick carries the abort out when the call returns.
 	if (State.RunningPlan.bInActionCall)
@@ -266,6 +266,6 @@ void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now)
 		return;
 	}
 
-	AbortRunningAction(State, Now);
+	AbortRunningAction(State, Now, Simulation);
 	DropPlan(State);
 }

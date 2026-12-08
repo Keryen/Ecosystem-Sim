@@ -7,22 +7,22 @@
 #include "EcoGoalSelection.h"
 #include "EcoPlanExecution.h"
 
-void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds)
+void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation)
 {
 	if (State.UpdateSatisfiedFacts(Now))
 	{
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	EcoPlanExecution::Tick(State, Now, DeltaSeconds);
+	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation);
 
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{
-		EcoPlanExecution::UpdatePlan(State, Scratch, Now);
+		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
 	}
 }
 
-bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now)
+bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation)
 {
 	// A creature added during this loop is not found yet, so it has no action to end, but Store.Remove still cancels it.
 	if (FEcoAgentState* const State = Store.Find(Handle))
@@ -34,7 +34,7 @@ bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle
 			return false;
 		}
 
-		EcoPlanExecution::Abort(*State, Now);
+		EcoPlanExecution::Abort(*State, Now, Simulation);
 	}
 
 	return Store.Remove(Handle);

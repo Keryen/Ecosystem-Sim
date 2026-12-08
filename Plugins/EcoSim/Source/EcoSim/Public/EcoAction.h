@@ -7,6 +7,7 @@
 #include "UObject/NameTypes.h"
 #include "EcoAction.generated.h"
 
+class UEcoSimSubsystem;
 struct FEcoAgentState;
 
 /** What a running action reports when it is started or ticked. */
@@ -62,6 +63,9 @@ struct ECOSIM_API FEcoActionContext
 
 	/** The action's data for this creature, of the type its GetInstanceDataType returns; empty if it needs none. */
 	FInstancedStruct& InstanceData;
+
+	/** The subsystem running the creature, to find or remove creatures (State.Handle names this one); null in world-free tests. */
+	UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
 	double Now = 0.0;

@@ -56,24 +56,24 @@ bool FEcoPlanExecutionTest_RunsActionsInOrder::RunTest(const FString& Parameters
 	FEcoTestActionCalls Second;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(First, 1), MakeTestAction(Second, 1) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 	TestEqual(TEXT("The first frame starts the first action"), First.Starts, 1);
 	TestEqual(TEXT("A started action is not ticked in the frame it starts"), First.Ticks, 0);
 	TestEqual(TEXT("The second action waits its turn"), Second.Starts, 0);
 
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 	TestEqual(TEXT("The first action finishes on its tick and ends once"), First.Ends, 1);
 	TestTrue(TEXT("It ended as a success"), First.LastEnd == EEcoActionEnd::Succeeded);
 	TestEqual(TEXT("The next action starts in the same frame"), Second.Starts, 1);
 	TestEqual(TEXT("The cursor is on the second step"), Rabbit.RunningPlan.Cursor.GetStep(), 1);
 
-	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f, nullptr);
 	TestEqual(TEXT("The second action ends once"), Second.Ends, 1);
 	TestTrue(TEXT("The plan completes"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
 	TestEqual(TEXT("A completed plan asks for a goal re-score now"), Rabbit.NextEvaluationTime, 3.0);
 
 	Rabbit.NextEvaluationTime = 10.0;
-	EcoPlanExecution::Tick(Rabbit, 4.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 4.0, 0.1f, nullptr);
 	TestEqual(TEXT("Nothing runs after the plan completes"), First.Starts + First.Ticks + Second.Starts + Second.Ticks, 1 + 1 + 1 + 1);
 	TestEqual(TEXT("And the re-score is asked for once, not on every later frame"), Rabbit.NextEvaluationTime, 10.0);
 	return true;
@@ -87,7 +87,7 @@ bool FEcoPlanExecutionTest_InstantActionsChainInOneFrame::RunTest(const FString&
 	FEcoTestActionCalls Second;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(First, 0), MakeTestAction(Second, 0) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("Actions that finish as they start all run in one frame"), First.Ends == 1 && Second.Ends == 1);
 	TestTrue(TEXT("So the plan completes in that frame"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
@@ -108,10 +108,10 @@ bool FEcoPlanExecutionTest_SuccessAppliesEffects::RunTest(const FString& Paramet
 	const FEcoFactId Thirsty = Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Thirsty);
 	Rabbit.Planning.Facts.Set(Thirsty, true);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 	TestTrue(TEXT("Starting an action changes no fact: only success does"), Rabbit.Planning.Facts.Get(Thirsty) && !Rabbit.Planning.Facts.Get(Hydrated));
 
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 	TestTrue(TEXT("Success makes its true effects true"), Rabbit.Planning.Facts.Get(Hydrated));
 	TestFalse(TEXT("And its false effects false"), Rabbit.Planning.Facts.Get(Thirsty));
 	return true;
@@ -127,7 +127,7 @@ bool FEcoPlanExecutionTest_FactInBothEffectsEndsTrue::RunTest(const FString& Par
 	Refill.GetMutable().EffectsFalse.AddTag(TAG_ExecutionTest_Hydrated);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Refill });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("A fact in both effects ends up true, as the planner assumes"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	return true;
@@ -143,8 +143,8 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	Drink.GetMutable().EffectsTrue.AddTag(TAG_ExecutionTest_Hydrated);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Drink, MakeTestAction(Never, 1) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestEqual(TEXT("The failed action ends once"), Failing.Ends, 1);
 	TestTrue(TEXT("It ended as a failure"), Failing.LastEnd == EEcoActionEnd::Failed);
@@ -155,7 +155,7 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	TestEqual(TEXT("The goal it served is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
 	TestEqual(TEXT("And the creature re-scores its goals now"), Rabbit.NextEvaluationTime, 2.0);
 
-	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f, nullptr);
 	TestEqual(TEXT("The rest of a failed plan never runs"), Never.Starts, 0);
 	return true;
 }
@@ -167,11 +167,11 @@ bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& 
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 2) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 	TestTrue(TEXT("A started action gets the instance data it declares"), Rabbit.RunningPlan.InstanceData.GetScriptStruct() == FEcoTestActionInstanceData::StaticStruct());
 
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 3.0, 0.1f, nullptr);
 	TestEqual(TEXT("Its instance data survives between ticks: it finished after its second tick"), Calls.Ticks, 2);
 	TestTrue(TEXT("End still sees the instance data, to release what the action claimed"), Calls.bHadInstanceDataAtEnd);
 	TestFalse(TEXT("After End the instance data is gone"), Rabbit.RunningPlan.InstanceData.IsValid());
@@ -185,7 +185,7 @@ bool FEcoPlanExecutionTest_NoPlanRunsNothing::RunTest(const FString& Parameters)
 	FEcoAgentState Rabbit;
 	Rabbit.NextEvaluationTime = 100.0;
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestEqual(TEXT("A creature with no plan does not ask for a re-score"), Rabbit.NextEvaluationTime, 100.0);
 	TestFalse(TEXT("And runs no action"), Rabbit.RunningPlan.bActionStarted);
@@ -200,7 +200,7 @@ bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Para
 
 	// Handles only the empty-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
 	const FEnsureScope EmptySlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
@@ -217,7 +217,7 @@ bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString
 
 	// Handles only the missing-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
 	const FEnsureScope MissingSlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("A plan that names an action the creature does not have fails instead of reading past the array"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("With the same reason as an empty slot"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
@@ -262,8 +262,8 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Pa
 	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.8f);
 	AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("A Drink that leaves thirst above its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
@@ -280,8 +280,8 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds::RunTest(cons
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.2f);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("A Drink that finishes with thirst below its threshold succeeds"), Calls.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("The plan completes"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
@@ -339,7 +339,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Calls, TAG_ExecutionTest_Hydrated, 1) });
 	FEcoPlanScratch Scratch;
 
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 
 	TestEqual(TEXT("Nothing makes Fed true, so the creature follows a plan for the next-ranked goal"), Rabbit.RunningPlan.Goal, 1);
 	TestTrue(TEXT("That plan is running"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
@@ -360,7 +360,7 @@ bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FStrin
 	Rabbit.RunningPlan.Goal = 1;
 	FEcoPlanScratch Scratch;
 
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 
 	TestEqual(TEXT("The only goal scoring above 0 has no plan, so the creature pursues no goal"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 	TestEqual(TEXT("It follows no plan"), Rabbit.RunningPlan.Goal, INDEX_NONE);
@@ -383,8 +383,8 @@ bool FEcoPlanExecutionTest_EmptyPlanCountsAsMet::RunTest(const FString& Paramete
 	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
 	FEcoPlanScratch Scratch;
 
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	TestEqual(TEXT("A fallback with nothing to do is still the creature's goal"), Rabbit.GoalMemory.CurrentGoal, 0);
 	TestEqual(TEXT("Its plan serves that goal"), Rabbit.RunningPlan.Goal, 0);
@@ -402,11 +402,11 @@ bool FEcoPlanExecutionTest_RunningPlanKeptWhileItsGoalLeads::RunTest(const FStri
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("The goal still leads, so its running Drink is neither ended nor restarted"), Drink.Starts == 1 && Drink.Ends == 0);
 	TestTrue(TEXT("The plan keeps running"), Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
@@ -423,12 +423,12 @@ bool FEcoPlanExecutionTest_BetterGoalAbortsRunningAction::RunTest(const FString&
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
 		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10), MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 10) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestEqual(TEXT("Fed turned false, so the better-ranked Eat goal has a plan and the running Drink ends once"), Drink.Ends, 1);
 	TestTrue(TEXT("As aborted"), Drink.LastEnd == EEcoActionEnd::Aborted);
@@ -438,7 +438,7 @@ bool FEcoPlanExecutionTest_BetterGoalAbortsRunningAction::RunTest(const FString&
 	TestFalse(TEXT("Whose first action has not started yet"), Rabbit.RunningPlan.bActionStarted);
 	TestEqual(TEXT("An abort is not a failure: the Drink goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 1.0, Rabbit.Definitions.GoalSelection), 1.f);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 	TestEqual(TEXT("The next tick starts Eat"), Eat.Starts, 1);
 	return true;
 }
@@ -450,11 +450,11 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 20.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("The Fed goal ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 1);
 	TestTrue(TEXT("Its facts have not changed, so it still has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
@@ -474,13 +474,13 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange::RunTest(
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
 		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10), MoveTemp(EatAction) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 	TestEqual(TEXT("The rabbit knows no food, so the Fed goal has no plan and it drinks"), Rabbit.RunningPlan.Goal, 0);
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_KnowsFood), true);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("It sees food while drinking, so the Fed goal is searched again and has a plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found));
 	TestTrue(TEXT("Which interrupts the Drink at once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
@@ -495,12 +495,12 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated), true);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("Hydrated became true another way, so the goal is met and its running Drink is aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestEqual(TEXT("The creature pursues no goal"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
@@ -526,19 +526,19 @@ bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(con
 	Rabbit.Planning.Build(Rabbit.Definitions);
 	FEcoPlanScratch Scratch;
 	EcoGoals::UpdateIfDue(Rabbit, 0.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 0.5, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.5, 0.1f, nullptr);
 
 	// The Drink lowers thirst while it runs and reaches 0 two ticks before it ends, as one ending on an animation would.
 	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 	TestTrue(TEXT("Thirst is 0, so the goal scores 0 but is not met yet"), Rabbit.LastEvaluation.Ranked[0].Score == 0.f && !Rabbit.LastEvaluation.Ranked[0].bIsMet);
 	TestEqual(TEXT("So the running Drink is not aborted"), Drink.Ends, 0);
 
-	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr);
 	TestTrue(TEXT("It finishes and succeeds"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("And Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	return true;
@@ -551,21 +551,21 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 1, true) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f, nullptr);
 
 	EcoGoals::UpdateIfDue(Rabbit, 0.1);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1, nullptr);
 	TestFalse(TEXT("The goal that just failed is not planned again at the re-score its failure asked for"), GetPlanStatus(Rabbit, 0).IsSet());
 	TestEqual(TEXT("With nothing else to pursue, the creature idles"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 
-	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f, nullptr);
 	TestEqual(TEXT("So the failing action does not start again every frame"), Drink.Starts, 1);
 
 	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
 	EcoGoals::UpdateIfDue(Rabbit, NextEvaluationTime);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, NextEvaluationTime);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, NextEvaluationTime, nullptr);
 	TestTrue(TEXT("At the next regular re-score, one interval later, the goal is planned again"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::Found));
 	TestTrue(TEXT("And the new plan runs"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
 	TestEqual(TEXT("The failure stays on record for the debugger after the new plan starts"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
@@ -581,18 +581,18 @@ bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString&
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 20.f), MakeGoal(TAG_ExecutionTest_Fed, 1.f) },
 		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 0, true), MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 0, true) });
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 	EcoGoals::UpdateIfDue(Rabbit, 0.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("Drink fails as it starts; even discouraged, the Hydrated goal still ranks first, but it waits, so the creature turns to the Fed goal"), Rabbit.RunningPlan.Goal, 1);
 
-	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f, nullptr);
 	EcoGoals::UpdateIfDue(Rabbit, 0.1);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1, nullptr);
 	TestEqual(TEXT("Eat fails too, and the Hydrated goal failed less than an interval ago, so the creature idles"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 
-	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f, nullptr);
 	TestTrue(TEXT("Rather than starting the two failing actions in turn, every frame"), Drink.Starts == 1 && Eat.Starts == 1);
 	return true;
 }
@@ -602,7 +602,7 @@ namespace
 	/** Aborts the creature the action runs on from inside the action, as removing its own creature would. */
 	void AbortOwnCreature(FEcoActionContext& Context)
 	{
-		EcoPlanExecution::Abort(Context.State, Context.Now);
+		EcoPlanExecution::Abort(Context.State, Context.Now, nullptr);
 	}
 
 	/** A test action taking TicksToFinish ticks and making Hydrated true, with OnCall run inside the call that Which names. */
@@ -620,15 +620,15 @@ bool FEcoPlanExecutionTest_AbortEndsRunningActionOnce::RunTest(const FString& Pa
 {
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Drink, 10) });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
-	EcoPlanExecution::Abort(Rabbit, 1.5);
+	EcoPlanExecution::Abort(Rabbit, 1.5, nullptr);
 	TestTrue(TEXT("Outside any action call, an abort ends the running action at once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestFalse(TEXT("Its data is dropped"), Rabbit.RunningPlan.InstanceData.IsValid());
 	TestTrue(TEXT("And so is the plan"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
 
-	EcoPlanExecution::Abort(Rabbit, 1.6);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Abort(Rabbit, 1.6, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 	TestTrue(TEXT("A second abort ends nothing more, and nothing runs afterwards"), Drink.Ends == 1 && Drink.Starts == 1 && Drink.Ticks == 0);
 	return true;
 }
@@ -641,7 +641,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall::RunTest(const FS
 	FEcoTestActionCalls Next;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnStart), MakeTestAction(Next, 0) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("Aborted from inside its own Start, the action still ends once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestFalse(TEXT("End ran after Start returned, never inside it"), Drink.bCallInsideCall);
@@ -656,14 +656,14 @@ bool FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut::RunTest(const FString
 {
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnStart) });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
 	Rabbit.Definitions.Actions[0].GetMutable<FEcoTestAction>().OnStart = nullptr;
 	FEcoPlanActionIndices Plan;
 	Plan.Add(0);
 	Rabbit.RunningPlan.Goal = 0;
 	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(Plan);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("The next plan's action starts and keeps running, not aborted by the abort already carried out"), Drink.Starts == 2 && Drink.Ends == 1 && Rabbit.RunningPlan.bActionStarted);
 	return true;
@@ -677,8 +677,8 @@ bool FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult::RunTest(const FS
 	FEcoTestActionCalls Next;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 1, &FEcoTestAction::OnTick), MakeTestAction(Next, 0) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("The Drink would succeed on this tick, but it was aborted inside it, so it ends once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestFalse(TEXT("End ran after Tick returned, never inside it"), Drink.bCallInsideCall);
@@ -695,8 +695,8 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult::RunTest(const FSt
 	FEcoTestActionCalls Next;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 1, &FEcoTestAction::OnEnd), MakeTestAction(Next, 0) });
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("Aborted from inside End, the action is already ending, so End is not called again"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
 	TestFalse(TEXT("Its success is ignored: Hydrated stays false"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
@@ -713,12 +713,12 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch::RunTest(const FStr
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
 		{ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnEnd), MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 10) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
 	FEcoPlanScratch Scratch;
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("Switching to Eat aborts the Drink, whose End aborts the creature: End still runs once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestEqual(TEXT("And the switch stops there: the creature follows no plan"), Rabbit.RunningPlan.Goal, INDEX_NONE);

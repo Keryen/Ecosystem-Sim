@@ -3,30 +3,11 @@
 #pragma once
 
 #include "Containers/Array.h"
-
+#include "EcoAgentHandle.h"
 #include "EcoAgentState.h"
 #include "Templates/Function.h"
 
 class FReferenceCollector;
-
-/**
- * Refers to one creature in an FEcoAgentStore. The generation tells a creature apart from a later one that
- * reuses its slot, so a handle kept after a creature is removed finds nothing instead of the wrong creature.
- */
-struct ECOSIM_API FEcoAgentHandle
-{
-	/** True for a handle returned by Add, whether or not its creature still exists. */
-	bool IsSet() const
-	{
-		return Index != INDEX_NONE;
-	}
-
-	/** Slot in the store; INDEX_NONE for a default handle. */
-	int32 Index = INDEX_NONE;
-
-	/** Generation of the slot when the creature was added; slots start at 1, so a zero-filled handle never matches. */
-	uint32 Generation = 0;
-};
 
 
 /**

@@ -25,7 +25,7 @@ namespace
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
 		{
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
 		}
 	}
 }
@@ -208,13 +208,13 @@ namespace
 	/** A callback that removes the creature Handle names from Store, as an action killing or eating it would. */
 	TFunction<void(FEcoActionContext&)> MakeRemoval(FEcoAgentStore& Store, const FEcoAgentHandle Handle)
 	{
-		return [&Store, Handle](FEcoActionContext& Context) { EcoAgentUpdate::Remove(Store, Handle, Context.Now); };
+		return [&Store, Handle](FEcoActionContext& Context) { EcoAgentUpdate::Remove(Store, Handle, Context.Now, nullptr); };
 	}
 
 	/** Updates every creature in Store for frame Frame, as the subsystem's tick does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
-		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds); });
+		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr); });
 	}
 }
 
@@ -228,10 +228,10 @@ bool FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce::RunTest(const FString& P
 	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
 	TickStore(Store, Scratch, 0);
 
-	TestTrue(TEXT("Removing a creature outside the update succeeds"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05));
+	TestTrue(TEXT("Removing a creature outside the update succeeds"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr));
 	TestTrue(TEXT("Its running action ends at once, as aborted, while what it holds still exists"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 	TestNull(TEXT("And the creature is gone"), Store.Find(Rabbit));
-	TestFalse(TEXT("Removing it again fails"), EcoAgentUpdate::Remove(Store, Rabbit, 0.06));
+	TestFalse(TEXT("Removing it again fails"), EcoAgentUpdate::Remove(Store, Rabbit, 0.06, nullptr));
 	TestEqual(TEXT("And ends nothing more"), Calls.Ends, 1);
 	return true;
 }
@@ -316,7 +316,7 @@ bool FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd::RunTest(const FString& Par
 	TickStore(Store, Scratch, 0);
 	GetTestAction(Store, Rabbit).OnEnd = MakeRemoval(Store, Rabbit);
 
-	TestTrue(TEXT("Outside the update, the outer removal succeeds although End removes the creature again"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05));
+	TestTrue(TEXT("Outside the update, the outer removal succeeds although End removes the creature again"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr));
 	TestEqual(TEXT("End runs once"), Calls.Ends, 1);
 	TestTrue(TEXT("And the creature is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
 	return true;

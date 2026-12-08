@@ -13,7 +13,7 @@ FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitio
 
 bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle& Handle)
 {
-	return EcoAgentUpdate::Remove(Agents, Handle, GetTimeSeconds());
+	return EcoAgentUpdate::Remove(Agents, Handle, GetTimeSeconds(), this);
 }
 
 FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle& Handle)
@@ -36,7 +36,7 @@ void UEcoSimSubsystem::Tick(const float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	const double Now = GetTimeSeconds();
-	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime); });
+	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime, this); });
 }
 
 void UEcoSimSubsystem::AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector)
