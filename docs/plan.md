@@ -129,7 +129,7 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 
 A new species is a data asset; new behaviour is a small C++ subclass.
 
-- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle. Moves the needs, goals and selection settings off the agent component, and replaces the per-creature copies in `FEcoAgentDefinitions` with one shared pointer to the asset (decision 2026-12-03); the NeedNotRelieved warning then logs once per action and need (m2-executor point 22)
+- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle. Moves the needs, goals and selection settings off the agent component, and replaces the per-creature copies in `FEcoAgentDefinitions` with one shared pointer to the asset (decision 2026-12-03); the NeedNotRelieved warning then logs once per action and need (m2-executor point 22). Once creatures point at the shared asset, the subsystem stops reporting each creature's copy of the definitions to the garbage collector; only running action data stays per creature
 - [ ] Needs and goals as data: curves, thresholds, weights
 - [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive. The cost UPROPERTY is clamped to at least 0.01 in the editor (ClampMin metadata, the same floor the context-costs task applies to computed costs), since the planner treats a cost of 0 or less as unusable; any positive cost keeps the search finding the cheapest plan
 - [ ] Ecological relations as data: diet and threat tags
