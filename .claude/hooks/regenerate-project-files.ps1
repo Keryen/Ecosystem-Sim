@@ -2,8 +2,9 @@
 # edits a Build.cs or .uplugin, or moves, renames or deletes source files from the shell.
 # Edits to files the project files already list are skipped, so most edits cost nothing.
 # Output goes to Saved\Logs\GenerateProjectFiles.log; on failure Claude sees the last lines.
+# Requires the UE_ROOT environment variable: the UE 5.8 folder that contains Engine.
 
-$EngineDir = 'C:\Unreal Engine\UE_5.8'
+$EngineDir = $env:UE_ROOT
 $ProjectDir = $env:CLAUDE_PROJECT_DIR
 $Project = Join-Path $ProjectDir 'EcoSimHost.uproject'
 $ProjectFile = Join-Path $ProjectDir 'Intermediate\ProjectFiles\EcoSimHost.vcxproj'
@@ -41,6 +42,11 @@ elseif ($ToolName -in @('Bash', 'PowerShell')) {
 
 if (-not $Reason) {
 	exit 0
+}
+
+if (-not $EngineDir -or -not (Test-Path (Join-Path $EngineDir 'Engine\Build\BatchFiles\Build.bat'))) {
+	[Console]::Error.WriteLine("Project files not regenerated after ${Reason}: UE_ROOT is not set or does not point to a UE 5.8 folder that contains Engine (UE_ROOT='$EngineDir').")
+	exit 2
 }
 
 New-Item -ItemType Directory -Force -Path (Split-Path $LogFile) | Out-Null

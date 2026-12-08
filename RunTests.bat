@@ -2,9 +2,19 @@
 rem Builds the editor target and runs the EcoSim automation tests headless.
 rem Usage: RunTests.bat [filter]   (default: EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions, the fast tests; "+" separates filters)
 rem Close the editor before running: it holds the binaries.
+rem Requires the UE_ROOT environment variable: the UE 5.8 folder that contains Engine.
 
 setlocal
-set ENGINE_DIR=C:\Unreal Engine\UE_5.8
+if not defined UE_ROOT (
+	echo UE_ROOT is not set. Set it to the UE 5.8 folder that contains Engine.
+	exit /b 1
+)
+set "ENGINE_DIR=%UE_ROOT%"
+if not exist "%ENGINE_DIR%\Engine\Build\BatchFiles\Build.bat" (
+	echo UE_ROOT does not point to an engine: %ENGINE_DIR%
+	exit /b 1
+)
+
 set PROJECT=%~dp0EcoSimHost.uproject
 set LOG_NAME=AutomationTests.log
 set LOG_FILE=%~dp0Saved\Logs\%LOG_NAME%

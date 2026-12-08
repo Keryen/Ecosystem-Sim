@@ -75,7 +75,7 @@ For how EcoSim is built, read the [architecture](docs/architecture.md): the modu
 2. Run `GenerateProjectFiles.bat`.
 3. Open `EcoSimHost.sln` and build `EcoSimHostEditor` (Development Editor, Win64).
 
-The batch files expect the engine at `C:\Unreal Engine\UE_5.8`; edit `ENGINE_DIR` at the top of each if yours is elsewhere.
+The batch files read the engine folder from the `UE_ROOT` environment variable: set it to the UE 5.8 folder that contains `Engine` (for example `C:\Program Files\Epic Games\UE_5.8`).
 
 ## Tests
 
