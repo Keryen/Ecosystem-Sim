@@ -1,7 +1,6 @@
 # Plan
 
-Live tracker (progress, finish forecast, notes): https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
-This file is the source of truth for progress: finished tasks are ticked with their completion date. The tracker page is updated from it after a sync.
+This file is the source of truth for progress: finished tasks are ticked with their completion date. A private tracker page (progress, finish forecast, notes) is updated from it after a sync.
 
 ## Core framework
 
