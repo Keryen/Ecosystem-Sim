@@ -180,12 +180,13 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 
 namespace
 {
-	/** Adds a creature to Store that follows a plan of one test action taking TicksToFinish ticks; it never re-scores. */
+	/** Adds a creature to Store that follows a plan of one test action taking TicksToFinish ticks and making Fed true; it never re-scores. */
 	FEcoAgentHandle AddCreatureRunningAction(FEcoAgentStore& Store, FEcoTestActionCalls& Calls, const int32 TicksToFinish)
 	{
 		FEcoTestAction Action;
 		Action.TicksToFinish = TicksToFinish;
 		Action.Calls = &Calls;
+		Action.EffectsTrue.AddTag(TAG_UpdateTest_Fed);
 		FEcoAgentDefinitions Definitions;
 		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
 		Definitions.Goals.AddDefaulted();
@@ -241,22 +242,43 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingItsOwnCreatur
 bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Parameters)
 {
 	using FCallback = TFunction<void(FEcoActionContext&)> FEcoTestAction::*;
-	const TPair<FCallback, const TCHAR*> Cases[] = { { &FEcoTestAction::OnStart, TEXT("Start") }, { &FEcoTestAction::OnTick, TEXT("Tick") }, { &FEcoTestAction::OnEnd, TEXT("End") } };
-	for (const TPair<FCallback, const TCHAR*>& Case : Cases)
+	struct FCase
+	{
+		FCallback Callback;
+		const TCHAR* Name;
+		EEcoActionEnd ExpectedEnd;
+	};
+
+	// Removed from inside End, the action is already ending with its own result, so End is not called again as aborted.
+	const FCase Cases[] = { { &FEcoTestAction::OnStart, TEXT("Start"), EEcoActionEnd::Aborted }, { &FEcoTestAction::OnTick, TEXT("Tick"), EEcoActionEnd::Aborted }, { &FEcoTestAction::OnEnd, TEXT("End"), EEcoActionEnd::Succeeded } };
+	for (const FCase& Case : Cases)
 	{
 		FEcoAgentStore Store;
 		FEcoPlanScratch Scratch;
 		FEcoTestActionCalls Calls;
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 1);
-		GetTestAction(Store, Rabbit).*Case.Key = MakeRemoval(Store, Rabbit);
+		GetTestAction(Store, Rabbit).*Case.Callback = MakeRemoval(Store, Rabbit);
+
+		// The creature's state is wiped when the loop ends, so its facts are read right after its own update.
+		bool bFedEver = false;
+		const auto TickAndWatchFed = [&Store, &Scratch, &bFedEver](const int32 Frame)
+		{
+			Store.ForEach([&Scratch, &bFedEver, Frame](FEcoAgentState& State)
+			{
+				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
+				bFedEver = bFedEver || State.Planning.Facts.Get(State.Planning.Registry.Find(TAG_UpdateTest_Fed));
+			});
+		};
 
 		// Frame 0 starts the action, frame 1 ticks it to success and ends it, frame 2 would start nothing anyway.
-		TickStore(Store, Scratch, 0);
-		TickStore(Store, Scratch, 1);
-		TickStore(Store, Scratch, 2);
+		TickAndWatchFed(0);
+		TickAndWatchFed(1);
+		TickAndWatchFed(2);
 
-		AddInfo(FString::Printf(TEXT("Removed from inside %s"), Case.Value));
+		AddInfo(FString::Printf(TEXT("Removed from inside %s"), Case.Name));
 		TestEqual(TEXT("The action ends once"), Calls.Ends, 1);
+		TestTrue(TEXT("As aborted, unless the removal came from End itself"), Calls.LastEnd == Case.ExpectedEnd);
+		TestFalse(TEXT("Its effect is never applied: once its creature is removed, its result no longer counts"), bFedEver);
 		TestFalse(TEXT("Never inside one of its own calls"), Calls.bCallInsideCall);
 		TestTrue(TEXT("And is never started or ticked again"), Calls.Starts == 1 && Calls.Ticks <= 1);
 		TestTrue(TEXT("The creature is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
@@ -319,6 +341,49 @@ bool FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd::RunTest(const FString& Par
 	TestTrue(TEXT("Outside the update, the outer removal succeeds although End removes the creature again"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr));
 	TestEqual(TEXT("End runs once"), Calls.Ends, 1);
 	TestTrue(TEXT("And the creature is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovals, "EcoSim.Agents.Update.NestedRemovals", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
+{
+	for (const bool bInsideLoop : { false, true })
+	{
+		FEcoAgentStore Store;
+		FEcoPlanScratch Scratch;
+		FEcoTestActionCalls FoxCalls;
+		FEcoTestActionCalls RabbitCalls;
+		const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+		TickStore(Store, Scratch, 0);
+
+		// Each one's End removes the other, as two creatures that kill each other would.
+		GetTestAction(Store, Fox).OnEnd = MakeRemoval(Store, Rabbit);
+		GetTestAction(Store, Rabbit).OnEnd = MakeRemoval(Store, Fox);
+		if (bInsideLoop)
+		{
+			bool bRemoved = false;
+			Store.ForEach([&Store, &bRemoved, Fox](FEcoAgentState& State)
+			{
+				if (!bRemoved)
+				{
+					bRemoved = true;
+					EcoAgentUpdate::Remove(Store, Fox, 0.05, nullptr);
+				}
+			});
+		}
+		else
+		{
+			EcoAgentUpdate::Remove(Store, Fox, 0.05, nullptr);
+		}
+
+		AddInfo(bInsideLoop ? TEXT("Removed during the store's loop") : TEXT("Removed outside the loop"));
+		TestTrue(TEXT("Each action ends once, as aborted"), FoxCalls.Ends == 1 && FoxCalls.LastEnd == EEcoActionEnd::Aborted && RabbitCalls.Ends == 1 && RabbitCalls.LastEnd == EEcoActionEnd::Aborted);
+		TestTrue(TEXT("Never inside one of its own calls"), !FoxCalls.bCallInsideCall && !RabbitCalls.bCallInsideCall);
+		TestTrue(TEXT("And both creatures are gone"), Store.Find(Fox) == nullptr && Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	}
+
 	return true;
 }
 

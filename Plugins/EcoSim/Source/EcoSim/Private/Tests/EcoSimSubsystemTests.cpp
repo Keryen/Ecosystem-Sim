@@ -7,6 +7,7 @@
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
 #include "Misc/AutomationTest.h"
+#include "NativeGameplayTags.h"
 #include "UObject/Package.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -92,6 +93,68 @@ bool FEcoSimSubsystemTest_ActionsGetTheirSubsystem::RunTest(const FString& Param
 
 	Simulation->RemoveAgent(Rabbit);
 	TestTrue(TEXT("Ended because the creature is removed, it gets the subsystem too"), Calls.Ends == 1 && SimulationAtEnd == Simulation);
+	return true;
+}
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_SubsystemTest_Hydrated, "Fact.Test.Subsystem.Hydrated");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_SubsystemTest_Fed, "Fact.Test.Subsystem.Fed");
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem, "EcoSim.Agents.Subsystem.GoalSwitchGivesEndItsSubsystem", EcoSimTests::TestFlags)
+
+bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// Quench (weight 1) wants Hydrated through a Drink; Feed (weight 2) wants Fed through an Eat, and Fed starts true.
+	FEcoTestActionCalls DrinkCalls;
+	FEcoTestActionCalls EatCalls;
+	const UEcoSimSubsystem* SimulationAtEnd = nullptr;
+	FEcoAgentDefinitions Definitions;
+	{
+		FEcoTestAction Drink;
+		Drink.Calls = &DrinkCalls;
+		Drink.TicksToFinish = 10;
+		Drink.EffectsTrue.AddTag(TAG_SubsystemTest_Hydrated);
+		Drink.OnEnd = [&SimulationAtEnd](FEcoActionContext& Context) { SimulationAtEnd = Context.Simulation; };
+		FEcoTestAction Eat;
+		Eat.Calls = &EatCalls;
+		Eat.TicksToFinish = 10;
+		Eat.EffectsTrue.AddTag(TAG_SubsystemTest_Fed);
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Drink));
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat));
+
+		FEcoGoalDefinition& Quench = Definitions.Goals.AddDefaulted_GetRef();
+		Quench.RequiredFacts.AddTag(TAG_SubsystemTest_Hydrated);
+		FEcoGoalDefinition& Feed = Definitions.Goals.AddDefaulted_GetRef();
+		Feed.RequiredFacts.AddTag(TAG_SubsystemTest_Fed);
+		Feed.Weight = 2.f;
+		Definitions.StartingFacts.AddTag(TAG_SubsystemTest_Fed);
+	}
+
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions);
+	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+
+	// Frame 1 re-scores and plans the Drink (Feed is met), frame 2 starts it.
+	State->NextEvaluationTime = 0.0;
+	TestWorld.World->Tick(LEVELTICK_All, 1.f);
+	State->NextEvaluationTime = 100.0;
+	TestWorld.World->Tick(LEVELTICK_All, 1.f);
+	TestTrue(TEXT("The subsystem's tick starts the Drink"), DrinkCalls.Starts == 1 && DrinkCalls.Ends == 0);
+
+	// Fed turns false, so frame 3's re-score switches to Feed, which outranks Quench and has a plan.
+	State->Planning.Facts.Set(State->Planning.Registry.Find(TAG_SubsystemTest_Fed), false);
+	State->NextEvaluationTime = 0.0;
+	TestWorld.World->Tick(LEVELTICK_All, 1.f);
+	TestTrue(TEXT("The switch to Feed ends the Drink once, as aborted"), DrinkCalls.Ends == 1 && DrinkCalls.LastEnd == EEcoActionEnd::Aborted && State->RunningPlan.Goal == 1);
+	TestTrue(TEXT("And that End gets the subsystem in its context"), SimulationAtEnd == Simulation);
 	return true;
 }
 

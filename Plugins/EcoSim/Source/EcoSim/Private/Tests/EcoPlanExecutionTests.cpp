@@ -725,4 +725,39 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch::RunTest(const FStr
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction, "EcoSim.Actions.Execution.AbortFromInsideEndOfFailedAction", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction::RunTest(const FString& Parameters)
+{
+	for (const bool bNeedNotRelieved : { false, true })
+	{
+		FEcoTestActionCalls Drink;
+		FEcoAgentState Rabbit;
+		if (bNeedNotRelieved)
+		{
+			// The Drink succeeds but leaves thirst above its threshold, so the executor turns its success into a failure.
+			Rabbit = MakeCreatureDrinking(Drink, 0.8f);
+			Rabbit.Definitions.Actions[0].GetMutable<FEcoTestAction>().OnEnd = AbortOwnCreature;
+			AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
+		}
+		else
+		{
+			TInstancedStruct<FEcoAction> FailingDrink = MakeDrinkCalling(Drink, 1, &FEcoTestAction::OnEnd);
+			FailingDrink.GetMutable<FEcoTestAction>().bFails = true;
+			Rabbit = MakeCreatureFollowingPlan({ FailingDrink });
+		}
+
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+		EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
+
+		AddInfo(bNeedNotRelieved ? TEXT("A Drink that did not relieve its need") : TEXT("A Drink that failed"));
+		TestTrue(TEXT("End learns the action failed, and runs once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Failed);
+		TestTrue(TEXT("Aborted from inside that End, the plan is dropped"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
+		TestTrue(TEXT("And the failure no longer counts: none is recorded"), Rabbit.GoalMemory.LastPlanFailure.Reason.IsNone());
+		TestEqual(TEXT("And the goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), 1.f);
+	}
+
+	return true;
+}
+
 #endif
