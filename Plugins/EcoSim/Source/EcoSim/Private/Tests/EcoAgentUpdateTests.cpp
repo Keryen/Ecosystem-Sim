@@ -441,12 +441,11 @@ bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Para
 
 	// Updating the store from the rabbit's End would apply the removal's held changes when the loop ended.
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Scratch](FEcoActionContext& Context) { TickStore(Store, Scratch, 1); };
-	// Not const: GetCount is not a const member.
-	FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
+	// Only swallowed, not counted: an ensure fires once per session, so a count would fail on a second run in the same editor.
+	const FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
 	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
 
-	TestEqual(TEXT("A loop started inside a removal is reported"), NestedLoop.GetCount(), 1);
-	TestEqual(TEXT("And skipped: the fox is not ticked"), FoxCalls.Ticks, 0);
+	TestEqual(TEXT("A loop started inside a removal is skipped: the fox is not ticked"), FoxCalls.Ticks, 0);
 	TestTrue(TEXT("The removal still completes"), Store.Find(Rabbit) == nullptr && Store.Num() == 1);
 	return true;
 }
@@ -486,6 +485,70 @@ bool FEcoAgentUpdateTest_NestedRemovalsBothSucceed::RunTest(const FString& Param
 		TestTrue(TEXT("And the rabbit is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 1);
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold, "EcoSim.Agents.Update.RemovingCreatureAddedInSameHold", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls FoxCalls;
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// An egg is laid and eaten during the fox's tick, before the loop ends and the egg is created.
+	FEcoAgentHandle Egg;
+	bool bFirstRemoved = false;
+	bool bSecondRemoved = true;
+	GetTestAction(Store, Fox).OnTick = [&](FEcoActionContext& Context)
+	{
+		Egg = Store.Add(FEcoAgentDefinitions(), Context.Now);
+		bFirstRemoved = EcoAgentUpdate::Remove(Store, Egg, Context.Now, nullptr);
+		bSecondRemoved = EcoAgentUpdate::Remove(Store, Egg, Context.Now, nullptr);
+	};
+	TickStore(Store, Scratch, 1);
+
+	TestTrue(TEXT("Removing a creature added in the same hold succeeds, though Find cannot see it yet: it is cancelled"), bFirstRemoved);
+	TestFalse(TEXT("Removing it a second time fails"), bSecondRemoved);
+	TestTrue(TEXT("It never joins the store"), Store.Find(Egg) == nullptr && Store.Num() == 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop, "EcoSim.Agents.Update.AddedFromNestedRemovalWaitsForLoop", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls FoxCalls;
+	FEcoTestActionCalls RabbitCalls;
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The fox eats the rabbit on its next tick; the rabbit's aborted End gives birth to a kit.
+	FEcoAgentHandle Kit;
+	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Kit](FEcoActionContext& Context) { Kit = Store.Add(FEcoAgentDefinitions(), Context.Now); };
+	bool bKitFoundAfterRemoval = true;
+	GetTestAction(Store, Fox).OnTick = [&](FEcoActionContext& Context)
+	{
+		EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr);
+		bKitFoundAfterRemoval = Store.Find(Kit) != nullptr;
+	};
+
+	// The same loop TickStore runs, also noting every creature it visits.
+	TArray<FEcoAgentHandle> Visited;
+	Store.ForEach([&](FEcoAgentState& State)
+	{
+		Visited.Add(State.Handle);
+		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameSeconds, nullptr);
+	});
+
+	TestFalse(TEXT("The removal nested in the loop returns without creating the kit: holds nest, and the loop is the outermost"), bKitFoundAfterRemoval);
+	TestFalse(TEXT("So the kit is not updated in the frame it is born"), Visited.Contains(Kit));
+	TestTrue(TEXT("Once the loop ends, the kit exists, and the rabbit is gone"), Store.Find(Kit) != nullptr && Store.Find(Rabbit) == nullptr && Store.Num() == 2);
 	return true;
 }
 
