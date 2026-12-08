@@ -40,20 +40,27 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 		return bWasLive;
 	}
 
-	const bool bAlreadyRemoved = PendingRemovals.ContainsByPredicate([&Handle](const FEcoAgentHandle& Removed) { return Removed.Index == Handle.Index; });
-	if (!Find(Handle) || bAlreadyRemoved)
+	// Find skips a creature already removed in this loop, so it is listed once.
+	if (!Find(Handle))
 	{
 		return false;
 	}
 
+	Slots[Handle.Index].bRemoving = true;
 	PendingRemovals.Add(Handle);
 	return true;
 }
 
 FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle)
 {
-	const bool bIsLive = Slots.IsValidIndex(Handle.Index) && Slots[Handle.Index].bInUse && Slots[Handle.Index].Generation == Handle.Generation;
-	return bIsLive ? &Slots[Handle.Index].State : nullptr;
+	if (!Slots.IsValidIndex(Handle.Index))
+	{
+		return nullptr;
+	}
+
+	FSlot& Slot = Slots[Handle.Index];
+	const bool bIsLive = Slot.bInUse && !Slot.bRemoving && Slot.Generation == Handle.Generation;
+	return bIsLive ? &Slot.State : nullptr;
 }
 
 const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle) const
@@ -63,7 +70,7 @@ const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle) const
 
 int32 FEcoAgentStore::Num() const
 {
-	return Slots.Num() - FreeSlots.Num();
+	return Slots.Num() - FreeSlots.Num() - PendingRemovals.Num();
 }
 
 void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
@@ -72,7 +79,8 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	bIterating = true;
 	for (FSlot& Slot : Slots)
 	{
-		if (Slot.bInUse)
+		// Checked at each slot's turn, so a creature removed earlier in the loop is skipped.
+		if (Slot.bInUse && !Slot.bRemoving)
 		{
 			Visit(Slot.State);
 		}
@@ -102,6 +110,7 @@ void FEcoAgentStore::Vacate(const int32 Index)
 	FSlot& Slot = Slots[Index];
 	Slot.State = FEcoAgentState();
 	Slot.bInUse = false;
+	Slot.bRemoving = false;
 	++Slot.Generation;
 	FreeSlots.Add(Index);
 }

@@ -2,7 +2,9 @@
 
 #pragma once
 
+struct FEcoAgentHandle;
 struct FEcoAgentState;
+struct FEcoAgentStore;
 struct FEcoPlanScratch;
 
 namespace EcoAgentUpdate
@@ -15,4 +17,11 @@ namespace EcoAgentUpdate
 	 * reusable memory, shared by every creature.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds);
+
+	/**
+	 * Removes the creature from Store, first ending its running action as aborted while what the action holds still
+	 * exists; false if the handle finds nothing. Safe from inside any action, including the creature's own: there the
+	 * abort waits until the action's call returns (EcoPlanExecution::Abort), and the creature is no longer updated.
+	 */
+	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now);
 }

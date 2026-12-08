@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentState.h"
+#include "EcoAgentStore.h"
 #include "EcoAgentUpdate.h"
 #include "EcoPlanTypes.h"
 #include "EcoSimTests.h"
@@ -174,6 +175,150 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 	TestEqual(TEXT("The held-back Hunt never interrupts the Drink, so it starts once"), DrinkCalls.Starts, 1);
 	TestTrue(TEXT("And finishes"), DrinkCalls.Ends == 1 && DrinkCalls.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("Hunt is tried again once the fox is free"), ChaseCalls.Starts > 1);
+	return true;
+}
+
+namespace
+{
+	/** Adds a creature to Store that follows a plan of one test action taking TicksToFinish ticks; it never re-scores. */
+	FEcoAgentHandle AddCreatureRunningAction(FEcoAgentStore& Store, FEcoTestActionCalls& Calls, const int32 TicksToFinish)
+	{
+		FEcoTestAction Action;
+		Action.TicksToFinish = TicksToFinish;
+		Action.Calls = &Calls;
+		FEcoAgentDefinitions Definitions;
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
+		Definitions.Goals.AddDefaulted();
+		const FEcoAgentHandle Handle = Store.Add(Definitions, 0.0);
+
+		FEcoAgentState& State = *Store.Find(Handle);
+		FEcoPlanActionIndices Plan;
+		Plan.Add(0);
+		State.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
+		State.NextEvaluationTime = 100.0;
+		return Handle;
+	}
+
+	/** The creature's test action, to give it callbacks. */
+	FEcoTestAction& GetTestAction(FEcoAgentStore& Store, const FEcoAgentHandle& Handle)
+	{
+		return Store.Find(Handle)->Definitions.Actions[0].GetMutable<FEcoTestAction>();
+	}
+
+	/** A callback that removes the creature Handle names from Store, as an action killing or eating it would. */
+	TFunction<void(FEcoActionContext&)> MakeRemoval(FEcoAgentStore& Store, const FEcoAgentHandle Handle)
+	{
+		return [&Store, Handle](FEcoActionContext& Context) { EcoAgentUpdate::Remove(Store, Handle, Context.Now); };
+	}
+
+	/** Updates every creature in Store for frame Frame, as the subsystem's tick does. */
+	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
+	{
+		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds); });
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce, "EcoSim.Agents.Update.RemoveEndsRunningActionAtOnce", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	TestTrue(TEXT("Removing a creature outside the update succeeds"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05));
+	TestTrue(TEXT("Its running action ends at once, as aborted, while what it holds still exists"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
+	TestNull(TEXT("And the creature is gone"), Store.Find(Rabbit));
+	TestFalse(TEXT("Removing it again fails"), EcoAgentUpdate::Remove(Store, Rabbit, 0.06));
+	TestEqual(TEXT("And ends nothing more"), Calls.Ends, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingItsOwnCreature, "EcoSim.Agents.Update.ActionRemovingItsOwnCreature", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Parameters)
+{
+	using FCallback = TFunction<void(FEcoActionContext&)> FEcoTestAction::*;
+	const TPair<FCallback, const TCHAR*> Cases[] = { { &FEcoTestAction::OnStart, TEXT("Start") }, { &FEcoTestAction::OnTick, TEXT("Tick") }, { &FEcoTestAction::OnEnd, TEXT("End") } };
+	for (const TPair<FCallback, const TCHAR*>& Case : Cases)
+	{
+		FEcoAgentStore Store;
+		FEcoPlanScratch Scratch;
+		FEcoTestActionCalls Calls;
+		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 1);
+		GetTestAction(Store, Rabbit).*Case.Key = MakeRemoval(Store, Rabbit);
+
+		// Frame 0 starts the action, frame 1 ticks it to success and ends it, frame 2 would start nothing anyway.
+		TickStore(Store, Scratch, 0);
+		TickStore(Store, Scratch, 1);
+		TickStore(Store, Scratch, 2);
+
+		AddInfo(FString::Printf(TEXT("Removed from inside %s"), Case.Value));
+		TestEqual(TEXT("The action ends once"), Calls.Ends, 1);
+		TestFalse(TEXT("Never inside one of its own calls"), Calls.bCallInsideCall);
+		TestTrue(TEXT("And is never started or ticked again"), Calls.Starts == 1 && Calls.Ticks <= 1);
+		TestTrue(TEXT("The creature is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingAnotherCreature, "EcoSim.Agents.Update.ActionRemovingAnotherCreature", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_ActionRemovingAnotherCreature::RunTest(const FString& Parameters)
+{
+	for (const bool bRabbitFirst : { false, true })
+	{
+		FEcoAgentStore Store;
+		FEcoPlanScratch Scratch;
+		FEcoTestActionCalls FoxCalls;
+		FEcoTestActionCalls RabbitCalls;
+		// Slots are updated in the order the creatures were added.
+		FEcoAgentHandle Rabbit;
+		FEcoAgentHandle Fox;
+		if (bRabbitFirst)
+		{
+			Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+			Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+		}
+		else
+		{
+			Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+			Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+		}
+
+		// The fox eats the rabbit on its first tick, in frame 1.
+		GetTestAction(Store, Fox).OnTick = MakeRemoval(Store, Rabbit);
+		TickStore(Store, Scratch, 0);
+		TickStore(Store, Scratch, 1);
+		TickStore(Store, Scratch, 2);
+
+		AddInfo(bRabbitFirst ? TEXT("The rabbit's turn comes before the fox's") : TEXT("The rabbit's turn comes after the fox's"));
+		TestTrue(TEXT("The rabbit's action ends once, as aborted"), RabbitCalls.Ends == 1 && RabbitCalls.LastEnd == EEcoActionEnd::Aborted);
+		TestEqual(TEXT("Ticked only if its turn came before the fox's, and never after it was eaten"), RabbitCalls.Ticks, bRabbitFirst ? 1 : 0);
+		TestNull(TEXT("The rabbit is gone"), Store.Find(Rabbit));
+		TestTrue(TEXT("The fox carries on"), FoxCalls.Ticks == 2 && FoxCalls.Ends == 0);
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd, "EcoSim.Agents.Update.RemovingAgainFromAbortedEnd", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+	GetTestAction(Store, Rabbit).OnEnd = MakeRemoval(Store, Rabbit);
+
+	TestTrue(TEXT("Outside the update, the outer removal succeeds although End removes the creature again"), EcoAgentUpdate::Remove(Store, Rabbit, 0.05));
+	TestEqual(TEXT("End runs once"), Calls.Ends, 1);
+	TestTrue(TEXT("And the creature is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
 	return true;
 }
 

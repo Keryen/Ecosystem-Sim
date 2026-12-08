@@ -149,7 +149,8 @@ bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FStri
 	Store.Add({ .Needs = Needs }, 0.0);
 
 	int32 Visits = 0;
-	bool bRabbitStillFound = false;
+	bool bRabbitFoundAfterRemoval = true;
+	int32 CountAfterRemoval = 0;
 	int32 NeedsAfterRemoval = 0;
 	Store.ForEach([&](FEcoAgentState& State)
 	{
@@ -158,23 +159,27 @@ bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FStri
 		{
 			// The rabbit is killed by its own action: its actor ends play and removes it from the store.
 			Store.Remove(Rabbit);
-			bRabbitStillFound = Store.Find(Rabbit) == &State;
+			bRabbitFoundAfterRemoval = Store.Find(Rabbit) != nullptr;
+			CountAfterRemoval = Store.Num();
 			NeedsAfterRemoval = State.Needs.Num();
 		}
 	});
 
 	TestEqual(TEXT("Both creatures are visited"), Visits, 2);
-	TestTrue(TEXT("Removed mid-loop, the rabbit stays alive until the loop ends"), bRabbitStillFound);
-	TestEqual(TEXT("So its state is untouched while the action still runs on it"), NeedsAfterRemoval, 2);
+	TestFalse(TEXT("Removed mid-loop, the rabbit's handle finds nothing at once"), bRabbitFoundAfterRemoval);
+	TestEqual(TEXT("And it is no longer counted"), CountAfterRemoval, 1);
+	TestEqual(TEXT("But its state stays in place until the loop ends, as the action still runs on it"), NeedsAfterRemoval, 2);
 	TestNull(TEXT("After the loop, its handle finds nothing"), Store.Find(Rabbit));
 	TestEqual(TEXT("After the loop, one creature is left"), Store.Num(), 1);
-	TestEqual(TEXT("And the rabbit's slot is recycled for the next creature"), Store.Add({}, 1.0).Index, Rabbit.Index);
+	const FEcoAgentHandle Newcomer = Store.Add({}, 1.0);
+	TestEqual(TEXT("And the rabbit's slot is recycled for the next creature"), Newcomer.Index, Rabbit.Index);
+	TestNotNull(TEXT("Which is found, as a live creature"), Store.Find(Newcomer));
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingAnotherDuringForEachWaitsForLoopEnd, "EcoSim.Agents.Store.RemovingAnotherDuringForEachWaitsForLoopEnd", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited, "EcoSim.Agents.Store.RemovedBeforeItsTurnIsNotVisited", EcoSimTests::TestFlags)
 
-bool FEcoAgentStoreTest_RemovingAnotherDuringForEachWaitsForLoopEnd::RunTest(const FString& Parameters)
+bool FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited::RunTest(const FString& Parameters)
 {
 	FEcoAgentStore Store;
 	const FEcoAgentHandle Fox = Store.Add({}, 0.0);
@@ -192,7 +197,7 @@ bool FEcoAgentStoreTest_RemovingAnotherDuringForEachWaitsForLoopEnd::RunTest(con
 		}
 	});
 
-	TestEqual(TEXT("The fox eats the rabbit before the rabbit's turn; the rabbit lives out this tick and is still updated"), Visited.Num(), 2);
+	TestEqual(TEXT("The fox eats the rabbit before the rabbit's turn, so the rabbit is not updated again"), Visited.Num(), 1);
 	TestNull(TEXT("After the loop, the rabbit is gone"), Store.Find(Rabbit));
 	TestTrue(TEXT("Removing it twice in the same loop fails"), bSecondRemoveFailed);
 	TestTrue(TEXT("Its slot is freed once, so two new creatures get different slots"), Store.Add({}, 1.0).Index != Store.Add({}, 1.0).Index);

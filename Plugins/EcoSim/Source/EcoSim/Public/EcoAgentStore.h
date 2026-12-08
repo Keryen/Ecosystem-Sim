@@ -29,8 +29,8 @@ struct ECOSIM_API FEcoAgentHandle
 
 /**
  * Every creature's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
- * Creatures may be added or removed while ForEach runs (an action killing, eating or spawning a creature): both take
- * effect when the loop ends, so the array never changes under the loop.
+ * Creatures may be added or removed while ForEach runs (an action killing, eating or spawning a creature): the array
+ * changes only when the loop ends, so it never changes under the loop.
  */
 struct ECOSIM_API FEcoAgentStore
 {
@@ -41,8 +41,10 @@ struct ECOSIM_API FEcoAgentStore
 	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
 
 	/**
-	 * Removes the creature; false if the handle finds nothing. During ForEach the creature stays alive, and may still be
-	 * visited, until the loop ends; removing one added in the same loop cancels it. Its slot is reused by a later Add.
+	 * Removes the creature; false if the handle finds nothing. During ForEach it is no longer found, counted or visited
+	 * from then on, but its state stays in place until the loop ends, so an action still running on it is safe; removing
+	 * one added in the same loop cancels it. Its slot is reused by a later Add. Use EcoAgentUpdate::Remove, which also
+	 * ends the creature's running action.
 	 */
 	bool Remove(const FEcoAgentHandle& Handle);
 
@@ -50,8 +52,14 @@ struct ECOSIM_API FEcoAgentStore
 	FEcoAgentState* Find(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* Find(const FEcoAgentHandle& Handle) const;
 
-	/** Number of creatures in the store, not counting ones added during a ForEach that has not ended. */
+	/** Number of creatures in the store, not counting ones added or removed during a ForEach that has not ended. */
 	int32 Num() const;
+
+	/** True while ForEach runs, when additions and removals wait for the loop to end. */
+	bool IsIterating() const
+	{
+		return bIterating;
+	}
 
 	/** Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for. Not reentrant. */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
@@ -68,6 +76,9 @@ private:
 
 		/** True while a creature occupies the slot, so iteration skips free slots. */
 		bool bInUse = false;
+
+		/** True once its creature is removed during ForEach: no longer found or visited, freed when the loop ends. */
+		bool bRemoving = false;
 	};
 
 	/** A creature added during ForEach, created when the loop ends. */

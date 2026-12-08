@@ -13,7 +13,7 @@ FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitio
 
 bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle& Handle)
 {
-	return Agents.Remove(Handle);
+	return EcoAgentUpdate::Remove(Agents, Handle, GetTimeSeconds());
 }
 
 FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle& Handle)

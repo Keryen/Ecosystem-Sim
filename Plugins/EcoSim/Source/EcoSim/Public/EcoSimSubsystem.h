@@ -21,7 +21,10 @@ public:
 	/** Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its handle. */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
 
-	/** Removes the creature; false if the handle finds nothing. */
+	/**
+	 * Removes the creature, first ending its running action as aborted so the action can release what it holds; false if
+	 * the handle finds nothing. Safe during the subsystem's tick, even from the creature's own action.
+	 */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
 
 	/** The creature's state, or nullptr if the handle finds nothing. Valid until the next AddAgent outside the subsystem's tick. */
