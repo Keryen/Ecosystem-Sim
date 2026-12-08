@@ -274,6 +274,7 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds::RunTest(cons
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Fed, "Fact.Test.Execution.Fed");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_KnowsFood, "Fact.Test.Execution.KnowsFood");
 
 	/** A goal with no need, so its urgency is 1, at Weight, requiring Fact true. */
 	FEcoGoalDefinition MakeGoal(const FGameplayTag Fact, const float Weight)
@@ -325,7 +326,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 	TestEqual(TEXT("Nothing makes Fed true, so the creature follows a plan for the next-ranked goal"), Rabbit.RunningPlan.Goal, 1);
 	TestTrue(TEXT("That plan is running"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
 	TestEqual(TEXT("And that goal is the one the creature pursues, so it gets the inertia bonus"), Rabbit.GoalMemory.CurrentGoal, 1);
-	TestEqual(TEXT("The goal without a plan is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
+	TestEqual(TEXT("Having no plan is not a failure: the goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.0, Rabbit.Definitions.GoalSelection), 1.f);
 	TestTrue(TEXT("The debugger can tell it had no plan"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::NoPlan));
 	TestTrue(TEXT("And that the next goal had one"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found));
 	return true;
@@ -346,7 +347,7 @@ bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FStrin
 	TestEqual(TEXT("The only goal scoring above 0 has no plan, so the creature pursues no goal"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 	TestEqual(TEXT("It follows no plan"), Rabbit.RunningPlan.Goal, INDEX_NONE);
 	TestTrue(TEXT("And runs nothing"), Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
-	TestEqual(TEXT("The goal without a plan is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
+	TestEqual(TEXT("Having no plan is not a failure: the goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.0, Rabbit.Definitions.GoalSelection), 1.f);
 	TestTrue(TEXT("The debugger can tell it had no plan"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::NoPlan));
 	TestEqual(TEXT("Both goals were scored"), Rabbit.LastEvaluation.Ranked.Num(), 2);
 	TestFalse(TEXT("The met goal below it scores 0, so it is never planned"), GetPlanStatus(Rabbit, 1).IsSet());
@@ -430,8 +431,6 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 {
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 20.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10) });
-	// Failures hold no goal back here, so the rule under test is the one about goals without a plan.
-	Rabbit.Definitions.GoalSelection.FailureDiscouragement = 1.f;
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
@@ -440,9 +439,34 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
 
 	TestTrue(TEXT("The Fed goal ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 1);
-	TestTrue(TEXT("It is tried again and has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
+	TestTrue(TEXT("Its facts have not changed, so it still has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
 	TestTrue(TEXT("So the running Drink is neither ended nor restarted"), Drink.Starts == 1 && Drink.Ends == 0);
 	TestEqual(TEXT("And the Drink goal stays the one pursued"), Rabbit.GoalMemory.CurrentGoal, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange, "EcoSim.Actions.Execution.GoalWithoutPlanInterruptsOnceItsFactsChange", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	TInstancedStruct<FEcoAction> EatAction = MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 10);
+	EatAction.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_KnowsFood);
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
+		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10), MoveTemp(EatAction) });
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	TestEqual(TEXT("The rabbit knows no food, so the Fed goal has no plan and it drinks"), Rabbit.RunningPlan.Goal, 0);
+
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_KnowsFood), true);
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+
+	TestTrue(TEXT("It sees food while drinking, so the Fed goal is searched again and has a plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found));
+	TestTrue(TEXT("Which interrupts the Drink at once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestEqual(TEXT("The creature follows the Fed goal's plan"), Rabbit.RunningPlan.Goal, 1);
 	return true;
 }
 

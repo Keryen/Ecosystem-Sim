@@ -29,9 +29,9 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	float CurrentGoalInertia = 1.25f;
 
 	/**
-	 * How much a goal is held back right after it failed (the creature found no way to reach it, or an action of its plan
-	 * failed): its score is multiplied by this, then recovers over Discouragement Seconds. 0 blocks the goal at first; 1
-	 * does not hold it back.
+	 * How much a goal is held back right after an action of its plan failed: its score is multiplied by this, then
+	 * recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back. A goal the planner found
+	 * no way to reach is not a failure and is not held back.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
 	float FailureDiscouragement = 0.1f;
@@ -82,6 +82,15 @@ struct ECOSIM_API FEcoGoalMemory
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
+	/** Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature believed Facts. */
+	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const EEcoPlanSearchStatus Status);
+
+	/**
+	 * How Goal's last search without a plan ended, if the creature believed the same Facts then; unset otherwise. The
+	 * planner is deterministic given facts and actions, so a new search would end the same way.
+	 */
+	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts) const;
+
 	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
 
@@ -94,6 +103,19 @@ private:
 
 	/** Simulation time of each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
 	TArray<double> LastFailureTimes;
+
+	/** A goal's last search that found no plan: the facts it searched from and how it ended. */
+	struct FNoPlanSearch
+	{
+		/** What the creature believed when the search ran. */
+		FEcoWorldState Facts;
+
+		/** NoPlan or BudgetExhausted; unset while the goal never lacked a plan. */
+		TOptional<EEcoPlanSearchStatus> Status;
+	};
+
+	/** Each goal's last search without a plan, by goal index; grows only up to the highest goal that lacked one. */
+	TArray<FNoPlanSearch> NoPlanSearches;
 };
 
 /** One goal's score and the factors behind it, kept so the debugger can show why a goal won or lost. */

@@ -34,5 +34,5 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 
 - **A creature ignores a need you expect it to deal with**: compare the urgency with the need's value. If the value is high but the urgency is low, the need's urgency curve is holding it back.
 - **A creature keeps switching goals**: two goals with close scores. The current goal's inertia (the third factor) should keep it; raise Current Goal Inertia if it does not.
-- **A goal is stuck at 0**: its urgency is 0 (the need is satisfied, or the creature does not have that need), its weight is 0, or its discouragement is 0 because it just failed.
+- **A goal is stuck at 0**: its urgency is 0 (the need is satisfied, or the creature does not have that need), its weight is 0, or its discouragement is 0 because an action of its plan just failed.
 - **The creature did something a moment ago and you missed why**: this view only shows the present. A history view comes later.

@@ -174,6 +174,14 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
+		// Not searched again from the facts it had no plan with; once they change it is, and a plan found may interrupt.
+		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current);
+		if (NoPlan.IsSet())
+		{
+			Score.PlanStatus = NoPlan;
+			continue;
+		}
+
 		Request.Goal = State.Planning.Goals[Score.Goal];
 		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
 		Score.PlanStatus = Result.Status;
@@ -186,8 +194,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
-		// Discouraged like a goal whose plan failed, so a goal that cannot be planned stops winning every re-score.
-		State.GoalMemory.RecordFailure(Score.Goal, Now);
+		// Not a failure: the facts explain it, so the goal is not discouraged and comes back as soon as they change.
+		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, Result.Status);
 	}
 
 	AbortRunningAction(State, Now);
