@@ -1,0 +1,197 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoPlanExecution.h"
+
+#include "EcoAction.h"
+#include "EcoAgentState.h"
+#include "EcoGoalSelection.h"
+#include "EcoPlanSearch.h"
+#include "EcoSimLog.h"
+
+namespace
+{
+	/**
+	 * The need that Action leaves at or above its threshold although its true effects include that need's satisfied
+	 * fact, or INDEX_NONE. Such a success counts as failed: the next update would turn the fact false again and the
+	 * creature would plan the same action in a loop.
+	 */
+	int32 FindNeedLeftUnrelieved(const FEcoAgentState& State, const FEcoPlanAction& Action, const double Now)
+	{
+		// UpdateSatisfiedFacts reports needs that do not line up; here they are only kept in range.
+		const int32 Count = FMath::Min3(State.Needs.Num(), State.Definitions.Needs.Num(), State.Planning.NeedSatisfiedFacts.Num());
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const FEcoFactId Fact = State.Planning.NeedSatisfiedFacts[Index];
+			const bool bMakesFactTrue = Fact != INDEX_NONE && Action.EffectsTrue.Contains(Fact);
+			if (bMakesFactTrue && State.Needs[Index].State.GetValue(Now) >= State.Definitions.Needs[Index].SatisfiedThreshold)
+			{
+				return Index;
+			}
+		}
+
+		return INDEX_NONE;
+	}
+
+	/** Makes the action's false effects false, then its true effects true, so a fact in both ends up true. */
+	void ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Action)
+	{
+		for (const FEcoFactId Fact : Action.EffectsFalse)
+		{
+			Facts.Set(Fact, false);
+		}
+
+		for (const FEcoFactId Fact : Action.EffectsTrue)
+		{
+			Facts.Set(Fact, true);
+		}
+	}
+
+	/** Fails the creature's plan for Reason: records the failure, discourages its goal and asks for a re-score now. */
+	void FailPlan(FEcoAgentState& State, const FName Reason, const double Now)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		State.GoalMemory.LastPlanFailure = { .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Reason = Reason, .Time = Now };
+		Plan.Cursor.Fail();
+		State.GoalMemory.RecordFailure(Plan.Goal, Now);
+		EcoGoals::RequestEvaluation(State, Now);
+	}
+
+	/** Ends the creature's running action as aborted and drops its data; does nothing if no action has started. */
+	void AbortRunningAction(FEcoAgentState& State, const double Now)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		if (!Plan.bActionStarted)
+		{
+			return;
+		}
+
+		// An action only starts once Tick found it in its slot, so it is there to end.
+		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
+		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		Action.End(Context, EEcoActionEnd::Aborted);
+		Plan.InstanceData.Reset();
+		Plan.bActionStarted = false;
+	}
+}
+
+void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds)
+{
+	FEcoRunningPlan& Plan = State.RunningPlan;
+
+	// Loops only while actions finish in this frame, so at most once per action of the plan.
+	while (Plan.Cursor.GetProgress() == EEcoPlanProgress::Running)
+	{
+		const FEcoActionIndex Index = Plan.Cursor.GetCurrentAction();
+		const FEcoAction* const Action = State.Definitions.Actions[Index].GetPtr();
+		if (!ensureMsgf(Action, TEXT("EcoSim: a plan reached an empty action slot (%d); the planner should never choose it."), Index))
+		{
+			FailPlan(State, TEXT("MissingAction"), Now);
+			return;
+		}
+
+		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		FEcoActionResult Result;
+		if (Plan.bActionStarted)
+		{
+			Result = Action->Tick(Context, DeltaSeconds);
+		}
+		else
+		{
+			Plan.InstanceData.InitializeAs(Action->GetInstanceDataType());
+			Plan.bActionStarted = true;
+			Result = Action->Start(Context);
+		}
+
+		if (Result.Status == EEcoActionStatus::Running)
+		{
+			return;
+		}
+
+		// Checked before End, so End learns the action failed.
+		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
+		const int32 Unrelieved = Result.Status == EEcoActionStatus::Succeeded ? FindNeedLeftUnrelieved(State, PlanAction, Now) : INDEX_NONE;
+		if (Unrelieved != INDEX_NONE)
+		{
+			const FEcoNeedDefinition& Need = State.Definitions.Needs[Unrelieved];
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s succeeded but left %s at %.2f, at or above its threshold %.2f, so it counts as failed. An action that makes %s true must bring the need below the threshold."),
+				*PlanAction.DebugName.ToString(), *Need.Tag.ToString(), State.Needs[Unrelieved].State.GetValue(Now), Need.SatisfiedThreshold, *Need.SatisfiedFact.ToString());
+			Result = FEcoActionResult::Failed(TEXT("NeedNotRelieved"));
+		}
+
+		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
+		Action->End(Context, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed);
+		Plan.InstanceData.Reset();
+		Plan.bActionStarted = false;
+
+		if (!bSucceeded)
+		{
+			FailPlan(State, Result.Reason, Now);
+			return;
+		}
+
+		ApplyEffects(State.Planning.Facts, PlanAction);
+		Plan.Cursor.Advance();
+		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)
+		{
+			EcoGoals::RequestEvaluation(State, Now);
+		}
+	}
+}
+
+void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
+{
+	FEcoRunningPlan& Plan = State.RunningPlan;
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+
+	FEcoPlanRequest Request;
+	Request.Current = State.Planning.Facts;
+	Request.Actions = State.Planning.Actions;
+
+	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
+	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
+	{
+		if (Score.Score <= 0.f)
+		{
+			break;
+		}
+
+		// No better goal had a plan, so the plan already followed stays, without re-planning or restarting its action.
+		if (bPlanRunning && Score.Goal == Plan.Goal)
+		{
+			State.GoalMemory.CurrentGoal = Score.Goal;
+			return;
+		}
+
+		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
+		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
+		{
+			continue;
+		}
+
+		// A goal that failed recently may take over a free creature but not interrupt its plan, so a goal that keeps failing cannot restart another forever.
+		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
+		{
+			continue;
+		}
+
+		Request.Goal = State.Planning.Goals[Score.Goal];
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
+		Score.PlanStatus = Result.Status;
+		if (Result.Status == EEcoPlanSearchStatus::Found)
+		{
+			AbortRunningAction(State, Now);
+			Plan.Goal = Score.Goal;
+			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
+			State.GoalMemory.CurrentGoal = Score.Goal;
+			return;
+		}
+
+		// Discouraged like a goal whose plan failed, so a goal that cannot be planned stops winning every re-score.
+		State.GoalMemory.RecordFailure(Score.Goal, Now);
+	}
+
+	AbortRunningAction(State, Now);
+	Plan.Goal = INDEX_NONE;
+	Plan.Cursor = FEcoPlanCursor();
+	State.GoalMemory.CurrentGoal = INDEX_NONE;
+}

@@ -7,30 +7,36 @@ Side project: about one 2–3 h session a week plus occasional extra time. Portf
 ## How to work with me (most important)
 
 I want to understand every part of this project and keep the learning.
-- I write the systems (planner, executor, needs, ecosystem, genetics, LOD). Explain trade-offs, review my code, challenge my design, point me to references. Do not write these systems for me unless I explicitly ask.
-- Generating code is fine for boilerplate I already understand: module setup, Build.cs, property plumbing, test scaffolding for cases I designed. Visual and debug tools (Gameplay Debugger category, graphs, overlays) can be generated too; I write the systems they display.
+- We code together, but this is not vibe coding. I own the design of the systems (planner, executor, needs, ecosystem, genetics, LOD): explain trade-offs, challenge my design, point me to references, and review what I write.
+- You may write code for a system when I ask, in small pieces I can review: explain what each piece does and why, keep it minimal, and expect me to correct it by hand. I must understand every line before it is committed. Never write a whole system in one go.
+- Boilerplate (module setup, Build.cs, property plumbing, test scaffolding) and visual or debug tools (Gameplay Debugger category, graphs, overlays) can be generated freely.
 - When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
 - Before a task, help me write a 5–10 line design note (what and why) in docs/notes/.
-- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential.
-- When a milestone ends, give me a short quiz in chat on its key ideas, then review my answers. Quizzes never go into files.
+- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential, and list the "To consider in EcoSim" items from docs/references.md that apply to that task. Local copies of supplied slides and notes are in docs/sources/ (git-ignored, not on GitHub).
+- When the last task of a milestone is ticked in docs/plan.md, close it with the close-milestone skill (.claude/skills/close-milestone): fresh-eyes review, triage, audit file, records, then the quiz in chat. Quizzes never go into files.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in `C:\Unreal Engine\UE_5.8`. For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.
+- When a task applies a reference, re-read that reference at that moment (local copies in docs/sources/), even if we already have notes on it: confirm the notes are correct, look for details they missed, and fix any earlier use that the source contradicts. Notes written from summaries, videos or other chats are leads, not facts, until checked.
+- Log every applied use of a reference in docs/reference-usage.md (date, where it was applied, what was used, whether and when it was checked against the source, who read it), so the planning chat can update the tracker after a sync.
+- GDC slides belong to a GDC talk: when we have slides without the talk's GDC Vault page in docs/sources/LINKS.md, tell me so I can look it up.
+- Users are mainly designers; programmers extend (simple changes in Blueprint, complex ones in C++). A feature is done only when its user guide page in docs/guide/ is updated, its tooltips are written for designers, and the debugger can show it in tag and action names. docs/guide/ is user-facing; the rest of docs/ is the internal dev record.
 
 ## Current status
 
-Milestone M1 (Planner core). M0 closed on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Live tracker with progress and forecast: https://claude.ai/artifact/EGXBWpjQgQk6dusNypnonT
+The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (https://keryen.github.io/Ecosystem-Sim/) by its own workflow; the repo copy is the only copy. The tracker's Playground tab only links to that page: tracker syncs keep the tab and its `renderPlayground` link, and don't add the playground's code back to the tracker.
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
 ## End of every session
 
-Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
+Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Update docs/reference-usage.md with any reference applied this session. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured, so the tracker can show them. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 
-- `EcoPlanner`: runtime module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, A* search, plan cache. Unit-tested without a world.
 - `EcoSim`: runtime module. Agent component, world subsystem, data assets, base actions, Gameplay Debugger category.
 - `EcoSimEditor`: editor module. Asset validation, asset actions, population graphs.
+- `EcoPlanner`: runtime library module, depends on Core, CoreUObject and GameplayTags (no Engine). Facts, actions, regressive A* search with reusable scratch memory, a development-only trace and a plan cursor. Unit-tested without a world.
 - `EcoSample`: sample content outside the framework (plants, rabbits, foxes).
 
 ## Architecture rules
@@ -51,11 +57,17 @@ Details and code sketches: docs/architecture.md
 
 Follow docs/coding-standards.md (Epic's standard plus my rules). Key points: const by default, minimal reflection, comment every UPROPERTY/UFUNCTION, includes alphabetical with the generated header last, no commented-out or stub code, TODO(name) format.
 
-Commits and pull requests: no `Co-Authored-By` or other Claude attribution lines.
+Commit locally, but never push: I review and push myself, even when I ask for changes to be "pushed". `.claude/settings.json` blocks `git push` and turns off Claude's commit and pull request attribution.
+
+README.md describes the finished plugin for its public release (GitHub or Fab), not current progress: never update it for milestone status. The one exception is the "In development" line at the top, which says in one sentence which major parts work; update it only when a major part (the planner, the creature runtime, the sample world) starts working, and remove it at release. Update it only when a design or code change makes it inconsistent with the system (a renamed module, a changed rule, a different build step).
+
+Project files are regenerated by a hook (`.claude/hooks/regenerate-project-files.ps1`) when you write a source file they don't list yet, edit a `.uplugin` or `Build.cs`, or move, rename or delete source files from the shell; say so when it reports a regeneration. Known cost: it starts PowerShell after every Write, Edit and shell call, about 0.5 s each (measured 2026-12-07). For any other change to the file set, regenerate yourself: `Build.bat -projectfiles -project="<uproject>" -game -engine` (the same command `GenerateProjectFiles.bat` runs, without its pause).
 
 ## References
 
 - Legacy course port (read-only reference, do not modify; it stays on UE 5.7, never open it with 5.8): `C:\Unreal Engine\Projects\GOAP`. Audit: docs/m0-audit.md
 - Reading map (Game AI Pro 360 chapters per milestone): docs/reading-map.md
 - Other references and key takeaways: docs/references.md
+- Public reference list: REFERENCES.md lists every reference applied to the code or its design so far, with a link to where it is published when one exists (never to local copies). A reference joins only when a task applies it, never ahead of use; reading it is not enough. README.md names no reference itself; it only links to REFERENCES.md. When a task applies a new reference, add it to REFERENCES.md in the same commit.
 - Decisions: docs/decisions.md. Record new decisions there.
+- Reference usage log (which reference was applied where, and whether it was checked): docs/reference-usage.md

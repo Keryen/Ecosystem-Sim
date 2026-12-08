@@ -12,16 +12,13 @@ public class EcoSim : ModuleRules
 			new string[]
 			{
 				"Core",
+				"CoreUObject",
 				"EcoPlanner",
+				"Engine",
+				"GameplayTags",
 			}
 			);
 
-		PrivateDependencyModuleNames.AddRange(
-			new string[]
-			{
-				"CoreUObject",
-				"Engine",
-			}
-			);
+		SetupGameplayDebuggerSupport(Target);
 	}
 }

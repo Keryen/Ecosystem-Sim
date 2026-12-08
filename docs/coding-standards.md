@@ -5,11 +5,14 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 ## C++
 - A function does only what its name says. Keep public interfaces small.
 - Prefer clear names over comments. If a block needs a comment to explain what it does, extract a well-named function.
+- Keep comments short: one line where possible, only what the code can't say. Long comments go unread.
+- A module's comments describe only that module. No mentions of other modules, the sample content (rabbits, species, the debugger) or milestones, even as examples; the coupling should not exist even conceptually. Tests may use sample-like fixtures.
 - `const` for every value that doesn't change: locals, parameters, pointers whose target doesn't change. Make methods const when possible; prefer static when a function uses no members and never will. Exception: no const member variables (they block move construction).
 - Use immediately invoked lambdas to keep complex initialisation const.
 - Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.
 - No bare `true`/`false` or magic numbers in calls when the meaning isn't obvious; prefer enum classes.
 - Initialise members in the header, not in constructors.
+- Member order: public types and constants, then public functions, then private functions, then private data.
 - `auto` only when the type is obvious from context (and for structured bindings).
 - Explicit lambda captures, never default capture.
 - Pass ownership by value plus `MoveTemp`; use view types (`FStringView`) when only reading.
@@ -18,6 +21,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - No `using namespace` at file scope.
 - Debug, validation and logging code behind macros so it can compile out.
 - No `FORCEINLINE`/`LIKELY` unless profiling proves it matters.
+- A blank line after the closing brace of a `for`, `while` or `if` block when more code follows, so a function does not read as one paragraph. No blank line is needed before a loop or `if` when the line above sets up what it uses (a variable it fills or reads).
 
 ## Unreal
 - Use reflection only when needed: prefer native structs; a UCLASS deriving directly from UObject is a red flag (consider instanced structs).

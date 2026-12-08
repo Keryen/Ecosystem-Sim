@@ -1,0 +1,38 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoAgentState.h"
+
+FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag)
+{
+	FEcoAgentNeed* const Need = Needs.FindByPredicate([&Tag](const FEcoAgentNeed& Candidate) { return Candidate.Tag == Tag; });
+	return Need ? &Need->State : nullptr;
+}
+
+const FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag) const
+{
+	return const_cast<FEcoAgentState*>(this)->FindNeed(Tag);
+}
+
+bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
+{
+	const bool bLinesUp = Needs.Num() == Definitions.Needs.Num() && Needs.Num() == Planning.NeedSatisfiedFacts.Num();
+	if (!ensureMsgf(bLinesUp, TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num()))
+	{
+		return false;
+	}
+
+	bool bAnyTurnedFalse = false;
+	for (int32 Index = 0; Index < Needs.Num(); ++Index)
+	{
+		const FEcoNeedDefinition& Definition = Definitions.Needs[Index];
+		const FEcoFactId Fact = Planning.NeedSatisfiedFacts[Index];
+		const bool bHasReachedThreshold = Needs[Index].State.GetValue(Now) >= Definition.SatisfiedThreshold;
+		if (Planning.Facts.Get(Fact) && bHasReachedThreshold)
+		{
+			Planning.Facts.Set(Fact, false);
+			bAnyTurnedFalse = true;
+		}
+	}
+
+	return bAnyTurnedFalse;
+}

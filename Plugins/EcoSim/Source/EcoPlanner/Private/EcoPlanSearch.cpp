@@ -1,0 +1,310 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoPlanSearch.h"
+#include "Containers/Array.h"
+#include "Containers/ArrayView.h"
+#include "Containers/Map.h"
+#include "Math/NumericLimits.h"
+#include "Math/UnrealMathUtility.h"
+#include "Misc/AssertionMacros.h"
+
+namespace
+{
+	/** Lowest F first; then the shallower node, so equal-cost plans with fewer actions win; then the older node. */
+	struct FOpenEntryLess
+	{
+		bool operator()(const FEcoOpenEntry& A, const FEcoOpenEntry& B) const
+		{
+			if (A.F != B.F)
+			{
+				return A.F < B.F;
+			}
+
+			return A.Depth != B.Depth ? A.Depth < B.Depth : A.NodeIndex < B.NodeIndex;
+		}
+	};
+
+	/** True when every id is within the registry's capacity, 0 to MaxFacts - 1; an id outside it is unknown and can never become true. */
+	bool AreAllKnown(const TConstArrayView<FEcoFactId> Facts)
+	{
+		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
+	}
+
+	/** The facts as a bit mask; unknown ids are left out, as in FEcoWorldState::Set. */
+	uint64 MakeMask(const TConstArrayView<FEcoFactId> Facts)
+	{
+		FEcoWorldState State;
+		for (const FEcoFactId Fact : Facts)
+		{
+			State.Set(Fact, true);
+		}
+
+		return State.GetBits();
+	}
+
+	/** Cheapest cost per fact an action makes true, and per fact it makes false; 0 when no action does. */
+	struct FCostPerFact
+	{
+		float MakeTrue = 0.f;
+		float MakeFalse = 0.f;
+	};
+
+	/**
+	 * Lowest possible cost of the facts still wrong now: each part counts the facts one kind of change must fix, times the
+	 * cheapest cost per fact of that change. Neither part overestimates, so neither does the larger.
+	 */
+	float Heuristic(const uint64 NeededTrue, const uint64 NeededFalse, const uint64 Current, const FCostPerFact& CostPerFact)
+	{
+		const float ToMakeTrue = static_cast<float>(FMath::CountBits64(NeededTrue & ~Current)) * CostPerFact.MakeTrue;
+		const float ToMakeFalse = static_cast<float>(FMath::CountBits64(NeededFalse & Current)) * CostPerFact.MakeFalse;
+		return FMath::Max(ToMakeTrue, ToMakeFalse);
+	}
+
+	/** True when the action makes at least one needed fact right. */
+	bool MakesANeededFactRight(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return (Masks.EffectsTrue & NeededTrue) != 0 || (Masks.EffectsFalse & NeededFalse) != 0;
+	}
+
+	/** True when the action makes at least one needed fact wrong. */
+	bool MakesANeededFactWrong(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return (Masks.EffectsFalse & NeededTrue) != 0 || (Masks.EffectsTrue & NeededFalse) != 0;
+	}
+
+	/** True when the action makes a needed fact right and makes no needed fact wrong. */
+	bool IsRelevant(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return MakesANeededFactRight(Masks, NeededTrue, NeededFalse) && !MakesANeededFactWrong(Masks, NeededTrue, NeededFalse);
+	}
+
+	/** Facts needed true before the action, so that NeededTrue holds after it. Facts true now stay needed: an earlier action could still make them false. */
+	uint64 RegressNeededTrue(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue)
+	{
+		return (NeededTrue & ~Masks.EffectsTrue) | Masks.PreconditionsTrue;
+	}
+
+	/** Facts needed false before the action, so that NeededFalse holds after it. */
+	uint64 RegressNeededFalse(const FEcoPlanActionMasks& Masks, const uint64 NeededFalse)
+	{
+		return (NeededFalse & ~Masks.EffectsFalse) | Masks.PreconditionsFalse;
+	}
+
+	/** True when at least one action is relevant and would give a child needing no fact both true and false. */
+	bool AnyActionGivesAChild(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	{
+		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
+		{
+			return IsRelevant(Masks, NeededTrue, NeededFalse) && (RegressNeededTrue(Masks, NeededTrue) & RegressNeededFalse(Masks, NeededFalse)) == 0;
+		});
+	}
+
+	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
+	FEcoPlanActionIndices BuildPlan(const TConstArrayView<FEcoSearchNode> Nodes, const int32 FoundIndex)
+	{
+		FEcoPlanActionIndices ActionIndices;
+		for (int32 Index = FoundIndex; Nodes[Index].Parent != INDEX_NONE; Index = Nodes[Index].Parent)
+		{
+			ActionIndices.Add(Nodes[Index].Action);
+		}
+
+		return ActionIndices;
+	}
+
+	/** Adds a step to the trace, if one was passed; compiled out without ECOPLANNER_WITH_TRACE. */
+	void Record(FEcoPlanTrace* const Trace, const EEcoTraceEvent Event, const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse, const int32 Depth, const float G)
+	{
+#if ECOPLANNER_WITH_TRACE
+		if (Trace)
+		{
+			Trace->Entries.Add({ Event, Action, NeededTrue, NeededFalse, Depth, G });
+		}
+#endif
+	}
+}
+
+FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request)
+{
+	FEcoPlanScratch Scratch;
+	return Plan(Request, Scratch);
+}
+
+FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch, FEcoPlanTrace* const OutTrace)
+{
+	if (OutTrace)
+	{
+		OutTrace->Entries.Reset();
+	}
+
+	// Reset first, even when no search follows, so the scratch never reports an earlier call.
+	TArray<FEcoPlanActionMasks>& ActionMasks = Scratch.ActionMasks;
+	TArray<FEcoSearchNode>& Nodes = Scratch.Nodes;
+	TArray<FEcoOpenEntry>& Open = Scratch.Open;
+	TMap<FEcoStateKey, float>& BestCostByState = Scratch.BestCostByState;
+	ActionMasks.Reset();
+	Nodes.Reset();
+	Open.Reset();
+	BestCostByState.Reset();
+
+	FEcoPlanResult Result;
+
+	if (!AreAllKnown(Request.Goal.RequiredTrue))
+	{
+		Result.Status = EEcoPlanSearchStatus::NoPlan;
+		return Result;
+	}
+
+	const uint64 Current = Request.Current.GetBits();
+	const uint64 RootNeededTrue = MakeMask(Request.Goal.RequiredTrue);
+	if ((RootNeededTrue & ~Current) == 0)
+	{
+		Result.Status = EEcoPlanSearchStatus::Found;
+		return Result;
+	}
+
+	// A negative budget would make Reserve fail fatally; it is read as 0, so nothing is expanded.
+	const bool bBudgetIsNegative = Request.Budget.MaxNodes < 0 || Request.Budget.MaxDepth < 0;
+	ensureMsgf(!bBudgetIsNegative, TEXT("EcoPlanner: negative budget (MaxNodes %d, MaxDepth %d) read as 0."), Request.Budget.MaxNodes, Request.Budget.MaxDepth);
+	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
+
+	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
+	ActionMasks.Reserve(Request.Actions.Num());
+	Nodes.Reserve(Budget.MaxNodes);
+	Open.Reserve(Budget.MaxNodes);
+	BestCostByState.Reserve(Budget.MaxNodes);
+
+	// An unusable action gets no effects, true or false, so the search never applies it. An unknown fact needed false is always false.
+	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
+	for (const FEcoPlanAction& Action : Request.Actions)
+	{
+		const bool bHasValidCost = ensureMsgf(Action.Cost > 0.f, TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
+		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue);
+		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
+		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
+		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse });
+
+		const int32 NumEffectsTrue = FMath::CountBits64(EffectsTrue);
+		if (NumEffectsTrue > 0)
+		{
+			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Action.Cost / NumEffectsTrue);
+		}
+
+		const int32 NumEffectsFalse = FMath::CountBits64(EffectsFalse);
+		if (NumEffectsFalse > 0)
+		{
+			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Action.Cost / NumEffectsFalse);
+		}
+	}
+
+	// With no action of a kind, no fact of that kind can be fixed, so the bound only has to be finite.
+	if (CostPerFact.MakeTrue == TNumericLimits<float>::Max())
+	{
+		CostPerFact.MakeTrue = 0.f;
+	}
+
+	if (CostPerFact.MakeFalse == TNumericLimits<float>::Max())
+	{
+		CostPerFact.MakeFalse = 0.f;
+	}
+
+	Nodes.Add({ RootNeededTrue, 0, INDEX_NONE, INDEX_NONE, 0.f, 0 });
+	BestCostByState.Add({ RootNeededTrue, 0, 0 }, 0.f);
+	Open.HeapPush({ Heuristic(RootNeededTrue, 0, Current, CostPerFact), 0, 0 }, FOpenEntryLess());
+
+	bool bDepthCut = false;
+	while (!Open.IsEmpty())
+	{
+		FEcoOpenEntry Entry;
+		Open.HeapPop(Entry, FOpenEntryLess(), EAllowShrinking::No);
+		const FEcoSearchNode Node = Nodes[Entry.NodeIndex]; // Copy: adding children may reallocate Nodes.
+
+		const bool bIsStale = Node.G > BestCostByState.FindChecked({ Node.NeededTrue, Node.NeededFalse, Node.Depth });
+		if (bIsStale)
+		{
+			continue;
+		}
+
+		// Goal test on pop, so a cheaper plan still queued can win.
+		const bool bHoldsNow = (Node.NeededTrue & ~Current) == 0 && (Node.NeededFalse & Current) == 0;
+		if (bHoldsNow)
+		{
+			Result.Status = EEcoPlanSearchStatus::Found;
+			Result.ActionIndices = BuildPlan(Nodes, Entry.NodeIndex);
+			Result.TotalCost = Node.G;
+			return Result;
+		}
+
+		if (Result.NodesExpanded >= Budget.MaxNodes)
+		{
+			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
+			return Result;
+		}
+
+		++Result.NodesExpanded;
+		Record(OutTrace, EEcoTraceEvent::Expanded, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
+
+		// At MaxDepth, children are cut; it only counts as a cut if some action would have given a child.
+		const int32 ChildDepth = Node.Depth + 1;
+		if (ChildDepth > Budget.MaxDepth)
+		{
+			if (AnyActionGivesAChild(ActionMasks, Node.NeededTrue, Node.NeededFalse))
+			{
+				bDepthCut = true;
+				Record(OutTrace, EEcoTraceEvent::DepthCut, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
+			}
+
+			continue;
+		}
+
+		for (FEcoActionIndex ActionIndex = 0; ActionIndex < ActionMasks.Num(); ++ActionIndex)
+		{
+			const FEcoPlanActionMasks& Masks = ActionMasks[ActionIndex];
+			if (!MakesANeededFactRight(Masks, Node.NeededTrue, Node.NeededFalse))
+			{
+				continue;
+			}
+
+			if (MakesANeededFactWrong(Masks, Node.NeededTrue, Node.NeededFalse))
+			{
+				Record(OutTrace, EEcoTraceEvent::UndoesNeededFact, ActionIndex, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
+				continue;
+			}
+
+			const uint64 ChildNeededTrue = RegressNeededTrue(Masks, Node.NeededTrue);
+			const uint64 ChildNeededFalse = RegressNeededFalse(Masks, Node.NeededFalse);
+			const float ChildG = Node.G + Request.Actions[ActionIndex].Cost;
+			const bool bIsContradictory = (ChildNeededTrue & ChildNeededFalse) != 0;
+			if (bIsContradictory)
+			{
+				Record(OutTrace, EEcoTraceEvent::NeedsFactBothWays, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
+				continue;
+			}
+
+			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse, ChildDepth };
+			const float* const BestCost = BestCostByState.Find(ChildKey);
+			const bool bIsImprovement = BestCost == nullptr || ChildG < *BestCost;
+			if (!bIsImprovement)
+			{
+				Record(OutTrace, EEcoTraceEvent::SkippedNotCheaper, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
+				continue;
+			}
+
+			// Asked last, so the check only runs for children the search would really add.
+			const bool bFailsCheck = Request.Actions[ActionIndex].bHasWorldCheck && Request.WorldCheck
+				&& !Request.WorldCheck->IsValid(ActionIndex, Node.NeededTrue, Node.NeededFalse);
+			if (bFailsCheck)
+			{
+				Record(OutTrace, EEcoTraceEvent::FailedWorldCheck, ActionIndex, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
+				continue;
+			}
+
+			BestCostByState.Add(ChildKey, ChildG);
+			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth });
+			Open.HeapPush({ ChildG + Heuristic(ChildNeededTrue, ChildNeededFalse, Current, CostPerFact), ChildDepth, ChildIndex }, FOpenEntryLess());
+		}
+	}
+
+	// A depth cut means a deeper plan might exist.
+	Result.Status = bDepthCut ? EEcoPlanSearchStatus::BudgetExhausted : EEcoPlanSearchStatus::NoPlan;
+	return Result;
+}

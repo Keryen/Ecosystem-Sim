@@ -1,0 +1,47 @@
+# References
+
+The talks, papers, books and code that shaped EcoSim's design. Only references already applied to the code or its design are listed; new ones join when a task puts them to use. Entries link to where the work is published when a public link exists; no copies are distributed with this repository.
+
+## Planning
+
+- Jeff Orkin, [*Three States and a Plan: The A.I. of F.E.A.R.*](https://gdcvault.com/play/1013394/Three-States-and-a-Plan) (GDC 2006). The planner as A* over world states with actions as edges, and execution through a few simple states.
+- Peter Higley, Chris Conway and Éric Jacopin, [*Goal-Oriented Action Planning: Ten Years Old and No Fear!*](https://www.gdcvault.com/play/1022019/Goal-Oriented-Action-Planning-Ten) (GDC 2015). Regressive search from the goal, as in Middle-earth: Shadow of Mordor; small fact sets; mutually exclusive facts.
+- Éric Jacopin, [*Optimizing Practical Planning for Game AI*](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter13_Optimizing_Practical_Planning_for_Game_AI.pdf) (Game AI Pro 2, ch. 13). World states as bitsets, actions without variables, and search budgets.
+- Éric Jacopin, [*AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025)*](https://www.youtube.com/watch?v=33yHDnPAMGw) (AI and Games Conference 2025). Bind an action's target when it starts, never for later steps of the plan.
+- Malik Ghallab, Dana Nau and Paolo Traverso, [*Acting, Planning, and Learning*](https://projects.laas.fr/planning/) (Cambridge University Press, 2025). Relevant and consistent actions for backward search with facts that can become false, used to check the search; planning models kept apart from acting models.
+- Nathan R. Sturtevant, [*Introduction to Search for Games*](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter22_Introduction_to_Search_for_Games.pdf) (Game AI Pro 2, ch. 22). Search beyond pathfinding: storing the chain of actions rather than copies of states, and no allocations during search.
+- Amit Patel, [*Introduction to A\**](https://www.redblobgames.com/pathfinding/a-star/introduction.html) (Red Blob Games). The mechanics of the search.
+- urosidoki, [*HTN Planner*](https://github.com/urosidoki/htn_planner) (C++ library, GitHub). A plan cursor separate from the planner, and a decomposition trace recorded as plain data for any debugger to show.
+- Penny de Byl, [*Goal-Oriented Action Planning*](https://www.udemy.com/course/ai_with_goap/) (Udemy course). Its Unity project, ported to Unreal, was audited before EcoSim started fresh: what to keep and what to fix, such as claims leaked when a plan fails.
+
+## Needs and goal choice
+
+- David "Rez" Graham, [*An Introduction to Utility Theory*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf) (Game AI Pro, ch. 9). Scoring which need becomes the goal.
+- Mike Lewis, [*Choosing Effective Utility-Based Considerations*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter13_Choosing_Effective_Utility-Based_Considerations.pdf) (Game AI Pro 3, ch. 13). Inputs normalised to 0–1 and remapped by a designer-editable response curve: the need's urgency curve.
+- David "Rez" Graham, [*Efficient, Event-Based Simulations*](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter02_Efficient_Event_Based_Simulations.pdf) (Game AI Pro Online Edition 2021, ch. 2). Needs stored as a value and a rate, evaluated when read instead of updated every frame.
+- Richard Evans, [*Modeling Individual Personalities in The Sims 3*](https://www.youtube.com/watch?v=DVMs5_B611E) (GDC 2010). Tiered goal weights, so survival outranks everything else.
+- David "Rez" Graham, [*Practical Utility AI*](https://gdcvault.com/play/1034572) (GDC 2024). Re-score on a timer rather than every frame; choose the goal before its target.
+- Jackson Barr, David "Rez" Graham, Daniel Brewer and Jeff Orkin, [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1034564) (GDC 2024). Graham's discouragements: a goal that just failed is scored down for a while.
+
+## Plan execution
+
+- Carle Côté, [*Reactivity and Deliberation in Decision-Making Systems*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter11_Reactivity_and_Deliberation_in_Decision-Making_Systems.pdf) (Game AI Pro, ch. 11). Deciding, sequencing and acting as separate layers; decide again when a plan completes or is invalidated.
+- Bobby Anguelov, [*Separation of Concerns Architecture for AI and Animation*](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter12_Separation_of_Concerns_Architecture_for_AI_and_Animation.pdf) (Game AI Pro 2, ch. 12). Actions issue orders and poll a handle; they never drive movement or animation directly.
+- Michael Ramsey, [*A Control-Based Architecture for Animal Behavior*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter44_A_Control-Based_Architecture_for_Animal_Behavior.pdf) (Game AI Pro, ch. 44). Actions keep correcting toward their target and fail only when they cannot.
+- Daniel Brewer, in [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1018059/) (GDC 2013). Action results that carry the reason they failed, for the debugger.
+- Petr Smrcek, [*Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2*](https://gdcvault.com/play/1035718/Supporting-Thousands-of-NPCs-in) (GDC 2026). An action stopped early always ends gracefully, the same path a creature takes when it changes goal or leaves the simulation.
+- Antonio Muñoz Gallego, [*Powering Up Behaviour Trees in Subnautica 2*](https://www.youtube.com/watch?v=uqFBbbRfAgI) (AI and Games Conference 2025). Re-scoring that keeps running while an action executes and interrupts it, with commitment against flicker; goal lines coloured by state in the debugger.
+- Unreal Engine's StateTree. Per-task instance data, the model for actions that keep no state of their own.
+
+## Testing and determinism
+
+- Malte Skarupke, [*Automated AI Testing: Simple tests will save you time*](https://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) (Game AI Pro Online Edition 2021, ch. 1). Small, fast tests that run without a world.
+- Richard Kogelnig, [*Debugging Across Time and Platforms: The Power of Determinism*](https://www.youtube.com/watch?v=H3B_C0qV3ok) (AI and Games Conference 2025). The same request always produces the same plan.
+
+## Debugging
+
+- Mika Vehkala and Bill Merrill, [*Out of Sight, Out of Mind: Improving Visualization of AI Info*](https://gdcvault.com/play/1020590/Out-of-Sight-Out-of) (GDC 2014). Record small events and the inputs to each decision, so any past decision can be re-run and shown in full.
+
+## Ecosystem
+
+- Sebastian Lague, [*Coding Adventure: Simulating an Ecosystem*](https://www.youtube.com/watch?v=r_It_X7v-1E). The first example world: plants, rabbits and foxes.

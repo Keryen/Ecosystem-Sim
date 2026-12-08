@@ -1,0 +1,71 @@
+# Goals
+
+A goal is something a creature tries to achieve: drink, eat, rest, explore. Needs make goals urgent; the creature pursues the highest-scoring goal it can reach, and the planner works out the actions to reach it.
+
+## How a creature chooses
+
+- Each goal is driven by one need (Drink by thirst, Eat by hunger). Its **score** is that need's urgency times the goal's **weight**. See [Needs](needs.md) for how urgency comes from a need.
+- The goal with the **highest score wins**, if the planner finds a way to reach it; otherwise the creature tries the next goal down. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
+- A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal. A fallback with no Required Facts makes the creature idle until its next re-score.
+- **Goals already reached.** A goal whose Required Facts all hold is met and scores 0, so the creature turns to something else. It competes again once one of those facts turns false, for example when its need grows past the threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)). A goal with no Required Facts is never met.
+- **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
+- **When it chooses.** A creature re-scores its goals every **Evaluation Seconds**, not every frame. Creatures added together re-score at different moments, so a herd does not all change its mind on the same frame.
+- **While a plan runs.** At each re-score the creature keeps its current plan, and its running action, unless a goal ranked above it can be reached. Then it stops the running action and switches. Stopping this way is not a failure. A goal that failed recently (still held back, see below) never interrupts a plan this way; it waits until the creature is free.
+- **Goals that fail.** A goal fails when the planner finds no way to reach it, or when an action of its plan fails, including an action that leaves its need too high (see [Actions](actions.md)). A failed goal is held back for a while: its score is multiplied by **Failure Discouragement**, which recovers to normal over **Discouragement Seconds**, and it is not tried again for one re-score interval (**Evaluation Seconds**) after it failed. Meanwhile the creature turns to its next goal, or idles. A goal so much heavier than the others that it still ranks first while held back is retried whenever the creature is free, at most once per re-score interval, until it works or its need drops; it does not interrupt the creature's other goals while held back, so they still finish.
+
+### A worked example
+
+A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.4 and its hunger urgency 0.3.
+
+| Goal | Score |
+|---|---|
+| Drink | 0.4 × 10 = 4 |
+| Eat | 0.3 × 10 = 3 |
+| Explore | 0.2 |
+
+The rabbit goes to drink. While it does, Drink gets the inertia bonus (4 × 1.25 = 5), so hunger has to climb above 0.5 before Eat takes over.
+
+## Setting up goals
+
+Goals are set on the creature's **Eco Agent** component, under **Goals** (see [Needs](needs.md) for adding the component).
+
+1. Under **Goals**, add one entry per goal and fill in its properties.
+2. Under **Goal Selection**, adjust how the creature chooses, or keep the defaults.
+
+Goals are read once, when the creature begins play; editing a creature that is already playing has no effect on it.
+
+> For now each creature holds its own goals. When species assets arrive, goals move there, so every rabbit shares one list.
+
+### Goal properties
+
+| Property | What it does | Default |
+|---|---|---|
+| **Tag** | The goal's name, a gameplay tag under `Goal` (for example `Goal.Drink`). The debugger shows goals by this tag. | None |
+| **Required Facts** | What must be true for the goal to be reached, usually the satisfied fact of the goal's need (for example `Fact.Hydrated`; see [Coming back to a need](needs.md#coming-back-to-a-need)). The planner turns these into a plan. | Empty |
+| **Need** | The need that makes this goal urgent (for example `Need.Thirst`). Leave empty for a fallback goal. | None |
+| **Weight** | How much the goal matters compared with the creature's other goals. | 1 |
+
+Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
+
+### Goal Selection properties
+
+| Property | What it does | Default |
+|---|---|---|
+| **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. | 1.25 |
+| **Failure Discouragement** | Multiplies a goal's score right after it failed: the planner found no way to reach it, or an action of its plan failed. 0 blocks the goal at first; 1 does not hold it back. | 0.1 |
+| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
+| **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
+
+## Tuning tips
+
+- **Use weight tiers.** Survival goals (drink, eat, flee) about ten times the weight of everyday ones (rest, socialise), and the fallback goal far below both. Then a desperate need always wins, and everyday goals fill the gaps.
+- **Creatures switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
+- **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
+- **Require what the goal achieves, not where the creature stands.** Drink should require `Fact.Hydrated`, not `Fact.Location.Water`: a location fact stops holding as soon as the creature walks away, so the goal would never count as reached and would keep competing at low urgency.
+- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0.
+- **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
+
+## What comes next
+
+- **Seeing plans in play**: the debug view will also show each creature's plan, its running action, and why its last plan failed or a goal had no plan.
+- **Seeing goals in play**: the [debug view](../debugging/debug-view.md) shows each creature's goals with their scores and the factors behind them.

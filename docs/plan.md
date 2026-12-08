@@ -32,13 +32,13 @@ Know exactly what your current Unreal port does, and give the project a clean ho
 
 Rewrite the planner as a small, fast, tested C++ core that depends only on Core, CoreUObject and GameplayTags (no Engine).
 
-- [ ] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset plus a few small enum facts (Shadow of Mordor folded about 40 exclusive booleans into one); keep the total near 10–20 facts
-- [ ] Action contract as plain structs: preconditions, effects, cost, optional procedural check
-- [ ] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts
-- [ ] Deterministic tie-breaking and a small plan cache
-- [ ] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted
-- [ ] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes
-- [ ] Regression tests for the four bugs found in the M0 audit (dangling nodes, lost parent state, ignored beliefs, zero-count states)
+- [x] World state: a fact registry that maps GameplayTags to compact indices; booleans as a bitset; keep the total near 10–20 facts (2026-11-24)
+- [x] Action contract as plain structs: preconditions, effects, cost (2026-11-26). The procedural check and the fact model for exclusive states moved to M2 (action contract, part 2)
+- [x] Regressive A* (from the goal’s desired state back to the current one, as at Monolith) with a node and depth budget; heuristic = count of unsatisfied facts times the cheapest cost per effect among the request's actions. In development builds only, an optional trace records expanded nodes, paths skipped for a cheaper one and depth cuts as plain data with ids (regressive search never rejects an action for an unmet precondition), so tests can assert on explanations and M3 renders the same data (HTN Planner, Merrill) (2026-11-27)
+- [x] Deterministic tie-breaking: equal-cost ties go to the plan with fewer actions, then to the node created first. No plan cache: about 1 µs per plan, revisit in M8 (Jacopin: measure first). Deterministic includes never depending on TSet or TMap iteration order, so a decision can be re-run later from its stored inputs (Merrill, GDC 2014). Includes a test that plans the same request twice and expects identical results, with costs summed in a fixed order (Kogelnig, AI and Games 2025). Plan results use an inline array sized for short plans (Jacopin); search nodes live in the reusable scratch instead (2026-11-27)
+- [x] Automation tests from a small rabbit world: drink when water is known, explore then drink when it isn’t, cheaper plan wins, unreachable goal, budget exhausted (2026-11-26)
+- [x] Micro-benchmark plans per second with 20, 50 and 100 actions; record the numbers in your notes. Measure as Jacopin advises (microseconds, repeated runs, 4 significant digits, timing code kept out of EcoPlanner's sources, as performance-flagged automation tests: `EcoSim.Benchmark.*`, run with `RunTests.bat EcoSim.Benchmark`) and add a scaling case and a competition case. Search buffers are owned by the caller and reused across calls, with peak usage reported (HTN Planner). Numbers in status.md (2026-11-27)
+- [x] Regression tests for the four bugs found in the M0 audit (dangling nodes, lost parent state, ignored beliefs, zero-count states), plus an oracle test against an exhaustive search on 200 random domains (2026-11-27)
 
 **Done when:** Tests are green, benchmark numbers are written down, and the string-keyed planner is gone.
 
@@ -53,22 +53,28 @@ Rewrite the planner as a small, fast, tested C++ core that depends only on Core,
 - Game AI Pro 360: Guide to Architecture, ch. 9 (orig. Game AI Pro, ch. 12): Exploring HTN Planners through Example — Troy Humphreys
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf (orig. Game AI Pro Online Edition 2021, ch. 1): Automated AI Testing: Simple tests will save you time — Malte Skarupke [core]
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter04_Knowledge_is_Power_an_Overview_of_AI_Knowledge_Representation_in_Games.pdf (orig. Game AI Pro Online Edition 2021, ch. 4): Knowledge is Power: an Overview of AI Knowledge Representation in Games — Daniel Brewer
-- Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006)
+- Jeff Orkin, Three States and a Plan: The A.I. of F.E.A.R. (GDC 2006) [core]
 - Red Blob Games, Introduction to A* https://www.redblobgames.com/pathfinding/a-star/introduction.html
+- Peter Higley, Chris Conway and Éric Jacopin, GOAP: Ten Years of AI Programming (GDC 2015): notes checked against the transcript in docs/references.md
+- Matěj Marko, Game AI Summit: Combining GOAP and MBTs to create NPCs' behaviors for KCD2 (GDC) https://gdcvault.com/play/1035576/Game-AI-Summit-Combining-GOAP: GOAP in a shipped open world; watched by Enrique on 2026-11-30, notes in docs/references.md
+- Éric Jacopin, AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025) (AI and Games Conference 2025, video https://www.youtube.com/watch?v=33yHDnPAMGw): compare with his GDC 2015 analytics; also input for M7. Watched by Enrique on 2026-12-03
 
 ### M2 One creature lives
 
 Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
-- [ ] One agent component holding needs (no separate component per feature); needs change over time from curves and report an urgency
-- [ ] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker
-- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling
-- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost
+- [x] One agent component holding needs (no separate component per feature); the component holds a handle to need state owned by the world subsystem. A need is a deficit from 0 (satisfied) to 1 (desperate) that changes at a linear rate and is evaluated when read, and one urgency curve per need turns its value into an urgency from 0 to 1 (docs/notes/m2-needs.md). Piecewise-linear curves are covered by Unreal curves with linear keys; anchoring curves on a neutral 0.5 (Graham, GDC 2024) is tuning advice for the guide once goals combine several considerations (2026-12-03)
+- [x] Goal selection: utility score from need urgency × goal weight, with hysteresis so goals don’t flicker. Below an urgency threshold a need may trigger a short reaction without a plan, as in Tomb Raider (first thrown rock: a reaction; second: an investigation). Goal weights are tiered, survival far above mating (Evans, The Sims 3). If goals gain considerations beyond urgency × weight, combine them with the geometric mean and keep discouragements as a separate multiplied list (Graham, GDC 2024). As built: highest score after inertia, staggered re-scoring, fading discouragement; trying goals with the planner on NoPlan comes with the executor; reactions wait for threats (2026-12-03)
+- [x] Action contract, part 2 (moved from M1 on 2026-11-26): an optional procedural check, called only for actions the search considers (Orkin), which sees the node's desired facts, as Shadow of Mordor's IsValid did ("can I reach that water?"), not a simulated future world; and negative effects (Drink makes Thirsty false) or enum facts for mutually exclusive states (Shadow of Mordor folded about 40 exclusive booleans into one), decided together. Revisit the search's rule that facts already true now drop out, which holds only while no action makes a fact false. As built: false preconditions and effects, exclusive groups in the registry, and the check as IEcoWorldCheck (2026-12-02)
+- [ ] Plan executor: action lifecycle (start, tick, end, abort) and failure handling. Abort is graceful from the start, because M8 demotion will use the same path (Smrcek, KCD). Plan stepping is a small cursor type in EcoPlanner (current action, complete, fail), so it is unit-tested without a world (HTN Planner). Claims and reservations are released whenever an action ends or aborts, whatever the result; the GOAP course port leaked them when a plan failed after a claim. An action that keeps failing is not re-chosen forever: a repeat discouragement or short failure memory (Evans 2011, Graham). Abort also when a clearly better target appears, not only when the target becomes invalid (Conway). The world subsystem owns one planner scratch (FEcoPlanScratch) and passes it to every plan, so planning stops allocating; Plan(Request) on its own reserves the whole node budget on every call
+- [ ] Context costs and targets: distance-based costs, one plan candidate per nearby resource so the cheapest wins, and open-ended actions (keep grazing) that report a remaining cost. A cost penalty on non-current targets keeps an agent on its target unless another is clearly cheaper (hysteresis for targets as well as goals). If a target’s identity must travel through a plan, use a fact whose value is a handle set by the goal or candidate, as Shadow of Mordor did. Candidates are filtered by connected-component reachability first, so no plan targets an unreachable plant (Nightingale, GDC 2023). Candidates are ranked with a cheap distance estimate; a real path query per candidate can flood-fill the NavMesh (Kogelnig, AI and Games 2026). Plan candidates are seeded as roots of one search rather than one search per resource; the penalty on non-current targets is a multiplier tunable per goal (Conway, GDC 2015). Each resource's value is scored at runtime (this plant's nutrition now), from the same data that later updates the need (Evans 2011)
 - [ ] Goal monitoring: the goal can end a plan early or cancel it when its target is gone (prey fled or died)
-- [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans
+- [ ] Replanning triggers: goal change, action failure, world-change events; throttle replans (a failed goal already waits one re-score interval, m2-executor point 28; revisit FailedGoalWaitsOneIntervalBeforeRetry if the throttle changes it)
 - [ ] F.E.A.R.-style safety: validate a new plan on a copy of the state, and recheck each action’s preconditions when it starts
-- [ ] Locomotion interface (IEcoLocomotion) plus one adapter for AIController and NavMesh
-- [ ] Graybox test: one rabbit cycles between exploring, drinking, eating and resting
+- [ ] Locomotion interface (IEcoLocomotion) plus one adapter for AIController and NavMesh. Smoothing and dead-end recovery live inside the adapter; actions only see success or failure (Karlsson, GDC 2016). A move request carries a destination plus context (what to avoid, what attracts); corridor, path and following stay inside the adapter and actions never see path points (Kogelnig, AI and Games 2026). The adapter returns a stuck or failed status; it detects being stuck from progress over n frames, shrinks the radius as a fallback, repaths only when the creature leaves its corridor, and uses time-sliced asynchronous queries with a cost limit through FindPathAsync, CostLimit and HeuristicScale (Sunshine-Hill, GDC 2026)
+- [ ] Minimal live debug view: a Gameplay Debugger category showing each creature's needs, current goal, plan and running action, in tag and action names (never raw ids). Generated, not hand-written; M3 grows it into the full debugger
+- [ ] Graybox test: one rabbit cycles between exploring, drinking, eating and resting. Written as CQTest scenario tests on a small test map; RunTests.bat gains a fast set (planner, no world) and a slow set (world scenarios), as in Sea of Thieves
+- [ ] User guide skeleton in docs/guide/: designer guide (species, needs, goals, actions), programmer guide (C++ and Blueprint actions) and debugging guide, each with the pages for what M2 built. From here on, every feature a designer or programmer touches updates its page when it lands
 
 **Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
 
@@ -85,18 +91,26 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Game AI Pro 360: Guide to Architecture, ch. 8 (orig. Game AI Pro, ch. 11): Reactivity and Deliberation in Decision-Making Systems — Carle Côté
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 21 (orig. Game AI Pro 3, ch. 18): A Unified Theory of Locomotion — Graham Pentheny
 - Dave Mark’s GDC AI Summit talks on utility AI
+- David “Rez” Graham, Practical Utility AI (GDC 2024, Vault 1034572) [core]: normalised curves, geometric mean, action before target, time-sliced re-evaluation
+- The Simplest AI Trick in the Book, Graham's segment (GDC 2024, Vault 1034564) [core]: discouragements
+- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter
+- Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
+- Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making
+- Sebastian Hanlon and Cody Watts, Behavior Decision System: Dragon Age Inquisition's Utility Scoring Architecture (Game AI Pro 3, ch. 31, free PDF)
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
-- Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill (recommended by the Kogelnig talk; not reviewed yet)
+- Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill. Reviewed: stuck detection, cost limits, two-phase penalties, time-sliced queries; takeaways in docs/references.md
+- Antonio Muñoz Gallego, How to power-up Unreal Engine Behavior Trees: Subnautica 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=uqFBbbRfAgI): utility inside behaviour trees, GAS separating deciding from executing; input for the executor and the M4 Blueprint-wrapper decision. Not watched yet
 
 ### M3 See inside the brain
 
 Debug tools that answer “why did it do that?” without a breakpoint.
 
-- [ ] Gameplay Debugger category: need bars, active goal, current plan and step
-- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget)
+- [ ] Gameplay Debugger category: need bars, active goal, current plan and step. Optional: a Natvis entry for FEcoWorldState so the Visual Studio debugger shows its facts (HTN Planner)
+- [ ] Plan explanation: record why goals and actions were rejected (unmet precondition, cost, budget). The debugger shows the regressive chain (goal facts back to the current state), since regressive search is harder to follow than forward search (Jacopin), and lists the actions valid in the current state (Sturtevant). Goal and target choices show the top 3 candidates with their scores and the margin between first and second, so a near-tie that may flicker is visible (Hashimoto, CAPCOM RE:2026). The debugging guide page explains how to read it
 - [ ] Visual Logger: plan events and positions, so you can scrub a run
-- [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger
-- [ ] Console commands: pause a creature, force a goal, set a need, change time scale
+- [ ] Evaluate a Rewind Debugger track (a trace channel for EcoSim data plus a custom track) against the Visual Logger for the decision history and time-travel view, once creatures move and animate; decide in this task's design note. Both are Unreal's own tools
+- [ ] Decision history with timestamps: what it did 30 seconds ago and why, as in Tomb Raider’s debugger. Each past decision keeps its rejected alternatives and the reasons, not only the chosen plan, stored as indices into the species asset in a ring buffer per agent, together with the search inputs so a decision can be re-run and shown in full (Merrill, GDC 2014). Also when each action started, why each finished, the state of actions not yet started, the final state of the previous plan (Conway), and predicted against actual need relief (Evans 2011)
+- [ ] Console commands: pause a creature, force a goal, set a need, change time scale. Setting a need doubles as Evans's counterfactual view: change it and watch the choice change
 
 **Done when:** For any agent you can explain its current behaviour from the debugger alone.
 
@@ -105,23 +119,25 @@ Debug tools that answer “why did it do that?” without a breakpoint.
 - Explainability as a product feature, not just a dev convenience
 
 **Reading:**
+- Richard Evans, Modeling Individual Personalities in The Sims 3 (GDC 2010) [core]: tiered motive weights, traits as motives, counterfactual debug sliders (moved from M2 on 2026-12-03)
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter03_Logging_Visualization_in_FINAL_FANTASY_XV.pdf (orig. Game AI Pro 3, ch. 3): Logging Visualization in FINAL FANTASY XV — Johnson, Gravot, Minamino, Guðmundsson, Skubch, Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter06_Debugging_AI_with_Instant_In-Game_Scrubbing.pdf (orig. Game AI Pro 3, ch. 6): Debugging AI with Instant In-Game Scrubbing — David Young
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter07_How_to_Build_Robust_AI_for_Your_Game.pdf (orig. Game AI Pro 3, ch. 7): But, It Worked on My Machine! How to Build Robust AI for Your Game — Sergio Ocio Barriales
-- Unreal docs: Gameplay Debugger and Visual Logger
+- Unreal docs: Gameplay Debugger and Visual Logger [core]
+- Mika Vehkala and Bill Merrill, Out of Sight, Out of Mind: Improving Visualization of AI Info (GDC 2014), Vault https://gdcvault.com/play/1020590/Out-of-Sight-Out-of [core]: Merrill's part, pages 26–32
 
 ### M4 Species as data
 
 A new species is a data asset; new behaviour is a small C++ subclass.
 
-- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle
+- [ ] Species definition (PrimaryDataAsset): needs, goals, actions, ecology, life cycle. Moves the needs, goals and selection settings off the agent component, and replaces the per-creature copies in `FEcoAgentDefinitions` with one shared pointer to the asset (decision 2026-12-03); the NeedNotRelieved warning then logs once per action and need (m2-executor point 22)
 - [ ] Needs and goals as data: curves, thresholds, weights
-- [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive
+- [ ] Actions as instanced structs (TInstancedStruct) with per-agent instance data, StateTree-style: designers tune, programmers derive. The cost UPROPERTY is clamped to at least 0.01 in the editor (ClampMin metadata, the same floor the context-costs task applies to computed costs), since the planner treats a cost of 0 or less as unusable; any positive cost keeps the search finding the cheapest plan
 - [ ] Ecological relations as data: diet and threat tags
-- [ ] Traits as data: per-agent values (speed, sense range, gestation time, mating urge) with species defaults and allowed ranges, read by actions and needs instead of hardcoded numbers, so genes can vary them later
+- [ ] Traits as data: per-agent values (speed, sense range, gestation time, mating urge) with species defaults and allowed ranges, read by actions and needs instead of hardcoded numbers, so genes can vary them later. A body-size trait gives the nav radius (half the shoulder width, Karlsson). Behavioural traits may shift a need's curve or scale a goal weight (Evans). A continuous body-size gene maps onto a few nav-agent size buckets (Sunshine-Hill). Consider a few qualitative behavioural genes whose effect shows in one creature's behaviour, not only in statistics (Evans 2011)
 - [ ] Blueprint actions: a UObject-based Blueprint action base plus a USTRUCT wrapper that runs it, since Blueprint can’t derive from a USTRUCT. Planning data (preconditions, effects, cost) stays in the struct; only the execution logic is in Blueprint. Stateless by default like C++ actions: one shared object per species asset (as with anim notifies), per-agent data through instance data, with helper nodes to read and write it and a validator that warns about mutable Blueprint variables. Measure the Blueprint call overhead against a C++ action. After the usability test, decide whether an opt-in per-agent instancing flag (like GAS’s instancing policy) is worth its cost
-- [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets
-- [ ] Extension guide v0: add one new action and one new need using only your guide
+- [ ] Edit-time validation: missing effects, goals no action can satisfy, empty diets. The unreachable-goal check runs the planner itself: plan each goal from an empty start state with a generous budget, and NoPlan means unreachable (Sturtevant). At runtime in development builds, setting a fact the species' registry doesn't contain is reported once with its tag name instead of being silently ignored (HTN Planner)
+- [ ] Extension guide v0, as the programmer guide's pages: add one new C++ action, one Blueprint action and one new need using only the guide
 - [ ] Usability test: Samuel builds a species from your guide, data plus at most one action struct, while you note the friction
 
 **Done when:** The second species exists using only data plus, at most, one new action subclass.
@@ -135,6 +151,7 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - Game AI Pro 360: Guide to Architecture, ch. 21 (orig. Game AI Pro 3, ch. 8): Modular AI — Kevin Dill and Christopher Dragert
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter42_Building_Custom_Static_Checkers_Using_Declarative_Programming.pdf (orig. Game AI Pro 3, ch. 42): Building Custom Static Checkers Using Declarative Programming — Horswill, Zubek, Viglione
 - Unreal docs: Data Validation
+- Free PDF: https://philarchive.org/archive/EVARPT (paper, 2011): Representing Personality Traits as Conditionals — Richard Evans (optional background for the traits task)
 
 ## Living ecosystem
 
@@ -144,14 +161,14 @@ Resources, populations and three species that regulate each other.
 
 The world owns resources and populations; creatures are born and die for reasons.
 
-- [ ] World subsystem: registry of agents, resources and populations per species
-- [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook
-- [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations
-- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing
+- [ ] World subsystem: registry of agents, resources and populations per species. Everything refers to agents by a stable id, never by actor pointer, because actors are swapped at promotion and demotion (Cournoyer, ACU)
+- [ ] Resources: plants with logistic regrowth, water sources with capacity, a season hook. Resources spawned at runtime do not carve the NavMesh by default (GOAP course, lecture 32). Optional idea: deaths and failures that create resources for other species, such as carcasses or droppings
+- [ ] Spike: evaluate Unreal’s Smart Objects for resources and their slot claiming as reservations, and whether resources can also act as steering attractors (Kogelnig)
+- [ ] Shared spatial grid for perception queries (food, water, threats) instead of per-agent sensing. Facts such as "water nearby" are derived from one owner (grid or registry), never kept as hand-maintained counters (GOAP course, lecture 20). Lague's repo ideas: per-species region maps with early-out nearest queries, precomputed nearest water per tile, predator and prey lists derived from diet. Territories and grass density live in the grid, never in nav areas (Sunshine-Hill). Perception results become facts through normalised bands such as ThreatNear and ThreatFar; each band costs one of the 64 facts (Abe et al., CAPCOM RE:2026)
 - [ ] Life cycle: age, juveniles growing into adults, reproduction with cost and cooldown, death with a cause
 - [ ] Genes: each trait is inherited from both parents at birth (blend or pick per trait) plus a small random mutation, clamped to the species range, as in Lague’s video. Births log the parents’ and child’s genes
-- [ ] Event stream: births, deaths by cause, kills
-- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system
+- [ ] Event stream: births, deaths by cause, kills. Events also promote nearby agents out of the abstract tier, instead of giving abstract agents perception (Smrcek, KCD)
+- [ ] Coordination outside the planner: alertness levels that swap goal sets, and a matchmaking system that pairs mates and hands out roles, like Shadow of Mordor’s investigation system. Events are processed with a delay proportional to distance, so the closest agent gets the first chance to react (Tomb Raider). A herd is a bodiless group agent with a shared blackboard that assigns roles with a cap per role; members' planners only react to their role (Horizon Zero Dawn)
 
 **Done when:** Populations grow and shrink with no hardcoded spawning.
 
@@ -170,17 +187,23 @@ The world owns resources and populations; creatures are born and die for reasons
 - Game AI Pro 360: Guide to Architecture, ch. 14 (orig. Game AI Pro 2, ch. 7): Possibility Maps for Opportunistic AI and Believable Worlds — John Manslow
 - Game AI Pro 360: Guide to Character Behavior, ch. 5 (orig. Game AI Pro 2, ch. 37): Using Queues to Model a Merchant’s Inventory — John Manslow
 - Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter03_Advanced_Randomness_Techniques_for_Game_AI.pdf (orig. Game AI Pro, ch. 3): Advanced Randomness Techniques for Game AI — Rabin, Silva, Goldblatt
-- Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E
+- Sebastian Lague, Coding Adventure: Simulating an Ecosystem https://www.youtube.com/watch?v=r_It_X7v-1E [core]
+- Arjen Beij, The AI of Horizon Zero Dawn (Game AI North 2017), via Tommy Thompson's write-up https://www.gamedeveloper.com/design/behind-the-ai-of-horizon-zero-dawn-part-1-: herds as group agents with roles
+- Steve Rabin, Agent Reaction Time: How Fast Should an AI React? (Game AI Pro 2, ch. 5, free PDF): reaction delays, a candidate trait
+- Eric Johnson, Guide to Effective Auto-Generated Spatial Queries (Game AI Pro 3, ch. 26, free PDF): EQS-style position queries
+- Pablo Armando Rodríguez Codes, The Living World AI Recipe Book: Practical Insights for Ambient Character Simulation (AI and Games Conference 2025, video https://www.youtube.com/watch?v=IKCRiUl5XxA): roaming, smart objects, reactions, personality and mood, schedules, smart areas. Not watched yet
+- Vadim Petrov, Design for everything in Kingdom Come: Deliverance 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=NjGo2mBxg2M): NPC sight and perception under 3 ms per frame, AI LODs. Not watched yet
+- Optional (Game AI Pro free PDFs): Crytek's Target Tracks Perception System (Rich Welsh); How to Catch a Ninja (Brook Miles); The Role of Time in Spatio-Temporal Reasoning (Wetzel, Anderson); Squad Coordination in Days Gone (Tobias Karlsson)
 
 ### M6 First ecosystem: plants, rabbits, foxes
 
 A Lague-style world built only from the framework, starting simple and adding the predator last.
 
-- [ ] Graybox map with water, plants and obstacles, placeholder meshes
+- [ ] Graybox map with water, plants and obstacles, placeholder meshes. Initial placement of plants, burrows and starting populations may use k-means as in Nightingale; nothing respawns to keep a population alive. Before starting, decide whether to build it through Unreal MCP (docs/notes/tooling-unreal-mcp.md)
 - [ ] Rabbits only: explore, drink, eat, rest, with plants regrowing
 - [ ] Mating: request and accept between two agents, rejection memory that fades
-- [ ] Foxes: hunt and eat rabbits; rabbits flee
-- [ ] Reservations so two foxes don’t chase the same rabbit or two rabbits the same plant
+- [ ] Foxes: hunt and eat rabbits; rabbits flee. Optional: Warframe's "kung fu circle" so foxes take turns (GDC 2024). When a fox attacks, the herd splits into flee and fight groups through its group agent (Horizon Zero Dawn). Fleeing avoids foxes with a filter first and a fallback without it, never large path penalties (Sunshine-Hill, Kogelnig)
+- [ ] Reservations so two foxes don’t chase the same rabbit or two rabbits the same plant. Resources offer several approach slots, so a herd doesn't create a choke point at a waterhole (Pentheny, GDC 2013)
 - [ ] First tuning pass by eye
 
 **Done when:** A 20-minute run shows foraging, mating, hunting, fleeing, births and deaths without scripting.
@@ -199,18 +222,23 @@ A Lague-style world built only from the framework, starting simple and adding th
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 16 (orig. Game AI Pro 2, ch. 20): Hierarchical Architecture for Group Navigation Behaviors — Clodéric Mars and Jérémy Chanut
 - Game AI Pro 360: Guide to Architecture, ch. 18 (orig. Game AI Pro 2, ch. 11): Smart Zones to Create the Ambience of Life — de Sevin, Chopinaud, Mars
 - Game AI Pro 360: Guide to Character Behavior, ch. 11 (orig. Game AI Pro 3, ch. 35): Ambient Interactions: Improving Believability by Leveraging Rule-Based AI — Hendrik Skubch
+- Graham Pentheny, Crowd Simulation through Steering Behaviors and Flow Fields (GDC 2013), slides 14–25, 49 and 51–53: artificial choke points, flow fields, debug overlays
+- Carles Ros Martínez, Obstacle avoidance for robots of multiple sizes and forms in Horizon Zero Dawn (Game AI Pro Online Edition 2021, ch. 9, free PDF): avoidance for elongated, animal-shaped creatures
+- Rich Welsh, Looking for Trouble: Making NPCs Search Realistically (Game AI Pro 2, ch. 27, free PDF): a fox searching for a lost rabbit
+- Laurent Couvidou, Flooding the Influence Map for Chase in Dishonored 2 (Game AI Pro Online Edition 2021, ch. 6, free PDF): hunting and fleeing
+- Optional (Game AI Pro free PDFs): Taming Spatial Queries (Eric Johnson); RVO and ORCA: How They Really Work (Ben Sunshine-Hill)
 
 ### M7 Balancing harness
 
 Run months of simulated time in minutes and read what happened.
 
-- [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi)
+- [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi). Reproducible with a fixed seed: no frame time, local time or locale as inputs, agents updated in stable id order. A scenario's final ecological state is hashed and compared against a stored hash as a regression test (Kogelnig, AI and Games 2025)
 - [ ] Stats recorder to CSV: population per species, deaths by cause, resources
 - [ ] Trait drift in the recorder: mean and spread of each gene per species over time, plus a scenario that shows selection (for example, rabbits getting faster or more alert with foxes present)
-- [ ] Planner analytics in the same recorder: plan lengths, action frequency, failed plans, planning calls per second (Jacopin’s GDC measurements as reference)
+- [ ] Planner analytics in the same recorder: plan lengths, cumulative action frequency (the 80/20 curve), failed plans, planning calls per second and the peak number of planners per sliding window, plus a planning heat map of where in the level planning happens (Jacopin’s GDC measurements as reference). Success statistics pooled per species next to the per-agent failure memory (Conway)
 - [ ] In-editor population graph
 - [ ] Scenario presets: drought, no predators, doubled reproduction
-- [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do
+- [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do. A crash followed by recovery counts as success, not only steady coexistence (Sylvester, RimWorld); any randomness in selection uses a seeded RNG so runs are reproducible
 
 **Done when:** 30 simulated days run headless in minutes, both species survive a drought, and the recorder shows traits drifting under selection.
 
@@ -222,6 +250,8 @@ Run months of simulated time in minutes and read what happened.
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter10_AI-Driven_Autoplay_Agents_for_Prelaunch_Game_Tuning.pdf (orig. Game AI Pro Online Edition 2021, ch. 10): AI-Driven Autoplay Agents for Prelaunch Game Tuning — Igor Borovikov
 - Free PDF: http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter17_Game_Balancing_using_Genetic_Algorithms_to_Generate_Player_Agents.pdf (orig. Game AI Pro Online Edition 2021, ch. 17): Game Balancing using Genetic Algorithms to Generate Player Agents — Kazuko Manabe and Youichiro Miyake
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter40_Vintage_Random_Number_Generators.pdf (orig. Game AI Pro 3, ch. 40): Vintage Random Number Generators — Éric Jacopin
+- Tynan Sylvester, RimWorld: Contrarian, Ridiculous, and Impossible Game Design Methods: loss and recovery as part of the story (five minutes)
+- Richard Kogelnig, Debugging Across Time and Platforms: The Power of Determinism (AI and Games Conference 2025; video https://www.youtube.com/watch?v=H3B_C0qV3ok; slides on https://www.havok.com/presentations-and-sessions/): input for the reproducibility question and end-state hash regression tests
 
 ## Decision gate
 
@@ -249,12 +279,12 @@ Off-screen simulation, then the demo with your tech designer.
 
 The world keeps evolving off-screen at a fraction of the cost.
 
-- [ ] Three tiers: full (actor and planner), reduced (low tick, simple actions), abstract (no actor)
+- [ ] Three tiers: full (actor and planner), reduced (low tick, simple actions), abstract (no actor). The abstract tier never runs the planner and skips execution, which was KCD1's mistake; it selects from data-configured patterns executed in C++ (Smrcek, KCD). The reduced tier uses a second locomotion adapter that follows NavMesh paths by setting positions
 - [ ] Importance metric per agent: distance, visibility, relevance; it also sets each agent’s planning frequency and a cap on plans per frame
-- [ ] Budgeted tier selection inspired by the LOD Trader
-- [ ] Abstract regional simulation using the same rates as the individual one
-- [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts
-- [ ] Performance benchmark: agent counts vs milliseconds per frame
+- [ ] Budgeted tier selection inspired by the LOD Trader. Start with KCD2's version: sort by distance, fixed quotas per tier, hysteresis, a round-robin refresh, and agents mid-switch still counting against the budget
+- [ ] Abstract regional simulation using the same rates as the individual one; no top-down steering towards target ratios (unlike The Sims 3's story progression)
+- [ ] Promotion and demotion that preserve needs, age, genes and counts, with no duplicates; the abstract tier keeps each region’s gene distribution, not just headcounts. Promotion re-dresses a pooled actor from the agent's data and replans, rather than restoring the middle of a plan (Cournoyer, ACU)
+- [ ] Performance benchmark: agent counts vs milliseconds per frame. Also measure per-creature heap allocations; if they show up, consider inline allocators on the per-creature arrays (decision 2026-12-03). Add a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al., CAPCOM RE:2026). Revisit the plan cache deferred in M1: measure planning cost in the running demo, and add a cache only if planning shows up, weighing its memory against the CPU it saves
 - [ ] Spike: evaluate Mass for the reduced tier (optional)
 
 **Done when:** Leave a region, come back, and its populations have moved on believably.
@@ -273,15 +303,19 @@ The world keeps evolving off-screen at a fraction of the cost.
 - Game AI Pro 360: Guide to Movement and Pathfinding, ch. 7 (orig. Game AI Pro, ch. 23): Crowd Pathfinding and Steering Using Flow Field Tiles — Elijah Emerson
 - Epic: Your first 60 minutes with Mass https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
 - Unreal docs: NavCorridor plugin https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/NavCorridor (Unreal’s navigation corridors, used by Mass Navigation according to the Kogelnig talk; check before the Mass spike)
+- Petr Smrcek, Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2 (GDC 2026) [core]: pages 34–51, and 15–31 for the KCD1 failure. Same topic at AI and Games Conference 2025 (video https://www.youtube.com/watch?v=yMlTT-yqdmc), to fill gaps the slides leave
+- François Cournoyer and Antoine Fortier, Massive Crowd on Assassin's Creed Unity: AI Recycling (GDC 2015): pages 7–13, 24–26 and 31–43, before promotion and demotion
+- Martin Weusten, The illusion of life: Managing NPCs in Avatar: Frontiers of Pandora (AI and Games Conference 2025; video not published yet): AI logic LOD beyond update rates, targeted LOD boosts, culling, LOD and NPC activities
+- Arta Seify and Nathan Sturtevant, Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (GDC 2023): abstract navigation graph, reachability, placement
 
 ### M9 Showcase with your tech designer
 
 Your tech designer builds the showcase world (a savanna, or something fantastic) on the framework.
 
-- [ ] Authoring guide and two sample species for him
+- [ ] Designer guide completed for the showcase, and two sample species built only from it
 - [ ] Onboarding session: he creates a new species while you note every friction point
 - [ ] Fix the friction points
-- [ ] Support his demo level and animation work through the locomotion and animation hooks
+- [ ] Support his demo level and animation work through the locomotion and animation hooks. For quadrupeds: spineflex and a speed-dependent head lead instead of turning like a biped (Karlsson, GDC 2016). Ideas for the attention and death animations: Hashimoto's state-driven gaze and physics-assisted deaths (CAPCOM RE:2026; notes in docs/references.md)
 - [ ] Capture the demo video and write the portfolio write-up
 
 **Done when:** A species you didn’t build lives in the showcase world, and the video shows a full predator–prey cycle.
@@ -294,6 +328,8 @@ Your tech designer builds the showcase world (a savanna, or something fantastic)
 - Game AI Pro 360: Guide to Character Behavior, ch. 4 (orig. Game AI Pro 2, ch. 36): Realizing NPCs: Animation and Behavior Control for Believable Characters — Jeet Shroff
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 47–61 — Richard Kogelnig. Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
 - Free PDF: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf (orig. Game AI Pro, ch. 25): Animation-Driven Locomotion with Locomotion Planning — Jarosław Ciupiński (if the showcase uses animation-driven movement)
+- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016) [core]: slides 42–57
+- Optional (Game AI Pro 3 free PDFs): Optimization for Smooth Paths (Mark Langerak); The Illusion of Intelligence (Steve Rabin)
 
 ## Fab release
 
@@ -303,7 +339,7 @@ Only if the gate says yes. Off the schedule until you switch it on.
 
 Ship a supported product.
 
-- [ ] Documentation site and API reference
+- [ ] Documentation site built from docs/guide/, plus the API reference
 - [ ] Choose supported engine versions and automate their builds
 - [ ] Store page: video, screenshots, feature list, pricing
 - [ ] Support and update plan; check Fab’s licence tiers

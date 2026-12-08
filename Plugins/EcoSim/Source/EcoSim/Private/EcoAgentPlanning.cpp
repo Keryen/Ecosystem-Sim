@@ -1,0 +1,126 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoAgentPlanning.h"
+
+#include "EcoAction.h"
+#include "EcoAgentState.h"
+
+namespace
+{
+	/**
+	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is reported and kept
+	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
+	 * where dropping it would make that action or goal easier.
+	 */
+	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags)
+	{
+		TArray<FEcoFactId> Ids;
+		Ids.Reserve(Tags.Num());
+		for (const FGameplayTag& Tag : Tags)
+		{
+			const FEcoFactId Id = Registry.Register(Tag);
+			ensureMsgf(Id != INDEX_NONE, TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
+			Ids.Add(Id);
+		}
+
+		return Ids;
+	}
+
+	/**
+	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact (from
+	 * NeedSatisfiedFacts, one per need) while the need starts below its threshold. Tags the registry does not know are
+	 * ignored. Reports two true facts in one exclusive group.
+	 */
+	FEcoWorldState MakeStartingFacts(const FEcoFactRegistry& Registry, const FEcoAgentDefinitions& Definitions, const TArray<FEcoFactId>& NeedSatisfiedFacts)
+	{
+		FEcoWorldState Facts;
+		for (const FGameplayTag& Tag : Definitions.StartingFacts)
+		{
+			Facts.Set(Registry.Find(Tag), true);
+		}
+
+		for (int32 Index = 0; Index < Definitions.Needs.Num(); ++Index)
+		{
+			const FEcoNeedDefinition& Need = Definitions.Needs[Index];
+			if (Need.StartingValue < Need.SatisfiedThreshold)
+			{
+				Facts.Set(NeedSatisfiedFacts[Index], true);
+			}
+		}
+
+		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
+		{
+			if (!Facts.Get(Id))
+			{
+				continue;
+			}
+
+			const bool bOtherTrue = Registry.GetExclusiveEffectsFalse(MakeArrayView(&Id, 1)).ContainsByPredicate([&Facts](const FEcoFactId Other) { return Facts.Get(Other); });
+			ensureMsgf(!bOtherTrue, TEXT("EcoSim: fact %s and another fact start true in one exclusive group; at most one can be true."), *Registry.GetTag(Id).ToString());
+		}
+
+		return Facts;
+	}
+}
+
+void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
+{
+	*this = FEcoAgentPlanning();
+
+	Actions.Reserve(Definitions.Actions.Num());
+	for (const TInstancedStruct<FEcoAction>& Slot : Definitions.Actions)
+	{
+		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
+		const FEcoAction* const Action = Slot.GetPtr();
+		if (!Action)
+		{
+			continue;
+		}
+
+		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
+		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
+		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
+		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue);
+		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse);
+		PlanAction.Cost = Action->Cost;
+	}
+
+	Goals.Reserve(Definitions.Goals.Num());
+	for (const FEcoGoalDefinition& Goal : Definitions.Goals)
+	{
+		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts) });
+	}
+
+	// Groups only after every fact is registered: the registry leaves out members it does not know yet.
+	for (const FGameplayTag& Parent : Definitions.ExclusiveFactGroups)
+	{
+		TArray<FEcoFactId> Members;
+		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
+		{
+			const FGameplayTag Fact = Registry.GetTag(Id);
+			if (Fact.MatchesTag(Parent))
+			{
+				Members.Add(Id);
+			}
+		}
+
+		Registry.AddExclusiveGroup(Members);
+	}
+
+	for (FEcoPlanAction& PlanAction : Actions)
+	{
+		for (const FEcoFactId Other : Registry.GetExclusiveEffectsFalse(PlanAction.EffectsTrue))
+		{
+			PlanAction.EffectsFalse.AddUnique(Other);
+		}
+	}
+
+	// Looked up once here so the per-frame threshold check never searches the registry.
+	NeedSatisfiedFacts.Reserve(Definitions.Needs.Num());
+	for (const FEcoNeedDefinition& Need : Definitions.Needs)
+	{
+		NeedSatisfiedFacts.Add(Registry.Find(Need.SatisfiedFact));
+	}
+
+	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);
+}

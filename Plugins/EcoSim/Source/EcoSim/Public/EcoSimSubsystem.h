@@ -1,0 +1,53 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#pragma once
+
+#include "EcoAgentStore.h"
+#include "EcoPlanTypes.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "EcoSimSubsystem.generated.h"
+
+/**
+ * Owns the ecological state of one game world: every creature's data, kept apart from the actors that show it.
+ * Updates every creature once per frame: its needs' facts, its running action, and its goals and plan when its
+ * re-score is due. Actors never tick for the simulation.
+ */
+UCLASS()
+class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	/** Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its handle. */
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
+
+	/** Removes the creature; false if the handle finds nothing. */
+	bool RemoveAgent(const FEcoAgentHandle& Handle);
+
+	/** The creature's state, or nullptr if the handle finds nothing. Valid until the next AddAgent outside the subsystem's tick. */
+	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
+	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
+
+	/**
+	 * The simulation's current time in seconds. For now the world's game time, which pauses with the game and follows
+	 * time dilation; the one place to change if the simulation gets its own clock.
+	 */
+	double GetTimeSeconds() const;
+
+	/** Updates every creature for this frame. */
+	virtual void Tick(const float DeltaTime) override;
+
+	/** Stat for profiling the subsystem's tick. */
+	virtual TStatId GetStatId() const override;
+
+protected:
+	/** Only game and PIE worlds simulate; editor and preview worlds get no subsystem. */
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+private:
+	/** Every creature in this world. */
+	FEcoAgentStore Agents;
+
+	/** The planner's reusable memory, shared by every creature, since they plan one at a time. */
+	FEcoPlanScratch PlanScratch;
+};

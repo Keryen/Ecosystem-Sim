@@ -29,3 +29,6 @@ desktop.ini
 # Local tooling
 *.log
 .claude/settings.local.json
+
+# Local copies of talk slides and notes (not redistributed)
+docs/sources/

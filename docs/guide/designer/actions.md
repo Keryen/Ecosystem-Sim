@@ -1,0 +1,70 @@
+# Actions
+
+An action is something a creature can do: walk to water, drink, eat, sleep. Each action says when it can be used and what it changes, as **facts**. When a goal wins, the planner chains actions whose facts lead from what the creature believes now to what the goal requires.
+
+## Facts
+
+A fact is a yes-or-no statement the creature believes, named by a gameplay tag under `Fact`: `Fact.Hydrated`, `Fact.Location.Water`. Every fact is false unless something made it true.
+
+- **Actions** read facts (preconditions) and change them (effects).
+- **Goals** require facts (see [Goals](goals.md)).
+- **Needs** turn their satisfied fact false when they grow past a threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)).
+
+A creature can use at most 64 different facts across its actions and goals. A fact past that limit is reported in the log, and the action or goal using it can never be planned.
+
+Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`.
+
+## Adding actions to a creature
+
+Actions are set on the creature's **Eco Agent** component, under **Actions** (see [Needs](needs.md) for adding the component). Add one entry per action, pick its type, and fill in its properties. Actions are read once, when the creature begins play.
+
+> For now each creature holds its own actions. When species assets arrive, actions move there, so every rabbit shares one list.
+
+### Action properties
+
+Every action type has these:
+
+| Property | What it does | Default |
+|---|---|---|
+| **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's name. | None |
+| **Preconditions True** | Facts that must be true before the planner can choose this action. | Empty |
+| **Preconditions False** | Facts that must be false before the planner can choose this action. | Empty |
+| **Effects True** | Facts this action makes true when it succeeds. | Empty |
+| **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
+| **Cost** | How costly the planner considers this action; it prefers the cheapest plan. The smallest value is 0.01. | 1 |
+
+Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
+
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
+
+How far below the threshold the action leaves the need decides how soon the creature does it again, since the need has to grow back to the threshold first. With the default 180 seconds to desperate, a need grows 0.1 every 18 seconds: a Drink that stops 0.01 under a threshold of 0.5 is repeated in under 2 seconds, while one that brings thirst down to 0 lasts the creature 90 seconds.
+
+### Action types
+
+| Type | What it does |
+|---|---|
+| **Wait** | Waits for **Seconds** of simulation time, then succeeds. 0 succeeds at once. |
+
+More types (move, use a resource) come with locomotion.
+
+## Starting Facts
+
+**Starting Facts** (on the component, under Actions) lists the facts that are true when the creature begins play, such as `Fact.Location.Burrow` for a rabbit that starts at home. Every other fact starts false, except a need's satisfied fact, which starts true on its own when the need starts below its threshold.
+
+A starting fact that none of the creature's actions or goals mention is ignored, and so is a need's satisfied fact that no action or goal uses.
+
+## Exclusive Fact Groups
+
+Some facts cannot be true together: a creature is at the water, at the food or at its burrow, never two at once. List the group's parent tag under **Exclusive Fact Groups** (on the component, under Actions), for example `Fact.Location`. Then, of all the facts under it, at most one is true at a time:
+
+- An action that makes `Fact.Location.Water` true also makes every other `Fact.Location` fact false, without you listing them in its Effects False.
+- A new location fact joins the group on its own, because it sits under the same parent.
+- Two starting facts in one group are reported in the log, since only one can be true.
+
+The parent tag itself is not a fact; use the tags under it.
+
+## What comes next
+
+- **Running actions**: how a creature carries out its plan, and what happens when an action fails or a more urgent goal interrupts it.
+- **Lowering needs**: actions such as Drink lowering a need's value as they run.
+- **Seeing plans in play**: the debug view will show each creature's plan and running action.

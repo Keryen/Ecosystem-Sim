@@ -12,74 +12,62 @@
 
 | Module | Type | Holds |
 |---|---|---|
-| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Facts, actions, A* search, plan cache. Unit-tested without a world |
+| EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search over caller-owned reusable scratch memory, a development-only search trace, and a plan cursor that steps through a plan. Unit-tested without a world |
 | EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |
 
 ## Who extends what
 
-- **Designer**: creates a species asset, picks needs, goals and actions, tunes curves and relations. No code.
-- **Gameplay programmer**: derives from `FEcoAction`, a need or a goal. The new struct appears in every species asset.
-- **Framework (me)**: planner, executor, ecosystem, simulation tiers.
+- **Designer**: creates a species asset, picks needs, goals and actions, tunes curves, traits and relations. No code.
+- **Gameplay programmer**: derives from `FEcoAction`, a need or a goal in C++, or writes an action's execution logic in Blueprint through a thin wrapper action. Either way the new action appears in every species asset.
+- **Framework (me)**: planner, executor, needs, ecosystem, genetics, simulation tiers.
 
 ## Rules
 
-- Planner thinks in discrete facts; needs are continuous and only drive goal choice.
-- Actions are stateless: const methods, per-agent data in instance data.
+- The planner thinks in discrete facts; needs are continuous and only drive goal choice.
+- The planner is propositional: actions have no variables, and an action's target (which plant, which water) is chosen outside the search by cost, one plan candidate per nearby resource, then bound by the executor when the action starts.
+- The search is regressive A* from the goal's facts back to the current state, with a node and depth budget. Equal-cost ties go to the plan with fewer actions, then to the node created first, so the same request always gives the same plan. The heuristic is scaled by the cheapest cost per effect, so any positive costs keep plans cheapest, and a goal or precondition naming an unknown fact can never be met. No plan cache: about 1 µs per plan today; revisit in M8.
+- Actions are stateless: const methods, per-agent data in instance data. Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Ecological state in subsystem-owned structs; actors are views.
 - Movement only through IEcoLocomotion.
 - Agents updated by the subsystem on a budget, not per-actor Tick.
 - Every decision explainable in the debugger.
+- Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no third-party plugins.
 - Population control is a safety net only.
 
-## Code sketches (not final; the fact representation is settled in M1)
+## Facts and actions: two shapes
+
+Facts are GameplayTags in the species asset and bit positions in the planner, so actions exist in two shapes:
+
+- `FEcoAction` (EcoSim, in the species asset): what designers edit. Preconditions and effects, each split into facts true and facts false, are `FGameplayTagContainer`s, plus tunables and execution logic.
+- `FEcoPlanAction` (EcoPlanner): what the search sees. `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue` and `EffectsFalse` are lists of `FEcoFactId`, plus a cost and `bHasWorldCheck`: the search then asks the request's `IEcoWorldCheck` (implemented in EcoSim) before using the action, for questions facts cannot answer, such as "is there a path to that water?".
+
+When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoPlanAction`. Mutually exclusive facts (one location at a time) are declared once as an exclusive group in the registry, and the conversion adds the other members of a group to `EffectsFalse`. An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
+
+## Needs
+
+A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a higher value means more priority. Its definition, `FEcoNeedDefinition`, lives in the species asset: a `Need.*` tag, seconds from satisfied to desperate, a starting value, and one urgency curve (`FRuntimeFloatCurve`) that turns the value into an urgency from 0 to 1. Each creature's `FEcoNeedState` is owned by the world subsystem, inside that creature's state; the agent component holds only a handle. A need stores its value at its last change, its rate and the time of that change, and is evaluated when read, so nothing ticks and off-screen creatures stay correct. Needs never become planner facts; they only decide which goal wins. Design note: docs/notes/m2-needs.md.
+
+## Goals and execution
+
+Each goal (`FEcoGoalDefinition`: a `Goal.*` tag, the facts it requires, its driving need, a tiered weight) scores its need's urgency times its weight; the current goal's score is multiplied by an inertia factor and a goal that just failed by a discouragement that fades back to 1. The highest-scoring goal that has a plan wins. The world subsystem, a tickable world subsystem, re-scores each creature on a staggered timer through plain functions (`EcoGoals`), so the logic is tested without a world. Design note: docs/notes/m2-goal-selection.md.
+
+The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Actions are stateless `FEcoAction` structs: `Start`, `Tick` (a result with a reason) and an `End` that always runs, whether the action succeeded, failed or was aborted, so it always releases what it claimed. A creature runs one action at a time, with one instance-data struct for it. Actions issue orders to movement and animation adapters and poll a handle; they never drive movement or animation themselves. At each re-score the goal ranking is walked best first: the running plan is kept unless a goal ranked above its goal has a plan, which then replaces it and aborts the running action. A goal with no plan, or whose search runs out of budget, is discouraged and the next one is tried. A goal that failed recently can take over a free creature but cannot interrupt a running plan, and is not planned again within one re-score interval of its failure. A plan that ends asks for a re-score at once. Design note: docs/notes/m2-executor.md.
+
+## Code sketches (the asset side; EcoPlanner's types exist in code)
 
 ```cpp
-// EcoAction.h  (sketch: the exact fact representation is settled in M1)
-// Stateless definition stored in the species asset; per-agent data lives in instance data.
-USTRUCT()
-struct ECOSIM_API FEcoAction
-{
-    GENERATED_BODY()
-
-    virtual ~FEcoAction() = default;
-
-    // Facts that must hold before the planner can choose this action
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer Preconditions;
-
-    // Facts this action makes true
-    UPROPERTY(EditAnywhere, Category = "Planning")
-    FGameplayTagContainer Effects;
-
-    // Base planning cost before context adjustments
-    UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0"))
-    float BaseCost = 1.f;
-
-    // Type of the per-agent runtime data, or nullptr if the action needs none
-    virtual const UScriptStruct* GetInstanceDataType() const { return nullptr; }
-
-    virtual bool IsApplicable(const FEcoAgentContext& Context) const { return true; }
-    virtual float GetCost(const FEcoAgentContext& Context) const { return BaseCost; }
-
-    // Execution lifecycle; const methods make statelessness a compile-time rule
-    virtual EEcoActionStatus Start(FEcoActionContext& Context) const { return EEcoActionStatus::Running; }
-    virtual EEcoActionStatus Tick(FEcoActionContext& Context, const float DeltaSeconds) const { return EEcoActionStatus::Succeeded; }
-    virtual void End(FEcoActionContext& Context, const EEcoActionStatus Result) const {}
-};
+// FEcoAction exists in code: Plugins/EcoSim/Source/EcoSim/Public/EcoAction.h. In short: a stateless USTRUCT with
+// planning data (Label; PreconditionsTrue and PreconditionsFalse; EffectsTrue and EffectsFalse, as tag containers;
+// Cost, at least 0.01) and const lifecycle methods: Start and Tick return an FEcoActionResult (Running, Succeeded,
+// or Failed with a reason such as TargetGone), and End(Context, Succeeded | Failed | Aborted) runs exactly once.
+// Per-creature data lives in the struct GetInstanceDataType returns. A world-check flag joins it with the
+// context-costs task. Wait (Actions/EcoAction_Wait.h) is the first concrete action.
 ```
 
 ```cpp
-// A new behaviour: derive, expose tunables, and it shows up in every species asset
-USTRUCT()
-struct FEcoDrinkInstanceData
-{
-    GENERATED_BODY()
-
-    float SecondsDrinking = 0.f;
-};
-
+// A new behaviour (sketch): derive, expose tunables, and it shows up in every species asset
 USTRUCT(meta = (DisplayName = "Drink"))
 struct FEcoAction_Drink : public FEcoAction
 {
@@ -89,23 +77,15 @@ struct FEcoAction_Drink : public FEcoAction
     UPROPERTY(EditAnywhere, Category = "Drink", meta = (ClampMin = "0"))
     float ThirstReliefPerSecond = 0.2f;
 
-    virtual const UScriptStruct* GetInstanceDataType() const override { return FEcoDrinkInstanceData::StaticStruct(); }
-
-    virtual bool IsApplicable(const FEcoAgentContext& Context) const override
+    virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
     {
-        return Context.GetKnowledge().HasNearby(EcoTags::Resource_Water);
-    }
-
-    virtual EEcoActionStatus Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
-    {
-        FEcoDrinkInstanceData& InstanceData = Context.GetInstanceData<FEcoDrinkInstanceData>();
-        InstanceData.SecondsDrinking += DeltaSeconds;
-
-        FEcoNeed& Thirst = Context.GetNeeds().Get(EcoTags::Need_Thirst);
-        Thirst.Reduce(ThirstReliefPerSecond * DeltaSeconds);
-
-        const bool bIsSatisfied = Thirst.IsSatisfied();
-        return bIsSatisfied ? EEcoActionStatus::Succeeded : EEcoActionStatus::Running;
+        FEcoNeedState* const Thirst = Context.State.FindNeed(EcoTags::Need_Thirst);
+        if (!Thirst)
+        {
+            return FEcoActionResult::Failed(TEXT("NoThirstNeed"));
+        }
+        Thirst->Reduce(ThirstReliefPerSecond * DeltaSeconds, Context.Now);
+        return Thirst->GetValue(Context.Now) <= 0.f ? FEcoActionResult::Succeeded() : FEcoActionResult::Running();
     }
 };
 ```

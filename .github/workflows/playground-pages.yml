@@ -1,0 +1,41 @@
+# Publishes the ecosystem playground (docs/playground) to GitHub Pages.
+# Only that folder is uploaded, so the rest of docs/ stays repository-only.
+# Repository setting needed once: Settings > Pages > Source = "GitHub Actions".
+name: Deploy playground to Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/playground/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time: runs queued behind a running one are skipped,
+# but a running deployment is never cancelled halfway.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Set up Pages
+        uses: actions/configure-pages@v6
+      - name: Upload the playground folder
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/playground
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

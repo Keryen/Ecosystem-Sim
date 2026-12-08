@@ -1,0 +1,451 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "Actions/EcoAction_Wait.h"
+#include "EcoAction.h"
+#include "EcoAgentPlanning.h"
+#include "EcoAgentState.h"
+#include "EcoAgentStore.h"
+#include "EcoSimTests.h"
+#include "GameplayTagsManager.h"
+#include "Misc/AutomationTest.h"
+#include "NativeGameplayTags.h"
+#include "Tests/EnsureScope.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtWater, "Fact.Test.Planning.AtWater");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Asleep, "Fact.Test.Planning.Asleep");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Hydrated, "Fact.Test.Planning.Hydrated");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Thirsty, "Fact.Test.Planning.Thirsty");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Location, "Fact.Test.Planning.Location");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtBurrow, "Fact.Test.Planning.Location.Burrow");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtFood, "Fact.Test.Planning.Location.Food");
+
+	/** Drink: needs AtWater and not Asleep, makes Hydrated true and Thirsty false. */
+	TInstancedStruct<FEcoAction> MakeDrink()
+	{
+		FEcoAction Drink;
+		Drink.Label = TEXT("Drink");
+		Drink.PreconditionsTrue.AddTag(TAG_PlanningTest_AtWater);
+		Drink.PreconditionsFalse.AddTag(TAG_PlanningTest_Asleep);
+		Drink.EffectsTrue.AddTag(TAG_PlanningTest_Hydrated);
+		Drink.EffectsFalse.AddTag(TAG_PlanningTest_Thirsty);
+		Drink.Cost = 2.f;
+		return TInstancedStruct<FEcoAction>::Make(Drink);
+	}
+
+	/** A goal that wants Hydrated. */
+	FEcoGoalDefinition MakeStayHydrated()
+	{
+		FEcoGoalDefinition Goal;
+		Goal.RequiredFacts.AddTag(TAG_PlanningTest_Hydrated);
+		return Goal;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts, "EcoSim.Agents.Planning.BuildTurnsTagsIntoFacts", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeDrink());
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactRegistry& Registry = Planning.Registry;
+	const FEcoFactId AtWater = Registry.Find(TAG_PlanningTest_AtWater);
+	const FEcoFactId Asleep = Registry.Find(TAG_PlanningTest_Asleep);
+	const FEcoFactId Hydrated = Registry.Find(TAG_PlanningTest_Hydrated);
+	const FEcoFactId Thirsty = Registry.Find(TAG_PlanningTest_Thirsty);
+
+	TestEqual(TEXT("Every tag mentioned becomes one fact, even when an action and a goal share it"), Registry.Num(), 4);
+	if (!TestEqual(TEXT("One planner action per action"), Planning.Actions.Num(), 1) || !TestEqual(TEXT("One planner goal per goal"), Planning.Goals.Num(), 1))
+	{
+		return true;
+	}
+
+	const FEcoPlanAction& Drink = Planning.Actions[0];
+	TestEqual(TEXT("Facts needed true carry over"), Drink.PreconditionsTrue, TArray<FEcoFactId>{ AtWater });
+	TestEqual(TEXT("Facts needed false carry over"), Drink.PreconditionsFalse, TArray<FEcoFactId>{ Asleep });
+	TestEqual(TEXT("Facts made true carry over"), Drink.EffectsTrue, TArray<FEcoFactId>{ Hydrated });
+	TestEqual(TEXT("Facts made false carry over"), Drink.EffectsFalse, TArray<FEcoFactId>{ Thirsty });
+	TestEqual(TEXT("The cost carries over"), Drink.Cost, 2.f);
+	TestEqual(TEXT("The label names the action in the debugger"), Drink.DebugName, FName(TEXT("Drink")));
+	TestEqual(TEXT("The goal wants the same fact the action makes true"), Planning.Goals[0].RequiredTrue, TArray<FEcoFactId>{ Hydrated });
+	TestEqual(TEXT("The creature believes nothing yet: every fact starts false"), Planning.Facts.GetBits(), static_cast<uint64>(0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType, "EcoSim.Agents.Planning.UnlabelledActionIsNamedByItsType", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wait>());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	if (!TestEqual(TEXT("One planner action"), Planning.Actions.Num(), 1))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("An action with no label is shown by its type"), Planning.Actions[0].DebugName, FName(TEXT("EcoAction_Wait")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices, "EcoSim.Agents.Planning.EmptyActionSlotKeepsIndices", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.AddDefaulted();
+	Rabbit.Actions.Add(MakeDrink());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	if (!TestEqual(TEXT("An empty slot still takes its place, so planner indices match the actions"), Planning.Actions.Num(), 2))
+	{
+		return true;
+	}
+
+	TestTrue(TEXT("The empty slot makes nothing true, so the planner never chooses it"), Planning.Actions[0].EffectsTrue.IsEmpty() && Planning.Actions[0].EffectsFalse.IsEmpty());
+	TestEqual(TEXT("The action after it is Drink"), Planning.Actions[1].DebugName, FName(TEXT("Drink")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown, "EcoSim.Agents.Planning.FactPastTheLimitStaysUnknown", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& Parameters)
+{
+	UGameplayTagsManager& Manager = UGameplayTagsManager::Get();
+	FEcoAction Greedy;
+	for (int32 Index = 0; Index <= FEcoFactRegistry::MaxFacts; ++Index)
+	{
+		Greedy.PreconditionsTrue.AddTag(Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), Index))));
+	}
+
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
+
+	// Handles only the overflow ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("The registry holds as many facts as fit"), Planning.Registry.Num(), FEcoFactRegistry::MaxFacts);
+	if (TestEqual(TEXT("One planner action"), Planning.Actions.Num(), 1))
+	{
+		const TArray<FEcoFactId>& Needed = Planning.Actions[0].PreconditionsTrue;
+		if (TestEqual(TEXT("The fact that did not fit stays in the action"), Needed.Num(), FEcoFactRegistry::MaxFacts + 1))
+		{
+			TestEqual(TEXT("As an unknown fact, which the planner can never make true, so the action is unusable rather than easier"), Needed.Last(), static_cast<FEcoFactId>(INDEX_NONE));
+		}
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan, "EcoSim.Agents.Planning.AddedCreatureIsReadyToPlan", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeDrink());
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentStore Store;
+	const FEcoAgentState* const State = Store.Find(Store.Add(Rabbit, 0.0));
+
+	if (!TestNotNull(TEXT("The creature was added"), State))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("Adding a creature builds its planner actions"), State->Planning.Actions.Num(), 1);
+	TestEqual(TEXT("And its planner goals"), State->Planning.Goals.Num(), 1);
+	return true;
+}
+
+
+namespace
+{
+	/** An action that makes Location true, as moving somewhere does. */
+	TInstancedStruct<FEcoAction> MakeGoTo(const FGameplayTag& Location)
+	{
+		FEcoAction GoTo;
+		GoTo.EffectsTrue.AddTag(Location);
+		return TInstancedStruct<FEcoAction>::Make(GoTo);
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse, "EcoSim.Agents.Planning.ExclusiveGroupMakesOthersFalse", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtBurrow));
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactId AtFood = Planning.Registry.Find(TAG_PlanningTest_AtFood);
+	const FEcoFactId AtBurrow = Planning.Registry.Find(TAG_PlanningTest_AtBurrow);
+	TestEqual(TEXT("Going to the food leaves the burrow: the other members of its group become false effects"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtBurrow });
+	TestEqual(TEXT("And going to the burrow leaves the food"), Planning.Actions[1].EffectsFalse, TArray<FEcoFactId>{ AtFood });
+	TestEqual(TEXT("A group's parent tag is not a fact itself"), Planning.Registry.Find(TAG_PlanningTest_Location), static_cast<FEcoFactId>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts, "EcoSim.Agents.Planning.ExclusiveGroupSeesLaterFacts", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	FEcoGoalDefinition Rest;
+	Rest.RequiredFacts.AddTag(TAG_PlanningTest_AtBurrow);
+	Rabbit.Goals.Add(Rest);
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A group member first mentioned by a goal, after the actions, still becomes a false effect"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ Planning.Registry.Find(TAG_PlanningTest_AtBurrow) });
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate, "EcoSim.Agents.Planning.ExclusiveGroupAddsNoDuplicate", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	TInstancedStruct<FEcoAction> GoToFood = MakeGoTo(TAG_PlanningTest_AtFood);
+	GoToFood.GetMutable().EffectsFalse.AddTag(TAG_PlanningTest_AtBurrow);
+	Rabbit.Actions.Add(GoToFood);
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A false effect the designer already listed is not added twice"), Planning.Actions[0].EffectsFalse.Num(), 1);
+	return true;
+}
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Unused, "Fact.Test.Planning.Unused");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Thirst, "Need.Test.Planning.Thirst");
+
+	/** Thirst at StartingValue whose satisfied fact, Hydrated, turns false at 0.5. */
+	FEcoNeedDefinition MakeThirst(const float StartingValue)
+	{
+		FEcoNeedDefinition Thirst;
+		Thirst.Tag = TAG_PlanningTest_Thirst;
+		Thirst.StartingValue = StartingValue;
+		Thirst.SatisfiedFact = TAG_PlanningTest_Hydrated;
+		Thirst.SatisfiedThreshold = 0.5f;
+		return Thirst;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsStartTrue, "EcoSim.Agents.Planning.StartingFactsStartTrue", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_StartingFactsStartTrue::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeDrink());
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtWater);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestTrue(TEXT("A starting fact is believed from the start"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_AtWater)));
+	TestFalse(TEXT("Facts not listed still start false"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Asleep)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored, "EcoSim.Agents.Planning.UnmentionedStartingFactIsIgnored", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeDrink());
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_Unused);
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A starting fact no action or goal mentions does not use up the fact budget"), Planning.Registry.Find(TAG_PlanningTest_Unused), static_cast<FEcoFactId>(INDEX_NONE));
+	TestEqual(TEXT("And makes nothing true"), Planning.Facts.GetBits(), static_cast<uint64>(0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold, "EcoSim.Agents.Planning.SatisfiedFactStartsTrueBelowThreshold", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Needs.Add(MakeThirst(0.2f));
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestTrue(TEXT("A need that starts below its threshold starts with its satisfied fact true"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold, "EcoSim.Agents.Planning.SatisfiedFactStartsFalseAtThreshold", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Needs.Add(MakeThirst(0.5f));
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestFalse(TEXT("A need that starts at its threshold starts with its satisfied fact false"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported, "EcoSim.Agents.Planning.StartingFactsInOneGroupAreReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtBurrow));
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtFood);
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtBurrow);
+
+	// An ensure fires once per session, so this counts only on the first run in a process, as RunTests.bat gives.
+	int32 Reports = 0;
+	const FEnsureScope Conflict([&Reports](const FEnsureHandlerArgs& Args)
+	{
+		const bool bIsConflict = FCString::Strstr(Args.Message, TEXT("start true in one exclusive group")) != nullptr;
+		Reports += bIsConflict ? 1 : 0;
+		return bIsConflict;
+	});
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestTrue(TEXT("Two starting facts of one exclusive group are reported"), Reports > 0);
+	return true;
+}
+
+namespace
+{
+	/** A rabbit whose thirst starts at 0.4 and grows 0.1 a second, so it reaches Hydrated's threshold of 0.5 after 1 second. */
+	FEcoAgentState MakeThirstyRabbit()
+	{
+		FEcoAgentState Rabbit;
+		FEcoNeedDefinition Thirst = MakeThirst(0.4f);
+		Thirst.SecondsToDesperate = 10.f;
+		Rabbit.Definitions.Needs.Add(Thirst);
+		Rabbit.Definitions.Goals.Add(MakeStayHydrated());
+		Rabbit.Needs.Add({ Thirst.Tag, Thirst.MakeState(0.0) });
+		Rabbit.Planning.Build(Rabbit.Definitions);
+		return Rabbit;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold, "EcoSim.Agents.Planning.SatisfiedFactTurnsFalseAtThreshold", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	const FEcoFactId Hydrated = Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated);
+
+	TestFalse(TEXT("Below the threshold nothing changes"), Rabbit.UpdateSatisfiedFacts(0.9));
+	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Hydrated));
+	TestTrue(TEXT("Once thirst reaches the threshold, the change is reported"), Rabbit.UpdateSatisfiedFacts(1.1));
+	TestFalse(TEXT("And Hydrated is false"), Rabbit.Planning.Facts.Get(Hydrated));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce, "EcoSim.Agents.Planning.SatisfiedFactChangeIsReportedOnce", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	Rabbit.UpdateSatisfiedFacts(1.1);
+
+	TestFalse(TEXT("A fact already false is not reported again, so the creature does not re-score every frame"), Rabbit.UpdateSatisfiedFacts(2.0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops, "EcoSim.Agents.Planning.SatisfiedFactStaysFalseWhenNeedDrops", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	Rabbit.UpdateSatisfiedFacts(1.1);
+	Rabbit.FindNeed(TAG_PlanningTest_Thirst)->Reduce(1.f, 1.5);
+	Rabbit.UpdateSatisfiedFacts(2.0);
+
+	TestFalse(TEXT("Only an action's effect makes Hydrated true again, never the need dropping back"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	return true;
+}
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Hunger, "Need.Test.Planning.Hunger");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Fatigue, "Need.Test.Planning.Fatigue");
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild, "EcoSim.Agents.Planning.NeedSatisfiedFactsAreCachedAtBuild", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Needs.Add(MakeThirst(0.2f));
+	FEcoNeedDefinition& Hunger = Rabbit.Needs.AddDefaulted_GetRef();
+	Hunger.Tag = TAG_PlanningTest_Hunger;
+	FEcoNeedDefinition& Fatigue = Rabbit.Needs.AddDefaulted_GetRef();
+	Fatigue.Tag = TAG_PlanningTest_Fatigue;
+	Fatigue.SatisfiedFact = TAG_PlanningTest_Unused;
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	if (!TestEqual(TEXT("One satisfied fact per need"), Planning.NeedSatisfiedFacts.Num(), 3))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("A need's satisfied fact is the fact the registry gave it"), Planning.NeedSatisfiedFacts[0], Planning.Registry.Find(TAG_PlanningTest_Hydrated));
+	TestEqual(TEXT("A need without a satisfied fact has none"), Planning.NeedSatisfiedFacts[1], static_cast<FEcoFactId>(INDEX_NONE));
+	TestEqual(TEXT("A satisfied fact no action or goal mentions is unknown"), Planning.NeedSatisfiedFacts[2], static_cast<FEcoFactId>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_MismatchedNeedsAreReported, "EcoSim.Agents.Planning.MismatchedNeedsAreReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeThirstyRabbit();
+	const FEcoAgentNeed ExtraNeed = Rabbit.Needs[0];
+	Rabbit.Needs.Add(ExtraNeed);
+
+	// Only swallowed, not counted: an ensure fires once per session, so a count would fail on a second run in the same editor.
+	const FEnsureScope Mismatch([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("do not line up")) != nullptr; });
+
+	TestFalse(TEXT("Needs that do not match their definitions change nothing"), Rabbit.UpdateSatisfiedFacts(1.1));
+	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	return true;
+}
+
+#endif
