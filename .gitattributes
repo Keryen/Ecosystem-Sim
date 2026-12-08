@@ -1,5 +1,5 @@
-# Normalise line endings for text files
-* text=auto
+# Normalise line endings for text files: LF in the repository and on disk, on every OS (batch files keep CRLF below)
+* text=auto eol=lf
 
 *.cs text
 *.cpp text
