@@ -4,6 +4,7 @@
 
 #include "EcoAction.h"
 #include "EcoAgentState.h"
+#include "EcoSimLog.h"
 
 namespace
 {
@@ -19,7 +20,13 @@ namespace
 		for (const FGameplayTag& Tag : Tags)
 		{
 			const FEcoFactId Id = Registry.Register(Tag);
-			ensureMsgf(Id != INDEX_NONE, TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
+			if (Id == INDEX_NONE)
+			{
+				const FString Message = FString::Printf(TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
+				UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+				ensureMsgf(false, TEXT("%s"), *Message);
+			}
+
 			Ids.Add(Id);
 		}
 
@@ -56,7 +63,12 @@ namespace
 			}
 
 			const bool bOtherTrue = Registry.GetExclusiveEffectsFalse(MakeArrayView(&Id, 1)).ContainsByPredicate([&Facts](const FEcoFactId Other) { return Facts.Get(Other); });
-			ensureMsgf(!bOtherTrue, TEXT("EcoSim: fact %s and another fact start true in one exclusive group; at most one can be true."), *Registry.GetTag(Id).ToString());
+			if (bOtherTrue)
+			{
+				const FString Message = FString::Printf(TEXT("EcoSim: fact %s and another fact start true in one exclusive group; at most one can be true."), *Registry.GetTag(Id).ToString());
+				UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+				ensureMsgf(false, TEXT("%s"), *Message);
+			}
 		}
 
 		return Facts;
@@ -68,16 +80,25 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	*this = FEcoAgentPlanning();
 
 	Actions.Reserve(Definitions.Actions.Num());
-	for (const TInstancedStruct<FEcoAction>& Slot : Definitions.Actions)
+	for (int32 Index = 0; Index < Definitions.Actions.Num(); ++Index)
 	{
+		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
+			// Designer data rather than a code error, so a warning without an ensure.
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %d in the list is empty, so the creature cannot use it; pick an action type or remove the entry."), Index);
 			continue;
 		}
 
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
+		if (Action->Cost <= 0.f)
+		{
+			// The planner's own ensure fires inside the search and once per session; this names the action at every add.
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
+		}
+
 		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
 		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
 		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue);
@@ -88,6 +109,12 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	Goals.Reserve(Definitions.Goals.Num());
 	for (const FEcoGoalDefinition& Goal : Definitions.Goals)
 	{
+		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
+		if (!bHasNeed)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; add the need or clear the goal's Need."), *Goal.Tag.ToString(), *Goal.Need.ToString());
+		}
+
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts) });
 	}
 

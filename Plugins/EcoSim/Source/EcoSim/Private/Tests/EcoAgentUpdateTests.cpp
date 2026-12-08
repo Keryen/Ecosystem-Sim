@@ -442,6 +442,7 @@ bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Para
 	// Updating the store from the rabbit's End would apply the removal's held changes when the loop ended.
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Scratch](FEcoActionContext& Context) { TickStore(Store, Scratch, 1); };
 	// Only swallowed, not counted: an ensure fires once per session, so a count would fail on a second run in the same editor.
+	AddExpectedMessagePlain(TEXT("inside another loop or a removal; it was skipped"), ELogVerbosity::Warning);
 	const FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
 	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
 

@@ -16,7 +16,7 @@ Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`.
 
 ## Adding actions to a creature
 
-Actions are set on the creature's **Eco Agent** component, under **Actions** (see [Needs](needs.md) for adding the component). Add one entry per action, pick its type, and fill in its properties. Actions are read once, when the creature begins play.
+Actions are set on the creature's **Eco Agent** component, under **Actions** (see [Needs](needs.md) for adding the component). Add one entry per action, pick its type, and fill in its properties. Actions are read once, when the creature begins play. An entry left without a type is ignored, and the output log shows a warning with its place in the list each time a creature with it begins play.
 
 > For now each creature holds its own actions. When species assets arrive, actions move there, so every rabbit shares one list.
 

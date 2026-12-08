@@ -84,8 +84,12 @@ void FEcoAgentStore::HoldChanges(const TFunctionRef<void()> Body)
 void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 {
 	// Inside a removal's End, the loop could not tell its own changes from the removal's.
-	if (!ensureMsgf(!AreChangesHeld(), TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.")))
+	if (AreChangesHeld())
 	{
+		// Every skipped loop leaves all creatures un-updated for a frame, so each one is logged, not only the first.
+		const TCHAR* const Message = TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.");
+		UE_LOG(LogEcoSim, Warning, TEXT("%s"), Message);
+		ensureMsgf(false, TEXT("%s"), Message);
 		return;
 	}
 

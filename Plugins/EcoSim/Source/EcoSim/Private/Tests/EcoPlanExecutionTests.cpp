@@ -196,6 +196,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFailsPlan,
 
 bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Parameters)
 {
+	// Building the creature warns about the empty entry, as it would for a designer's species.
+	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
 
 	// Handles only the empty-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
@@ -757,6 +759,26 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction::RunTest(const FStri
 		TestEqual(TEXT("And the goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), 1.f);
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailureWithoutReasonNamesAction, "EcoSim.Actions.Execution.FailureWithoutReasonNamesAction", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_FailureWithoutReasonNamesAction::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	TInstancedStruct<FEcoAction> Drink = MakeTestAction(Calls, 1, true);
+	Drink.GetMutable().Label = TEXT("Drink");
+	Drink.GetMutable<FEcoTestAction>().FailureReason = NAME_None;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Drink });
+
+	// The warning names the action every time; FEcoActionResult::Failed's ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("Drink failed without a reason"), ELogVerbosity::Warning);
+	const FEnsureScope NoReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("an action failed without a reason")) != nullptr; });
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
+
+	TestTrue(TEXT("The plan still fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	return true;
 }
 

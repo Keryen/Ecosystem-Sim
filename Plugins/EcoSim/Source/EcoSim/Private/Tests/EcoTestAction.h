@@ -86,8 +86,11 @@ struct FEcoTestAction : public FEcoAction
 	/** Ticks before it finishes; 0 finishes in Start. */
 	int32 TicksToFinish = 1;
 
-	/** Fails with reason TestFailure instead of succeeding. */
+	/** Fails with FailureReason instead of succeeding. */
 	bool bFails = false;
+
+	/** The reason it fails with when bFails is set; None tests an action that gives no reason. */
+	FName FailureReason = TEXT("TestFailure");
 
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
@@ -137,7 +140,7 @@ private:
 	{
 		if (bFails)
 		{
-			return FEcoActionResult::Failed(TEXT("TestFailure"));
+			return FEcoActionResult::Failed(FailureReason);
 		}
 
 		if (FEcoNeedState* const Need = Context.State.FindNeed(NeedToRelieve))

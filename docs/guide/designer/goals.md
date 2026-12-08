@@ -63,7 +63,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 - **Creatures switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
 - **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
 - **Require what the goal achieves, not where the creature stands.** Drink should require `Fact.Hydrated`, not `Fact.Location.Water`: a location fact stops holding as soon as the creature walks away, so the goal would never count as reached and would keep competing at low urgency.
-- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0.
+- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the output log shows a warning naming the goal and the need when the creature begins play.
 - **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
 
 ## What comes next
