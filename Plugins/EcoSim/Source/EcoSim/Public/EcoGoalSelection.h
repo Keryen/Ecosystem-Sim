@@ -37,8 +37,8 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	float FailureDiscouragement = 0.1f;
 
 	/**
-	 * Seconds of simulation time for a goal to recover fully after a failure; until then it cannot interrupt what the
-	 * creature is doing. 0 means failures are not held against it.
+	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
+	 * is 1, it cannot interrupt what the creature is doing. 0 means failures are not held against it.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
@@ -73,7 +73,10 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Goal's discouragement at Now: Settings.FailureDiscouragement right after a failure, rising in a straight line back to 1. */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
-	/** True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds before Now. */
+	/**
+	 * True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds before Now, unless
+	 * Settings.FailureDiscouragement is 1.
+	 */
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**

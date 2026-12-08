@@ -54,7 +54,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 |---|---|---|
 | **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. | 1.25 |
 | **Failure Discouragement** | Multiplies a goal's score right after an action of its plan failed. 0 blocks the goal at first; 1 does not hold it back. A goal the planner found no way to reach is not a failure and is not held back. | 0.1 |
-| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
+| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then, unless Failure Discouragement is 1, it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
 | **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
 
 ## Tuning tips
