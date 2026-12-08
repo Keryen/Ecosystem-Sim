@@ -2,6 +2,36 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
+## 2026-12-08 (Planning-chat audit of 2c096d5..3f23a08)
+
+**Done**
+- Findings checked against the code; all five held:
+  - B1: LoopInsideRemovalIsSkipped counted a once-per-session ensure; now only swallowed (0c480bc).
+  - D1 became point 41: an action call outside a hold that removed its own creature freed state still in use. The store now never frees a creature mid-call: it logs a warning, raises an ensure naming the action, keeps it hidden and frees it at the next hold; `EcoPlanExecution.h` says to call `Tick`, `UpdatePlan` and `Abort` inside a hold (02a5d9d, 1678868, f72cb0f).
+  - D2: clones made before 3f23a08 keep CRLF files. Reproduced on a temporary clone (119 files); a one-time refresh on a clean tree fixes it, leaving only the .bat files CRLF.
+  - T1: removing a creature added in the same hold returns true, then false (0c480bc).
+  - T2: a creature added from a removal nested in the loop appears only when the loop ends (0c480bc).
+- Text fixes (cc34687): subsystem `AddAgent`, `RemoveAgent` and `FindAgent` comments; End not guaranteed at world end or after a direct store removal; "hold" wording in the store; decisions.md header and the point 37 change line; point 13 marked amended; the line-ending comments checked against the 5.8 source (`LINE_TERMINATOR` is CRLF on Windows for .ini and JSON writers) and VS Code (EditorConfig needs the extension).
+- Warnings (b153433): every ensure on a path that can repeat also logs a warning; adding a creature warns about an empty action entry, an action costing 0 or less and a goal driven by a missing need; an action failing without a reason is named. Each warning has a test; StartingFactsInOneGroupAreReported no longer counts an ensure. Designer guide updated.
+- Every piece test-first with hand mutations, all caught, except the warnings, written before their tests and then mutated one by one.
+
+**Decisions** (also in decisions.md): point 41; LF line endings (3f23a08); the one-time refresh for old clones; warnings beside ensures that can repeat.
+
+**For Samuel** (once, in a clone made before 3f23a08, in Git Bash): check `git status --porcelain` prints nothing (`reset --hard` discards local edits), then run `git rm --cached -r -q .` and `git reset --hard`.
+
+**Open questions** (for planning; the full list)
+- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37; point 41 turns a miss into a warning and a delayed free).
+- Tests: an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed. Turn log warnings into test errors, so every test must expect its warnings?
+- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
+- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
+- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
+- Closed: point 41 (D1) and the old-clone line endings (D2).
+
+**Next task**
+- M2 executor piece 5: the debug view shows the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus` and goals skipped for unchanged facts. Then piece 6, the programmer guide for C++ actions: `Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls (a pointer dies at the next Add or when the loop or removal ends), weak references to actors, executor calls only inside a hold, and what each log warning means. Then tick the executor task.
+
+**Numbers**: 196 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 61 agents (14 store, 21 planning, 16 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 35 actions (30 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-08 (Planning-chat audit of b90be0b..2c096d5)
 
 **Done**
@@ -18,17 +48,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Decisions** (also in decisions.md): points 37-40, with the API `HoldChanges(Body)` and the private `AreChangesHeld()`.
 
-**Open questions** (for planning; the full list)
-- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37).
-- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
-- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
-- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
-- Closed: the subsystem goal-switch test gap (T5) and the CLAUDE.md engine path.
-
-**Next task**
-- M2 executor piece 5: the debug view shows the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus` and goals skipped for unchanged facts. Then piece 6, the programmer guide for C++ actions: `Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls (a pointer dies at the next Add or when the loop or removal ends), weak references to actors. Then tick the executor task.
-
-**Numbers**: 189 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 55 agents (14 store, 19 planning, 12 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 34 actions (29 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+**Numbers**: 189 tests passing.
 
 ## 2026-12-08 (M2 executor: pieces 3 and 4; docs trim)
 
