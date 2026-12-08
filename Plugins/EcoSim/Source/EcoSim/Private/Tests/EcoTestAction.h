@@ -24,6 +24,12 @@ struct FEcoTestActionCalls
 
 	/** Whether instance data existed when End ran. */
 	bool bHadInstanceDataAtEnd = false;
+
+	/** Calls of the action in progress right now. */
+	int32 CallsInProgress = 0;
+
+	/** True if one call of the action ever ran while another was in progress, as End inside Tick would. */
+	bool bCallInsideCall = false;
 };
 
 /** A test action's per-creature data: the ticks it has run. */
@@ -50,12 +56,16 @@ struct FEcoTestAction : public FEcoAction
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
 	{
 		++Calls->Starts;
+		const FCallScope Scope(*Calls);
+		RunCallback(OnStart, Context);
 		return TicksToFinish == 0 ? Finish(Context) : FEcoActionResult::Running();
 	}
 
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
 	{
 		++Calls->Ticks;
+		const FCallScope Scope(*Calls);
+		RunCallback(OnTick, Context);
 		const int32 Ticks = ++Context.GetInstanceData<FEcoTestActionInstanceData>().Ticks;
 		return Ticks >= TicksToFinish ? Finish(Context) : FEcoActionResult::Running();
 	}
@@ -63,8 +73,10 @@ struct FEcoTestAction : public FEcoAction
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override
 	{
 		++Calls->Ends;
+		const FCallScope Scope(*Calls);
 		Calls->LastEnd = How;
 		Calls->bHadInstanceDataAtEnd = Context.InstanceData.IsValid();
+		RunCallback(OnEnd, Context);
 	}
 
 	/** Ticks before it finishes; 0 finishes in Start. */
@@ -76,10 +88,42 @@ struct FEcoTestAction : public FEcoAction
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
 
+	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
+	TFunction<void(FEcoActionContext&)> OnStart;
+	TFunction<void(FEcoActionContext&)> OnTick;
+	TFunction<void(FEcoActionContext&)> OnEnd;
+
 	/** Where the calls are counted; owned by the test, never null. */
 	FEcoTestActionCalls* Calls = nullptr;
 
 private:
+	/** Counts a call of the action as in progress while it lives, noting one made inside another. */
+	struct FCallScope
+	{
+		explicit FCallScope(FEcoTestActionCalls& InCalls)
+			: Calls(InCalls)
+		{
+			++Calls.CallsInProgress;
+			Calls.bCallInsideCall = Calls.bCallInsideCall || Calls.CallsInProgress > 1;
+		}
+
+		~FCallScope()
+		{
+			--Calls.CallsInProgress;
+		}
+
+		FEcoTestActionCalls& Calls;
+	};
+
+	/** Runs Callback with Context if it is set. */
+	static void RunCallback(const TFunction<void(FEcoActionContext&)>& Callback, FEcoActionContext& Context)
+	{
+		if (Callback)
+		{
+			Callback(Context);
+		}
+	}
+
 	/** The result it finishes with: failure if told to fail, otherwise success after relieving its need. */
 	FEcoActionResult Finish(const FEcoActionContext& Context) const
 	{

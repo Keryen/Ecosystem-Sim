@@ -56,21 +56,50 @@ namespace
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	/** Ends the creature's running action as aborted and drops its data; does nothing if no action has started. */
-	void AbortRunningAction(FEcoAgentState& State, const double Now)
+	/** Drops the creature's plan and goal; its action must already have ended. */
+	void DropPlan(FEcoAgentState& State)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
+		Plan.Goal = INDEX_NONE;
+		Plan.Cursor = FEcoPlanCursor();
+		Plan.bAbortDeferred = false;
+		State.GoalMemory.CurrentGoal = INDEX_NONE;
+	}
+
+	/**
+	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
+	 * End; its plan is then dropped and the caller must ignore the action's result.
+	 */
+	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		FEcoActionContext Context{ State, Plan.InstanceData, Now };
+		Plan.bInActionCall = true;
+		Action.End(Context, How);
+		Plan.bInActionCall = false;
+		Plan.InstanceData.Reset();
+		Plan.bActionStarted = false;
+		if (Plan.bAbortDeferred)
+		{
+			DropPlan(State);
+			return true;
+		}
+
+		return false;
+	}
+
+	/** Ends the creature's running action as aborted, as EndAction; returns false at once if no action has started. */
+	bool AbortRunningAction(FEcoAgentState& State, const double Now)
+	{
+		const FEcoRunningPlan& Plan = State.RunningPlan;
 		if (!Plan.bActionStarted)
 		{
-			return;
+			return false;
 		}
 
 		// An action only starts once Tick found it in its slot, so it is there to end.
 		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
-		FEcoActionContext Context{ State, Plan.InstanceData, Now };
-		Action.End(Context, EEcoActionEnd::Aborted);
-		Plan.InstanceData.Reset();
-		Plan.bActionStarted = false;
+		return EndAction(State, Action, EEcoActionEnd::Aborted, Now);
 	}
 }
 
@@ -92,6 +121,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 		FEcoActionContext Context{ State, Plan.InstanceData, Now };
 		FEcoActionResult Result;
+		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)
 		{
 			Result = Action->Tick(Context, DeltaSeconds);
@@ -101,6 +131,15 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			Plan.InstanceData.InitializeAs(Action->GetInstanceDataType());
 			Plan.bActionStarted = true;
 			Result = Action->Start(Context);
+		}
+
+		Plan.bInActionCall = false;
+
+		// The action aborted its own creature, so its result no longer counts: it only ends, as aborted.
+		if (Plan.bAbortDeferred)
+		{
+			EndAction(State, *Action, EEcoActionEnd::Aborted, Now);
+			return;
 		}
 
 		if (Result.Status == EEcoActionStatus::Running)
@@ -120,9 +159,10 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		}
 
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
-		Action->End(Context, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed);
-		Plan.InstanceData.Reset();
-		Plan.bActionStarted = false;
+		if (EndAction(State, *Action, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed, Now))
+		{
+			return;
+		}
 
 		if (!bSucceeded)
 		{
@@ -188,7 +228,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		Score.PlanStatus = Result.Status;
 		if (Result.Status == EEcoPlanSearchStatus::Found)
 		{
-			AbortRunningAction(State, Now);
+			// An action that aborts its creature while ending leaves it without a plan, not with the new one.
+			if (AbortRunningAction(State, Now))
+			{
+				return;
+			}
+
 			Plan.Goal = Score.Goal;
 			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
 			State.GoalMemory.CurrentGoal = Score.Goal;
@@ -209,7 +254,18 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	}
 
 	AbortRunningAction(State, Now);
-	Plan.Goal = INDEX_NONE;
-	Plan.Cursor = FEcoPlanCursor();
-	State.GoalMemory.CurrentGoal = INDEX_NONE;
+	DropPlan(State);
+}
+
+void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now)
+{
+	// Ending the action now would run End inside its own Start, Tick or End; Tick carries the abort out when the call returns.
+	if (State.RunningPlan.bInActionCall)
+	{
+		State.RunningPlan.bAbortDeferred = true;
+		return;
+	}
+
+	AbortRunningAction(State, Now);
+	DropPlan(State);
 }

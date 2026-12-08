@@ -597,4 +597,132 @@ bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString&
 	return true;
 }
 
+namespace
+{
+	/** Aborts the creature the action runs on from inside the action, as removing its own creature would. */
+	void AbortOwnCreature(FEcoActionContext& Context)
+	{
+		EcoPlanExecution::Abort(Context.State, Context.Now);
+	}
+
+	/** A test action taking TicksToFinish ticks and making Hydrated true, with OnCall run inside the call that Which names. */
+	TInstancedStruct<FEcoAction> MakeDrinkCalling(FEcoTestActionCalls& Calls, const int32 TicksToFinish, TFunction<void(FEcoActionContext&)> FEcoTestAction::* Which)
+	{
+		TInstancedStruct<FEcoAction> Drink = MakeActionMaking(Calls, TAG_ExecutionTest_Hydrated, TicksToFinish);
+		Drink.GetMutable<FEcoTestAction>().*Which = AbortOwnCreature;
+		return Drink;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortEndsRunningActionOnce, "EcoSim.Actions.Execution.AbortEndsRunningActionOnce", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortEndsRunningActionOnce::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Drink, 10) });
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+
+	EcoPlanExecution::Abort(Rabbit, 1.5);
+	TestTrue(TEXT("Outside any action call, an abort ends the running action at once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestFalse(TEXT("Its data is dropped"), Rabbit.RunningPlan.InstanceData.IsValid());
+	TestTrue(TEXT("And so is the plan"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
+
+	EcoPlanExecution::Abort(Rabbit, 1.6);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+	TestTrue(TEXT("A second abort ends nothing more, and nothing runs afterwards"), Drink.Ends == 1 && Drink.Starts == 1 && Drink.Ticks == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall, "EcoSim.Actions.Execution.AbortFromInsideStartWaitsForTheCall", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Next;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnStart), MakeTestAction(Next, 0) });
+
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+
+	TestTrue(TEXT("Aborted from inside its own Start, the action still ends once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestFalse(TEXT("End ran after Start returned, never inside it"), Drink.bCallInsideCall);
+	TestTrue(TEXT("The plan is dropped, so the next action never starts"), Rabbit.RunningPlan.Goal == INDEX_NONE && Next.Starts == 0);
+	TestTrue(TEXT("An abort is not a failure: nothing is recorded or discouraged"), Rabbit.GoalMemory.LastPlanFailure.Reason.IsNone() && Rabbit.GoalMemory.GetDiscouragement(0, 1.0, Rabbit.Definitions.GoalSelection) == 1.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut, "EcoSim.Actions.Execution.AbortIsForgottenOnceCarriedOut", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnStart) });
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+
+	Rabbit.Definitions.Actions[0].GetMutable<FEcoTestAction>().OnStart = nullptr;
+	FEcoPlanActionIndices Plan;
+	Plan.Add(0);
+	Rabbit.RunningPlan.Goal = 0;
+	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(Plan);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+
+	TestTrue(TEXT("The next plan's action starts and keeps running, not aborted by the abort already carried out"), Drink.Starts == 2 && Drink.Ends == 1 && Rabbit.RunningPlan.bActionStarted);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult, "EcoSim.Actions.Execution.AbortFromInsideTickIgnoresItsResult", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Next;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 1, &FEcoTestAction::OnTick), MakeTestAction(Next, 0) });
+
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+
+	TestTrue(TEXT("The Drink would succeed on this tick, but it was aborted inside it, so it ends once, as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestFalse(TEXT("End ran after Tick returned, never inside it"), Drink.bCallInsideCall);
+	TestFalse(TEXT("Its success is ignored: Hydrated stays false"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+	TestEqual(TEXT("And the next action never starts"), Next.Starts, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult, "EcoSim.Actions.Execution.AbortFromInsideEndIgnoresItsResult", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Next;
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeDrinkCalling(Drink, 1, &FEcoTestAction::OnEnd), MakeTestAction(Next, 0) });
+
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f);
+
+	TestTrue(TEXT("Aborted from inside End, the action is already ending, so End is not called again"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
+	TestFalse(TEXT("Its success is ignored: Hydrated stays false"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+	TestTrue(TEXT("The plan is dropped, so the next action never starts"), Rabbit.RunningPlan.Goal == INDEX_NONE && Next.Starts == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch, "EcoSim.Actions.Execution.AbortFromInsideEndStopsGoalSwitch", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
+		{ MakeDrinkCalling(Drink, 10, &FEcoTestAction::OnEnd), MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 10) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+
+	TestTrue(TEXT("Switching to Eat aborts the Drink, whose End aborts the creature: End still runs once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestEqual(TEXT("And the switch stops there: the creature follows no plan"), Rabbit.RunningPlan.Goal, INDEX_NONE);
+	return true;
+}
+
 #endif

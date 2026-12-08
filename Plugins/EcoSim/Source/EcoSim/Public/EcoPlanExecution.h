@@ -22,6 +22,12 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/** The running action's data, of the type the action declares; empty while no action runs or if it needs none. */
 	FInstancedStruct InstanceData;
+
+	/** True while the running action's Start, Tick or End is being called, so an abort asked for meanwhile waits for it. */
+	bool bInActionCall = false;
+
+	/** True when an abort was asked for during an action call; carried out as soon as the call returns. */
+	bool bAbortDeferred = false;
 };
 
 namespace EcoPlanExecution
@@ -42,4 +48,11 @@ namespace EcoPlanExecution
 	 * no re-score.
 	 */
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now);
+
+	/**
+	 * Ends the creature's running action as aborted and drops its plan, as when the creature is removed. Not a failure:
+	 * nothing is recorded or discouraged. Asked for during one of the creature's own action calls (an action removing
+	 * its own creature), it waits until that call returns, and the call's result is ignored; End never runs twice.
+	 */
+	ECOSIM_API void Abort(FEcoAgentState& State, const double Now);
 }
