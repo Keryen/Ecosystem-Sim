@@ -198,6 +198,15 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, Result.Status);
 	}
 
+	// No goal above 0 had a plan, so a running plan's goal scores 0. Only a met goal drops its plan, so an action that
+	// relieves its need before it ends still finishes and applies its effects.
+	const FEcoGoalScore* const RunningScore = State.LastEvaluation.Ranked.FindByPredicate([&Plan](const FEcoGoalScore& Entry) { return Entry.Goal == Plan.Goal; });
+	if (bPlanRunning && RunningScore && !RunningScore->bIsMet)
+	{
+		State.GoalMemory.CurrentGoal = Plan.Goal;
+		return;
+	}
+
 	AbortRunningAction(State, Now);
 	Plan.Goal = INDEX_NONE;
 	Plan.Cursor = FEcoPlanCursor();

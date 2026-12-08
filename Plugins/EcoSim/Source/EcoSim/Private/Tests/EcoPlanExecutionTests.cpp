@@ -490,6 +490,42 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes, "EcoSim.Actions.Execution.ActionRelievingItsNeedEarlyStillFinishes", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Actions = { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 3) };
+	FEcoNeedDefinition& Thirst = Rabbit.Definitions.Needs.AddDefaulted_GetRef();
+	Thirst.Tag = TAG_ExecutionTest_Thirst;
+	Thirst.StartingValue = 0.8f;
+	Thirst.SatisfiedFact = TAG_ExecutionTest_Hydrated;
+	Thirst.SatisfiedThreshold = 0.5f;
+	Rabbit.Needs.Add({ Thirst.Tag, Thirst.MakeState(0.0) });
+	FEcoGoalDefinition& Quench = Rabbit.Definitions.Goals.Add_GetRef(MakeGoal(TAG_ExecutionTest_Hydrated, 1.f));
+	Quench.Need = TAG_ExecutionTest_Thirst;
+	Rabbit.Planning.Build(Rabbit.Definitions);
+	FEcoPlanScratch Scratch;
+	EcoGoals::UpdateIfDue(Rabbit, 0.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 0.5, 0.1f);
+
+	// The Drink lowers thirst while it runs and reaches 0 two ticks before it ends, as one ending on an animation would.
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0);
+	TestTrue(TEXT("Thirst is 0, so the goal scores 0 but is not met yet"), Rabbit.LastEvaluation.Ranked[0].Score == 0.f && !Rabbit.LastEvaluation.Ranked[0].bIsMet);
+	TestEqual(TEXT("So the running Drink is not aborted"), Drink.Ends, 0);
+
+	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f);
+	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f);
+	TestTrue(TEXT("It finishes and succeeds"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
+	TestTrue(TEXT("And Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry, "EcoSim.Actions.Execution.FailedGoalWaitsOneIntervalBeforeRetry", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const FString& Parameters)
