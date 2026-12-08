@@ -1,6 +1,6 @@
 # Plan
 
-This file is the source of truth for progress: finished tasks are ticked with their completion date. A private tracker page (progress, finish forecast, notes) is updated from it after a sync.
+This file is the source of truth for progress: finished tasks are ticked with their completion date.
 
 ## Core framework
 

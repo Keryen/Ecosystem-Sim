@@ -17,20 +17,20 @@ I want to understand every part of this project and keep the learning.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in the folder `UE_ROOT` names (here `C:\Program Files\Epic Games\UE_5.8`). For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.
 - When a task applies a reference, re-read that reference at that moment (local copies in docs/sources/), even if we already have notes on it: confirm the notes are correct, look for details they missed, and fix any earlier use that the source contradicts. Notes written from summaries, videos or other chats are leads, not facts, until checked.
-- Log every applied use of a reference in docs/reference-usage.md (date, where it was applied, what was used, whether and when it was checked against the source, who read it), so the planning chat can update the tracker after a sync.
+- Log every applied use of a reference in docs/reference-usage.md (date, where it was applied, what was used, whether and when it was checked against the source, who read it).
 - GDC slides belong to a GDC talk: when we have slides without the talk's GDC Vault page in docs/sources/LINKS.md, tell me so I can look it up.
 - Users are mainly designers; programmers extend (simple changes in Blueprint, complex ones in C++). A feature is done only when its user guide page in docs/guide/ is updated, its tooltips are written for designers, and the debugger can show it in tag and action names. docs/guide/ is user-facing; the rest of docs/ is the internal dev record.
 
 ## Current status
 
-Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13. Progress is in docs/plan.md. The live tracker (progress and forecast) is a private page updated from it; its URL is in CLAUDE.local.md (git-ignored).
-The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (https://keryen.github.io/Ecosystem-Sim/) by its own workflow; the repo copy is the only copy. The tracker's Playground tab only links to that page: tracker syncs keep the tab and its `renderPlayground` link, and don't add the playground's code back to the tracker.
+Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13.
+The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (https://keryen.github.io/Ecosystem-Sim/) by its own workflow; the repo copy is the only copy.
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
 ## End of every session
 
-Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Update docs/reference-usage.md with any reference applied this session. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured, so the tracker can show them. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
+Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Update docs/reference-usage.md with any reference applied this session. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 
