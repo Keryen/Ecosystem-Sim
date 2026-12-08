@@ -32,10 +32,11 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 		return true;
 	}
 
-	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index; });
+	// A pending creature's slot is new, so its generation is 1; a handle with another generation never named it.
+	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
 	if (Pending)
 	{
-		const bool bWasLive = !Pending->bCancelled && Handle.Generation == 1;
+		const bool bWasLive = !Pending->bCancelled;
 		Pending->bCancelled = true;
 		return bWasLive;
 	}

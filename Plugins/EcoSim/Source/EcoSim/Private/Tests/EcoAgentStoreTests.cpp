@@ -348,6 +348,28 @@ bool FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives::RunTest(const FStrin
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_WrongGenerationCancelsNothing, "EcoSim.Agents.Store.WrongGenerationCancelsNothing", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	Store.Add({}, 0.0);
+
+	FEcoAgentHandle Egg;
+	bool bStrangerRemoved = true;
+	Store.ForEach([&](FEcoAgentState&)
+	{
+		// A handle the store never gave out, with the egg's slot but another generation, as one from another world's store could be.
+		Egg = Store.Add({}, 0.0);
+		bStrangerRemoved = Store.Remove({ Egg.Index, Egg.Generation + 1 });
+	});
+
+	TestFalse(TEXT("A handle whose generation does not match the egg's removes nothing"), bStrangerRemoved);
+	TestNotNull(TEXT("So the egg is created when the loop ends"), Store.Find(Egg));
+	TestEqual(TEXT("And counted"), Store.Num(), 2);
+	return true;
+}
+
 namespace
 {
 	/** Records the objects reported to it, as the garbage collector marks them reachable. */
