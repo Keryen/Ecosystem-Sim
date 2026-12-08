@@ -40,6 +40,12 @@ public:
 	/** Updates every creature for this frame. */
 	virtual void Tick(const float DeltaTime) override;
 
+	/**
+	 * Reports every creature's objects to the garbage collector, so the assets its definitions and running action refer
+	 * to stay loaded while it lives, even with no actor. Actors are not kept alive this way: refer to them weakly.
+	 */
+	static void AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector);
+
 	/** Stat for profiling the subsystem's tick. */
 	virtual TStatId GetStatId() const override;
 

@@ -1,11 +1,14 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "Curves/CurveFloat.h"
 #include "EcoAgentStore.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -325,6 +328,67 @@ bool FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives::RunTest(const FStrin
 	const FEcoAgentHandle Next = Store.Add({}, 1.0);
 	TestEqual(TEXT("Its slot is free for the next creature"), Next.Index, Egg.Index);
 	TestNull(TEXT("The egg's old handle does not find the new occupant"), Store.Find(Egg));
+	return true;
+}
+
+namespace
+{
+	/** Records the objects reported to it, as the garbage collector marks them reachable. */
+	class FRecordingReferenceCollector : public FReferenceCollector
+	{
+	public:
+		virtual bool IsIgnoringArchetypeRef() const override
+		{
+			return false;
+		}
+
+		virtual bool IsIgnoringTransient() const override
+		{
+			return false;
+		}
+
+		virtual void HandleObjectReference(UObject*& Object, const UObject* ReferencingObject, const FProperty* ReferencingProperty) override
+		{
+			Reported.Add(Object);
+		}
+
+		/** Every object reported so far. */
+		TSet<UObject*> Reported;
+	};
+
+	/** A creature kind whose one need reads its urgency from Curve. */
+	FEcoAgentDefinitions MakeDefinitionsUsing(UCurveFloat* const Curve)
+	{
+		FEcoAgentDefinitions Definitions;
+		Definitions.Needs.AddDefaulted_GetRef().UrgencyCurve.ExternalCurve = Curve;
+		return Definitions;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop, "EcoSim.Agents.Store.ReportsObjectsOfCreaturesChangingDuringLoop", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(const FString& Parameters)
+{
+	UCurveFloat* const DyingCurve = NewObject<UCurveFloat>(GetTransientPackage());
+	UCurveFloat* const NewbornCurve = NewObject<UCurveFloat>(GetTransientPackage());
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Mother = Store.Add(MakeDefinitionsUsing(DyingCurve), 0.0);
+
+	FRecordingReferenceCollector DuringLoop;
+	Store.ForEach([&](FEcoAgentState&)
+	{
+		// The mother dies giving birth, and an action forces a garbage collection before the loop ends.
+		Store.Remove(Mother);
+		Store.Add(MakeDefinitionsUsing(NewbornCurve), 0.0);
+		Store.AddReferencedObjects(DuringLoop);
+	});
+
+	FRecordingReferenceCollector AfterLoop;
+	Store.AddReferencedObjects(AfterLoop);
+
+	TestTrue(TEXT("During the loop, a removed creature's objects are still reported, as its action may still run"), DuringLoop.Reported.Contains(DyingCurve));
+	TestTrue(TEXT("And so are those of a creature added in the loop, not yet created"), DuringLoop.Reported.Contains(NewbornCurve));
+	TestTrue(TEXT("After the loop, only the newborn's are"), AfterLoop.Reported.Contains(NewbornCurve) && !AfterLoop.Reported.Contains(DyingCurve));
 	return true;
 }
 

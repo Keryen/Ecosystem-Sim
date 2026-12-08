@@ -13,6 +13,8 @@
 #include "GameplayTagContainer.h"
 #include "StructUtils/InstancedStruct.h"
 
+class FReferenceCollector;
+
 // TODO(Enrique) - replace these per-creature copies with a pointer to the shared species asset when the species-as-data task (M4) adds it.
 /**
  * What kind of creature this is: copies of its need, goal and action definitions, taken when it is added, so editing a playing
@@ -20,6 +22,12 @@
  */
 struct ECOSIM_API FEcoAgentDefinitions
 {
+	/**
+	 * Reports the objects the definitions refer to (need curve assets, assets an action uses) to the garbage collector.
+	 * Only definitions that can hold an object are reported: one that gains an object property must be added here.
+	 */
+	void AddReferencedObjects(FReferenceCollector& Collector);
+
 	/** The creature's need definitions. */
 	TArray<FEcoNeedDefinition> Needs;
 
@@ -61,6 +69,9 @@ struct ECOSIM_API FEcoAgentState
 	 * an action's effect does. Returns true when any fact turned false, so the caller can request a goal re-score.
 	 */
 	bool UpdateSatisfiedFacts(const double Now);
+
+	/** Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them. */
+	void AddReferencedObjects(FReferenceCollector& Collector);
 
 	/** What kind of creature this is. */
 	FEcoAgentDefinitions Definitions;

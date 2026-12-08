@@ -39,6 +39,12 @@ void UEcoSimSubsystem::Tick(const float DeltaTime)
 	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime); });
 }
 
+void UEcoSimSubsystem::AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector)
+{
+	Super::AddReferencedObjects(InThis, Collector);
+	CastChecked<UEcoSimSubsystem>(InThis)->Agents.AddReferencedObjects(Collector);
+}
+
 TStatId UEcoSimSubsystem::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UEcoSimSubsystem, STATGROUP_Tickables);

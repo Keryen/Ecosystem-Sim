@@ -138,3 +138,20 @@ void FEcoAgentStore::ApplyPending()
 
 	PendingAdds.Reset();
 }
+
+void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
+{
+	// Slots removed during the loop are still in use until it ends.
+	for (FSlot& Slot : Slots)
+	{
+		if (Slot.bInUse)
+		{
+			Slot.State.AddReferencedObjects(Collector);
+		}
+	}
+
+	for (FPendingAdd& Pending : PendingAdds)
+	{
+		Pending.Definitions.AddReferencedObjects(Collector);
+	}
+}

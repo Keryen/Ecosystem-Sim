@@ -1,6 +1,27 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentState.h"
+#include "UObject/UObjectGlobals.h"
+
+void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
+{
+	// A need's urgency curve may point to a curve asset (its ExternalCurve); goals and settings hold only tags and numbers.
+	for (FEcoNeedDefinition& Need : Needs)
+	{
+		Collector.AddPropertyReferencesWithStructARO(FEcoNeedDefinition::StaticStruct(), &Need);
+	}
+
+	for (TInstancedStruct<FEcoAction>& Action : Actions)
+	{
+		Action.AddReferencedObjects(Collector);
+	}
+}
+
+void FEcoAgentState::AddReferencedObjects(FReferenceCollector& Collector)
+{
+	Definitions.AddReferencedObjects(Collector);
+	RunningPlan.InstanceData.AddStructReferencedObjects(Collector);
+}
 
 FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag)
 {

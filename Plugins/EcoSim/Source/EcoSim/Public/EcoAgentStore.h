@@ -7,6 +7,8 @@
 #include "EcoAgentState.h"
 #include "Templates/Function.h"
 
+class FReferenceCollector;
+
 /**
  * Refers to one creature in an FEcoAgentStore. The generation tells a creature apart from a later one that
  * reuses its slot, so a handle kept after a creature is removed finds nothing instead of the wrong creature.
@@ -63,6 +65,12 @@ struct ECOSIM_API FEcoAgentStore
 
 	/** Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for. Not reentrant. */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
+
+	/**
+	 * Reports the objects every creature refers to, so the garbage collector keeps them. During ForEach this includes
+	 * creatures removed (their action may still run) and added (created from their definitions when the loop ends).
+	 */
+	void AddReferencedObjects(FReferenceCollector& Collector);
 
 private:
 	/** One creature's place in the store. */
