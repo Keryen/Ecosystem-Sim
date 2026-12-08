@@ -8,6 +8,7 @@
 #include "EcoTestAction.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -265,7 +266,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		{
 			Store.ForEach([&Scratch, &bFedEver, Frame](FEcoAgentState& State)
 			{
-				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
+				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, static_cast<float>(FrameSeconds), nullptr);
 				bFedEver = bFedEver || State.Planning.Facts.Get(State.Planning.Registry.Find(TAG_UpdateTest_Fed));
 			});
 		};
@@ -382,6 +383,107 @@ bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Each action ends once, as aborted"), FoxCalls.Ends == 1 && FoxCalls.LastEnd == EEcoActionEnd::Aborted && RabbitCalls.Ends == 1 && RabbitCalls.LastEnd == EEcoActionEnd::Aborted);
 		TestTrue(TEXT("Never inside one of its own calls"), !FoxCalls.bCallInsideCall && !RabbitCalls.bCallInsideCall);
 		TestTrue(TEXT("And both creatures are gone"), Store.Find(Fox) == nullptr && Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovalHoldsStoreChanges, "EcoSim.Agents.Update.RemovalHoldsStoreChanges", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_RemovalHoldsStoreChanges::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls RabbitCalls;
+	FEcoTestActionCalls FoxCalls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	TickStore(Store, Scratch, 0);
+	const FEcoAgentState* const FoxState = Store.Find(Fox);
+
+	// The rabbit's End gives birth to a cub, then kills the fox, while the rabbit is removed outside the store's loop.
+	FEcoAgentHandle Cub;
+	bool bCubFoundDuringEnd = true;
+	int32 CountAfterBirth = 0;
+	bool bFoxStateKeptDuringEnd = false;
+	GetTestAction(Store, Rabbit).OnEnd = [&](FEcoActionContext& Context)
+	{
+		Cub = Store.Add(FEcoAgentDefinitions(), Context.Now);
+		bCubFoundDuringEnd = Store.Find(Cub) != nullptr;
+		CountAfterBirth = Store.Num();
+		EcoAgentUpdate::Remove(Store, Fox, Context.Now, nullptr);
+		bFoxStateKeptDuringEnd = FoxState->Handle == Fox;
+	};
+
+	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
+
+	TestFalse(TEXT("During the removal, the cub is not found yet"), bCubFoundDuringEnd);
+	TestEqual(TEXT("Nor counted"), CountAfterBirth, 2);
+	TestTrue(TEXT("The fox's action ends at once, as aborted"), FoxCalls.Ends == 1 && FoxCalls.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("But its slot is freed only when the removal returns, so the store never changes under the rabbit's End"), bFoxStateKeptDuringEnd);
+	const FEcoAgentState* const CubState = Store.Find(Cub);
+	TestTrue(TEXT("Once the removal returns, the cub exists under the handle Add returned"), CubState != nullptr && CubState->Handle == Cub);
+	TestTrue(TEXT("And the rabbit and the fox are gone"), Store.Find(Rabbit) == nullptr && Store.Find(Fox) == nullptr && Store.Num() == 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped, "EcoSim.Agents.Update.LoopInsideRemovalIsSkipped", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls RabbitCalls;
+	FEcoTestActionCalls FoxCalls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	AddCreatureRunningAction(Store, FoxCalls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// Updating the store from the rabbit's End would apply the removal's held changes when the loop ended.
+	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Scratch](FEcoActionContext& Context) { TickStore(Store, Scratch, 1); };
+	// Not const: GetCount is not a const member.
+	FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
+	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
+
+	TestEqual(TEXT("A loop started inside a removal is reported"), NestedLoop.GetCount(), 1);
+	TestEqual(TEXT("And skipped: the fox is not ticked"), FoxCalls.Ticks, 0);
+	TestTrue(TEXT("The removal still completes"), Store.Find(Rabbit) == nullptr && Store.Num() == 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovalsBothSucceed, "EcoSim.Agents.Update.NestedRemovalsBothSucceed", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_NestedRemovalsBothSucceed::RunTest(const FString& Parameters)
+{
+	for (const bool bInsideLoop : { false, true })
+	{
+		FEcoAgentStore Store;
+		FEcoPlanScratch Scratch;
+		FEcoTestActionCalls FoxCalls;
+		FEcoTestActionCalls RabbitCalls;
+		const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+		TickStore(Store, Scratch, 0);
+
+		// The rabbit's End removes the rabbit again, as an action that kills its own creature would.
+		bool bInnerRemoved = false;
+		GetTestAction(Store, Rabbit).OnEnd = [&Store, &bInnerRemoved, Rabbit](FEcoActionContext& Context) { bInnerRemoved = EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr); };
+		bool bOuterRemoved = false;
+		if (bInsideLoop)
+		{
+			// The fox eats the rabbit on its next tick.
+			GetTestAction(Store, Fox).OnTick = [&Store, &bOuterRemoved, Rabbit](FEcoActionContext& Context) { bOuterRemoved = EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr); };
+			TickStore(Store, Scratch, 1);
+		}
+		else
+		{
+			bOuterRemoved = EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
+		}
+
+		AddInfo(bInsideLoop ? TEXT("The fox removes the rabbit during the store's loop") : TEXT("The rabbit is removed outside the loop"));
+		TestTrue(TEXT("Both removals report success: each found the rabbit alive when it began"), bOuterRemoved && bInnerRemoved);
+		TestTrue(TEXT("The rabbit's action ends once"), RabbitCalls.Ends == 1);
+		TestTrue(TEXT("And the rabbit is gone"), Store.Find(Rabbit) == nullptr && Store.Num() == 1);
 	}
 
 	return true;

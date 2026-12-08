@@ -6,9 +6,9 @@
 
 FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
 {
-	if (bIterating)
+	if (AreChangesHeld())
 	{
-		// The creature takes the next slot past the end once the loop ends; new slots start at generation 1.
+		// The creature takes the next slot past the end once the outermost hold returns; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
 		PendingAdds.Add({ Index, Definitions, Now });
 		return { Index, 1 };
@@ -21,7 +21,7 @@ FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, con
 
 bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 {
-	if (!bIterating)
+	if (!AreChangesHeld())
 	{
 		if (!Find(Handle))
 		{
@@ -73,21 +73,36 @@ int32 FEcoAgentStore::Num() const
 	return Slots.Num() - FreeSlots.Num() - PendingRemovals.Num();
 }
 
+void FEcoAgentStore::HoldChanges(const TFunctionRef<void()> Body)
+{
+	++HoldDepth;
+	Body();
+	--HoldDepth;
+	if (HoldDepth == 0)
+	{
+		ApplyPending();
+	}
+}
+
 void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 {
-	check(!bIterating);
-	bIterating = true;
-	for (FSlot& Slot : Slots)
+	// Inside a removal's End, the loop could not tell its own changes from the removal's.
+	if (!ensureMsgf(!AreChangesHeld(), TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.")))
 	{
-		// Checked at each slot's turn, so a creature removed earlier in the loop is skipped.
-		if (Slot.bInUse && !Slot.bRemoving)
-		{
-			Visit(Slot.State);
-		}
+		return;
 	}
 
-	bIterating = false;
-	ApplyPending();
+	HoldChanges([this, Visit]
+	{
+		for (FSlot& Slot : Slots)
+		{
+			// Checked at each slot's turn, so a creature removed earlier in the loop is skipped.
+			if (Slot.bInUse && !Slot.bRemoving)
+			{
+				Visit(Slot.State);
+			}
+		}
+	});
 }
 
 void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now)

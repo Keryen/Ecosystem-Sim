@@ -24,18 +24,23 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation)
 {
-	// A creature added during this loop is not found yet, so it has no action to end, but Store.Remove still cancels it.
-	if (FEcoAgentState* const State = Store.Find(Handle))
+	bool bWasFound = false;
+	bool bRemoved = false;
+
+	// Changes the creature's End asks for wait until the outermost removal or loop returns, so its slot never moves under it.
+	Store.HoldChanges([&]
 	{
-		// Outside the loop only a removal aborts a creature, so one inside an action call is already being removed: its
-		// End is running and the outer removal frees the slot once End returns. Freeing it now would destroy the action mid-call.
-		if (State->RunningPlan.bInActionCall && !Store.IsIterating())
+		// A creature added during this hold is not found yet, so it has no action to end, but Store.Remove still cancels it.
+		FEcoAgentState* const State = Store.Find(Handle);
+		bWasFound = State != nullptr;
+		if (State)
 		{
-			return false;
+			EcoPlanExecution::Abort(*State, Now, Simulation);
 		}
 
-		EcoPlanExecution::Abort(*State, Now, Simulation);
-	}
+		bRemoved = Store.Remove(Handle);
+	});
 
-	return Store.Remove(Handle);
+	// A removal nested in this one's End may have removed it first; it was still alive when this call began.
+	return bWasFound || bRemoved;
 }

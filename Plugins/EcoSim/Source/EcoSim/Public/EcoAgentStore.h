@@ -38,13 +38,16 @@ struct ECOSIM_API FEcoAgentStore
 	/** Number of creatures in the store, not counting ones added or removed during a ForEach that has not ended. */
 	int32 Num() const;
 
-	/** True while ForEach runs, when additions and removals wait for the loop to end. */
-	bool IsIterating() const
-	{
-		return bIterating;
-	}
+	/**
+	 * Runs Body with store changes held: additions and removals Body asks for wait, and are applied when the outermost
+	 * hold returns, so the slots never move under a creature's running action. Holds nest; ForEach is one.
+	 */
+	void HoldChanges(const TFunctionRef<void()> Body);
 
-	/** Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for. Not reentrant. */
+	/**
+	 * Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for.
+	 * Must not run while changes are held (inside another ForEach or a removal); it then does nothing.
+	 */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 
 	/**
@@ -92,8 +95,14 @@ private:
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);
 
-	/** Applies the additions and removals asked for during ForEach. */
+	/** Applies the additions and removals asked for while changes were held. */
 	void ApplyPending();
+
+	/** True while a hold is running, when additions and removals wait for the outermost one to return. */
+	bool AreChangesHeld() const
+	{
+		return HoldDepth > 0;
+	}
 
 	/** All slots, live and free; a slot's position is a handle's Index. */
 	TArray<FSlot> Slots;
@@ -107,6 +116,6 @@ private:
 	/** Creatures removed during ForEach. */
 	TArray<FEcoAgentHandle> PendingRemovals;
 
-	/** True while ForEach runs. */
-	bool bIterating = false;
+	/** Holds running now, nested ones included; changes are applied when it falls back to 0. */
+	int32 HoldDepth = 0;
 };
