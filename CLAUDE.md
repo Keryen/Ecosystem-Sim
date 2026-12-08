@@ -24,13 +24,13 @@ I want to understand every part of this project and keep the learning.
 ## Current status
 
 Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13.
-The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (https://keryen.github.io/Ecosystem-Sim/) by its own workflow; the repo copy is the only copy.
+The ecosystem playground (a browser balancing sandbox with a deliberately simple brain, not part of the plugin) lives in `docs/playground/` and is published to GitHub Pages (linked from README.md) by its own workflow; the repo copy is the only copy.
 Full milestone list: docs/plan.md
 Session log: docs/status.md
 
 ## End of every session
 
-Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Update docs/reference-usage.md with any reference applied this session. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
+Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-MM-DD)`); plan.md is the source of truth for progress. Update docs/status.md: date, what was done, decisions taken (also add them to docs/decisions.md), open questions for planning, and the next task. Update docs/reference-usage.md with any reference applied this session. Keep entries short: facts, decisions and open questions, no narration or what git already shows; no claude.ai links in tracked files or commit messages. End each entry with a "Numbers" line: planner tests passing, plus benchmark results (plans per second at 20, 50 and 100 actions) once measured. Keep only the last ~10 entries; summarise older ones in one paragraph. The repo is synced to the claude.ai Project, so this file is how planning chats learn what happened here.
 
 ## Planned layout
 
