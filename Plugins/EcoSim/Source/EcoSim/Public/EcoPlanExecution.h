@@ -38,6 +38,9 @@ namespace EcoPlanExecution
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
 	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now. Simulation is
 	 * the subsystem running the creature, passed to its actions; null in world-free tests.
+	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges, EcoAgentUpdate::Remove):
+	 * its actions may add or remove creatures, and only a hold keeps the store from changing under the call. Outside
+	 * one, a creature its own action removes raises an ensure and is freed only at the next hold.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
 
@@ -49,6 +52,7 @@ namespace EcoPlanExecution
 	 * no goal scoring above 0 has a plan, a running plan is kept unless its goal is met; otherwise the creature pursues
 	 * no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
+	 * For a creature in a store, call it inside a hold, as Tick.
 	 */
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
 
@@ -57,6 +61,7 @@ namespace EcoPlanExecution
 	 * nothing is recorded or discouraged. Asked for during one of the creature's own action calls (an action removing
 	 * its own creature), it waits until that call returns, and the call's result is ignored; End never runs twice.
 	 * Simulation is passed to the action's End; null in world-free tests.
+	 * For a creature in a store, call it inside a hold, as Tick.
 	 */
 	ECOSIM_API void Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation);
 }

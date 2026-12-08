@@ -28,8 +28,10 @@ struct ECOSIM_API FEcoAgentStore
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
 	 * visited from then on, but its state stays in place until the outermost hold returns, so an action still running on
-	 * it is safe; removing one added during the same hold cancels it. Its slot is reused by a later Add. Use
-	 * EcoAgentUpdate::Remove, which also ends the creature's running action.
+	 * it is safe; removing one added during the same hold cancels it. Its slot is reused by a later Add. A creature
+	 * inside one of its action calls is never freed: removed outside a hold, it raises an ensure and waits for the next
+	 * hold to free it, as action calls belong inside a hold. Use EcoAgentUpdate::Remove, which also ends the creature's
+	 * running action; this never does.
 	 */
 	bool Remove(const FEcoAgentHandle& Handle);
 
@@ -100,8 +102,15 @@ private:
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);
 
-	/** Applies the additions and removals asked for while changes were held. */
+	/** Applies the additions and removals asked for while changes were held; a creature still inside an action call stays listed. */
 	void ApplyPending();
+
+	/**
+	 * True if the creature in the slot at Index is inside one of its action calls, so freeing it would destroy state in
+	 * use and it must wait. Then logs a warning (every time) and raises an ensure (once per session), since only an
+	 * action call made outside a hold gets here.
+	 */
+	bool MustWaitForActionCall(const int32 Index) const;
 
 	/** True while a hold is running, when additions and removals wait for the outermost one to return. */
 	bool AreChangesHeld() const
@@ -118,7 +127,7 @@ private:
 	/** Creatures added while changes are held, in the order of the slots they will occupy. */
 	TArray<FPendingAdd> PendingAdds;
 
-	/** Creatures removed while changes are held. */
+	/** Creatures removed while changes are held, and ones removed inside their own action call, which wait for the next hold. */
 	TArray<FEcoAgentHandle> PendingRemovals;
 
 	/** Holds running now, nested ones included; changes are applied when it falls back to 0. */

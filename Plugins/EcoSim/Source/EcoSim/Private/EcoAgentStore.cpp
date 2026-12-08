@@ -3,6 +3,7 @@
 #include "EcoAgentStore.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
+#include "EcoSimLog.h"
 
 FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
 {
@@ -21,19 +22,8 @@ FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, con
 
 bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 {
-	if (!AreChangesHeld())
-	{
-		if (!Find(Handle))
-		{
-			return false;
-		}
-
-		Vacate(Handle.Index);
-		return true;
-	}
-
 	// A pending creature's slot is new, so its generation is 1; a handle with another generation never named it.
-	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
+	FPendingAdd* const Pending = AreChangesHeld() ? PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; }) : nullptr;
 	if (Pending)
 	{
 		const bool bWasLive = !Pending->bCancelled;
@@ -41,10 +31,16 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 		return bWasLive;
 	}
 
-	// Find skips a creature already removed in this loop, so it is listed once.
+	// Find skips a creature already removed during this hold, so it is listed once.
 	if (!Find(Handle))
 	{
 		return false;
+	}
+
+	if (!AreChangesHeld() && !MustWaitForActionCall(Handle.Index))
+	{
+		Vacate(Handle.Index);
+		return true;
 	}
 
 	Slots[Handle.Index].bRemoving = true;
@@ -132,14 +128,41 @@ void FEcoAgentStore::Vacate(const int32 Index)
 	FreeSlots.Add(Index);
 }
 
+bool FEcoAgentStore::MustWaitForActionCall(const int32 Index) const
+{
+	const FEcoRunningPlan& Plan = Slots[Index].State.RunningPlan;
+	if (!Plan.bInActionCall)
+	{
+		return false;
+	}
+
+	const TArray<FEcoPlanAction>& Actions = Slots[Index].State.Planning.Actions;
+	const FEcoActionIndex Action = Plan.Cursor.GetCurrentAction();
+	const FName Name = Actions.IsValidIndex(Action) ? Actions[Action].DebugName : NAME_None;
+	const FString Message = FString::Printf(TEXT("EcoSim: a creature removed during its own action %s outside a hold waits for the next hold to free it."), *Name.ToString());
+
+	// The warning repeats for every such removal; the ensure, with its callstack, fires once per session.
+	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+	ensureMsgf(false, TEXT("%s"), *Message);
+	return true;
+}
+
 void FEcoAgentStore::ApplyPending()
 {
+	// A creature still inside one of its action calls stays listed, and is freed by the first apply that finds it out of the call.
+	TArray<FEcoAgentHandle> StillInCall;
 	for (const FEcoAgentHandle& Handle : PendingRemovals)
 	{
+		if (MustWaitForActionCall(Handle.Index))
+		{
+			StillInCall.Add(Handle);
+			continue;
+		}
+
 		Vacate(Handle.Index);
 	}
 
-	PendingRemovals.Reset();
+	PendingRemovals = MoveTemp(StillInCall);
 
 	// Every pending creature gets the slot its handle names, even a cancelled one, which is then vacated at once.
 	for (const FPendingAdd& Pending : PendingAdds)

@@ -552,4 +552,88 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	return true;
 }
 
+namespace
+{
+	/** Swallows the ensure a removal raises when it cannot free a creature inside one of its action calls; not counted, as an ensure fires once per session. */
+	bool IsWaitingRemoval(const FEnsureHandlerArgs& Args)
+	{
+		return FCString::Strstr(Args.Message, TEXT("waits for the next hold to free it")) != nullptr;
+	}
+
+	/** Runs one loop over Store, as the subsystem's tick does, and returns the creatures it visited. */
+	TArray<FEcoAgentHandle> TickStoreNotingVisits(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
+	{
+		TArray<FEcoAgentHandle> Visited;
+		Store.ForEach([&](FEcoAgentState& State)
+		{
+			Visited.Add(State.Handle);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
+		});
+
+		return Visited;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits, "EcoSim.Agents.Update.SelfRemovalOutsideHoldWaits", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The rabbit's Tick removes the rabbit; its End notes whether the state it runs on is still whole.
+	GetTestAction(Store, Rabbit).OnTick = MakeRemoval(Store, Rabbit);
+	bool bStateWholeAtEnd = false;
+	GetTestAction(Store, Rabbit).OnEnd = [&bStateWholeAtEnd, Rabbit](FEcoActionContext& Context)
+	{
+		bStateWholeAtEnd = Context.State.Handle == Rabbit && Context.State.Definitions.Actions.Num() == 1;
+	};
+
+	// Breaks the rule on purpose: the action call runs outside any hold, so the removal nested in it is the outermost.
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestTrue(TEXT("The action still ends once, as aborted, after its Tick returns"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("On state the removal did not free"), bStateWholeAtEnd);
+	TestTrue(TEXT("Afterwards the rabbit is not found or counted"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	TestFalse(TEXT("Nor visited by the next loop"), TickStoreNotingVisits(Store, Scratch, 2).Contains(Rabbit));
+	TestEqual(TEXT("Which frees it: the next creature takes its slot"), Store.Add(FEcoAgentDefinitions(), 0.3).Index, Rabbit.Index);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits, "EcoSim.Agents.Update.DirectStoreRemovalDuringActionWaits", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The rabbit's Tick removes it from the store directly, skipping EcoAgentUpdate::Remove, outside any hold.
+	bool bRemoved = false;
+	bool bStateWholeAfterRemoval = false;
+	GetTestAction(Store, Rabbit).OnTick = [&Store, &bRemoved, &bStateWholeAfterRemoval, Rabbit](FEcoActionContext& Context)
+	{
+		bRemoved = Store.Remove(Rabbit);
+		bStateWholeAfterRemoval = Context.State.Handle == Rabbit && Context.State.Definitions.Actions.Num() == 1 && Context.InstanceData.IsValid();
+	};
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestTrue(TEXT("The removal reports success"), bRemoved);
+	TestTrue(TEXT("But leaves the state the Tick still runs on whole"), bStateWholeAfterRemoval);
+	TestTrue(TEXT("Afterwards the rabbit is not found or counted"), Store.Find(Rabbit) == nullptr && Store.Num() == 0);
+	TestFalse(TEXT("Nor visited by the next loop"), TickStoreNotingVisits(Store, Scratch, 2).Contains(Rabbit));
+	TestEqual(TEXT("Which frees it: the next creature takes its slot"), Store.Add(FEcoAgentDefinitions(), 0.3).Index, Rabbit.Index);
+	TestEqual(TEXT("A direct store removal never ends the action: only EcoAgentUpdate::Remove does"), Calls.Ends, 0);
+	return true;
+}
+
 #endif
