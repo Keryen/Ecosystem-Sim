@@ -8,18 +8,27 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 - Planning-chat audit of f30929e..9663244: no bugs. Fixes (764d39e): `EcoAgentUpdate.h` states that a plan chosen at a re-score starts its first action on the next frame; DrinksAgainWhenThirstReturns asserts that start frame and counts re-scores; a new frame-update test shows an action that fails as it starts is retried at most once per interval; goals.md says a failed goal waits one re-score interval; the previous entry names the carried-over entry.
 - Point 30 (Enrique took Claude's lean): a goal that failed less than Discouragement Seconds ago can take over a free creature but cannot interrupt a running plan, and is not searched while a plan runs (`FEcoGoalMemory::IsDiscouraged`). Fixes the audit's starvation case: a Hunt whose Chase fails at every start restarted a 2-second Drink at each re-score, so the fox never drank. Test-first, mutation-checked; GoalWithoutPlanDoesNotInterrupt now turns failures off so it still pins point 27. Goals guide, the two discouragement tooltips, architecture.md and point 29's cost updated.
 - Point 22's warning repeats per retry and per creature: logged once per action and need in M4, when actions are shared (note, decisions and the M4 species task in plan.md).
+- Planning-chat audit of 9663244..0e90b52: no bugs; three design questions and a text fix, settled with Claude's leans (m2-executor.md points 31-33):
+  - Point 31 (f4a83f0): a goal without a plan is not discouraged; `FEcoGoalMemory` remembers the facts its search started from (`RecordNoPlan`, `FindNoPlan`) and `UpdatePlan` skips it until they change, then a plan found can interrupt. Fixes a rabbit walking past food it saw while drinking. Test-first, mutation-checked (restoring the discouragement fails four tests).
+  - Point 32: an emergency goal held back after one failure (Flee failing at Start) is accepted for M2; revisit with alertness (M5) or fleeing (M6).
+  - Point 33 (8c64c75): a running plan is dropped only when its goal is met or a better goal has a plan, so a Drink that brings thirst to 0 before it ends still succeeds. Test written first and seen failing for the right reason (the Drink was aborted).
+  - Point 4 (6b7f455): the Discouragement Seconds tooltip, goals.md and `IsDiscouraged` say failures do not hold a goal back when Failure Discouragement is 1.
+- `GenerateProjectFiles.bat`, `RunTests.bat` and the project-file hook read the engine folder from `UE_ROOT` (this machine: `C:\Program Files\Epic Games\UE_5.8`); README's build section and CLAUDE.md's engine-source path follow. The fix branch was merged with master locally; the hook had been failing silently since the old path does not exist here.
 
 **Decisions** (also in decisions.md)
 - Point 30, and the NeedNotRelieved warning becoming once per action and need in M4.
+- Points 31-33; the build scripts read the engine from `UE_ROOT`.
 
 **Open questions** (for planning)
 - When locomotion brings an open-ended fallback (a wander), a goal that failed once waits the full Discouragement Seconds before it can interrupt it (point 30); revisit then.
+- Once the world check is wired, a goal's no-plan record must expire (after Discouragement Seconds), since a search then depends on more than facts (point 31).
+- The debug view does not show `PlanStatus` yet; a goal skipped because its facts are unchanged shows the remembered NoPlan (M3, or the M2 debug-view piece).
 - Carried over: as in the 2026-12-07 entry labelled "M2 executor: points 22-29 and the subsystem wiring".
 
 **Next task**
 - M2 executor piece 3: removal and re-entry (End called once when a creature is removed, an abort or goal change from inside an action, the IsValidIndex ensure, a parent tag left out of its own group), with point 30's hold-back kept in mind for aborts from inside an action. Then pieces 4-6 as in the previous entry.
 
-**Numbers**: 164 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 40 agents (11 store, 18 planning, 4 update, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 24 actions (19 execution, 5 action). Benchmark unchanged: 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+**Numbers**: 166 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 40 agents (11 store, 18 planning, 4 update, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 26 actions (21 execution, 5 action). Benchmark unchanged: 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
 
 ## 2026-12-07 (M2 executor: points 22-29 and the subsystem wiring)
 
