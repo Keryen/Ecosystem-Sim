@@ -1,5 +1,5 @@
-# Line endings for lines typed in editors that read EditorConfig (Visual Studio, Rider, VS Code).
-# Git stores and checks out text files with LF; batch files keep CRLF (see .gitattributes).
+# Line endings for lines typed in editors that read EditorConfig: Visual Studio and Rider natively, VS Code only with the EditorConfig extension.
+# Git checks out text files with LF; batch files keep CRLF (see .gitattributes).
 root = true
 
 [*]

@@ -18,16 +18,24 @@ class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
 	GENERATED_BODY()
 
 public:
-	/** Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its handle. */
+	/**
+	 * Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its
+	 * handle. Added during the subsystem's tick or a removal, the creature exists only once that ends.
+	 */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
 
 	/**
-	 * Removes the creature, first ending its running action as aborted so the action can release what it holds; false if
-	 * the handle finds nothing. Safe during the subsystem's tick, even from the creature's own action.
+	 * Removes the creature, first ending its running action as aborted so the action can release what it holds. Returns
+	 * true if the handle named a living creature when the call began, or a creature added during the current tick or
+	 * removal; false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
 	 */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
 
-	/** The creature's state, or nullptr if the handle finds nothing. Valid until the next AddAgent outside the subsystem's tick. */
+	/**
+	 * The creature's state, or nullptr if the handle finds nothing. The pointer can die at the next AddAgent outside the
+	 * subsystem's tick, and when the tick or an outermost RemoveAgent returns, as creatures added meanwhile join then.
+	 * Keep handles, not pointers.
+	 */
 	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
 

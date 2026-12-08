@@ -1,4 +1,5 @@
-# Normalise line endings for text files: LF in the repository and on disk, on every OS (batch files keep CRLF below)
+# Normalise line endings for text files: LF in the repository and, on checkout, on disk on every OS (batch files keep CRLF below).
+# Unreal saves .ini, .uproject and .uplugin files with CRLF on Windows; git stores them as LF again when they are committed.
 * text=auto eol=lf
 
 *.cs text

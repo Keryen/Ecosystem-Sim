@@ -1,6 +1,6 @@
 # Decision log
 
-Add new decisions under "Current decisions": date, decision, why, in a few lines; details belong in the design note the entry points to. When a decision changes, move the old entry to "Superseded" with a pointer to the one that replaced it; nothing is deleted, so the reasons for each change stay readable.
+Add new decisions under "Current decisions": date, decision, why, in a few lines; details belong in the design note the entry points to. When a decision changes, move the old entry to "Superseded" with a pointer to the one that replaced it, so the reasons for each change stay readable. Entries are kept short; the full wording of entries written before 2026-12-08 is in git history.
 
 ## Current decisions
 
@@ -54,6 +54,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 - 2026-12-03: The minimal debug view is a Gameplay Debugger category; `EcoDebug::DescribeAgent` builds its lines so it is tested without a world. Rewind Debugger evaluated in M3.
 - 2026-12-03: The plan executor (docs/notes/m2-executor.md): stateless `FEcoAction` with Start, Tick and an End always called; instance data per running action; planning on goal change and when a plan ends; effects applied on success; graceful abort through End(Aborted). Actions order adapters and poll handles (Anguelov).
 - 2026-12-03: A plan that ends re-scores in the same frame (actions step before goals). Creatures added during the subsystem's loop exist from its end, so the store's array never changes under the loop.
+  - 2026-12-08 change (point 37): the array changes only when the outermost loop or removal ends; a creature added or removed during either joins or goes then.
 - 2026-12-03: The Gameplay Ability System is not the execution layer: its draw is replication, not a version 1 goal.
 - 2026-12-03: Mutation checks stay manual and are noted in the commit. Why: kept scripts break as code changes, and Clang tools don't fit MSVC builds.
 - 2026-12-04: Naming: `FEcoPlan…` is what the planner reads, `…Definition` is what designers author. One-file helpers go in anonymous namespaces; header-only internals in `UE::EcoSim::Private`.

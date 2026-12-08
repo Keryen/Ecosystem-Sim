@@ -53,7 +53,7 @@ struct ECOSIM_API FEcoAgentStore
 
 	/**
 	 * Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for.
-	 * Must not run while changes are held (inside another ForEach or a removal); it then does nothing.
+	 * Must not run while changes are held (inside another ForEach or a removal); it then raises an ensure and does nothing.
 	 */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 

@@ -81,7 +81,8 @@ struct ECOSIM_API FEcoActionContext
 /**
  * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
- * executor calls Start once, Tick every frame while it reports Running, and End exactly once however it ends.
+ * executor calls Start once, Tick every frame while it reports Running, and End once however it ends while the world
+ * runs. End is not guaranteed when the world ends, and a direct FEcoAgentStore::Remove never calls it.
  */
 USTRUCT()
 struct ECOSIM_API FEcoAction
@@ -99,7 +100,10 @@ struct ECOSIM_API FEcoAction
 	/** Called every frame while the action reports Running. The base action succeeds on its first tick. */
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const;
 
-	/** Called exactly once when the action ends, however it ends: release anything it claimed here. */
+	/**
+	 * Called once when the action ends, however it ends while the world runs: release anything it claimed here. Not
+	 * guaranteed when the world ends, nor called after a direct FEcoAgentStore::Remove (EcoAgentUpdate::Remove calls it).
+	 */
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 
 	/** Name shown in the debugger, for telling apart two actions of the same type (Go To Water, Go To Food). */

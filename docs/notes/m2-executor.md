@@ -42,7 +42,7 @@ Revisit with what stood out to Enrique in Anguelov, Ramsey, Côté and the Subna
 ## Settled after the planning-chat review (2026-12-03, Enrique)
 
 12. A plan that ends asks for a re-score now (`EcoGoals::RequestEvaluation` sets the next re-score time to now), and each tick steps running actions before re-scoring goals, so the re-score happens in the same frame through the one scoring path.
-13. Creatures added or removed during the subsystem's tick take effect when the loop ends, so the slot array never changes under it. A creature removed mid-loop stays alive, and may still be updated, for the rest of that frame; a creature added mid-loop gets its handle at once (the slot past the end it will occupy) but is created, and findable, only after the loop; removing one added in the same loop cancels it. Chosen by Enrique over a chunked array with stable slots: one extra frame of life is simpler than managing a chunked layout, which also allocates 16 KB chunks far beyond what the slots need.
+13. (Amended by points 34 and 37.) Creatures added or removed during the subsystem's tick take effect when the loop ends, so the slot array never changes under it. A creature removed mid-loop stays alive, and may still be updated, for the rest of that frame; a creature added mid-loop gets its handle at once (the slot past the end it will occupy) but is created, and findable, only after the loop; removing one added in the same loop cancels it. Chosen by Enrique over a chunked array with stable slots: one extra frame of life is simpler than managing a chunked layout, which also allocates 16 KB chunks far beyond what the slots need.
 
 ## Settled after the planning-chat audit (2026-12-04, Enrique)
 

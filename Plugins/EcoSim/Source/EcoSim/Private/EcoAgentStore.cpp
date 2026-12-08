@@ -93,7 +93,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	{
 		for (FSlot& Slot : Slots)
 		{
-			// Checked at each slot's turn, so a creature removed earlier in the loop is skipped.
+			// Checked at each slot's turn, so a creature removed earlier in the hold is skipped.
 			if (Slot.bInUse && !Slot.bRemoving)
 			{
 				Visit(Slot.State);
@@ -181,7 +181,8 @@ void FEcoAgentStore::ApplyPending()
 
 void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// Slots removed during the loop are still in use until it ends.
+	// Slots removed during a hold stay in use until it returns, or until a later hold for a creature that was inside an
+	// action call then.
 	for (FSlot& Slot : Slots)
 	{
 		if (Slot.bInUse)
