@@ -2,6 +2,31 @@
 
 Newest first. Keep the last ~10 entries; older ones are summarised at the bottom.
 
+## 2026-12-08 (M2 executor: pieces 3 and 4)
+
+**Done**
+- Piece 3a (f67ddfe): a group's parent tag is never a member of its own group; a plan naming an action index out of range fails (ensure, reason MissingAction) instead of reading past the array.
+- Piece 3b-i (ec7eab5): `EcoPlanExecution::Abort` ends the running action as aborted and drops the plan, without recording a failure. Asked for during the creature's own Start, Tick or End, it waits until the call returns (`bInActionCall`, `bAbortDeferred`), the call's result is ignored and End never runs twice; a goal switch whose aborted End removes the creature leaves it with no plan. The first naive version recursed forever (End, Abort, End), which the tests caught.
+- Piece 3b-ii (808cb0a, point 34): `EcoAgentUpdate::Remove` aborts the creature's action, then removes it; `RemoveAgent` uses it. A creature removed during the store's loop is flagged in its slot: no longer found, counted or visited, its state kept until the loop ends. Outside the loop, removing a creature again from the End its removal is running is left to the outer removal, so the slot is never freed mid-call.
+- Piece 4a (0cd3a99, point 35): the subsystem's `AddReferencedObjects` reports, through the store, every creature's need definitions (a need curve can point to a curve asset, missed by point 15), actions and running action data, including creatures removed or added during the loop. Rule from Enrique: GC references are reported in code; UPROPERTY only for editor, Blueprint or debugging.
+- Piece 4b (77c6d80, point 36): `FEcoActionContext::Simulation` is the subsystem running the creature, passed as an explicit last parameter (no default) through the update and executor functions; tests pass `nullptr`. A creature's state holds its handle (`FEcoAgentState::Handle`), written by the store; `FEcoAgentHandle` moved to `EcoAgentHandle.h` and gained a defaulted `==`. The `UpdatePlan` comment, stale since points 31 and 33, was fixed.
+- `EngineAssociation` is "5.8" (5659cc3), after the launcher registered this machine's 5.8 install in `LauncherInstalled.dat`, the only place the engine resolves "5.8" from.
+- Every piece test-first with hand mutations (5, 6, 6 and 6 for 3b-i to 4b, all caught); the test action gained OnStart, OnTick and OnEnd callbacks, a nested-call check and two object fields for the GC tests.
+
+**Decisions** (also in decisions.md)
+- Points 34-36 of docs/notes/m2-executor.md; the GC reporting rule; `EngineAssociation` "5.8".
+
+**Open questions** (for planning)
+- A creature that removes itself still finishes its own update that frame, so a re-score due then may install a plan that never runs (point 34); harmless, revisit only if the debugger shows it.
+- No test covers the subsystem reaching the End of an action aborted by a goal switch (same `EndAction` path as the tested ones).
+- CLAUDE.md and the entry below give the engine path as `C:\Program Files\Epic Games\UE_5.8`; this machine's is `C:\Unreal Engine\UE_5.8`. Both work through `UE_ROOT`; CLAUDE.md could say "the folder `UE_ROOT` names" only.
+- Carried over: as in the entry below.
+
+**Next task**
+- M2 executor piece 5: the debug view shows the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus` and the goals skipped for unchanged facts. Then piece 6 (programmer guide for C++ actions, including `Abort`, removal from inside an action, `Context.Simulation` and weak references to actors) and tick the executor task.
+
+**Numbers**: 182 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 49 agents (13 store, 19 planning, 8 update, 2 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 33 actions (28 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-08
 
 **Done**
@@ -268,39 +293,9 @@ Newest first. Keep the last ~10 entries; older ones are summarised at the bottom
 
 **Numbers**: 104 tests passing: 66 planner (8 registry, 5 world state, 38 search, 4 scratch, 7 trace, 4 cursor), 13 needs (8 state, 5 definition), 12 agents (5 store, 4 component, 3 debug) and 13 goals (4 definition, 9 selection). Benchmark unchanged since 2026-12-02: 20 actions 1.20e+06 plans per second, 50 actions 6.96e+05, 100 actions 5.81e+05.
 
-## 2026-12-02 (session spanning 2026-12-01 to 2026-12-02)
-
-**Done**
-- M2 reading for the action contract; design note docs/notes/m2-action-contract.md, settled with Enrique on 2026-12-01 and 2026-12-02.
-- M2 task "Action contract, part 2", test-first, code by Claude in reviewed pieces:
-  - `FEcoActionDef`: `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue`, `EffectsFalse`, `Cost`, `bHasWorldCheck`, in that order. All test actions use designated initializers.
-  - Search: nodes hold facts still needed true and still needed false (facts true now no longer drop out, which fixes the rabbit resting at the food); relevance, children, goal test and heuristic cover both; nodes needing a fact both ways are pruned; the state key is a struct (needed true, needed false, depth).
-  - `FEcoFactRegistry::AddExclusiveGroup` and `GetExclusiveEffectsFalse`.
-  - `IEcoWorldCheck` (EcoWorldCheck.h): nullable pointer in the request, asked only for flagged actions and only for children the search would add; `FailedWorldCheck` trace event; trace entries hold NeededTrue and NeededFalse.
-  - Cost guard: costs of 0 or less are unusable, with a development `ensure`. The test uses Core's `FEnsureScope`, because an ensure logs about 20 error lines that expected-error filters cannot match.
-  - Oracle: a third run with false preconditions and effects, overlaps included. Eight search mutations, each caught by at least one test.
-- Benchmarks about 15-20% slower than M1, from the larger state key; not optimised (plan cache and speed are M8 questions).
-- architecture.md aligned with the new action contract.
-
-**Decisions** (also in decisions.md)
-- False preconditions and effects, with exclusive groups in the registry; replaces the enum-facts question.
-- Plan treats costs of 0 or less as unusable, with a development ensure; an unknown fact needed false counts as false.
-- `IEcoWorldCheck` answers valid or not; no cache of its results in Plan.
-- `FEcoActionDef` stays an aggregate with designated initializers; no convenience constructors.
-
-**Open questions** (for planning)
-- Context costs: lean is costs computed by the caller before the search from the current position, since a regressive search does not know where an action starts and the heuristic needs fixed costs. Also decide whether `IEcoWorldCheck` is still needed once one path query gives both cost and reachability.
-- Plan candidates: decisions.md and architecture.md say one candidate per nearby resource, plan.md says candidates are roots of one search (Conway). Decide in the context-costs task, then align the docs.
-- An exclusive group declared before its facts are registered silently drops them; fine while EcoSim registers all tags first.
-- Fact budget: 64 facts per species; each exclusive group value costs one. Set each M2 species' budget in its first design note.
-- Carried over: brief non-goals (save/load, multiplayer); genes blend or pick (M5); M7 reproducibility scope; M5 alertness stored or derived; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps.
-
-**Next task**
-- M2: agent component and needs. Reading list with the matching "To consider in EcoSim" items, then the design note.
-
-**Numbers**: 62 planner tests passing (8 registry, 5 world state, 38 search, 4 scratch, 7 trace). Benchmark (Development Editor): 20 actions 1.20e+06 plans per second (0.836 µs), 50 actions 6.96e+05 (1.438 µs), 100 actions 5.81e+05 (1.723 µs); scaling with 10/30/60 dead ends 1.531/5.925/17.97 µs; competition 3.132 µs.
-
 ## Earlier sessions (summary)
+
+2026-12-01 to 2026-12-02: M2 started with the action contract (design note docs/notes/m2-action-contract.md). Built test-first in reviewed pieces: `FEcoActionDef` with true and false preconditions and effects, cost and a world-check flag; search nodes holding facts still needed true and still needed false (fixing the rabbit resting at the food), with nodes needing a fact both ways pruned; exclusive groups in the fact registry; the nullable `IEcoWorldCheck`, asked only for flagged actions; costs of 0 or less unusable, with a development ensure tested through Core's `FEnsureScope`; a third oracle run and eight search mutations. Benchmarks about 15-20% slower than M1 from the larger state key, left for M8. Decisions: false preconditions and effects with exclusive groups instead of enum facts; `IEcoWorldCheck` answers valid or not, uncached; `FEcoActionDef` stays an aggregate. Its open questions (context costs, plan candidates, groups declared before their facts, the 64-fact budget) were settled in later notes or carried into later entries. Last numbers: 62 planner tests; 20 actions 1.20e+06 plans per second.
 
 2026-11-30: M1 quiz done and reviewed (worth re-reading: the heuristic's admissibility rule, and what negative effects do to backward search). A docs-vs-code audit from the planning chat fixed wording in plan.md, brief.md, decisions.md (two entries superseded), the M1 notes and references.md; no decisions or code changed. Its open questions (plan candidates as search roots, a floor for runtime costs, the procedural-check hook, negative effects or enum facts, the fact budget, when to review module dependencies) were settled in M2's notes or carried into later entries.
 
