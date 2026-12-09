@@ -4,6 +4,55 @@
 #include "EcoAgentState.h"
 #include "Math/UnrealMathUtility.h"
 
+namespace
+{
+	/** The goal's tag name, or its place in the list when it has no tag. */
+	FString GetGoalName(const FEcoAgentState& State, const int32 Goal)
+	{
+		const FEcoGoalDefinition* const Definition = State.Definitions.Goals.IsValidIndex(Goal) ? &State.Definitions.Goals[Goal] : nullptr;
+		return Definition && Definition->Tag.IsValid() ? Definition->Tag.ToString() : FString::Printf(TEXT("(goal %d, no tag)"), Goal);
+	}
+
+	/** The action's name as the planner knows it, or its place in the list when there is no such action. */
+	FString GetActionName(const FEcoAgentState& State, const FEcoActionIndex Action)
+	{
+		return State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].DebugName.ToString() : FString::Printf(TEXT("(missing action %d)"), Action);
+	}
+
+	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
+	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan)
+	{
+		const bool bFactsUnchanged = Score.Skip == EEcoGoalSkip::FactsUnchanged;
+		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
+		{
+			return TEXT("plan found");
+		}
+
+		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
+		{
+			return bFactsUnchanged ? TEXT("no plan; facts unchanged, not searched again") : TEXT("no plan");
+		}
+
+		if (Score.PlanStatus == EEcoPlanSearchStatus::BudgetExhausted)
+		{
+			return bFactsUnchanged ? TEXT("search ran out of budget; facts unchanged, not searched again") : TEXT("search ran out of budget");
+		}
+
+		if (Score.Skip == EEcoGoalSkip::WaitingToRetry)
+		{
+			return TEXT("failed; waits one re-score before retrying");
+		}
+
+		if (Score.Skip == EEcoGoalSkip::HeldBackWhileBusy)
+		{
+			return TEXT("failed recently; may not interrupt the running plan");
+		}
+
+		const bool bIsRunningPlansGoal = Score.Goal == Plan.Goal && Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+		return bIsRunningPlansGoal ? TEXT("following its plan") : TEXT("");
+	}
+}
+
 FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now)
 {
 	FEcoAgentDebugInfo Info;
@@ -21,8 +70,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	{
 		FEcoGoalDebugLine& Line = Info.Goals.AddDefaulted_GetRef();
 		const FEcoGoalDefinition* const Goal = State.Definitions.Goals.IsValidIndex(Score.Goal) ? &State.Definitions.Goals[Score.Goal] : nullptr;
-		const bool bHasTag = Goal && Goal->Tag.IsValid();
-		Line.Name = bHasTag ? Goal->Tag.ToString() : FString::Printf(TEXT("(goal %d, no tag)"), Score.Goal);
+		Line.Name = GetGoalName(State, Score.Goal);
 		Line.NeedName = Goal && Goal->Need.IsValid() ? Goal->Need.ToString() : FString(TEXT("(fallback)"));
 		Line.Urgency = Score.Urgency;
 		Line.Weight = Score.Weight;
@@ -31,8 +79,36 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.Score = Score.Score;
 		Line.bIsCurrent = Score.Goal == State.GoalMemory.CurrentGoal;
 		Line.bIsMet = Score.bIsMet;
+		Line.Planning = DescribePlanning(Score, State.RunningPlan);
 	}
 
 	Info.SecondsToNextEvaluation = FMath::Max(State.NextEvaluationTime - Now, 0.0);
+
+	const FEcoRunningPlan& Plan = State.RunningPlan;
+	if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Running)
+	{
+		Info.PlanGoal = GetGoalName(State, Plan.Goal);
+		for (const FEcoActionIndex Action : Plan.Cursor.GetActions())
+		{
+			Info.PlanSteps.Add(GetActionName(State, Action));
+		}
+
+		Info.CurrentStep = Plan.Cursor.GetStep();
+	}
+	else
+	{
+		const bool bAnyGoalScores = State.LastEvaluation.Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
+		Info.NoPlanReason = bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
+	}
+
+	const FEcoPlanFailure& Failure = State.GoalMemory.LastPlanFailure;
+	if (Failure.Goal != INDEX_NONE)
+	{
+		Info.FailedGoal = GetGoalName(State, Failure.Goal);
+		Info.FailedAction = GetActionName(State, Failure.Action);
+		Info.FailureReason = Failure.Reason.ToString();
+		Info.SecondsSinceFailure = FMath::Max(Now - Failure.Time, 0.0);
+	}
+
 	return Info;
 }

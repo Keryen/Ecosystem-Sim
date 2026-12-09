@@ -94,4 +94,112 @@ bool FEcoAgentDebugTest_OverdueRescoreShowsZero::RunTest(const FString& Paramete
 	return true;
 }
 
+namespace
+{
+	/** A rabbit with the goals Drink and Explore and the actions GoToWater and Drink, all named. */
+	FEcoAgentState MakeRabbitWithNames()
+	{
+		FEcoAgentState Rabbit;
+		Rabbit.Definitions.Goals.AddDefaulted(2);
+		Rabbit.Definitions.Goals[0].Tag = TAG_AgentDebugTest_Drink.GetTag();
+		Rabbit.Definitions.Goals[1].Tag = TAG_AgentDebugTest_Explore.GetTag();
+		Rabbit.Planning.Actions.AddDefaulted(2);
+		Rabbit.Planning.Actions[0].DebugName = TEXT("GoToWater");
+		Rabbit.Planning.Actions[1].DebugName = TEXT("Drink");
+		return Rabbit;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesRunningPlan, "EcoSim.Agents.Debug.DescribesRunningPlan", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	FEcoPlanActionIndices Plan;
+	Plan.Append({ 0, 1 });
+	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
+	Rabbit.RunningPlan.Cursor.Advance();
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
+
+	TestEqual(TEXT("The plan names the goal it serves"), Info.PlanGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
+	TestTrue(TEXT("Its steps are listed by action name, the finished one included"), Info.PlanSteps == TArray<FString>({ TEXT("GoToWater"), TEXT("Drink") }));
+	TestEqual(TEXT("The running step is the second"), Info.CurrentStep, 1);
+	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_NoPlanSaysWhy, "EcoSim.Agents.Debug.NoPlanSaysWhy", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 0 }, { .Goal = 1 } };
+	const FEcoAgentDebugInfo Calm = EcoDebug::DescribeAgent(Rabbit, 0.0);
+
+	Rabbit.LastEvaluation.Ranked[0].Score = 2.f;
+	Rabbit.LastEvaluation.Ranked[0].PlanStatus = EEcoPlanSearchStatus::NoPlan;
+	const FEcoAgentDebugInfo Stuck = EcoDebug::DescribeAgent(Rabbit, 0.0);
+
+	TestTrue(TEXT("With no plan, no steps are listed"), Calm.PlanSteps.IsEmpty() && Calm.CurrentStep == INDEX_NONE && Calm.PlanGoal.IsEmpty());
+	TestEqual(TEXT("When no goal scores above 0, it says so"), Calm.NoPlanReason, FString(TEXT("no goal scores above 0")));
+	TestEqual(TEXT("When goals score but none has a plan, it says so"), Stuck.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned, "EcoSim.Agents.Debug.DescribesHowEachGoalWasPlanned", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	Rabbit.Definitions.Goals.AddDefaulted(6);
+	FEcoPlanActionIndices Plan;
+	Plan.Add(1);
+	Rabbit.RunningPlan = { .Goal = 7, .Cursor = FEcoPlanCursor(Plan) };
+	Rabbit.LastEvaluation.Ranked = {
+		{ .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found },
+		{ .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::NoPlan },
+		{ .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted },
+		{ .Goal = 3, .PlanStatus = EEcoPlanSearchStatus::NoPlan, .Skip = EEcoGoalSkip::FactsUnchanged },
+		{ .Goal = 4, .Skip = EEcoGoalSkip::WaitingToRetry },
+		{ .Goal = 5, .Skip = EEcoGoalSkip::HeldBackWhileBusy },
+		{ .Goal = 6 },
+		{ .Goal = 7 } };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
+
+	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 8))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("A plan was found"), Info.Goals[0].Planning, FString(TEXT("plan found")));
+	TestEqual(TEXT("Searched, no plan"), Info.Goals[1].Planning, FString(TEXT("no plan")));
+	TestEqual(TEXT("Searched, the budget ran out"), Info.Goals[2].Planning, FString(TEXT("search ran out of budget")));
+	TestEqual(TEXT("Not searched again from the same facts"), Info.Goals[3].Planning, FString(TEXT("no plan; facts unchanged, not searched again")));
+	TestEqual(TEXT("Waiting to retry"), Info.Goals[4].Planning, FString(TEXT("failed; waits one re-score before retrying")));
+	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
+	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
+	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastFailure, "EcoSim.Agents.Debug.DescribesLastFailure", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	const FEcoAgentDebugInfo NeverFailed = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	Rabbit.GoalMemory.LastPlanFailure = { .Goal = 0, .Action = 1, .Reason = TEXT("NeedNotRelieved"), .Time = 2.0 };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25);
+
+	TestTrue(TEXT("A creature that never failed shows no failure"), NeverFailed.FailedGoal.IsEmpty());
+	TestEqual(TEXT("The failure names its goal"), Info.FailedGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
+	TestEqual(TEXT("Its action"), Info.FailedAction, FString(TEXT("Drink")));
+	TestEqual(TEXT("Its reason"), Info.FailureReason, FString(TEXT("NeedNotRelieved")));
+	TestNearlyEqual(TEXT("And how long ago it happened"), Info.SecondsSinceFailure, 3.25);
+	return true;
+}
+
 #endif

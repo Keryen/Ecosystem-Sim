@@ -41,6 +41,9 @@ struct ECOSIM_API FEcoGoalDebugLine
 
 	/** True when every fact the goal requires holds, which is why it scores 0. */
 	bool bIsMet = false;
+
+	/** How planning went for the goal at the last decision, in words (for example "plan found"); empty if it was never reached. */
+	FString Planning;
 };
 
 /** A creature's needs and goals in readable form: tag names and numbers, never raw ids. */
@@ -54,6 +57,24 @@ struct ECOSIM_API FEcoAgentDebugInfo
 
 	/** Seconds until the next goal re-score; 0 when it is due. */
 	double SecondsToNextEvaluation = 0.0;
+
+	/** Name of the goal the running plan serves; empty with no running plan. */
+	FString PlanGoal;
+
+	/** The running plan's actions by name, in order, finished steps included. */
+	TArray<FString> PlanSteps;
+
+	/** Index into PlanSteps of the running step; INDEX_NONE with no running plan. */
+	int32 CurrentStep = INDEX_NONE;
+
+	/** Why the creature has no running plan, in words; empty while it has one. */
+	FString NoPlanReason;
+
+	/** The creature's last failed plan: its goal and action by name, the reason, and how long ago; FailedGoal is empty if none failed. */
+	FString FailedGoal;
+	FString FailedAction;
+	FString FailureReason;
+	double SecondsSinceFailure = 0.0;
 };
 
 namespace EcoDebug
