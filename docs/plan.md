@@ -232,10 +232,11 @@ A Lague-style world built only from the framework, starting simple and adding th
 Run months of simulated time in minutes and read what happened.
 
 - [ ] Accelerated fixed-step mode with no rendering (commandlet or -nullrhi). Reproducible with a fixed seed: no frame time, local time or locale as inputs, agents updated in stable id order. A scenario's final ecological state is hashed and compared against a stored hash as a regression test (Kogelnig, AI and Games 2025)
-- [ ] Stats recorder to CSV: population per species, deaths by cause, resources
+- [ ] Stats recorder to CSV: population per species, deaths by cause, resources; one row per sample with simulated time, in a format the playground can load (shared column names), so a run can be charted in the browser
 - [ ] Trait drift in the recorder: mean and spread of each gene per species over time, plus a scenario that shows selection (for example, rabbits getting faster or more alert with foxes present)
 - [ ] Planner analytics in the same recorder: plan lengths, cumulative action frequency (the 80/20 curve), failed plans, planning calls per second and the peak number of planners per sliding window, plus a planning heat map of where in the level planning happens (Jacopin’s GDC measurements as reference). Success statistics pooled per species next to the per-agent failure memory (Conway)
 - [ ] In-editor population graph
+- [ ] Browser view of a run: the playground gains a mode that loads a recorder file and draws it with its own charts, next to a playground run for comparison; re-reading the picked file gives near-live updates during a headless run. Nothing ships in the plugin
 - [ ] Scenario presets: drought, no predators, doubled reproduction
 - [ ] Tune until rabbits and foxes coexist through the drought scenario, the thing Lague’s run couldn’t do. A crash followed by recovery counts as success, not only steady coexistence (Sylvester, RimWorld); any randomness in selection uses a seeded RNG so runs are reproducible
 
