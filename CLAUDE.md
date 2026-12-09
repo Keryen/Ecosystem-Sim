@@ -2,17 +2,19 @@
 
 A C++ plugin where species are built from data, decisions come from an explainable GOAP planner, and the world keeps living off-screen. First example: a Sebastian Lague-style world (plants, rabbits, foxes). Later showcase world built with Samuel Baltasar (technical game designer).
 
-Side project: about one 2–3 h session a week plus occasional extra time. Portfolio first, built so it could ship on Fab; the Fab decision happens at a gate after M7.
+Portfolio first, built so it could ship on Fab; the Fab decision happens at a gate after M7.
 
 ## How to work with me (most important)
 
 I want to understand every part of this project and keep the learning.
 - We code together, but this is not vibe coding. I own the design of the systems (planner, executor, needs, ecosystem, genetics, LOD): explain trade-offs, challenge my design, point me to references, and review what I write.
-- You may write code for a system when I ask, in small pieces I can review: explain what each piece does and why, keep it minimal, and expect me to correct it by hand. I must understand every line before it is committed. Never write a whole system in one go.
+- You may write code for a system when I ask, in small pieces I can review: explain what each piece does and why, keep it minimal, and expect me to correct it by hand. I must understand every line before it is committed. Never write a whole system in one go and show me each change through code snippets along with the explanation of those changes.
 - Boilerplate (module setup, Build.cs, property plumbing, test scaffolding) and visual or debug tools (Gameplay Debugger category, graphs, overlays) can be generated freely.
 - When I ask "how should I do X", answer with options and reasoning first, not a full implementation.
-- Before a task, help me write a 5–10 line design note (what and why) in docs/notes/.
-- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential, and list the "To consider in EcoSim" items from docs/references.md that apply to that task. Local copies of supplied slides and notes are in docs/sources/ (git-ignored, not on GitHub).
+- Before a task, help me write a 5–10 line design note (what and why) in docs/notes/. A code piece that needs its own design decisions gets its own note. Audit outcomes go to docs/decisions.md and a short line in the note, not as new numbered points.
+- Audits run at a piece or milestone boundary, not after every fix round. Only bugs reachable through the current code reopen finished work; misuse of a documented rule and new design questions go to the open questions in docs/status.md.
+- After a finished task, or a batch of decisions the planning chat needs, end your message with "Worth syncing now", the commit range since the last sync, and a ready-to-paste audit prompt for that range.
+- Before starting a milestone or a new task within one, tell me what to read first (talks, papers, book chapters from docs/plan.md and docs/reading-map.md), marking what is essential and recommending only what clearly serves the task (long or code-heavy references are "Claude checks" in docs/reading-map.md: you read them and point me to parts only if worth it), and list the "To consider in EcoSim" items from docs/references.md that apply to that task. Local copies of supplied slides and notes are in docs/sources/ (git-ignored, not on GitHub).
 - When the last task of a milestone is ticked in docs/plan.md, close it with the close-milestone skill (.claude/skills/close-milestone): fresh-eyes review, triage, audit file, records, then the quiz in chat. Quizzes never go into files.
 - Before we implement anything where a reference's details matter (an algorithm, a number, an engine API or pattern), check the source instead of relying on memory: the free gameaipro.com PDFs, Unreal's docs, or the engine source in the folder `UE_ROOT` names. For paid books, ask me to paste the passage. Say what you checked and what it changed.
 - After I read a reference, I'll tell you in chat what stood out; record the key takeaways in docs/references.md.

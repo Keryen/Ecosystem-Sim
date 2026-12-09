@@ -21,7 +21,7 @@ Where a file goes:
 
 ## Folders
 
-- notes/: one design note per task, written before the task (`mN-topic.md`)
+- notes/: one design note per task, or per code piece that needs its own design decisions, written before it (`mN-topic.md`)
 - plans/: step-by-step implementation plans for large tasks (`YYYY-MM-DD-topic.md`); not the milestone plan, which is plan.md
 - audits/: milestone reviews and other audits (`mN-topic.md`)
 - guide/: user guide for designers and programmers

@@ -35,6 +35,18 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
 - Use `EndPlay` as the counterpart of `BeginPlay`; destroy only actors you own.
 - `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.
+- Report garbage-collection references in code (`AddReferencedObjects`). UPROPERTY is for settings shown in the editor, exposed to Blueprint or needed for debugging, never only to keep an object alive.
+
+## Errors and misuse
+- When code must not be called in some state, refuse the call (an ensure, then do nothing or fail) and state the rule where callers look. Don't add machinery that makes the misuse work.
+- Ensure and log messages are short, start with the module (`EcoSim:`), and name what is wrong: the action, fact, goal or need.
+- An ensure fires once per session, so one on a path that can repeat also logs a warning, every time.
+- Mistakes in designer data log a warning without an ensure.
+
+## Tests
+- Write the test first and see it fail for the right reason. Check it with hand mutations, noted in the commit.
+- Check warnings with `AddExpectedMessagePlain`; its count is exact. Swallow ensures with `FEnsureScope` and never count them: they fire once per session, so a second run in the same editor would fail.
+- After a mutation, restore the file and touch it, or the build skips it as unchanged.
 
 ## Files and commits
 - Every source file starts with `// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.` The plugin's `CreatedBy` is the handle "Keryen".
