@@ -1,0 +1,17 @@
+# M2: debug view, plans and failures (executor piece 5)
+
+Settled by Enrique on 2026-12-09 (his leans on all four choices). Source checked the same day: Epic's HTN Gameplay Debugger category in the 5.8 engine source (an empty stub; its helper lists a plan's task names with `* ` on the current step).
+
+## Design note (what and why)
+
+- The view already shows needs and goals. It gains what the creature is doing and why it isn't doing something else (Higley and Conway's two questions; the history is M3): the plan, the running action, the last failure, and for each goal how planning for it went at the last decision, including goals that were not searched.
+- No plan at all gets its own line, the creature's "I've got nowhere to go!" (Higley), so an idle creature is never a mystery.
+- As now, `EcoDebug::DescribeAgent` builds plain data (tag and action names, never ids), tested without a world, and the category only draws it.
+- Debug code; the changes to runtime types are only what the view needs to read.
+
+## Settled (2026-12-09, Enrique)
+
+1. **Reading the plan.** `FEcoPlanCursor` keeps its actions private. Chosen: a const `GetActions()` on the cursor (planner module, one line). Other: copy the plan into `FEcoRunningPlan`, which duplicates it.
+2. **Goals that were not searched.** A goal skipped for unchanged facts now gets the same `PlanStatus` as one just searched, and goals skipped while waiting to retry, or held back from interrupting after a failure, get none. Chosen: `FEcoGoalScore` gains why a goal was not searched (an enum: facts unchanged since its last search found no plan, waiting to retry, held back while busy), set in `UpdatePlan` where each skip happens. Other: a single "reused" flag, which leaves the other two skips unexplained.
+3. **The plan's lines.** Chosen: `Plan for Goal.Drink:` then one line per step, with `>` on the running step as for goals; a step's line is its action name. Other: one joined line (`GoToWater > Drink`), shorter but harder to scan once plans grow.
+4. **The last failure.** Chosen: always shown when there is one, with its age: `Last failure: Goal.Drink, Drink, NeedNotRelieved, 3.2 s ago`. Other: hide it after a while, which hides it just when a designer comes back to look.
