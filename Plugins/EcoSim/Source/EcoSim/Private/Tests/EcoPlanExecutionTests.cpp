@@ -331,6 +331,13 @@ namespace
 		const FEcoGoalScore* const Score = State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Entry) { return Entry.Goal == Goal; });
 		return Score ? Score->PlanStatus : TOptional<EEcoPlanSearchStatus>();
 	}
+
+	/** Why Goal was not searched at the creature's last re-score; None if it was searched or never reached. */
+	EEcoGoalSkip GetSkip(const FEcoAgentState& State, const int32 Goal)
+	{
+		const FEcoGoalScore* const Score = State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Entry) { return Entry.Goal == Goal; });
+		return Score ? Score->Skip : EEcoGoalSkip::None;
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough, "EcoSim.Actions.Execution.GoalWithoutPlanFallsThrough", EcoSimTests::TestFlags)
@@ -347,6 +354,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 	TestTrue(TEXT("That plan is running"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
 	TestEqual(TEXT("And that goal is the one the creature pursues, so it gets the inertia bonus"), Rabbit.GoalMemory.CurrentGoal, 1);
 	TestEqual(TEXT("Having no plan is not a failure: the goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.0, Rabbit.Definitions.GoalSelection), 1.f);
+	TestTrue(TEXT("Searched now, not skipped"), GetSkip(Rabbit, 0) == EEcoGoalSkip::None);
 	TestTrue(TEXT("The debugger can tell it had no plan"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::NoPlan));
 	TestTrue(TEXT("And that the next goal had one"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found));
 	return true;
@@ -460,6 +468,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 
 	TestTrue(TEXT("The Fed goal ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 1);
 	TestTrue(TEXT("Its facts have not changed, so it still has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
+	TestTrue(TEXT("Remembered, not searched again: the debugger can tell"), GetSkip(Rabbit, 1) == EEcoGoalSkip::FactsUnchanged);
 	TestTrue(TEXT("So the running Drink is neither ended nor restarted"), Drink.Starts == 1 && Drink.Ends == 0);
 	TestEqual(TEXT("And the Drink goal stays the one pursued"), Rabbit.GoalMemory.CurrentGoal, 0);
 	return true;
@@ -560,6 +569,7 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 	EcoGoals::UpdateIfDue(Rabbit, 0.1);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1, nullptr);
 	TestFalse(TEXT("The goal that just failed is not planned again at the re-score its failure asked for"), GetPlanStatus(Rabbit, 0).IsSet());
+	TestTrue(TEXT("The debugger can tell it waits to retry"), GetSkip(Rabbit, 0) == EEcoGoalSkip::WaitingToRetry);
 	TestEqual(TEXT("With nothing else to pursue, the creature idles"), Rabbit.GoalMemory.CurrentGoal, INDEX_NONE);
 
 	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f, nullptr);
@@ -779,6 +789,32 @@ bool FEcoPlanExecutionTest_FailureWithoutReasonNamesAction::RunTest(const FStrin
 	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr);
 
 	TestTrue(TEXT("The plan still fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_HeldBackGoalSaysWhy, "EcoSim.Actions.Execution.HeldBackGoalSaysWhy", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameters)
+{
+	// Fed (weight 20) fails as its Chase starts; Hydrated (weight 1) has a long Drink.
+	FEcoTestActionCalls Chase;
+	FEcoTestActionCalls Drink;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 20.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Chase, TAG_ExecutionTest_Fed, 0, true), MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 100) });
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+	EcoGoals::UpdateIfDue(Rabbit, 0.1);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f, nullptr);
+
+	// Past the retry wait but still discouraged, Fed outranks the Drink's goal (about 2.6 against 1.25).
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+
+	TestTrue(TEXT("Fed ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 0);
+	TestTrue(TEXT("But is held back from interrupting the Drink, and the debugger can tell"), GetSkip(Rabbit, 0) == EEcoGoalSkip::HeldBackWhileBusy);
+	TestFalse(TEXT("So it is not searched"), GetPlanStatus(Rabbit, 0).IsSet());
+	TestEqual(TEXT("And the Drink runs on"), Drink.Starts, 1);
 	return true;
 }
 

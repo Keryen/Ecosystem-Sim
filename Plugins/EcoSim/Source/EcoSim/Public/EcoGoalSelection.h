@@ -121,6 +121,22 @@ private:
 	TArray<FNoPlanSearch> NoPlanSearches;
 };
 
+/** Why planning passed over a goal at a re-score without searching for it, for the debugger. */
+enum class EEcoGoalSkip : uint8
+{
+	/** Not skipped: it was searched, or never reached because a better goal had a plan. */
+	None,
+
+	/** Its last search found no plan from the same facts, so it was not searched again; PlanStatus repeats that result. */
+	FactsUnchanged,
+
+	/** It failed less than one re-score interval ago. */
+	WaitingToRetry,
+
+	/** It failed recently, so it may not interrupt the plan the creature is following. */
+	HeldBackWhileBusy,
+};
+
 /** One goal's score and the factors behind it, kept so the debugger can show why a goal won or lost. */
 struct ECOSIM_API FEcoGoalScore
 {
@@ -145,8 +161,11 @@ struct ECOSIM_API FEcoGoalScore
 	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
 	bool bIsMet = false;
 
-	/** How planning for the goal ended at this re-score, for the debugger; unset if it was not planned. */
+	/** How planning for the goal ended at this re-score, or at its last search when Skip is FactsUnchanged, for the debugger; unset otherwise. */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
+
+	/** Why planning passed over the goal at this re-score without searching, for the debugger. */
+	EEcoGoalSkip Skip = EEcoGoalSkip::None;
 };
 
 /** Every goal's score, best first: the order in which goals are tried when a plan cannot be found. */
