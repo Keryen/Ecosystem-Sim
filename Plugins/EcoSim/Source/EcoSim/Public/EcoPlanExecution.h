@@ -40,7 +40,8 @@ namespace EcoPlanExecution
 	 * the subsystem running the creature, passed to its actions; null in world-free tests.
 	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges, EcoAgentUpdate::Remove):
 	 * its actions may add or remove creatures, and only a hold keeps the store from changing under the call. Outside
-	 * one, a creature its own action removes raises an ensure and is freed only at the next hold.
+	 * one, the store protects the creature only once its own action removes it: that raises an ensure, and the creature
+	 * is neither freed nor moved until the next hold. Any other add made outside a hold can move it under the call.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
 

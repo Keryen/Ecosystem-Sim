@@ -14,7 +14,8 @@ class FReferenceCollector;
  * Every creature's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
  * Creatures may be added or removed while an action runs (killing, eating or spawning a creature): the slot array
  * changes only when the outermost loop (ForEach) or removal (EcoAgentUpdate::Remove) ends, so it never changes under
- * a running action.
+ * an action call made inside a hold. Action calls belong inside a hold: outside one, the store protects only a creature
+ * removed during its own call (see Remove), and an add made then can move the slots under any other call.
  */
 struct ECOSIM_API FEcoAgentStore
 {
@@ -30,8 +31,9 @@ struct ECOSIM_API FEcoAgentStore
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
 	 * visited from then on, but its state stays in place until the outermost hold returns, so an action still running on
 	 * it is safe; removing one whose add still waits cancels it. Its slot is reused by a later Add. A creature
-	 * inside one of its action calls is never freed: removed outside a hold, it raises an ensure and waits for the next
-	 * hold to free it, as action calls belong inside a hold. Use EcoAgentUpdate::Remove, which also ends the creature's
+	 * inside one of its action calls is never freed or moved: removed outside a hold, it raises an ensure and waits for
+	 * the next hold to free it, and every add waits with it, as action calls belong inside a hold. Removing it again
+	 * meanwhile returns false. Use EcoAgentUpdate::Remove, which also ends the creature's
 	 * running action; this never does.
 	 */
 	bool Remove(const FEcoAgentHandle& Handle);
@@ -43,7 +45,7 @@ struct ECOSIM_API FEcoAgentStore
 	FEcoAgentState* Find(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* Find(const FEcoAgentHandle& Handle) const;
 
-	/** Number of creatures in the store, not counting ones added or removed during a hold that has not returned. */
+	/** Number of creatures in the store, not counting ones whose add or removal still waits to be applied. */
 	int32 Num() const;
 
 	/**
@@ -59,8 +61,8 @@ struct ECOSIM_API FEcoAgentStore
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 
 	/**
-	 * Reports the objects every creature refers to, so the garbage collector keeps them. While changes are held this
-	 * includes creatures removed (their action may still run) and added (created from their definitions when the hold returns).
+	 * Reports the objects every creature refers to, so the garbage collector keeps them. This includes creatures removed
+	 * but not freed yet (their action may still run) and creatures whose add waits (created from their definitions later).
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
 
@@ -77,11 +79,11 @@ private:
 		/** True while a creature occupies the slot, so iteration skips free slots. */
 		bool bInUse = false;
 
-		/** True once its creature is removed while changes are held: no longer found or visited, freed when the hold returns. */
+		/** True once its creature is removed but not freed yet (changes held, or inside its own action call): no longer found or visited. */
 		bool bRemoving = false;
 	};
 
-	/** A creature added while changes are held, created when the outermost hold returns. */
+	/** A creature added while adds must wait, created when held changes are applied. */
 	struct FPendingAdd
 	{
 		/** The slot it will occupy, at the end of the array. */
@@ -93,7 +95,7 @@ private:
 		/** Simulation time it was added. */
 		double Now = 0.0;
 
-		/** True if it was removed during the same hold, so it is never created. */
+		/** True if it was removed while its add waited, so it is never created. */
 		bool bCancelled = false;
 	};
 
