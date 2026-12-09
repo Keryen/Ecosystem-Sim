@@ -152,7 +152,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesHowEachGoalWasPlann
 bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
-	Rabbit.Definitions.Goals.AddDefaulted(6);
+	Rabbit.Definitions.Goals.AddDefaulted(7);
 	FEcoPlanActionIndices Plan;
 	Plan.Add(1);
 	Rabbit.RunningPlan = { .Goal = 7, .Cursor = FEcoPlanCursor(Plan) };
@@ -164,11 +164,12 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 		{ .Goal = 4, .Skip = EEcoGoalSkip::WaitingToRetry },
 		{ .Goal = 5, .Skip = EEcoGoalSkip::HeldBackWhileBusy },
 		{ .Goal = 6 },
-		{ .Goal = 7 } };
+		{ .Goal = 7 },
+		{ .Goal = 8, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted, .Skip = EEcoGoalSkip::FactsUnchanged } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
 
-	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 8))
+	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 9))
 	{
 		return true;
 	}
@@ -181,6 +182,7 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
 	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
 	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
+	TestEqual(TEXT("Not searched again after running out of budget from the same facts"), Info.Goals[8].Planning, FString(TEXT("search ran out of budget; facts unchanged, not searched again")));
 	return true;
 }
 
