@@ -2,6 +2,45 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
+## 2026-12-09 (Planning-chat audit of 9036eef..a156bf5: one bug; piece 2 questions)
+
+**Done**
+- The fixes for the audit of e3896fa..9036eef close B1, X1-X7 and T2 and add nothing new (planning chat).
+- B1 of this audit: `FEcoTestAction` was offered in every creature's Actions picker, since the editor compiles tests. `FEcoTestAction` and its instance data are now `USTRUCT(meta = (Hidden))`, and Actions has `ExcludeBaseStruct`, since the picker offered the bare `FEcoAction` too (engine source: SInstancedStructPicker.cpp). C++ actions guide: hide base and test structs. No automated test: the picker's filter is private to the editor module; Enrique checks the picker by hand.
+- Text: the audit line in m2-locomotion.md point 2 (what Anguelov 12.7 says against EcoSim's choices), the correction of decisions.md's piece 1 entry, a line in m2-locomotion-interface.md point 7, audit ranges beside the labels below.
+
+**Decisions** (also in decisions.md): test structs carry `Hidden`, and the Actions list `ExcludeBaseStruct`; `WITH_TESTS` keeps test types out of builds without tests, and metadata keeps them out of the editor's pickers.
+
+**Open questions** (for planning; the full list)
+- Locomotion piece 2, from the audit of 9036eef..a156bf5 (settled in piece 2's design note; piece 1's code is unchanged until then):
+  - Arrive and Fail take no id (EcoMoveTracker.h:16-20), and with `AAIController` no call order is safe. Engine source: `RequestMove` reports the running request aborted (`OnPathFinished(Aborted, NewRequest)`) before it returns the new id (PathFollowingComponent.cpp:385-397). A request already at its goal, or one that fails, finishes inside `MoveTo` (`RequestMoveWithImmediateFinish`, :480-493; AIController.cpp:729-781). `StopMovement` reports the abort before it returns (AIController.cpp:817-825, PathFollowingComponent.cpp:469-478). So: Begin before the engine MoveTo fails the new move with the old one's abort, and the first result stands, so every Wander re-target fails; the engine MoveTo before Begin leaves a move that finished at once Moving forever; StopMovement before the tracker's Stop gives the abort's reason, not Stopped. Lean: `Arrive(Id)` and `Fail(Id, Reason)` ignore any id that isn't current and moving (Stop's rule), and the adapter maps `FAIRequestID` to `FEcoMoveId`, so every id rule stays in the tracker. Settle with it: Stop with a nonzero id that was never issued returns false silently (EcoMoveTracker.cpp:23-32), while GetStatus refuses it (coding-standards.md line 41).
+  - Two `FAIMoveRequest` defaults change what Arrived means. Engine source: the reach test adds the acceptance radius, 1.1 × the agent's radius and, for an actor goal with a nav agent, the goal's radius (AITypes.cpp:167-195, both on by default; PathFollowingComponent.cpp:136, 1229-1263). Partial paths are allowed by default, and reaching a partial path's end reports Success (PathFollowingComponent.cpp:1037-1042, 1229-1260; only `bLastMoveReachedGoal` tells, :602). Lean: the adapter sets both explicitly, with no partial paths (an unreachable goal reads NoPath), and the AcceptanceRadius tooltip says what the radius is measured from.
+  - A destroyed TargetActor reads as unset (EcoLocomotion.h:18-22): `IsValid()` is false for both, so an adapter could fall back to `Location`, zero, and walk to the world origin. Lean: unset means `IsExplicitlyNull()`; a set but destroyed actor fails with TargetGone at once. Fix the comment in piece 2, with a test.
+  - Stop can reach the adapter after its own EndPlay: component EndPlay order on destroy isn't fixed, and RemoveAgent ends the action, which calls Stop. Lean: Stop and GetStatus stay safe after EndPlay, and the world test destroys a moving creature.
+  - Order spam (references.md:585 and :602, To consider for M2 locomotion) isn't in the done-when (m2-locomotion.md:21). Lean: the debug view shows the move id next to its status.
+  - Tests that come with the first point: a result arriving after Stop leaves Stopped; Stop with a never-issued id. Piece 2's world test checks the creature halts after Stop on the current move, keeps moving after Stop on an old id, and isn't failed by the old move's abort when it picks a new target.
+- Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (O2, audit of e3896fa..9036eef; joins point 37's question about future callers).
+- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, audit of 3f23a08..8a567e3; open until such a caller appears).
+- Tests (T2 and T3, audit of 3f23a08..8a567e3): an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
+- Context-costs task, targets: Enrique leans to switching to a clearly better target inside the action (Chase re-checks targets each Tick with a penalty on switching, no replan), so plans stay decoupled from how an action carries them out. plan.md:69 describes the other way (one plan candidate per target, the penalty in the planner); settle it in that task's design note.
+- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
+- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
+- M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
+- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
+- M4 species task (plan.md:132): the exclusive-start warning depends on starting facts, which live on the component, per creature (m2-executor point 18). Unless the species asset takes starting facts too, that warning stays once per creature and should name the actor, not the asset; the other four add-time warnings become once per species as planned.
+- From the audit of 3f23a08..8a567e3, neither done nor recorded until now:
+  - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
+  - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
+  - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
+- Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
+
+**Next task**
+- Enrique checks the Actions picker in the editor (no Test Action, no bare Eco Action; Wait still offered) and the debug view in PIE with a creature (plan lines, planning phrases, last failure).
+- M2 locomotion, piece 2: the NavMesh adapter component on `AAIController::MoveTo` (found when a creature is added, gait-to-speed map, starter gait tags, block detection as Stuck); its design note first, settling the locomotion questions above, after Karlsson slides 6-13 and 53-57. Then Wander (piece 3) and the world test.
+- Eight C4305 warnings in EcoAgentUpdateTests (lines 571-799, a double frame time passed as a float); fix with the next change to that file.
+
+**Numbers**: 222 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
+
 ## 2026-12-09 (M2 locomotion piece 1: interface, move ids, test fake)
 
 **Done**
@@ -14,21 +53,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Decisions** (also in decisions.md): piece 1's eight points; test-only reflected types inside `#if WITH_TESTS`; a move's first result stands; Stop acts only on its own moving id and reads Stopped.
 
-**Open questions** (for planning; the full list)
-- Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (audit O2; joins point 37's question about future callers).
-- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
-- Tests: an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
-- Context-costs task, targets: Enrique leans to switching to a clearly better target inside the action (Chase re-checks targets each Tick with a penalty on switching, no replan), so plans stay decoupled from how an action carries them out. plan.md:69 describes the other way (one plan candidate per target, the penalty in the planner); settle it in that task's design note.
-- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
-- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
-- M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
-- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
-- M4 species task (plan.md:132): the exclusive-start warning depends on starting facts, which live on the component, per creature (m2-executor point 18). Unless the species asset takes starting facts too, that warning stays once per creature and should name the actor, not the asset; the other four add-time warnings become once per species as planned.
-- From the audit of 3f23a08..8a567e3, neither done nor recorded until now:
-  - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
-  - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
-  - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
-- Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
@@ -185,21 +210,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Numbers**: 162 tests passing.
 
-## 2026-12-07 (playground and tooling)
-
-**Done**
-- Piece 1 (bf9be83): satisfied facts turn false at their threshold; a met goal scores 0. New Actions guide page.
-- Planning-chat audit of b506625..d29fb81 settled (points 20-21); benchmark re-run, no regression.
-- Project settings deny `git push` and attribution; the project-file hook (52dc992).
-- Playground added to `docs/playground/` (767b46b) and published on GitHub Pages by its own workflow (4fa2f51); README links it.
-- Close-milestone skill (4d88180). Unreal MCP considered and deferred to the M6 graybox task (docs/notes/tooling-unreal-mcp.md).
-- Playground polish and an Impeccable audit (audit 15/20, critique 26/40): settings restore, accessibility, chart contrast, carcass counts per species, link previews and shareable setup links. Impeccable's hooks removed from user settings. No plugin code changed.
-
-**Decisions**: push and attribution blocked by settings; the playground on GitHub Pages (supersedes the 2026-12-04 tracker-tab decision); README links the playground; the hook's cost accepted.
-
-**Numbers**: 147 tests passing.
-
 ## Earlier sessions (summary)
+
+2026-12-07: executor piece 1 (satisfied facts turn false at their threshold, a met goal scores 0, the Actions guide page); the audit of b506625..d29fb81 settled points 20-21. Settings deny `git push` and attribution; the project-file hook; the close-milestone skill; Unreal MCP deferred to M6 (docs/notes/tooling-unreal-mcp.md). The playground moved to `docs/playground/`, published on GitHub Pages by its own workflow and linked from README, then polished after an Impeccable audit. Last numbers: 147 tests.
 
 2026-12-04 to 2026-12-06: the plan executor built in reviewed pieces: the `FEcoAction` contract and Wait action, `FEcoAgentPlanning` turning a creature's actions and goals into planner data, `FEcoRunningPlan`, and `EcoPlanExecution::Tick` (f9ef029). A planning-chat audit settled points 14-19 (unknown ids, exclusive groups as parent tags, starting facts, satisfied facts with a threshold so goal facts become false again). The first fresh-eyes review (M1, docs/audits/m1-fresh-review.md) found two real bugs, fixed: RunTests.bat reporting success on a crash, and a negative budget crashing the editor. Renames to the `FEcoPlan…`/`…Definition` naming rule; README gained the "In development" line; REFERENCES.md lists only applied references. A naive playground first lived as a tracker tab and showed populations collapse without refuges. Last numbers: 140 tests; 20 actions 1.20e+06 plans per second.
 
