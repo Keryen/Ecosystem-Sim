@@ -34,8 +34,8 @@ struct FEcoTestActionCalls
 	bool bCallInsideCall = false;
 };
 
-/** A test action's per-creature data: the ticks it has run. */
-USTRUCT()
+/** A test action's per-creature data: the ticks it has run. Hidden from the editor's struct pickers. */
+USTRUCT(meta = (Hidden))
 struct FEcoTestActionInstanceData
 {
 	GENERATED_BODY()
@@ -48,8 +48,8 @@ struct FEcoTestActionInstanceData
 	TObjectPtr<UObject> Held;
 };
 
-/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. Exists only in builds with tests. */
-USTRUCT()
+/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. Exists only in builds with tests, hidden from the editor's struct pickers. */
+USTRUCT(meta = (Hidden))
 struct FEcoTestAction : public FEcoAction
 {
 	GENERATED_BODY()

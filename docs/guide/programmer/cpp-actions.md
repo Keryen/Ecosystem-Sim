@@ -6,6 +6,8 @@ An action is something a creature can do. Designers place actions on a creature 
 
 Your module needs `EcoSim` and `GameplayTags` in its `Build.cs` dependencies. An action type is a `USTRUCT` deriving from `FEcoAction`. It can live in any module that depends on EcoSim; it does not have to be in the plugin.
 
+The picker lists every struct deriving from `FEcoAction`, but never `FEcoAction` itself. A struct written only as a base for other actions, or only for tests, should be declared `USTRUCT(meta = (Hidden))`, so designers can't pick it.
+
 ## A first action
 
 Graze lowers a need while the creature eats, and succeeds once the need is low enough:

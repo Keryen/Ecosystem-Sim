@@ -43,7 +43,7 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/** What the creature can do. Each action's facts tell the planner when it can run and what it achieves. Read once, when the creature starts playing. */
-	UPROPERTY(EditAnywhere, Category = "Actions")
+	UPROPERTY(EditAnywhere, Category = "Actions", meta = (ExcludeBaseStruct))
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
