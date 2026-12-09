@@ -2,6 +2,35 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
+## 2026-12-09 (Planning-chat audit of 8a567e3..e3896fa: no bugs; text fixes)
+
+**Done**
+- No bugs, so under the stopping rule (decisions.md, 2026-12-09) nothing reopens the store or warning work. Each item checked against the code first; all held.
+- Text and test comment (9c3da00): `AddAgent` and `RemoveAgent` cover point 42's waiting adds; the missing-need warning leads with fixing the Need tag, says a cleared Need makes a fallback scored by its weight alone, and names a goal with no tag by its place in the list (test-first: red on both expected messages); `WaitingCreatureIsRemovedOnce` says why the rabbit is free before the next Add (confirmed by deleting the `EcoAgentUpdate::Remove` call: the Add then got a new index). Also split two statements b153433 had left on one line in the missing-need test.
+- Docs: point 41's change line for point 42; the 2026-12-09 Decisions line says the leans were taken except the per-store "reported once" set, deferred to M4.
+
+**Decisions**: none new; points 42 and 43 stand as the audit accepted them.
+
+**Open questions** (for planning; the full list)
+- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
+- Tests: an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
+- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
+- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
+- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
+- M4 species task (plan.md:132): the exclusive-start warning depends on starting facts, which live on the component, per creature (m2-executor point 18). Unless the species asset takes starting facts too, that warning stays once per creature and should name the actor, not the asset; the other four add-time warnings become once per species as planned.
+- From the audit of 3f23a08..8a567e3, neither done nor recorded until now:
+  - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
+  - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
+  - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
+  - Checked, a real bug: .github/workflows/playground-pages.yml checks out with `actions/checkout` and no `lfs: true` (its default is false), and `docs/playground/preview.png` and `media/remove-the-wolves.png` are LFS files, so Pages publishes their pointer files. Fix: `with: lfs: true` on the checkout step.
+- Closed: none this round; the audit had no findings to settle.
+
+**Next task**
+- Enrique's manual review of the code built so far.
+- Then M2 executor piece 5 (debug view: the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus`, goals skipped for unchanged facts), piece 6 (programmer guide for C++ actions: `Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls (a pointer dies at the next Add or when the loop or removal ends), weak references to actors, executor calls only inside a hold and what the store protects outside one (points 41-42), and what each log warning means), then tick the executor task.
+
+**Numbers**: 202 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 67 agents (14 store, 22 planning, 21 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 35 actions (30 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
 ## 2026-12-09 (Planning-chat audit of 3f23a08..8a567e3)
 
 **Done**
@@ -13,22 +42,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
   - D1 (2df64fe): point 41's claim narrowed in the store, `EcoPlanExecution.h`, `EcoAgentUpdate.h` and the note: only a creature removed during its own call is protected, from frees and moves.
 - Every piece test-first, each test seen failing for the right reason, with hand mutations, all caught. A mutation restored with PowerShell `Copy-Item` kept its old timestamp, so the build skipped it and six tests failed until the file was touched; restores now use `cp`.
 
-**Decisions** (also in decisions.md): points 42 and 43 (Enrique took Claude's leans: decision 1 sharpened to "never frees or moves a creature it knows is mid-call", decision 2 deferred to M4 instead of a per-store set); after the next audit only bugs reopen this work.
+**Decisions** (also in decisions.md): points 42 and 43 (Enrique took Claude's leans, decision 1 sharpened to "never frees or moves a creature it knows is mid-call", except the per-store "reported once" set, which was deferred to M4 (point 43)); after the next audit only bugs reopen this work.
 
-**Open questions** (for planning; the full list)
-- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
-- Tests: an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
-- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
-- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
-- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
-- Closed: B1 (point 42), D2's per-list repeat (point 43), T1, T4. D3 and the per-creature repeat moved to M4's species task.
-
-**Next task**
-- Planning-chat audit of 8a567e3..HEAD, after Enrique pushes and the Project syncs past this entry. Tell it the two departures from its leans: adds wait while any creature removed mid-call waits, not only when adds already wait (point 42); the add-time warnings are deferred to M4 rather than given a per-store set (point 43). After that audit only bugs reopen this work; design questions go to this list.
-- Then Enrique's manual review of the executor code.
-- Then M2 executor piece 5 (debug view: the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus`, goals skipped for unchanged facts), piece 6 (programmer guide for C++ actions: `Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls (a pointer dies at the next Add or when the loop or removal ends), weak references to actors, executor calls only inside a hold and what the store protects outside one (points 41-42), and what each log warning means), then tick the executor task.
-
-**Numbers**: 202 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 67 agents (14 store, 22 planning, 21 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 35 actions (30 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+**Numbers**: 202 tests passing.
 
 ## 2026-12-08 (Planning-chat audit of 2c096d5..3f23a08)
 
