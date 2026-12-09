@@ -156,6 +156,41 @@ bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& 
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitReportedOnce, "EcoSim.Agents.Planning.FactPastTheLimitReportedOnce", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& Parameters)
+{
+	UGameplayTagsManager& Manager = UGameplayTagsManager::Get();
+	FEcoAction Greedy;
+	for (int32 Index = 0; Index < FEcoFactRegistry::MaxFacts; ++Index)
+	{
+		Greedy.PreconditionsTrue.AddTag(Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), Index))));
+	}
+
+	// The fact that does not fit is named in three lists: the action's preconditions and effects, and a goal.
+	const FGameplayTag Overflowing = Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), FEcoFactRegistry::MaxFacts)));
+	Greedy.PreconditionsTrue.AddTag(Overflowing);
+	Greedy.EffectsTrue.AddTag(Overflowing);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
+	Rabbit.Goals.AddDefaulted_GetRef().RequiredFacts.AddTag(Overflowing);
+
+	// Expected exactly once: a count of 1 fails the test if the warning comes more often.
+	AddExpectedMessagePlain(TEXT("fact Fact.Test.Planning.Bulk.64 kept as an unknown fact"), ELogVerbosity::Warning);
+	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	if (TestEqual(TEXT("One planner action and one goal"), Planning.Actions.Num() + Planning.Goals.Num(), 2))
+	{
+		TestEqual(TEXT("Reported once, yet unknown in the preconditions"), Planning.Actions[0].PreconditionsTrue.Last(), static_cast<FEcoFactId>(INDEX_NONE));
+		TestEqual(TEXT("In the effects"), Planning.Actions[0].EffectsTrue.Last(), static_cast<FEcoFactId>(INDEX_NONE));
+		TestEqual(TEXT("And in the goal"), Planning.Goals[0].RequiredTrue.Last(), static_cast<FEcoFactId>(INDEX_NONE));
+	}
+
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan, "EcoSim.Agents.Planning.AddedCreatureIsReadyToPlan", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan::RunTest(const FString& Parameters)

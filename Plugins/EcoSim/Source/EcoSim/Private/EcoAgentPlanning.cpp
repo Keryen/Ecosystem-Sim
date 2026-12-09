@@ -9,19 +9,21 @@
 namespace
 {
 	/**
-	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is reported and kept
-	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
-	 * where dropping it would make that action or goal easier.
+	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept as INDEX_NONE,
+	 * an unknown fact: the planner can never make it true, so an action or goal needing it is unusable, where dropping it
+	 * would make that action or goal easier. It is reported unless Reported already holds it, then added to Reported, so
+	 * a tag named in several lists is reported once per build.
 	 */
-	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags)
+	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags, FGameplayTagContainer& Reported)
 	{
 		TArray<FEcoFactId> Ids;
 		Ids.Reserve(Tags.Num());
 		for (const FGameplayTag& Tag : Tags)
 		{
 			const FEcoFactId Id = Registry.Register(Tag);
-			if (Id == INDEX_NONE)
+			if (Id == INDEX_NONE && !Reported.HasTagExact(Tag))
 			{
+				Reported.AddTag(Tag);
 				const FString Message = FString::Printf(TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
 				UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 				ensureMsgf(false, TEXT("%s"), *Message);
@@ -79,6 +81,9 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 {
 	*this = FEcoAgentPlanning();
 
+	// Facts past the limit already reported during this build, so one named in several lists is reported once.
+	FGameplayTagContainer ReportedUnknown;
+
 	Actions.Reserve(Definitions.Actions.Num());
 	for (int32 Index = 0; Index < Definitions.Actions.Num(); ++Index)
 	{
@@ -101,10 +106,10 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 
-		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue);
-		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse);
-		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue);
-		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse);
+		PlanAction.PreconditionsTrue = RegisterFacts(Registry, Action->PreconditionsTrue, ReportedUnknown);
+		PlanAction.PreconditionsFalse = RegisterFacts(Registry, Action->PreconditionsFalse, ReportedUnknown);
+		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue, ReportedUnknown);
+		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 	}
 
@@ -117,7 +122,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; add the need or clear the goal's Need."), *Goal.Tag.ToString(), *Goal.Need.ToString());
 		}
 
-		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts) });
+		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts, ReportedUnknown) });
 	}
 
 	// Groups only after every fact is registered: the registry leaves out members it does not know yet.
