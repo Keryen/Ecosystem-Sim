@@ -37,9 +37,9 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   - **facts unchanged, not searched again**: its last search found no plan, and nothing the creature believes has changed since, so a new search would end the same way.
   - **failed; waits one re-score before retrying**: an action of its plan just failed.
   - **failed recently; may not interrupt the running plan**: it failed a short while ago, so it can take over a creature with nothing to do, but not interrupt what it is doing.
-  - Nothing in brackets: a better goal already had a plan, so this one was not tried.
+  - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
-- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, or no goal above 0 has a plan.
+- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.
@@ -50,6 +50,6 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A creature keeps switching goals**: two goals with close scores. The current goal's inertia (the third factor) should keep it; raise Current Goal Inertia if it does not.
 - **A goal is stuck at 0**: its urgency is 0 (the need is satisfied, or the creature does not have that need), its weight is 0, or its discouragement is 0 because an action of its plan just failed.
 - **The best goal is not the one pursued**: read its brackets. **no plan** means its Required Facts can't be reached with the creature's actions from what it believes; check that some action makes each required fact true, and that those actions' preconditions can be met.
-- **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal.
+- **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal. With **goals not scored yet**, wait for the next re-score, shown on the line above.
 - **A goal keeps failing**: the Last failure line names the action and its reason.
 - **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure. A history view comes later.

@@ -85,7 +85,7 @@ A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designer
 
 An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
-The action changes the world (moves the creature, lowers a need); the planner's facts change only through the action's effects when it succeeds. Do not write the creature's facts from an action.
+The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. The one other change is a need turning its satisfied fact false on its own when it reaches its threshold. Do not write the creature's facts from an action.
 
 ## Per-creature data
 
@@ -130,7 +130,7 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 `Context.Simulation` is the `UEcoSimSubsystem` running the creature. It is null when an action runs in a test without a world, so check it before use. `Context.State.Handle` is this creature's handle.
 
 - **Removing a creature.** `Context.Simulation->RemoveAgent(Handle)` is safe from any action call. A removed creature's running action gets `End(Aborted)` at once. If an action removes its own creature, its `End(Aborted)` runs right after the current call returns, never inside it, and the current call's result is ignored. If that call was `End` itself, `End` is not called again. A creature is removed once: if two foxes try to eat the same rabbit in one frame, the second `RemoveAgent` returns false.
-- **Adding a creature.** `AddAgent` called from an action returns the new creature's handle at once, but the creature exists, and `FindAgent` finds it, only once the subsystem's update for this frame ends (or, from an `End` run by `RemoveAgent`, once that removal returns).
+- **Adding a creature.** `AddAgent` called from an action returns the new creature's handle at once, but the creature exists, and `FindAgent` finds it, only once the subsystem's update for this frame ends. The one exception is an `End` run by a `RemoveAgent` called outside the update: a creature it adds exists once that removal returns.
 - **Reading a creature.** `FindAgent(Handle)` returns a pointer to use straight away. Do not keep it: it can be invalidated when creatures are added. Keep the handle, and call `FindAgent` again next time. A handle to a removed creature finds nothing (nullptr), even if a new creature has reused its slot.
 
 ## What End cannot promise
@@ -142,7 +142,9 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 
 ## Running plans from your own code
 
-The subsystem runs every action. If you call `EcoPlanExecution::Tick`, `UpdatePlan` or `Abort` yourself on a creature in a store, for a debug tool or a catch-up step, call them inside `FEcoAgentStore::HoldChanges` (or `ForEach`). Actions can add and remove creatures, and only a hold keeps the store from changing under the call. Outside a hold, an action that removes its own creature is caught (see the warning below), but an action that adds a creature can move the running creature's data under it.
+The subsystem runs every action of its creatures, and has no way yet to run one from outside its update. Its store is private, and `FindAgent` only gives you a pointer outside any hold, which is the unprotected case described below. So do not call `EcoPlanExecution::Tick`, `UpdatePlan` or `Abort` on the subsystem's creatures. To stop one, use `RemoveAgent`.
+
+On an `FEcoAgentStore` you own (in a test or a tool), call them inside `HoldChanges` (or `ForEach`). Actions can add and remove creatures, and only a hold keeps the store from changing under the call. Outside a hold, an action that removes its own creature is caught (see the warning below), but an action that adds a creature can move the running creature's data under it.
 
 ## Log messages
 
@@ -150,11 +152,12 @@ Warnings appear in the output log under `LogEcoSim`, each time they happen. An *
 
 | Message starts with | What it means | What to do |
 |---|---|---|
-| `EcoSim: <action> failed without a reason` (*ensure* in `FEcoActionResult::Failed`) | An action returned `Failed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
+| `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
+| `EcoSim: action <action> costs <n>, so the planner never uses it`, with `EcoPlanner: action <action> has a cost of 0 or less and is never used` (*ensure*, from the planner) | The action's Cost is 0 or less. The editor doesn't allow that (its minimum is 0.01), so it comes from a C++ default or from code setting it. | Give Cost a value above 0. |
 | `EcoSim: <action> succeeded but left <need> at …` | The action makes a need's satisfied fact true but returned Succeeded with the need still at or above its threshold. It counts as failed with the reason `NeedNotRelieved`; otherwise the creature would repeat it in a loop. | Run the action until the need is below its **Satisfied Threshold**, or remove the fact from its Effects True. |
-| `EcoSim: a creature removed during its own action <action> outside a hold` (*ensure*) | Code ran an action outside a hold, and the action removed its own creature. The creature is kept until the next hold so the action's data stays valid. | Wrap the call in `HoldChanges` (see [Running plans from your own code](#running-plans-from-your-own-code)). |
-| `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called during the subsystem's update (from an action, say) or during a removal. That loop was skipped, so it visited no creature. | Don't start a store loop from inside an action or a removal. |
+| `EcoSim: a creature removed during its own action <action> outside a hold` (*ensure*) | Code ran an action on a store's creature outside a hold, and the action removed its own creature. The creature is kept until the next hold so the action's data stays valid. | Wrap the call in `HoldChanges`, and never run plans on the subsystem's creatures yourself (see [Running plans from your own code](#running-plans-from-your-own-code)). |
+| `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called on a store that was already looping or removing a creature. That loop was skipped, so it visited no creature. Only code that owns a store can cause this; the subsystem's own update never does. | Don't start a loop on a store from inside its own loop or removal. |
 | `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure only*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
 | `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure only*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
 
-Warnings about a creature's data (an empty action entry, a cost of 0 or less, too many facts, two starting facts in one exclusive group, a goal driven by a missing need) are written for designers and explained on the designer pages: [Actions](../designer/actions.md) and [Goals](../designer/goals.md).
+Warnings about a creature's data (an empty action entry, too many facts, two starting facts in one exclusive group, a goal driven by a missing need) are written for designers and explained on the designer pages: [Actions](../designer/actions.md) and [Goals](../designer/goals.md).
