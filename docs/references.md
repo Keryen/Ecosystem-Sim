@@ -578,6 +578,7 @@ Pointers checked on 2026-12-03 (by a research agent; abstracts and pages, nothin
 ## Executor chapters read by Claude (2026-12-03), ahead of Enrique's offline reading
 
 ### Separation of Concerns Architecture for AI and Animation (Bobby Anguelov, Game AI Pro 2, ch. 12)
+Read by Enrique (reported 2026-12-10). What stood out: keep the animation system apart from the AI layer; the AI sends only the information animation needs, and animation runs its own state transitions whatever plan action triggered them. Claude's notes below.
 - Reusing the gameplay state machine to drive animation couples code to animation data and hides a third state machine: the animation driver between the two (12.3-12.4).
 - Move the translation of gameplay values (m/s, degrees) into animation parameters into the animgraph (in Unreal, the animation Blueprint), so animators can change graphs without code changes (12.5).
 - An actuation layer sits between decision and animation (sense, decide, actuate): animation behaviours with start, execute and stop stages (plus postprocess); stop always cleans up and returns the graph to a neutral state (12.6).
