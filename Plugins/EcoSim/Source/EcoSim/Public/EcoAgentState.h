@@ -12,7 +12,9 @@
 #include "EcoNeedState.h"
 #include "EcoPlanExecution.h"
 #include "GameplayTagContainer.h"
+#include "Locomotion/EcoLocomotion.h"
 #include "StructUtils/InstancedStruct.h"
+#include "UObject/WeakInterfacePtr.h"
 
 class FReferenceCollector;
 
@@ -97,4 +99,7 @@ struct ECOSIM_API FEcoAgentState
 
 	/** Simulation time of the next goal re-score. */
 	double NextEvaluationTime = 0.0;
+
+	/** What moves the creature, a component on its actor; unset if it has none. Weak, since actors are views onto this state. */
+	TWeakInterfacePtr<IEcoLocomotion> Locomotion;
 };

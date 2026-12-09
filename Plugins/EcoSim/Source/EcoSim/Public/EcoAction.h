@@ -7,6 +7,7 @@
 #include "UObject/NameTypes.h"
 #include "EcoAction.generated.h"
 
+class IEcoLocomotion;
 class UEcoSimSubsystem;
 struct FEcoAgentState;
 
@@ -69,6 +70,9 @@ struct ECOSIM_API FEcoActionContext
 
 	/** Simulation time now, in seconds. */
 	double Now = 0.0;
+
+	/** What moves the creature; null if it has none or it is gone. Valid only during this call: never keep it. */
+	IEcoLocomotion* Locomotion = nullptr;
 
 	/** The instance data as its type; the action must have declared that type. */
 	template <typename T>

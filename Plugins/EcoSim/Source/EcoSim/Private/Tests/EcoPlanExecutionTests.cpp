@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentState.h"
+#include "EcoFakeLocomotion.h"
 #include "EcoGoalSelection.h"
 #include "EcoPlanExecution.h"
 #include "EcoPlanTypes.h"
@@ -9,6 +10,7 @@
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Tests/EnsureScope.h"
+#include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -815,6 +817,65 @@ bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameter
 	TestTrue(TEXT("But is held back from interrupting the Drink, and the debugger can tell"), GetSkip(Rabbit, 0) == EEcoGoalSkip::HeldBackWhileBusy);
 	TestFalse(TEXT("So it is not searched"), GetPlanStatus(Rabbit, 0).IsSet());
 	TestEqual(TEXT("And the Drink runs on"), Drink.Starts, 1);
+	return true;
+}
+
+namespace
+{
+	/** A creature following a one-action plan that finishes in Start, noting the locomotion Start and End were given. */
+	FEcoAgentState MakeCreatureNotingLocomotion(FEcoTestActionCalls& Calls, IEcoLocomotion*& AtStart, IEcoLocomotion*& AtEnd)
+	{
+		TInstancedStruct<FEcoAction> Walk = MakeTestAction(Calls, 0);
+		FEcoTestAction& Action = Walk.GetMutable<FEcoTestAction>();
+		Action.OnStart = [&AtStart](FEcoActionContext& Context) { AtStart = Context.Locomotion; };
+		Action.OnEnd = [&AtEnd](FEcoActionContext& Context) { AtEnd = Context.Locomotion; };
+		return MakeCreatureFollowingPlan({ MoveTemp(Walk) });
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReachesCreatureLocomotion, "EcoSim.Actions.Execution.ActionReachesCreatureLocomotion", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ActionReachesCreatureLocomotion::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	FEcoTestActionCalls Walk;
+	IEcoLocomotion* AtStart = nullptr;
+	IEcoLocomotion* AtEnd = nullptr;
+	FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Walk, AtStart, AtEnd);
+	Rabbit.Locomotion = Legs.Get();
+
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+
+	TestEqual(TEXT("Start is given the creature's locomotion"), AtStart, static_cast<IEcoLocomotion*>(Legs.Get()));
+	TestEqual(TEXT("So is End, to stop the move it started"), AtEnd, static_cast<IEcoLocomotion*>(Legs.Get()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull, "EcoSim.Actions.Execution.NoLocomotionReachesActionAsNull", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull::RunTest(const FString& Parameters)
+{
+	// Every pointer starts at the fake, so reading null proves the action was handed null.
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	FEcoTestActionCalls Rooted;
+	IEcoLocomotion* RootedAtStart = Legs.Get();
+	IEcoLocomotion* RootedAtEnd = RootedAtStart;
+	FEcoAgentState Plant = MakeCreatureNotingLocomotion(Rooted, RootedAtStart, RootedAtEnd);
+
+	EcoPlanExecution::Tick(Plant, 1.0, 0.1f, nullptr);
+
+	TestNull(TEXT("A creature with no locomotion gives its actions none"), RootedAtStart);
+
+	FEcoTestActionCalls Lame;
+	IEcoLocomotion* LameAtStart = Legs.Get();
+	IEcoLocomotion* LameAtEnd = LameAtStart;
+	FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Lame, LameAtStart, LameAtEnd);
+	Rabbit.Locomotion = Legs.Get();
+	Legs->MarkAsGarbage();
+
+	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+
+	TestNull(TEXT("Nor does one whose locomotion is gone, as when its actor was destroyed"), LameAtStart);
 	return true;
 }
 
