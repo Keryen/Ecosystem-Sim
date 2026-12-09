@@ -2,6 +2,8 @@
 
 #pragma once
 
+#if WITH_TESTS
+
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "GameplayTagContainer.h"
@@ -46,7 +48,7 @@ struct FEcoTestActionInstanceData
 	TObjectPtr<UObject> Held;
 };
 
-/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. */
+/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. Exists only in builds with tests. */
 USTRUCT()
 struct FEcoTestAction : public FEcoAction
 {
@@ -151,3 +153,5 @@ private:
 		return FEcoActionResult::Succeeded();
 	}
 };
+
+#endif
