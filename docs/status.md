@@ -2,14 +2,19 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-09 (Planning-chat audit of 8a567e3..e3896fa: no bugs; text fixes)
+## 2026-12-09 (M2 executor piece 5: the debug view)
 
 **Done**
-- No bugs, so under the stopping rule (decisions.md, 2026-12-09) nothing reopens the store or warning work. Each item checked against the code first; all held.
-- Text and test comment (9c3da00): `AddAgent` and `RemoveAgent` cover point 42's waiting adds; the missing-need warning leads with fixing the Need tag, says a cleared Need makes a fallback scored by its weight alone, and names a goal with no tag by its place in the list (test-first: red on both expected messages); `WaitingCreatureIsRemovedOnce` says why the rabbit is free before the next Add (confirmed by deleting the `EcoAgentUpdate::Remove` call: the Add then got a new index). Also split two statements b153433 had left on one line in the missing-need test.
-- Docs: point 41's change line for point 42; the 2026-12-09 Decisions line says the leans were taken except the per-store "reported once" set, deferred to M4.
+- Working rules moved into the repo (19b7605): CLAUDE.md, coding-standards.md (errors, misuse, tests), decisions; the playground's Pages checkout fetches LFS (0779b29).
+- Piece 5, design note notes/m2-debug-view.md (8f6c65a), Enrique's leans on all four choices:
+  - 5a (1a74c20): `FEcoPlanCursor::GetActions()`, the whole plan, finished steps included.
+  - 5b (9eebc35): `FEcoGoalScore::Skip` (`EEcoGoalSkip`) says why `UpdatePlan` passed over a goal without searching: facts unchanged, waiting to retry, held back while busy.
+  - 5c (ada67f9): `DescribeAgent` adds each goal's planning in words, the running plan's goal and steps with the running step, why there is no plan, and the last failure with its age.
+  - 5d (5bb472b): the category draws them; debugging guide updated.
+- Every piece test-first, seen failing for the right reason, with hand mutations, all caught. The category itself has no automated test: check it in PIE.
+- References re-read when applied: Conway's slides 37-39 (two details the notes missed, recorded), Orkin p15; Epic's HTN debugger category checked (an empty stub).
 
-**Decisions**: none new; points 42 and 43 stand as the audit accepted them.
+**Decisions** (also in decisions.md): audits at piece or milestone boundaries only; code refuses misuse; one note per code piece.
 
 **Open questions** (for planning; the full list)
 - M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
@@ -26,10 +31,22 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Closed: the playground images published as LFS pointer files (`lfs: true` on the Pages checkout).
 
 **Next task**
-- M2 executor piece 5, the debug view, with its own note (notes/m2-debug-view.md); Enrique's manual review of the code alongside.
-- Piece 5 shows the plan, the running action, `LastPlanFailure`, each goal's `PlanStatus` and goals skipped for unchanged facts. Then piece 6 (programmer guide for C++ actions: `Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls (a pointer dies at the next Add or when the loop or removal ends), weak references to actors, executor calls only inside a hold and what the store protects outside one (points 41-42), and what each log warning means), then tick the executor task.
+- Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
+- M2 executor piece 6: the programmer guide for C++ actions (`Abort`, removal from inside an action, `Context.Simulation`, End does not run when the world ends, keep handles rather than `FindAgent` pointers between calls, weak references to actors, executor calls only inside a hold and what the store protects outside one (points 41-42), and what each log warning means). Then tick the executor task, and a planning-chat audit of the whole executor task (a task boundary).
+- Four C4305 warnings in EcoAgentUpdateTests (lines 700-799, a double frame time passed as a float), from 0ba52a7's tests; fix with the next change to that file.
 
-**Numbers**: 202 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 67 agents (14 store, 22 planning, 21 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 35 actions (30 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+**Numbers**: 208 tests passing: 71 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 5 cursor), 13 needs (8 state, 5 definition), 71 agents (14 store, 22 planning, 21 update, 3 subsystem, 4 component, 7 debug), 17 goals (4 definition, 13 selection) and 36 actions (31 execution, 5 action). Benchmark not re-run (planner search unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
+
+## 2026-12-09 (Planning-chat audit of 8a567e3..e3896fa: no bugs; text fixes)
+
+**Done**
+- No bugs, so under the stopping rule (decisions.md, 2026-12-09) nothing reopens the store or warning work. Each item checked against the code first; all held.
+- Text and test comment (9c3da00): `AddAgent` and `RemoveAgent` cover point 42's waiting adds; the missing-need warning leads with fixing the Need tag, says a cleared Need makes a fallback scored by its weight alone, and names a goal with no tag by its place in the list (test-first: red on both expected messages); `WaitingCreatureIsRemovedOnce` says why the rabbit is free before the next Add (confirmed by deleting the `EcoAgentUpdate::Remove` call: the Add then got a new index). Also split two statements b153433 had left on one line in the missing-need test.
+- Docs: point 41's change line for point 42; the 2026-12-09 Decisions line says the leans were taken except the per-store "reported once" set, deferred to M4.
+
+**Decisions**: none new; points 42 and 43 stand as the audit accepted them.
+
+**Numbers**: 202 tests passing.
 
 ## 2026-12-09 (Planning-chat audit of 3f23a08..8a567e3)
 
