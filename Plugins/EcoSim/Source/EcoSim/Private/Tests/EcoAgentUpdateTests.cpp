@@ -702,6 +702,9 @@ bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Pa
 	TestFalse(TEXT("Removing the waiting rabbit again from the store fails: it is already removed"), Store.Remove(Rabbit));
 	TestFalse(TEXT("So does removing it through the update, which finds no action to end"), EcoAgentUpdate::Remove(Store, Rabbit, 1 * FrameSeconds, nullptr));
 	TestEqual(TEXT("Its action ended once, after its Tick returned"), Calls.Ends, 1);
+
+	// The rabbit is free here only because the EcoAgentUpdate::Remove above opened a hold, whose apply freed it once out
+	// of its call. Without that call it would still wait, so this Add would wait too (MustAddWait) and get a new index.
 	TestEqual(TEXT("Freed once: the next creature takes its slot"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index);
 	TestEqual(TEXT("And the one after takes a new slot, not the same one again"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index + 1);
 	return true;

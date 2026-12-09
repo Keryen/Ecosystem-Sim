@@ -20,14 +20,16 @@ class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
 public:
 	/**
 	 * Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its
-	 * handle. Added during the subsystem's tick or a removal, the creature exists only once that ends.
+	 * handle. Added during the subsystem's tick or a removal, the creature exists only once that ends. While a creature
+	 * removed during its own action call waits to be freed, an add outside the tick waits too, until the next tick or
+	 * RemoveAgent after that call returns; its handle finds nothing until then.
 	 */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
 
 	/**
 	 * Removes the creature, first ending its running action as aborted so the action can release what it holds. Returns
-	 * true if the handle named a living creature when the call began, or a creature added during the current tick or
-	 * removal; false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
+	 * true if the handle named a living creature when the call began, or a creature whose add still waits (added during
+	 * the current tick or removal, or while a removed creature waits to be freed), which it cancels; false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
 	 */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
 
