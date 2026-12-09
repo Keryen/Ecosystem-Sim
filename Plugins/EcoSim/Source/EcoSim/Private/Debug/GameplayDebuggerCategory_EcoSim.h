@@ -14,7 +14,8 @@ class APlayerController;
 
 /**
  * Gameplay Debugger category "EcoSim": the selected creature's needs (value and urgency) and its goals from the last
- * re-score, best first, with every factor behind each score. Names are tags, never raw ids.
+ * re-score, best first, with every factor behind each score and how planning went for each; its running plan with
+ * the current step, or why it has none; and its last failure. Names are tags and action names, never raw ids.
  */
 class FGameplayDebuggerCategory_EcoSim : public FGameplayDebuggerCategory
 {
@@ -40,7 +41,7 @@ private:
 		/** True if the selected actor is a creature in the EcoSim subsystem. */
 		bool bIsCreature = false;
 
-		/** The creature's needs and goals. */
+		/** The creature's needs, goals, plan and last failure. */
 		FEcoAgentDebugInfo Info;
 
 		/** Reads or writes the data for replication. */

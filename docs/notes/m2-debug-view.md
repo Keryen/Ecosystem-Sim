@@ -1,11 +1,11 @@
 # M2: debug view, plans and failures (executor piece 5)
 
-Settled by Enrique on 2026-12-09 (his leans on all four choices). Source checked the same day: Epic's HTN Gameplay Debugger category in the 5.8 engine source (an empty stub; its helper lists a plan's task names with `* ` on the current step).
+Settled by Enrique on 2026-12-09 (his leans on all four choices). Sources re-read the same day: Conway's Tomb Raider slides (GDC 2015, slides 37-39), Orkin's F.E.A.R. paper (p15), and Epic's HTN Gameplay Debugger category in the 5.8 engine source (an empty stub; its helper lists a plan's task names with `* ` on the current step).
 
 ## Design note (what and why)
 
-- The view already shows needs and goals. It gains what the creature is doing and why it isn't doing something else (Higley and Conway's two questions; the history is M3): the plan, the running action, the last failure, and for each goal how planning for it went at the last decision, including goals that were not searched.
-- No plan at all gets its own line, the creature's "I've got nowhere to go!" (Higley), so an idle creature is never a mystery.
+- The view already shows needs and goals. It gains what the creature is doing and why it isn't doing something else (the first two of Conway's three questions; the third, what it did before, is M3's history): the plan, the running action, the last failure, and for each goal how planning for it went at the last decision, including goals that were not searched.
+- No plan at all gets its own line, the creature's "I've got nowhere to go!" (Orkin: dialogue that explains a lack of action, here for the designer), so an idle creature is never a mystery.
 - As now, `EcoDebug::DescribeAgent` builds plain data (tag and action names, never ids), tested without a world, and the category only draws it.
 - Debug code; the changes to runtime types are only what the view needs to read.
 

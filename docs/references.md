@@ -93,6 +93,7 @@ Tomb Raider (Chris Conway, Crystal Dynamics):
 - Success statistics per goal and action tune costs (a type that keeps failing melee does it less); saved with the game at tunable milestones, per NPC type.
 - Designers asked for more control than a fixed priority list, so goal selection runs through a visual behaviour graph (pre-combat vs combat goal sets, custom ordering and conditions; a graph, not a tree; always ends in idle).
 - Debugging is critical: designers fall back to scripting when they can't tell why an NPC does something. The debugger answers what is it doing (plan, actions, current step), why isn't it doing something else (at the last planning, each alternative considered and why it was rejected) and what did it do before and why (timestamped history, with the rejected alternatives of each past decision).
+  - Re-read on 2026-12-09 for the debug view (slides 37-39): the three questions are on the slides as noted. Missed: question 1 also asks when each action started and why completed ones finished (EcoSim tracks neither yet; an M3 candidate), and question 2 includes "why haven't we been able to create a better Plan while the current Plan is active?", which the debug view's skip reasons answer.
 - Q&A: planning frequency is dynamic (on screen or near the player plans more often). Events are processed with a delay proportional to distance, so the closest NPC gets the first chance to react; "cookies" limit how many may investigate.
 
 Analytics (Éric Jacopin):

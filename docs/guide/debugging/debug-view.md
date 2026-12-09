@@ -1,6 +1,6 @@
 # The debug view
 
-The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs and the goals it weighed at its last decision, by name.
+The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following and its last failure, by name.
 
 ## Opening it
 
@@ -19,14 +19,28 @@ Needs  (value, urgency)
   Need.Thirst  0.42, 0.42
   Need.Hunger  0.30, 0.30
 Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.31 s)
-> Goal.Drink  [Need.Thirst]  0.42 x 10.00 x 1.25 x 1.00 = 5.25
+> Goal.Drink  [Need.Thirst]  0.42 x 10.00 x 1.25 x 1.00 = 5.25  (following its plan)
   Goal.Eat  [Need.Hunger]  0.30 x 10.00 x 1.00 x 1.00 = 3.00
   Goal.Explore  [(fallback)]  1.00 x 0.20 x 1.00 x 1.00 = 0.20
+Plan for Goal.Drink
+  GoToWater
+> Drink
+Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
 ```
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
 - **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. The goal the creature is pursuing is marked with **>**. Goal names are coloured: green for the goal being pursued, orange for goals that scored but were not chosen, red for goals that scored 0. See [Goals](../designer/goals.md).
+- **Planning**, in brackets after a goal's score: how planning went for that goal at the last decision.
+  - **plan found**: the creature now follows a plan for it.
+  - **following its plan**: it kept the plan it already had, without searching again.
+  - **no plan**: no chain of the creature's actions reaches the goal from what it believes now. **search ran out of budget** means the search stopped before finding one.
+  - **facts unchanged, not searched again**: its last search found no plan, and nothing the creature believes has changed since, so a new search would end the same way.
+  - **failed; waits one re-score before retrying**: an action of its plan just failed.
+  - **failed recently; may not interrupt the running plan**: it failed a short while ago, so it can take over a creature with nothing to do, but not interrupt what it is doing.
+  - Nothing in brackets: a better goal already had a plan, so this one was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
+- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, or no goal above 0 has a plan.
+- **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.
 
@@ -35,4 +49,7 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A creature ignores a need you expect it to deal with**: compare the urgency with the need's value. If the value is high but the urgency is low, the need's urgency curve is holding it back.
 - **A creature keeps switching goals**: two goals with close scores. The current goal's inertia (the third factor) should keep it; raise Current Goal Inertia if it does not.
 - **A goal is stuck at 0**: its urgency is 0 (the need is satisfied, or the creature does not have that need), its weight is 0, or its discouragement is 0 because an action of its plan just failed.
-- **The creature did something a moment ago and you missed why**: this view only shows the present. A history view comes later.
+- **The best goal is not the one pursued**: read its brackets. **no plan** means its Required Facts can't be reached with the creature's actions from what it believes; check that some action makes each required fact true, and that those actions' preconditions can be met.
+- **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal.
+- **A goal keeps failing**: the Last failure line names the action and its reason.
+- **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure. A history view comes later.
