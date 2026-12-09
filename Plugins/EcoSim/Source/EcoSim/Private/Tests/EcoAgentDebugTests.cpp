@@ -7,6 +7,8 @@
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -206,6 +208,36 @@ bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Its action"), Info.FailedAction, FString(TEXT("Drink")));
 	TestEqual(TEXT("Its reason"), Info.FailureReason, FString(TEXT("NeedNotRelieved")));
 	TestNearlyEqual(TEXT("And how long ago it happened"), Info.SecondsSinceFailure, 3.25);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SurvivesSerialization, "EcoSim.Agents.Debug.SurvivesSerialization", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters)
+{
+	// Every field set away from its default, so one the serializer misses comes back different.
+	FEcoAgentDebugInfo Info;
+	Info.Needs = { { .Name = TEXT("Need.Thirst"), .Value = 0.4f, .Urgency = 0.6f } };
+	Info.Goals = { { .Name = TEXT("Goal.Drink"), .NeedName = TEXT("Need.Thirst"), .Urgency = 0.6f, .Weight = 10.f, .Inertia = 1.25f, .Discouragement = 0.5f, .Score = 3.75f, .bIsCurrent = true, .bIsMet = true, .Planning = TEXT("plan found") } };
+	Info.SecondsToNextEvaluation = 0.3;
+	Info.PlanGoal = TEXT("Goal.Drink");
+	Info.PlanSteps = { TEXT("GoToWater"), TEXT("Drink") };
+	Info.CurrentStep = 1;
+	Info.NoPlanReason = TEXT("no goal scores above 0");
+	Info.FailedGoal = TEXT("Goal.Eat");
+	Info.FailedAction = TEXT("GoToFood");
+	Info.FailureReason = TEXT("TargetGone");
+	Info.SecondsSinceFailure = 12.5;
+
+	TArray<uint8> Bytes;
+	FMemoryWriter Writer(Bytes);
+	Writer << Info;
+	FEcoAgentDebugInfo Copy;
+	FMemoryReader Reader(Bytes);
+	Reader << Copy;
+
+	// What the debugger sends a networked viewer is what it collected.
+	TestTrue(TEXT("Every field comes back as it was written"), Copy == Info);
 	return true;
 }
 

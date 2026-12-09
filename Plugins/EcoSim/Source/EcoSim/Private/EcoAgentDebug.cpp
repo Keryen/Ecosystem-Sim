@@ -3,6 +3,7 @@
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
 #include "Math/UnrealMathUtility.h"
+#include "Serialization/Archive.h"
 
 namespace
 {
@@ -129,4 +130,21 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	}
 
 	return Info;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line)
+{
+	return Ar << Line.Name << Line.Value << Line.Urgency;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
+{
+	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet << Line.Planning;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
+{
+	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
+	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 }

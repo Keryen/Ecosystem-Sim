@@ -19,3 +19,4 @@ Settled by Enrique on 2026-12-09 (his leans on all four choices). Sources re-rea
 ## After the planning-chat audit of e3896fa..9036eef (2026-12-09)
 
 - B1 fixed, a creature not scored yet, or with no goals, now says so instead of "no goal scores above 0"; the line formats above match what is printed.
+- T2: the debug structs serialize in EcoAgentDebug (`operator<<`), so a world-free test round-trips them; the category's FRepData only adds the actor name and the creature flag.

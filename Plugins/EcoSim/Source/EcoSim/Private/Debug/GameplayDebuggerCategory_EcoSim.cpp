@@ -10,18 +10,6 @@
 #include "GameFramework/Actor.h"
 #include "GameplayDebuggerTypes.h"
 
-// Global and static: TArray's operator<< finds these by argument-dependent lookup, which searches the global namespace
-// of the line types but not an anonymous one.
-static FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line)
-{
-	return Ar << Line.Name << Line.Value << Line.Urgency;
-}
-
-static FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
-{
-	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet << Line.Planning;
-}
-
 FGameplayDebuggerCategory_EcoSim::FGameplayDebuggerCategory_EcoSim()
 {
 	SetDataPackReplication<FRepData>(&DataPack);
@@ -34,9 +22,7 @@ TSharedRef<FGameplayDebuggerCategory> FGameplayDebuggerCategory_EcoSim::MakeInst
 
 void FGameplayDebuggerCategory_EcoSim::FRepData::Serialize(FArchive& Ar)
 {
-	Ar << ActorName << bIsCreature << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
-	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
+	Ar << ActorName << bIsCreature << Info;
 }
 
 void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, AActor* DebugActor)

@@ -5,6 +5,7 @@
 #include "Containers/Array.h"
 #include "Containers/UnrealString.h"
 
+class FArchive;
 struct FEcoAgentState;
 
 /** One need of a creature, as the debugger shows it. */
@@ -18,6 +19,9 @@ struct ECOSIM_API FEcoNeedDebugLine
 
 	/** The urgency that value produces, 0 to 1. */
 	float Urgency = 0.f;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoNeedDebugLine& Other) const = default;
 };
 
 /** One goal of a creature at its last re-score, as the debugger shows it. */
@@ -44,9 +48,16 @@ struct ECOSIM_API FEcoGoalDebugLine
 
 	/** How planning went for the goal at the last decision, in words (for example "plan found"); empty if it was never reached. */
 	FString Planning;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoGoalDebugLine& Other) const = default;
 };
 
-/** A creature's needs and goals in readable form: tag names and numbers, never raw ids. */
+/**
+ * A creature's needs, goals, plan and last failure in readable form: tag names and numbers, never raw ids. A new field
+ * here or in the line structs must also go in its operator<< below, and be set in the SurvivesSerialization test,
+ * or networked viewers get it empty.
+ */
 struct ECOSIM_API FEcoAgentDebugInfo
 {
 	/** One line per need, in definition order. */
@@ -75,7 +86,15 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString FailedAction;
 	FString FailureReason;
 	double SecondsSinceFailure = 0.0;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoAgentDebugInfo& Other) const = default;
 };
+
+/** Read or write the debug data, for replication to a viewer. */
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
 namespace EcoDebug
 {

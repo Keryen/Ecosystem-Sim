@@ -10,12 +10,12 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Piece 6: docs/guide/programmer/cpp-actions.md: setting up, a first action (Graze), lifecycle and results, instance data (fresh per run, `UPROPERTY()` for assets, weak actors, handles for creatures), time, other creatures (`RemoveAgent` from inside an action, adds join after the update, `FindAgent` pointers not kept), what End cannot promise, the hold rule for code that runs plans itself, every log message a programmer can cause. The examples were compiled once in a temporary file, then removed. Designer Actions page gains "Running actions"; the Goals page's outdated "What comes next" now points to the debug view.
 - Plan executor and minimal debug view ticked. Aborting for a better target (executor task text) waits for targets in the context-costs task.
 - Planning-chat audit of e3896fa..9036eef: executor task holds up. Fixed: B1 (a creature not scored yet, or with no goals, said "no goal scores above 0"; two new reasons, red first, mutation caught), X1-X6 guide sentences, X7 comments; note formats matched to the printed lines.
+- Audit T2: the debug structs serialize through `operator<<` in EcoAgentDebug (moved from the category, which now writes `Ar << ActorName << bIsCreature << Info`), and SurvivesSerialization round-trips every field through a memory archive; mutation: dropping NoPlanReason from the serializer fails it.
 
 **Decisions** (also in decisions.md): code reports look like a review; related plain fields may share one comment; UPROPERTY() for object pointers inside instanced structs (an exception in coding-standards.md).
 
 **Open questions** (for planning; the full list)
 - Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (audit O2; joins point 37's question about future callers).
-- Tests: nothing checks that the debugger category's `FRepData::Serialize` covers every field `DrawData` reads; a field drawn but not serialized would be wrong only on networked clients. A round-trip test through a memory archive would catch it (audit T2, optional).
 - M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
 - Tests: an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
 - Context-costs task, targets: Enrique leans to switching to a clearly better target inside the action (Chase re-checks targets each Tick with a penalty on switching, no replan), so plans stay decoupled from how an action carries them out. plan.md:69 describes the other way (one plan candidate per target, the penalty in the planner); settle it in that task's design note.
@@ -35,7 +35,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Then the next M2 task (context costs and targets, or the locomotion interface).
 - Four C4305 warnings in EcoAgentUpdateTests (lines 700-799, a double frame time passed as a float); fix with the next change to that file.
 
-**Numbers**: 208 tests passing (unchanged since piece 5), plus 5 benchmarks; benchmark not re-run (planner unchanged).
+**Numbers**: 209 tests passing (8 debug), plus 5 benchmarks; benchmark not re-run (planner unchanged).
 
 ## 2026-12-09 (M2 executor piece 5: the debug view)
 
