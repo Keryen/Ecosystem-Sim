@@ -11,7 +11,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Audit of fb799ea..bb1bb77 (no bugs, records only): the animation question reframed as whether to amend executor point 11; piece 2 questions gain the vertical tolerance and the table of engine results to reasons; text fixes in reference-usage, decisions (a change line), the summary and the reading map. Engine citations spot-checked.
 - Audit of bb1bb77..c17960e (no bugs, records only): the reason table gains aborts from outside the adapter (lean: a new reason such as Interrupted, with a warning), the resource-lock pause and the repath partial-path check; the animation options state what each costs; summary line in order; a reference-usage row.
 
-**Decisions** (also in decisions.md): the base action is hidden at its source by `Hidden`, which the picker tests before the base struct; `ExcludeBaseStruct` is no longer used.
+**Decisions** (also in decisions.md): the base action is hidden at its source by `Hidden`, which the picker tests before the base struct; `ExcludeBaseStruct` is no longer used. Applying an audit gets no audit prompt of its own: its commits (here `bb1bb77..` onwards) go into the audit at the end of piece 2; audit prompts ask for bugs and design questions, and wording fixes alone never start another round (CLAUDE.md).
 
 **Open questions** (for planning; the full list)
 - Locomotion piece 2, from the audits of 9036eef..a156bf5 and a156bf5..fb799ea (settled in piece 2's design note; piece 1's code is unchanged until then):
