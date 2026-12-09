@@ -86,9 +86,10 @@ struct ECOSIM_API FEcoActionContext
  * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
  * executor calls Start once, Tick every frame while it reports Running, and End once however it ends while the world
- * runs. End is not guaranteed when the world ends, and a direct FEcoAgentStore::Remove never calls it.
+ * runs. End is not guaranteed when the world ends, and a direct FEcoAgentStore::Remove never calls it. Hidden from the
+ * editor's struct pickers, since on its own it does nothing; the actions derived from it are offered.
  */
-USTRUCT()
+USTRUCT(meta = (Hidden))
 struct ECOSIM_API FEcoAction
 {
 	GENERATED_BODY()

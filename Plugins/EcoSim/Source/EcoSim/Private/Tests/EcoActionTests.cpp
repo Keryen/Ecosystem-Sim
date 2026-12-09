@@ -4,6 +4,7 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoSimTests.h"
+#include "EcoTestAction.h"
 #include "Misc/AutomationTest.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Tests/EnsureScope.h"
@@ -86,5 +87,23 @@ bool FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart::RunTest(const FString& Par
 	TestTrue(TEXT("A wait of 0 seconds succeeds as soon as it starts"), Blink.Start(Context).Status == EEcoActionStatus::Succeeded);
 	return true;
 }
+
+#if WITH_METADATA
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PickersOfferOnlyRealActions, "EcoSim.Actions.PickersOfferOnlyRealActions", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_PickersOfferOnlyRealActions::RunTest(const FString& Parameters)
+{
+	// The editor's struct pickers skip any struct with Hidden metadata (SInstancedStructPicker.cpp:101-105, UE 5.8).
+	static const FName Hidden(TEXT("Hidden"));
+
+	TestTrue(TEXT("The base action, which does nothing, is hidden from every picker"), FEcoAction::StaticStruct()->HasMetaData(Hidden));
+	TestTrue(TEXT("So is the test action, which the editor compiles"), FEcoTestAction::StaticStruct()->HasMetaData(Hidden));
+	TestTrue(TEXT("And its instance data"), FEcoTestActionInstanceData::StaticStruct()->HasMetaData(Hidden));
+	TestFalse(TEXT("Wait is offered: a child does not inherit its base's Hidden"), FEcoAction_Wait::StaticStruct()->HasMetaData(Hidden));
+	return true;
+}
+
+#endif
 
 #endif
