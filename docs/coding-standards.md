@@ -35,7 +35,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
 - Use `EndPlay` as the counterpart of `BeginPlay`; destroy only actors you own.
 - `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.
-- Report garbage-collection references in code (`AddReferencedObjects`). UPROPERTY is for settings shown in the editor, exposed to Blueprint or needed for debugging, never only to keep an object alive.
+- Report garbage-collection references in code (`AddReferencedObjects`). UPROPERTY is for settings shown in the editor, exposed to Blueprint or needed for debugging, never only to keep an object alive. Exception: inside instanced structs (actions and their instance data), mark object pointers `UPROPERTY()`, since `FInstancedStruct::AddStructReferencedObjects` reports only reflected properties.
 
 ## Errors and misuse
 - When code must not be called in some state, refuse the call (an ensure, then do nothing or fail) and state the rule where callers look. Don't add machinery that makes the misuse work.
