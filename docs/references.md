@@ -54,7 +54,7 @@ Lecture 32, monitoring agent states (puddles and janitor):
 - Idea worth keeping: an agent's failure creates a resource that triggers another species. For an ecosystem: carcasses from deaths that scavengers or foxes eat, or droppings that fertilise plants. Not planned; a candidate once M5 resources and events exist.
 
 ## Others
-- GOAP course (baseline, Unity): Penny de Byl, Goal-Oriented Action Planning (Udemy). Final solution audited in docs/m0-audit.md; lectures 20 and 32 above.
+- GOAP course (baseline, Unity): Penny de Byl, Goal-Oriented Action Planning (Udemy). Final solution audited in docs/audits/m0-legacy-port.md; lectures 20 and 32 above.
 - Unreal Mass intro: https://dev.epicgames.com/community/learning/tutorials/JXMl/unreal-engine-your-first-60-minutes-with-mass
 - Red Blob Games A*: https://www.redblobgames.com/pathfinding/a-star/introduction.html (read by Enrique; re-read by Claude for M1 Task 4 on 2026-11-26)
   - The loop: pop the lowest-priority node from a priority queue; for each neighbour, new_cost = cost_so_far[current] + edge cost; if the neighbour is new or new_cost is lower than its best known cost, record the cost, push it with priority new_cost + heuristic, and set came_from. No separate closed list: a node reached again more cheaply is pushed again, which the page notes differs from textbook versions.

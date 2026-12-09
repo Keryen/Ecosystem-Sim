@@ -16,7 +16,7 @@ Categories: Planning, Decision-making, Architecture, Navigation and steering, De
 
 - Recommended · Decision-making · Game AI Pro 360: Guide to Architecture, ch. 1 · Game AI Pro, ch. 4 · Behavior Selection Algorithms: An Overview (Dawe, Gargolinski, Dicken, Humphreys, Mark) · Where GOAP sits among FSMs, behaviour trees, utility and HTN
 - Recommended · Architecture · Game AI Pro 360: Guide to Architecture, ch. 2 · Game AI Pro, ch. 5 · Structural Architecture: Common Tricks of the Trade (Kevin Dill) · General patterns for structuring AI code before you lay out the modules
-- Recommended · Planning · [Course](https://www.udemy.com/course/ai_with_goap/) · Udemy · Goal-Oriented Action Planning (Penny de Byl) · The baseline the legacy port followed; audited in docs/m0-audit.md, lectures 20 and 32 in docs/references.md
+- Recommended · Planning · [Course](https://www.udemy.com/course/ai_with_goap/) · Udemy · Goal-Oriented Action Planning (Penny de Byl) · The baseline the legacy port followed; audited in docs/audits/m0-legacy-port.md, lectures 20 and 32 in docs/references.md
 
 ## M1 Planner core
 

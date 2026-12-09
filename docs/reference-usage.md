@@ -65,5 +65,5 @@ Columns: date · where it was applied · reference · what was used · checked a
 |---|---|---|---|---|---|
 | 2026-10-28 | decisions.md: regressive A* | GDC 2015 GOAP talk (Higley); Orkin | Regressive A* from the goal's desired state, heuristic = unsatisfied facts | Higley transcript and deck 2026-11-25; Orkin 2026-11-25 (direction implied) | Enrique, Claude |
 | 2026-10-28 | decisions.md and plan: bitset facts, about 10–20 facts | GDC 2015 GOAP talk (Higley) | Planning cost scales with the number of world-state variables; 40 exclusive booleans folded into one enum | Transcript and deck 2026-11-25 | Enrique, Claude |
-| 2026-10-30 | m0-audit.md | Penny de Byl, GOAP course | Baseline for the audit of the legacy port | Course final solution audited | Enrique |
+| 2026-10-30 | audits/m0-legacy-port.md | Penny de Byl, GOAP course | Baseline for the audit of the legacy port | Course final solution audited | Enrique |
 | 2026-11-13 | M0 close | Game AI Pro 360 Architecture ch. 1 and 2 (Behavior Selection Algorithms; Structural Architecture) | M0 reading | Read | Enrique |
