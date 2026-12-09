@@ -30,6 +30,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # The playground's images are in Git LFS; without this, Pages publishes their pointer files.
+          lfs: true
       - name: Set up Pages
         uses: actions/configure-pages@v6
       - name: Upload the playground folder

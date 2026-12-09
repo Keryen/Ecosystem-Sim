@@ -22,8 +22,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
   - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
   - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
   - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
-  - Checked, a real bug: .github/workflows/playground-pages.yml checks out with `actions/checkout` and no `lfs: true` (its default is false), and `docs/playground/preview.png` and `media/remove-the-wolves.png` are LFS files, so Pages publishes their pointer files. Fix: `with: lfs: true` on the checkout step.
-- Closed: none this round; the audit had no findings to settle.
+- Closed: the playground images published as LFS pointer files (`lfs: true` on the Pages checkout).
 
 **Next task**
 - Enrique's manual review of the code built so far.
