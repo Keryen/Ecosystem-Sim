@@ -2,18 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-09 (M2 executor piece 6: the C++ actions guide; executor task done)
+## 2026-12-09 (M2 locomotion piece 1: interface, move ids, test fake)
 
 **Done**
-- Code changes are reported as in a review: files with status, then per-file git diffs (2de5bc8).
-- Debug test covers "ran out of budget, facts unchanged", mutation caught (db6b9e8); related plain fields may share one comment (e6b89e2).
-- Piece 6: docs/guide/programmer/cpp-actions.md: setting up, a first action (Graze), lifecycle and results, instance data (fresh per run, `UPROPERTY()` for assets, weak actors, handles for creatures), time, other creatures (`RemoveAgent` from inside an action, adds join after the update, `FindAgent` pointers not kept), what End cannot promise, the hold rule for code that runs plans itself, every log message a programmer can cause. The examples were compiled once in a temporary file, then removed. Designer Actions page gains "Running actions"; the Goals page's outdated "What comes next" now points to the debug view.
-- Plan executor and minimal debug view ticked. Aborting for a better target (executor task text) waits for targets in the context-costs task.
-- Planning-chat audit of e3896fa..9036eef: executor task holds up. Fixed: B1 (a creature not scored yet, or with no goals, said "no goal scores above 0"; two new reasons, red first, mutation caught), X1-X6 guide sentences, X7 comments; note formats matched to the printed lines.
-- Audit T2: the debug structs serialize through `operator<<` in EcoAgentDebug (moved from the category, which now writes `Ar << ActorName << bIsCreature << Info`), and SurvivesSerialization round-trips every field through a memory archive; mutation: dropping NoPlanReason from the serializer fails it.
-- Locomotion task started, before context costs (targets need its distances): design note notes/m2-locomotion.md settled on Claude's leans, with a gait tag instead of a speed in the move order (Enrique). Anguelov 12.5-12.7 and Kogelnig's notes re-read, Pentheny read; tick and movement rules reworded (CLAUDE.md, architecture.md); executor point 18 amended.
+- Design note notes/m2-locomotion-interface.md (3c8b726), Claude's leans on all eight points; the fake exists only in builds with tests (Enrique). Anguelov 12.6-12.8 re-read; UHT's `WITH_TESTS` support and UBT's definition checked in the engine source.
+- 1a (48dc5f2, 17e6e0a): `FEcoMoveId`, `FEcoMoveStatus`, standard failure reasons (NoPath, Stuck, TargetGone, Replaced, Stopped, UnknownMove) and `FEcoMoveTracker` with the id rules every locomotion shares.
+- 1b (3a3ea7d): `IEcoLocomotion` (C++-only `UINTERFACE`: MoveTo, GetStatus, Stop) and `FEcoMoveRequest` (location or weak target actor, optional acceptance radius, gait tag; unset uses the locomotion's default). No tests of its own.
+- 1c (c324db2): the state's weak `Locomotion`, the context's raw one (null if none or gone), `UEcoFakeLocomotion` inside `WITH_TESTS`.
+- `FEcoTestAction` moved inside `WITH_TESTS` too; a Shipping build of the game target confirms both test types compile out (their names are absent from the executable; EcoLocomotion and EcoAction_Wait, the controls, are there).
+- Every piece test-first, seen failing for the right reason, with hand mutations, all caught; the null-locomotion test passes unwired (the weak pointer checks) and guards against caching a raw pointer.
 
-**Decisions** (also in decisions.md): code reports look like a review; related plain fields may share one comment; UPROPERTY() for object pointers inside instanced structs (an exception in coding-standards.md).
+**Decisions** (also in decisions.md): piece 1's eight points; test-only reflected types inside `#if WITH_TESTS`; a move's first result stands; Stop acts only on its own moving id and reads Stopped.
 
 **Open questions** (for planning; the full list)
 - Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (audit O2; joins point 37's question about future callers).
@@ -30,6 +29,28 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
   - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
   - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
 - Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
+
+**Next task**
+- Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
+- M2 locomotion, piece 2: the NavMesh adapter component on `AAIController::MoveTo` (found when a creature is added, gait-to-speed map, starter gait tags, block detection as Stuck); its design note first, after Karlsson slides 6-13 and 53-57. Then Wander (piece 3) and the world test.
+- Eight C4305 warnings in EcoAgentUpdateTests (lines 571-799, a double frame time passed as a float); fix with the next change to that file.
+
+**Numbers**: 222 tests passing (8 new: 6 move tracker, 2 locomotion in the action context), plus 5 benchmarks; benchmark not re-run (planner unchanged).
+
+## 2026-12-09 (M2 executor piece 6: the C++ actions guide; executor task done)
+
+**Done**
+- Code changes are reported as in a review: files with status, then per-file git diffs (2de5bc8).
+- Debug test covers "ran out of budget, facts unchanged", mutation caught (db6b9e8); related plain fields may share one comment (e6b89e2).
+- Piece 6: docs/guide/programmer/cpp-actions.md: setting up, a first action (Graze), lifecycle and results, instance data (fresh per run, `UPROPERTY()` for assets, weak actors, handles for creatures), time, other creatures (`RemoveAgent` from inside an action, adds join after the update, `FindAgent` pointers not kept), what End cannot promise, the hold rule for code that runs plans itself, every log message a programmer can cause. The examples were compiled once in a temporary file, then removed. Designer Actions page gains "Running actions"; the Goals page's outdated "What comes next" now points to the debug view.
+- Plan executor and minimal debug view ticked. Aborting for a better target (executor task text) waits for targets in the context-costs task.
+- Planning-chat audit of e3896fa..9036eef: executor task holds up. Fixed: B1 (a creature not scored yet, or with no goals, said "no goal scores above 0"; two new reasons, red first, mutation caught), X1-X6 guide sentences, X7 comments; note formats matched to the printed lines.
+- Audit T2: the debug structs serialize through `operator<<` in EcoAgentDebug (moved from the category, which now writes `Ar << ActorName << bIsCreature << Info`), and SurvivesSerialization round-trips every field through a memory archive; mutation: dropping NoPlanReason from the serializer fails it.
+- Locomotion task started, before context costs (targets need its distances): design note notes/m2-locomotion.md settled on Claude's leans, with a gait tag instead of a speed in the move order (Enrique). Anguelov 12.5-12.7 and Kogelnig's notes re-read, Pentheny read; tick and movement rules reworded (CLAUDE.md, architecture.md); executor point 18 amended.
+
+**Decisions** (also in decisions.md): code reports look like a review; related plain fields may share one comment; UPROPERTY() for object pointers inside instanced structs (an exception in coding-standards.md).
+
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
