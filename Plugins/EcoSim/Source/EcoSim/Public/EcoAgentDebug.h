@@ -23,7 +23,7 @@ struct ECOSIM_API FEcoNeedDebugLine
 /** One goal of a creature at its last re-score, as the debugger shows it. */
 struct ECOSIM_API FEcoGoalDebugLine
 {
-	/** The goal's tag name. */
+	/** The goal's tag name, or "(goal N, no tag)" for an untagged goal. */
 	FString Name;
 
 	/** The tag name of the need driving the goal, or "(fallback)" for a goal with no need. */

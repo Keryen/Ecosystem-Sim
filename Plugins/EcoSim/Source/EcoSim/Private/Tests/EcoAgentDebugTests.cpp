@@ -133,7 +133,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_NoPlanSaysWhy, "EcoSim.Agent
 
 bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 {
+	const FEcoAgentDebugInfo NoGoals = EcoDebug::DescribeAgent(FEcoAgentState(), 0.0);
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	const FEcoAgentDebugInfo NotScored = EcoDebug::DescribeAgent(Rabbit, 0.0);
+
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 0 }, { .Goal = 1 } };
 	const FEcoAgentDebugInfo Calm = EcoDebug::DescribeAgent(Rabbit, 0.0);
 
@@ -144,6 +147,8 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	TestTrue(TEXT("With no plan, no steps are listed"), Calm.PlanSteps.IsEmpty() && Calm.CurrentStep == INDEX_NONE && Calm.PlanGoal.IsEmpty());
 	TestEqual(TEXT("When no goal scores above 0, it says so"), Calm.NoPlanReason, FString(TEXT("no goal scores above 0")));
 	TestEqual(TEXT("When goals score but none has a plan, it says so"), Stuck.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
+	TestEqual(TEXT("Before its first re-score, it says the goals are not scored yet"), NotScored.NoPlanReason, FString(TEXT("goals not scored yet")));
+	TestEqual(TEXT("A creature with no goals says so"), NoGoals.NoPlanReason, FString(TEXT("the creature has no goals")));
 	return true;
 }
 

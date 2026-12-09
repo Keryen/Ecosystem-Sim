@@ -51,6 +51,25 @@ namespace
 		const bool bIsRunningPlansGoal = Score.Goal == Plan.Goal && Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 		return bIsRunningPlansGoal ? TEXT("following its plan") : TEXT("");
 	}
+
+	/** Why a creature with no running plan has none, in words. */
+	FString DescribeNoPlan(const FEcoAgentState& State)
+	{
+		if (State.Definitions.Goals.IsEmpty())
+		{
+			return TEXT("the creature has no goals");
+		}
+
+		// Every re-score ranks every goal, so an empty ranking means the first re-score, staggered after creation, has not come yet.
+		const TArray<FEcoGoalScore>& Ranked = State.LastEvaluation.Ranked;
+		if (Ranked.IsEmpty())
+		{
+			return TEXT("goals not scored yet");
+		}
+
+		const bool bAnyGoalScores = Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
+		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
+	}
 }
 
 FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now)
@@ -97,8 +116,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	}
 	else
 	{
-		const bool bAnyGoalScores = State.LastEvaluation.Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
-		Info.NoPlanReason = bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
+		Info.NoPlanReason = DescribeNoPlan(State);
 	}
 
 	const FEcoPlanFailure& Failure = State.GoalMemory.LastPlanFailure;

@@ -124,7 +124,7 @@ private:
 /** Why planning passed over a goal at a re-score without searching for it, for the debugger. */
 enum class EEcoGoalSkip : uint8
 {
-	/** Not skipped: it was searched, or never reached because a better goal had a plan. */
+	/** Not skipped: it was searched, or not reached (a better goal had a plan, or it scored 0), or it is the running plan's goal, kept without a search. */
 	None,
 
 	/** Its last search found no plan from the same facts, so it was not searched again; PlanStatus repeats that result. */
