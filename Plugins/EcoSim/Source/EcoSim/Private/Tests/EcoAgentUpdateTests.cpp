@@ -637,4 +637,50 @@ bool FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits::RunTest(const FStr
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall, "EcoSim.Agents.Update.AddWaitsWhileRemovedCreatureIsInCall", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls FoxCalls;
+	FEcoTestActionCalls RabbitCalls;
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The fox's Tick removes the rabbit; the rabbit's aborted End lays an egg and removes the fox, still inside its Tick.
+	FEcoAgentHandle Egg;
+	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Egg, Fox](FEcoActionContext& Context)
+	{
+		Egg = Store.Add(FEcoAgentDefinitions(), Context.Now);
+		EcoAgentUpdate::Remove(Store, Fox, Context.Now, nullptr);
+	};
+
+	// Whether the egg exists once the removal returns: creating it appends a slot, which can move the fox's state.
+	bool bEggFoundDuringFoxTick = true;
+	bool bFoxStateWhole = false;
+	GetTestAction(Store, Fox).OnTick = [&Store, &Egg, &bEggFoundDuringFoxTick, &bFoxStateWhole, Fox, Rabbit](FEcoActionContext& Context)
+	{
+		EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr);
+		bEggFoundDuringFoxTick = Store.Find(Egg) != nullptr;
+		bFoxStateWhole = Context.State.Handle == Fox && Context.State.Definitions.Actions.Num() == 1 && Context.InstanceData.IsValid();
+	};
+
+	// Breaks the rule on purpose: the fox's Tick runs outside any hold, so the rabbit's removal is the outermost.
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestFalse(TEXT("The removal keeps the fox for its Tick and creates no creature while that Tick runs"), bEggFoundDuringFoxTick);
+	TestTrue(TEXT("So the fox's state stays whole"), bFoxStateWhole);
+	TestTrue(TEXT("The fox's action ends once, as aborted, after its Tick returns"), FoxCalls.Ends == 1 && FoxCalls.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("The egg still waits after the Tick: nothing has applied it"), Store.Find(Egg) == nullptr && Store.Num() == 0);
+
+	const TArray<FEcoAgentHandle> Visited = TickStoreNotingVisits(Store, Scratch, 2);
+	TestFalse(TEXT("The next loop visits neither the fox nor the egg"), Visited.Contains(Fox) || Visited.Contains(Egg));
+	TestTrue(TEXT("Once it ends, the egg exists in the slot its handle names and the fox is gone"), Store.Find(Egg) != nullptr && Store.Find(Fox) == nullptr && Store.Num() == 1);
+	return true;
+}
+
 #endif

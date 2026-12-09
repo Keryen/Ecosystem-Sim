@@ -7,9 +7,9 @@
 
 FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
 {
-	if (AreChangesHeld())
+	if (MustAddWait())
 	{
-		// The creature takes the next slot past the end once the outermost hold returns; new slots start at generation 1.
+		// The creature takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
 		PendingAdds.Add({ Index, Definitions, Now });
 		return { Index, 1 };
@@ -23,7 +23,7 @@ FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, con
 bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 {
 	// A pending creature's slot is new, so its generation is 1; a handle with another generation never named it.
-	FPendingAdd* const Pending = AreChangesHeld() ? PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; }) : nullptr;
+	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
 	if (Pending)
 	{
 		const bool bWasLive = !Pending->bCancelled;
@@ -167,6 +167,12 @@ void FEcoAgentStore::ApplyPending()
 	}
 
 	PendingRemovals = MoveTemp(StillInCall);
+
+	// Creating a creature can grow the array and move every slot, so adds wait while a kept creature's call may still run.
+	if (MustAddWait())
+	{
+		return;
+	}
 
 	// Every pending creature gets the slot its handle names, even a cancelled one, which is then vacated at once.
 	for (const FPendingAdd& Pending : PendingAdds)

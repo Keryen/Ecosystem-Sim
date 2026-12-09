@@ -21,14 +21,15 @@ struct ECOSIM_API FEcoAgentStore
 	/**
 	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot, and
 	 * returns its handle. While changes are held (during ForEach or a removal) the handle is returned at once but the
-	 * creature is created when the outermost hold returns, so the handle finds nothing until then.
+	 * creature is created when the outermost hold returns, so the handle finds nothing until then. Adds also wait while a
+	 * creature removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it.
 	 */
 	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
 	 * visited from then on, but its state stays in place until the outermost hold returns, so an action still running on
-	 * it is safe; removing one added during the same hold cancels it. Its slot is reused by a later Add. A creature
+	 * it is safe; removing one whose add still waits cancels it. Its slot is reused by a later Add. A creature
 	 * inside one of its action calls is never freed: removed outside a hold, it raises an ensure and waits for the next
 	 * hold to free it, as action calls belong inside a hold. Use EcoAgentUpdate::Remove, which also ends the creature's
 	 * running action; this never does.
@@ -102,7 +103,7 @@ private:
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);
 
-	/** Applies the additions and removals asked for while changes were held; a creature still inside an action call stays listed. */
+	/** Applies the additions and removals asked for while changes were held; a creature still inside an action call stays listed, and adds wait with it. */
 	void ApplyPending();
 
 	/**
@@ -111,6 +112,15 @@ private:
 	 * action call made outside a hold gets here.
 	 */
 	bool MustWaitForActionCall(const int32 Index) const;
+
+	/**
+	 * True while an add must wait instead of taking a slot: changes are held, or a creature removed inside one of its
+	 * action calls waits to be freed, so that call may still run on its slot, which growing the array would move.
+	 */
+	bool MustAddWait() const
+	{
+		return AreChangesHeld() || !PendingRemovals.IsEmpty();
+	}
 
 	/** True while a hold is running, when additions and removals wait for the outermost one to return. */
 	bool AreChangesHeld() const
@@ -124,7 +134,7 @@ private:
 	/** Free slots, reused last-freed first. */
 	TArray<int32> FreeSlots;
 
-	/** Creatures added while changes are held, in the order of the slots they will occupy. */
+	/** Creatures added while adds must wait (MustAddWait), in the order of the slots they will occupy. */
 	TArray<FPendingAdd> PendingAdds;
 
 	/** Creatures removed while changes are held, and ones removed inside their own action call, which wait for the next hold. */
