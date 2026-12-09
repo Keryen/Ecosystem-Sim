@@ -66,7 +66,6 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 - **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the output log shows a warning naming the goal and the need when the creature begins play.
 - **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
 
-## What comes next
+## Seeing goals in play
 
-- **Seeing plans in play**: the debug view will also show each creature's plan, its running action, and why its last plan failed or a goal had no plan.
-- **Seeing goals in play**: the [debug view](../debugging/debug-view.md) shows each creature's goals with their scores and the factors behind them.
+The [debug view](../debugging/debug-view.md) shows each creature's goals with their scores and the factors behind them, how planning went for each, the plan it is following, and why its last plan failed.

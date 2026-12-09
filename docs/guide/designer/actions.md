@@ -63,8 +63,15 @@ Some facts cannot be true together: a creature is at the water, at the food or a
 
 The parent tag itself is not a fact; use the tags under it.
 
+## Running actions
+
+A creature carries out its plan one action at a time, in order. When an action succeeds, its effects apply and the next one starts at once. When the last one succeeds, the creature chooses a goal again.
+
+- **An action fails** (its target is gone, say): the plan stops, no effects apply, and the goal is held back for a while (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
+- **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
+
+The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed.
+
 ## What comes next
 
-- **Running actions**: how a creature carries out its plan, and what happens when an action fails or a more urgent goal interrupts it.
-- **Lowering needs**: actions such as Drink lowering a need's value as they run.
-- **Seeing plans in play**: the debug view will show each creature's plan and running action.
+- **Lowering needs**: built-in actions such as Drink lowering a need's value as they run. Until then, a programmer can write one (see [C++ actions](../programmer/cpp-actions.md)).

@@ -2,19 +2,15 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-09 (M2 executor piece 5: the debug view)
+## 2026-12-09 (M2 executor piece 6: the C++ actions guide; executor task done)
 
 **Done**
-- Working rules moved into the repo (19b7605): CLAUDE.md, coding-standards.md (errors, misuse, tests), decisions; the playground's Pages checkout fetches LFS (0779b29).
-- Piece 5, design note notes/m2-debug-view.md (8f6c65a), Enrique's leans on all four choices:
-  - 5a (1a74c20): `FEcoPlanCursor::GetActions()`, the whole plan, finished steps included.
-  - 5b (9eebc35): `FEcoGoalScore::Skip` (`EEcoGoalSkip`) says why `UpdatePlan` passed over a goal without searching: facts unchanged, waiting to retry, held back while busy.
-  - 5c (ada67f9): `DescribeAgent` adds each goal's planning in words, the running plan's goal and steps with the running step, why there is no plan, and the last failure with its age.
-  - 5d (5bb472b): the category draws them; debugging guide updated.
-- Every piece test-first, seen failing for the right reason, with hand mutations, all caught. The category itself has no automated test: check it in PIE.
-- References re-read when applied: Conway's slides 37-39 (two details the notes missed, recorded), Orkin p15; Epic's HTN debugger category checked (an empty stub).
+- Code changes are reported as in a review: files with status, then per-file git diffs (2de5bc8).
+- Debug test covers "ran out of budget, facts unchanged", mutation caught (db6b9e8); related plain fields may share one comment (e6b89e2).
+- Piece 6: docs/guide/programmer/cpp-actions.md: setting up, a first action (Graze), lifecycle and results, instance data (fresh per run, `UPROPERTY()` for assets, weak actors, handles for creatures), time, other creatures (`RemoveAgent` from inside an action, adds join after the update, `FindAgent` pointers not kept), what End cannot promise, the hold rule for code that runs plans itself, every log message a programmer can cause. The examples were compiled once in a temporary file, then removed. Designer Actions page gains "Running actions"; the Goals page's outdated "What comes next" now points to the debug view.
+- Plan executor and minimal debug view ticked. Aborting for a better target (executor task text) waits for targets in the context-costs task.
 
-**Decisions** (also in decisions.md): audits at piece or milestone boundaries only; code refuses misuse; one note per code piece.
+**Decisions** (also in decisions.md): code reports look like a review; related plain fields may share one comment.
 
 **Open questions** (for planning; the full list)
 - M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, open until such a caller appears).
@@ -29,7 +25,31 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
   - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
   - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
 - Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
-- Closed: the playground images published as LFS pointer files (`lfs: true` on the Pages checkout).
+- Coding standards vs garbage collection: coding-standards.md says UPROPERTY never only to keep an object alive, but instance data and an action's own fields are reported through their reflected properties, so an asset pointer there needs `UPROPERTY()` (as the GC test's `FEcoTestActionInstanceData::Held` does, and the C++ actions guide says). Lean: add that exception to the standard rather than ask action writers for a custom `AddStructReferencedObjects`.
+
+**Next task**
+- Planning-chat audit of the whole executor task (a task boundary).
+- Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
+- Then the next M2 task (context costs and targets, or the locomotion interface).
+- Four C4305 warnings in EcoAgentUpdateTests (lines 700-799, a double frame time passed as a float); fix with the next change to that file.
+
+**Numbers**: 208 tests passing (unchanged since piece 5), plus 5 benchmarks; benchmark not re-run (planner unchanged).
+
+## 2026-12-09 (M2 executor piece 5: the debug view)
+
+**Done**
+- Working rules moved into the repo (19b7605): CLAUDE.md, coding-standards.md (errors, misuse, tests), decisions; the playground's Pages checkout fetches LFS (0779b29).
+- Piece 5, design note notes/m2-debug-view.md (8f6c65a), Enrique's leans on all four choices:
+  - 5a (1a74c20): `FEcoPlanCursor::GetActions()`, the whole plan, finished steps included.
+  - 5b (9eebc35): `FEcoGoalScore::Skip` (`EEcoGoalSkip`) says why `UpdatePlan` passed over a goal without searching: facts unchanged, waiting to retry, held back while busy.
+  - 5c (ada67f9): `DescribeAgent` adds each goal's planning in words, the running plan's goal and steps with the running step, why there is no plan, and the last failure with its age.
+  - 5d (5bb472b): the category draws them; debugging guide updated.
+- Every piece test-first, seen failing for the right reason, with hand mutations, all caught. The category itself has no automated test: check it in PIE.
+- References re-read when applied: Conway's slides 37-39 (two details the notes missed, recorded), Orkin p15; Epic's HTN debugger category checked (an empty stub).
+
+**Decisions** (also in decisions.md): audits at piece or milestone boundaries only; code refuses misuse; one note per code piece.
+
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
