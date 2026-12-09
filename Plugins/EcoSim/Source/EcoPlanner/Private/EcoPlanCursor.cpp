@@ -23,6 +23,11 @@ int32 FEcoPlanCursor::GetStep() const
 	return Step;
 }
 
+TConstArrayView<FEcoActionIndex> FEcoPlanCursor::GetActions() const
+{
+	return Actions;
+}
+
 void FEcoPlanCursor::Advance()
 {
 	if (Progress != EEcoPlanProgress::Running)

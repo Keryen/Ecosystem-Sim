@@ -38,6 +38,9 @@ struct ECOPLANNER_API FEcoPlanCursor
 	/** Index of the current step, or of the step that failed; equals the plan's length once it completes. */
 	int32 GetStep() const;
 
+	/** Every action of the plan in execution order, finished steps included; empty with no plan. */
+	TConstArrayView<FEcoActionIndex> GetActions() const;
+
 	/** The current action succeeded: moves to the next one, or completes the plan. Does nothing unless running. */
 	void Advance();
 
