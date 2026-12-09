@@ -49,7 +49,7 @@ Tick finished tasks in docs/plan.md with the completion date (`- [x] … (YYYY-M
 - Execution uses a few primitives (move, animate, use a resource), like F.E.A.R.'s three-state machine. Validate new plans on a copy of the state and recheck preconditions when each action starts.
 - Ecological state lives in plain structs owned by the world subsystem; actors are views onto it (enables simulation LOD and future save/load).
 - Actions request movement through `IEcoLocomotion`, never CharacterMovement directly. Version 1: ground creatures on NavMesh only.
-- Agents are updated by the world subsystem on a budget, not by per-actor Tick. One agent component, not one component per feature.
+- Agents are updated by the world subsystem on a budget, not by per-actor Tick (engine components that show a creature, such as path following and CharacterMovement, still tick per actor). One agent component for the simulation, not one component per feature; the locomotion adapter is a separate component because it is swappable.
 - Every decision must be explainable in the debugger.
 - Population control is a safety net, never what keeps the ecosystem alive.
 

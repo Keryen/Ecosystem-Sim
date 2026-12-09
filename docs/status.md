@@ -11,6 +11,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Plan executor and minimal debug view ticked. Aborting for a better target (executor task text) waits for targets in the context-costs task.
 - Planning-chat audit of e3896fa..9036eef: executor task holds up. Fixed: B1 (a creature not scored yet, or with no goals, said "no goal scores above 0"; two new reasons, red first, mutation caught), X1-X6 guide sentences, X7 comments; note formats matched to the printed lines.
 - Audit T2: the debug structs serialize through `operator<<` in EcoAgentDebug (moved from the category, which now writes `Ar << ActorName << bIsCreature << Info`), and SurvivesSerialization round-trips every field through a memory archive; mutation: dropping NoPlanReason from the serializer fails it.
+- Locomotion task started, before context costs (targets need its distances): design note notes/m2-locomotion.md settled on Claude's leans, with a gait tag instead of a speed in the move order (Enrique). Anguelov 12.5-12.7 and Kogelnig's notes re-read, Pentheny read; tick and movement rules reworded (CLAUDE.md, architecture.md); executor point 18 amended.
 
 **Decisions** (also in decisions.md): code reports look like a review; related plain fields may share one comment; UPROPERTY() for object pointers inside instanced structs (an exception in coding-standards.md).
 
@@ -32,7 +33,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique checks the debug view in PIE with a creature (plan lines, planning phrases, last failure).
-- Then the next M2 task (context costs and targets, or the locomotion interface).
+- M2 locomotion, piece 1: the `UEcoLocomotion` interface, the move request with its gait tag, and a fake locomotion for tests (no engine code). Then the NavMesh adapter, Wander, the world test.
 - Four C4305 warnings in EcoAgentUpdateTests (lines 700-799, a double frame time passed as a float); fix with the next change to that file.
 
 **Numbers**: 209 tests passing (8 debug), plus 5 benchmarks; benchmark not re-run (planner unchanged).

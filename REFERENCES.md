@@ -26,12 +26,18 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 ## Plan execution
 
 - Carle Côté, [*Reactivity and Deliberation in Decision-Making Systems*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter11_Reactivity_and_Deliberation_in_Decision-Making_Systems.pdf) (Game AI Pro, ch. 11). Deciding, sequencing and acting as separate layers; decide again when a plan completes or is invalidated.
-- Bobby Anguelov, [*Separation of Concerns Architecture for AI and Animation*](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter12_Separation_of_Concerns_Architecture_for_AI_and_Animation.pdf) (Game AI Pro 2, ch. 12). Actions issue orders and poll a handle; they never drive movement or animation directly.
+- Bobby Anguelov, [*Separation of Concerns Architecture for AI and Animation*](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter12_Separation_of_Concerns_Architecture_for_AI_and_Animation.pdf) (Game AI Pro 2, ch. 12). Actions issue orders and poll a handle; they never drive movement or animation directly. Gameplay values become motion below the decision layer, which is why a move order carries a gait rather than a speed.
 - Michael Ramsey, [*A Control-Based Architecture for Animal Behavior*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter44_A_Control-Based_Architecture_for_Animal_Behavior.pdf) (Game AI Pro, ch. 44). Actions keep correcting toward their target and fail only when they cannot.
 - Daniel Brewer, in [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1018059/) (GDC 2013). Action results that carry the reason they failed, for the debugger.
 - Petr Smrcek, [*Supporting Thousands of NPCs in Kingdom Come: Deliverance 1 and 2*](https://gdcvault.com/play/1035718/Supporting-Thousands-of-NPCs-in) (GDC 2026). An action stopped early always ends gracefully, the same path a creature takes when it changes goal or leaves the simulation.
 - Antonio Muñoz Gallego, [*Powering Up Behaviour Trees in Subnautica 2*](https://www.youtube.com/watch?v=uqFBbbRfAgI) (AI and Games Conference 2025). Re-scoring that keeps running while an action executes and interrupts it, with commitment against flicker; goal lines coloured by state in the debugger.
 - Unreal Engine's StateTree. Per-task instance data, the model for actions that keep no state of their own.
+
+## Movement
+
+- Richard Kogelnig, [*Stepping off the shortest path*](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) (AI and Games Conference 2026). Corridor, path and path following stay behind the locomotion interface; actions give a destination and never see path points.
+- Ben Sunshine-Hill, [*Best Practices for Character Navigation*](https://aka.ms/bengdc26) (GDC 2026). The movement layer reports being stuck or failing to the action, and owns stuck detection and its fallbacks.
+- Graham Pentheny, [*A Unified Theory of Locomotion*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter18_A_Unified_Theory_of_Locomotion.pdf) (Game AI Pro 3, ch. 18). Navmesh, path and avoidance as restrictors and directors combined inside the movement layer, so the action only states where to go.
 
 ## Testing and determinism
 
