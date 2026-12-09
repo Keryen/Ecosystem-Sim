@@ -683,4 +683,125 @@ bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FSt
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce, "EcoSim.Agents.Update.WaitingCreatureIsRemovedOnce", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// Breaks the rule on purpose: the rabbit's Tick runs outside any hold and removes the rabbit, which waits to be freed.
+	GetTestAction(Store, Rabbit).OnTick = MakeRemoval(Store, Rabbit);
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestFalse(TEXT("Removing the waiting rabbit again from the store fails: it is already removed"), Store.Remove(Rabbit));
+	TestFalse(TEXT("So does removing it through the update, which finds no action to end"), EcoAgentUpdate::Remove(Store, Rabbit, 1 * FrameSeconds, nullptr));
+	TestEqual(TEXT("Its action ended once, after its Tick returned"), Calls.Ends, 1);
+	TestEqual(TEXT("Freed once: the next creature takes its slot"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index);
+	TestEqual(TEXT("And the one after takes a new slot, not the same one again"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index + 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddFromWaitingCreatureWaits, "EcoSim.Agents.Update.AddFromWaitingCreatureWaits", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_AddFromWaitingCreatureWaits::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The rabbit's Tick, outside any hold, removes the rabbit and then lays an egg straight into the store.
+	FEcoAgentHandle Egg;
+	bool bEggFoundDuringTick = true;
+	GetTestAction(Store, Rabbit).OnTick = [&Store, &Egg, &bEggFoundDuringTick, Rabbit](FEcoActionContext& Context)
+	{
+		EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr);
+		Egg = Store.Add(FEcoAgentDefinitions(), Context.Now);
+		bEggFoundDuringTick = Store.Find(Egg) != nullptr;
+	};
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestFalse(TEXT("The egg is not created while the rabbit's Tick runs on its slot: creating it could move that slot"), bEggFoundDuringTick);
+	TestNotEqual(TEXT("Nor does it take the waiting rabbit's slot"), Egg.Index, Rabbit.Index);
+	TestTrue(TEXT("It still waits after the Tick"), Store.Find(Egg) == nullptr && Store.Num() == 0);
+
+	TickStore(Store, Scratch, 2);
+	TestTrue(TEXT("The next loop frees the rabbit and creates the egg"), Store.Find(Egg) != nullptr && Store.Find(Rabbit) == nullptr && Store.Num() == 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingAddCanBeCancelled, "EcoSim.Agents.Update.WaitingAddCanBeCancelled", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_WaitingAddCanBeCancelled::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// As above, the rabbit removes itself and lays an egg, which waits.
+	FEcoAgentHandle Egg;
+	GetTestAction(Store, Rabbit).OnTick = [&Store, &Egg, Rabbit](FEcoActionContext& Context)
+	{
+		EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr);
+		Egg = Store.Add(FEcoAgentDefinitions(), Context.Now);
+	};
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	// Outside any hold, the egg's handle still cancels it, as during a hold.
+	TestTrue(TEXT("Removing the waiting egg outside a hold cancels it"), Store.Remove(Egg));
+	TestFalse(TEXT("Removing it a second time fails"), Store.Remove(Egg));
+
+	TickStore(Store, Scratch, 2);
+	TestTrue(TEXT("After the next loop the egg never joined the store"), Store.Find(Egg) == nullptr && Store.Num() == 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain, "EcoSim.Agents.Update.StillInCallAtSecondApplyIsKeptAgain", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls FoxCalls;
+	FEcoTestActionCalls RabbitCalls;
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	TickStore(Store, Scratch, 0);
+
+	// The fox's Tick, outside any hold, removes the fox, then the rabbit: two removals, each applied when it returns.
+	bool bFoxStateWholeAfterSecond = false;
+	bool bRabbitGoneAfterSecond = false;
+	GetTestAction(Store, Fox).OnTick = [&Store, &bFoxStateWholeAfterSecond, &bRabbitGoneAfterSecond, Fox, Rabbit](FEcoActionContext& Context)
+	{
+		EcoAgentUpdate::Remove(Store, Fox, Context.Now, nullptr);
+		EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr);
+		bFoxStateWholeAfterSecond = Context.State.Handle == Fox && Context.State.Definitions.Actions.Num() == 1 && Context.InstanceData.IsValid();
+		bRabbitGoneAfterSecond = Store.Find(Rabbit) == nullptr;
+	};
+	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	const FEnsureScope Waiting(IsWaitingRemoval);
+	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameSeconds, nullptr);
+
+	TestTrue(TEXT("The second removal's apply still finds the fox in its Tick and keeps it, with a second warning"), bFoxStateWholeAfterSecond);
+	TestTrue(TEXT("While it frees the rabbit, which is in no call"), bRabbitGoneAfterSecond && RabbitCalls.Ends == 1);
+	TestTrue(TEXT("The fox's action ends once, as aborted, after its Tick returns"), FoxCalls.Ends == 1 && FoxCalls.LastEnd == EEcoActionEnd::Aborted);
+
+	TickStore(Store, Scratch, 2);
+	TestEqual(TEXT("The next loop frees the fox"), Store.Add(FEcoAgentDefinitions(), 0.3).Index, Fox.Index);
+	return true;
+}
+
 #endif
