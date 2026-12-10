@@ -52,6 +52,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Every source file starts with `// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.` The plugin's `CreatedBy` is the handle "Keryen".
 - Includes in alphabetical order, with quotes. The generated header is last in a .h; the matching header is first in a .cpp.
 - No commented-out code, `#if 0` blocks or empty stub functions in commits.
+- No compiler warnings in the plugin's code: fix a warning in the change that brings it, or in the next commit if it was missed, never later. Warnings stay warnings in the build (no warnings as errors), so that a release still compiles on a newer engine that deprecates an API we use.
 - TODOs as `// TODO(name) - reason`, with a specific date or event if it's "later".
 - Small, incremental commits.
 - Inclusive language (allow list/deny list, primary/secondary).
