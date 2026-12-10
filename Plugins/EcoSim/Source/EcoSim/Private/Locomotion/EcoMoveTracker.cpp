@@ -6,9 +6,10 @@
 namespace
 {
 	/** Logs a warning for an id the tracker never issued and returns its text, for the caller's own ensure. */
-	FString ReportNeverIssued(const TCHAR* Call, const FEcoMoveId Id)
+	FString ReportNeverIssued(const TCHAR* Call, const FEcoMoveId Id, const FString& OwnerName)
 	{
-		const FString Message = FString::Printf(TEXT("EcoSim: %s was given move %u, which this locomotion never issued."), Call, Id.Value);
+		const FString Whose = OwnerName.IsEmpty() ? FString(TEXT("this locomotion")) : OwnerName + TEXT("'s locomotion");
+		const FString Message = FString::Printf(TEXT("EcoSim: %s was given move %u, which %s never issued."), Call, Id.Value, *Whose);
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		return Message;
 	}
@@ -27,7 +28,7 @@ bool FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 {
 	if (!Id.IsValid() || IsPastLatest(Id))
 	{
-		const FString Message = ReportNeverIssued(TEXT("Arrive"), Id);
+		const FString Message = ReportNeverIssued(TEXT("Arrive"), Id, OwnerName);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;
 	}
@@ -39,7 +40,7 @@ bool FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
 {
 	if (!Id.IsValid() || IsPastLatest(Id))
 	{
-		const FString Message = ReportNeverIssued(TEXT("Fail"), Id);
+		const FString Message = ReportNeverIssued(TEXT("Fail"), Id, OwnerName);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;
 	}
@@ -52,7 +53,7 @@ bool FEcoMoveTracker::Stop(const FEcoMoveId Id)
 	// A default id is no move, which an action that never ordered one may stop; only an id past the latest is misuse.
 	if (IsPastLatest(Id))
 	{
-		const FString Message = ReportNeverIssued(TEXT("Stop"), Id);
+		const FString Message = ReportNeverIssued(TEXT("Stop"), Id, OwnerName);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;
 	}
@@ -70,7 +71,7 @@ FEcoMoveStatus FEcoMoveTracker::GetStatus(const FEcoMoveId Id) const
 {
 	if (!Id.IsValid() || IsPastLatest(Id))
 	{
-		const FString Message = ReportNeverIssued(TEXT("GetStatus"), Id);
+		const FString Message = ReportNeverIssued(TEXT("GetStatus"), Id, OwnerName);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::UnknownMove };
 	}
@@ -81,6 +82,11 @@ FEcoMoveStatus FEcoMoveTracker::GetStatus(const FEcoMoveId Id) const
 	}
 
 	return LatestStatus;
+}
+
+void FEcoMoveTracker::SetOwnerName(const FString& Name)
+{
+	OwnerName = Name;
 }
 
 bool FEcoMoveTracker::IsPastLatest(const FEcoMoveId Id) const

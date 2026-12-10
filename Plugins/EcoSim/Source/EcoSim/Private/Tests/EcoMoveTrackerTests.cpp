@@ -198,4 +198,18 @@ bool FEcoMoveTrackerTest_UnknownIdIsRefused::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_RefusalNamesTheCreature, "EcoSim.Locomotion.Tracker.RefusalNamesTheCreature", EcoSimTests::TestFlags)
+
+bool FEcoMoveTrackerTest_RefusalNamesTheCreature::RunTest(const FString& Parameters)
+{
+	FEcoMoveTracker Tracker;
+	Tracker.SetOwnerName(TEXT("Rabbit"));
+
+	AddExpectedMessagePlain(TEXT("GetStatus was given move 1, which Rabbit's locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("never issued")) != nullptr; });
+
+	TestEqual(TEXT("A named tracker still refuses an id it never issued"), Tracker.GetStatus(FEcoMoveId{ 1 }).FailureReason, EcoMoveFailure::UnknownMove);
+	return true;
+}
+
 #endif

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "Containers/UnrealString.h"
 #include "Locomotion/EcoMoveTypes.h"
 
 /**
@@ -41,6 +42,9 @@ struct ECOSIM_API FEcoMoveTracker
 	/** True if a move has begun and has not ended. */
 	bool IsMoving() const;
 
+	/** Names the creature in refusal warnings, so the log says whose locomotion lost a move's id. */
+	void SetOwnerName(const FString& Name);
+
 private:
 	/** True if Id is past the latest id this tracker issued, so it never issued it. */
 	bool IsPastLatest(const FEcoMoveId Id) const;
@@ -53,4 +57,7 @@ private:
 
 	/** The latest move's status. */
 	FEcoMoveStatus LatestStatus;
+
+	/** The creature named in refusal warnings; empty names none. */
+	FString OwnerName;
 };
