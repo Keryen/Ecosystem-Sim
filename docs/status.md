@@ -2,7 +2,7 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-10 (Planning-chat audits of a156bf5..c17960e; audit process; locomotion piece 2 note and 2a)
+## 2026-12-10 (Planning-chat audits of a156bf5..c17960e; audit process; locomotion piece 2 note, 2a and 2b)
 
 **Done**
 - `FEcoAction` is `USTRUCT(meta = (Hidden))`; the Actions list drops `ExcludeBaseStruct`. Test-first: PickersOfferOnlyRealActions (editor builds only, `WITH_METADATA`) checks the base, the test action and its data carry `Hidden` and Wait does not, so a child does not inherit it. Red on the base action before the fix.
@@ -13,6 +13,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The C4305 warnings in EcoAgentUpdateTests are fixed: 12 calls passed the double `FrameSeconds` as the float frame time, now a float `FrameDelta` constant. The build has no compiler warnings in the files it recompiled.
 - Locomotion piece 2's design note settled (docs/notes/m2-locomotion-adapter.md): Enrique asked whether movement could live in a base action, as StateTree's move task does; that task also delegates, to `UAITask_MoveTo`, so the component stays and a reusable move action comes in piece 3.
 - Sub-piece 2a: the tracker's `Arrive` and `Fail` take the move's id and return whether they ended it; every call refuses an id past the latest, each with its own ensure. First `piece-reviewer` run (extra-high effort): no bugs; its design points went into the fixes, the note (for 2c: clear the engine request id before `MoveTo`, check it after) and one M8 open question; the fake recording issued ids waits for piece 3.
+- Sub-piece 2b: `AddAgent` takes the creature's `IEcoLocomotion*` and keeps it, also for an add that waits; the request records a set target with `SetTargetActor`, so a target already gone fails the move instead of falling back to Location (Enrique chose the flag after the review of 2b). `Arrive` and `Fail` refuse a default id. The agent component's lookup moved to 2c, where a real component exists to test it.
 
 **Decisions** (also in decisions.md): the base action is hidden at its source by `Hidden`, which the picker tests before the base struct; `ExcludeBaseStruct` is no longer used. Applying an audit gets no audit prompt of its own: its commits (here `bb1bb77..` onwards) go into the audit at the end of piece 2; audit prompts ask for bugs and design questions, and wording fixes alone never start another round (CLAUDE.md). Each finished piece is audited by the local `piece-reviewer` agent (Opus), its effort chosen per piece: max for engine callbacks, lifetimes or re-entrancy (piece 2), extra-high by default, high for small pieces; the planning chat audits finished tasks that are big or self-contained enough; records cite functions, not line numbers. Piece 2 goes through both reviewers once, to compare. Compiler warnings are fixed as soon as they appear, and stay warnings in the build (no warnings as errors, so a release still compiles on newer engines). Locomotion piece 2 as in its note, plus the 2a review changes (decisions.md).
 
@@ -37,9 +38,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique checks the Actions picker in the editor (no Test Action, no bare Eco Action; Wait still offered); the debug view waits for a real creature.
-- Locomotion 2b: the request's unset target (`IsExplicitlyNull`) and `AddAgent` taking the creature's locomotion; then 2c, the component, and 2d, the world test (piece-reviewer at max effort for both). Read Ramsey (Game AI Pro ch. 44) before piece 3, Wander.
+- Locomotion 2c: `UEcoNavMeshLocomotionComponent` and the agent component finding it at BeginPlay; then 2d, the world test (piece-reviewer at max effort for both). Read Ramsey (Game AI Pro ch. 44) before piece 3, Wander.
 
-**Numbers**: 227 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
+**Numbers**: 230 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
 
 
 ## 2026-12-09 (Planning-chat audit of 9036eef..a156bf5: one bug; piece 2 questions)
