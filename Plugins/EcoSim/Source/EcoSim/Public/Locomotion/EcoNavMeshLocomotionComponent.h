@@ -43,7 +43,7 @@ public:
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
 	virtual void Stop(const FEcoMoveId Id) override;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination, measured flat. Touching a target creature also counts. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination, measured flat. For a target actor, the destination is its centre: its size is not subtracted. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 
