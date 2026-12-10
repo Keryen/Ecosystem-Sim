@@ -26,4 +26,5 @@ Where a file goes:
 - audits/: milestone reviews and other audits (`mN-topic.md`)
 - guide/: user guide for designers and programmers
 - playground/: ecosystem balancing sandbox (not part of the plugin)
+- media/: diagrams and pictures shown in the root README.md; diagrams are hand-written SVG in the playground's palette
 - sources/: local copies of slides and papers (git-ignored)

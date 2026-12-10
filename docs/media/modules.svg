@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 700" width="1650" height="700" role="img" aria-labelledby="t d">
+  <title id="t">EcoSim's modules and what each one uses</title>
+  <desc id="d">The EcoSim plugin has three modules. EcoSimEditor uses EcoSim. EcoSim uses EcoPlanner and the Unreal Engine modules. EcoPlanner uses only Core, CoreUObject and GameplayTags, so it is tested without a world. The sample ecosystem, EcoSample, is a separate plugin that uses EcoSim.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1E2B26; }
+    .h { font-size: 25px; font-weight: 600; }
+    .k { font-size: 25px; fill: #56665E; }
+    .b { font-size: 21px; fill: #56665E; }
+    .l { font-size: 19px; fill: #56665E; }
+    .card { fill: #F6F8F3; stroke-width: 3; }
+    .planner { stroke: #2B6A88; } .sim { stroke: #3D6B4F; } .unreal { stroke: #6E736D; } .data { stroke: #A8842A; }
+    .arrow { stroke: #5D6B62; stroke-width: 3; fill: none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5D6B62"/>
+    </marker>
+  </defs>
+  <rect width="1650" height="700" fill="#E8EDE6"/>
+
+  <!-- plugin frame -->
+  <rect x="40" y="30" width="1040" height="640" rx="18" fill="none" stroke="#9AA89F" stroke-width="2" stroke-dasharray="10 8"/>
+  <text class="l" x="70" y="70">EcoSim plugin</text>
+
+  <rect class="card sim" x="80" y="95" width="960" height="130" rx="14"/>
+  <rect x="80" y="95" width="9" height="130" rx="4" fill="#3D6B4F"/>
+  <text x="108" y="140"><tspan class="h">EcoSimEditor</tspan><tspan class="k"> · editor only</tspan></text>
+  <text class="b" x="108" y="180">Species asset validation, asset actions and population graphs</text>
+
+  <path class="arrow" d="M560,225 V287" marker-end="url(#a)"/>
+  <text class="l" x="576" y="264">uses</text>
+
+  <rect class="card sim" x="80" y="295" width="960" height="130" rx="14"/>
+  <rect x="80" y="295" width="9" height="130" rx="4" fill="#3D6B4F"/>
+  <text x="108" y="340"><tspan class="h">EcoSim</tspan><tspan class="k"> · runtime</tspan></text>
+  <text class="b" x="108" y="380">Agent component, world subsystem, species data assets, actions,</text>
+  <text class="b" x="108" y="408">locomotion adapters and the Gameplay Debugger category</text>
+
+  <path class="arrow" d="M560,425 V487" marker-end="url(#a)"/>
+  <text class="l" x="576" y="464">uses</text>
+
+  <rect class="card planner" x="80" y="495" width="960" height="130" rx="14"/>
+  <rect x="80" y="495" width="9" height="130" rx="4" fill="#2B6A88"/>
+  <text x="108" y="540"><tspan class="h">EcoPlanner</tspan><tspan class="k"> · runtime library, no Engine</tspan></text>
+  <text class="b" x="108" y="580">Facts, actions, regressive A* search and a plan cursor. Uses only Core,</text>
+  <text class="b" x="108" y="608">CoreUObject and GameplayTags, so it is tested without a world</text>
+
+  <!-- outside the plugin -->
+  <rect class="card data" x="1140" y="95" width="470" height="130" rx="14"/>
+  <rect x="1140" y="95" width="9" height="130" rx="4" fill="#A8842A"/>
+  <text x="1168" y="140"><tspan class="h">EcoSample</tspan><tspan class="k"> · own plugin</tspan></text>
+  <text class="b" x="1168" y="180">The sample ecosystem:</text>
+  <text class="b" x="1168" y="208">plants, rabbits and foxes</text>
+  <path class="arrow" d="M1375,225 V340 H1048" marker-end="url(#a)"/>
+  <text class="l" x="1391" y="300">uses</text>
+
+  <rect class="card unreal" x="1140" y="495" width="470" height="130" rx="14"/>
+  <rect x="1140" y="495" width="9" height="130" rx="4" fill="#6E736D"/>
+  <text class="h" x="1168" y="540">Unreal Engine modules</text>
+  <text class="b" x="1168" y="580">Engine, AIModule,</text>
+  <text class="b" x="1168" y="608">NavigationSystem, GameplayTags</text>
+  <path class="arrow" d="M1040,385 H1300 V487" marker-end="url(#a)"/>
+  <text class="l" x="1316" y="464">uses</text>
+</svg>

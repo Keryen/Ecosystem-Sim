@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 640" width="1650" height="640" role="img" aria-labelledby="t d">
+  <title id="t">Two rabbit plans for the same goal</title>
+  <desc id="d">A rabbit that does not know where water is plans Explore, GoToWater, Drink, for a total cost of 8. One that already knows plans GoToWater, Drink, for a total cost of 3. The planner searches backwards, starting at the goal Hydrated.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1E2B26; }
+    .s { font-size: 25px; font-weight: 600; }
+    .h { font-size: 25px; font-weight: 600; }
+    .b { font-size: 21px; fill: #56665E; }
+    .l { font-size: 19px; fill: #56665E; }
+    .card { fill: #F6F8F3; stroke-width: 3; }
+    .act { stroke: #3D6B4F; } .goal { stroke: #2B6A88; }
+    .arrow { stroke: #5D6B62; stroke-width: 3; fill: none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5D6B62"/>
+    </marker>
+  </defs>
+  <rect width="1650" height="640" fill="#E8EDE6"/>
+
+  <text class="s" x="80" y="88">Does not know where water is: total cost 8</text>
+  <rect class="card act" x="80" y="115" width="320" height="120" rx="14"/>
+  <rect x="80" y="115" width="9" height="120" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="108" y="165">Explore</text>
+  <text class="b" x="108" y="203">cost 5 → KnowsWater</text>
+  <rect class="card act" x="470" y="115" width="320" height="120" rx="14"/>
+  <rect x="470" y="115" width="9" height="120" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="498" y="165">GoToWater</text>
+  <text class="b" x="498" y="203">cost 2 → AtWater</text>
+  <rect class="card act" x="860" y="115" width="320" height="120" rx="14"/>
+  <rect x="860" y="115" width="9" height="120" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="888" y="165">Drink</text>
+  <text class="b" x="888" y="203">cost 1 → Hydrated</text>
+  <rect class="card goal" x="1250" y="115" width="320" height="120" rx="14"/>
+  <rect x="1250" y="115" width="9" height="120" rx="4" fill="#2B6A88"/>
+  <text class="h" x="1278" y="184">Goal: Hydrated</text>
+  <path class="arrow" d="M400,175 H462" marker-end="url(#a)"/>
+  <path class="arrow" d="M790,175 H852" marker-end="url(#a)"/>
+  <path class="arrow" d="M1180,175 H1242" marker-end="url(#a)"/>
+
+  <text class="s" x="80" y="318">Already knows where water is: total cost 3</text>
+  <rect class="card act" x="470" y="345" width="320" height="120" rx="14"/>
+  <rect x="470" y="345" width="9" height="120" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="498" y="395">GoToWater</text>
+  <text class="b" x="498" y="433">cost 2 → AtWater</text>
+  <rect class="card act" x="860" y="345" width="320" height="120" rx="14"/>
+  <rect x="860" y="345" width="9" height="120" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="888" y="395">Drink</text>
+  <text class="b" x="888" y="433">cost 1 → Hydrated</text>
+  <rect class="card goal" x="1250" y="345" width="320" height="120" rx="14"/>
+  <rect x="1250" y="345" width="9" height="120" rx="4" fill="#2B6A88"/>
+  <text class="h" x="1278" y="414">Goal: Hydrated</text>
+  <path class="arrow" d="M790,405 H852" marker-end="url(#a)"/>
+  <path class="arrow" d="M1180,405 H1242" marker-end="url(#a)"/>
+
+  <path class="arrow" d="M1570,535 H478" stroke-dasharray="9 7" marker-end="url(#a)"/>
+  <text class="l" x="1024" y="575" text-anchor="middle">the planner searches backwards, starting at the goal</text>
+</svg>

@@ -6,6 +6,13 @@ EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose
 
 **Try it in your browser:** the [ecosystem playground](https://keryen.github.io/Ecosystem-Sim/) is a sandbox for balancing a woodland food web. Change the rules and numbers and watch which keep predators and prey alive. Its animals use a deliberately simple decision rule, not EcoSim's planner.
 
+<p>
+  <img src="docs/media/playground-map.png" width="49%" alt="The playground's world map: rabbits, mice, deer, boars, foxes and wolves among grass, shrubs, browse and ponds, with a who-eats-whom diagram beside it">
+  <img src="docs/media/playground-populations.png" width="49%" alt="Population graphs over one run: ripe plants fall, a drought is shaded, and rabbits and mice peak then crash while deer and boars keep rising">
+</p>
+
+*The playground: the world map with who eats whom (left), and one run where plants run short, a drought (shaded) follows, and rabbits and mice fall (right).*
+
 ## Features
 
 - A goal-oriented action planner, in its own module with no dependency on the Engine module.
@@ -17,14 +24,9 @@ EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose
 
 ## How it works
 
-```mermaid
-flowchart LR
-    Needs["Needs<br/>hunger, thirst, fear"] --> Goal["Goal selection<br/>most urgent need wins"]
-    Goal --> Planner["Planner<br/>cheapest action sequence"]
-    Planner --> Executor["Executor<br/>move, animate, use"]
-    Executor --> World["World<br/>resources, populations"]
-    World --> Needs
-```
+![How a creature decides: it chooses a goal from its needs, plans the cheapest chain of actions, runs the plan, and moves and animates through an adapter. Every step reads and writes one plain struct of agent state per creature, owned by the world subsystem; the actor only holds a handle to it. Species data is copied in when a creature is added, and the Gameplay Debugger reads the state.](docs/media/decision-loop.svg)
+
+*How a creature decides. Colours show where each part lives: the planner module, the runtime, Unreal, or the designer's data.*
 
 - **Facts, not numbers, in the planner.** The planner reasons over true-or-false facts named by GameplayTags and stored as one bit each. Continuous needs only decide which goal is worth pursuing.
 - **Species are data.** A species is one data asset: needs, goals, actions, diet, threats, life cycle. New actions are small C++ structs or Blueprints and appear in every species asset.
@@ -46,6 +48,8 @@ The rabbit is thirsty, so its goal is `Hydrated`. The planner searches backwards
 
 - A rabbit that knows where water is gets `GoToWater → Drink`, cost 3.
 - One that doesn't gets `Explore → GoToWater → Drink`, cost 8.
+
+![Two rabbit plans for the same goal, Hydrated: Explore, GoToWater, Drink for a total cost of 8 when the rabbit does not know where water is, and GoToWater, Drink for a total cost of 3 when it does. The planner searches backwards from the goal.](docs/media/rabbit-plans.svg)
 
 Nobody wrote that sequence; it falls out of the actions available. These two cases are among the planner's automated tests.
 
@@ -88,6 +92,8 @@ RunTests.bat EcoSim             everything
 Builds the editor, runs the automation tests matching the name prefix headless, and exits non-zero on any failure. Benchmarks report their timings in `Saved/Logs/AutomationTests.log` (lines starting `EcoBenchmark`). The same tests are listed in the editor under *Tools › Session Frontend › Automation*.
 
 ## Repository layout
+
+![EcoSim's modules: EcoSimEditor uses EcoSim; EcoSim uses EcoPlanner and the Unreal Engine modules; EcoPlanner uses only Core, CoreUObject and GameplayTags. The sample ecosystem, EcoSample, is its own plugin and uses EcoSim.](docs/media/modules.svg)
 
 | Path | Purpose |
 |---|---|

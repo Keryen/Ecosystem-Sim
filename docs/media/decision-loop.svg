@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 1010" width="1650" height="1010" role="img" aria-labelledby="t d">
+  <title id="t">How a creature decides</title>
+  <desc id="d">Four steps in a loop: choose a goal, plan, run the plan, move and animate. All of them read and write one plain struct of agent state per creature, owned by the world subsystem. The actor only holds a handle to that state. Species data is copied in when a creature is added, and the Gameplay Debugger reads the state.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #1E2B26; }
+    .h { font-size: 24px; font-weight: 600; }
+    .b { font-size: 20px; fill: #56665E; }
+    .l { font-size: 19px; fill: #56665E; }
+    .card { fill: #F6F8F3; stroke-width: 3; }
+    .planner { stroke: #2B6A88; } .sim { stroke: #3D6B4F; } .unreal { stroke: #6E736D; } .data { stroke: #A8842A; }
+    .arrow { stroke: #5D6B62; stroke-width: 3; fill: none; }
+    .dash { stroke-dasharray: 9 7; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5D6B62"/>
+    </marker>
+  </defs>
+  <rect width="1650" height="1010" fill="#E8EDE6"/>
+
+  <!-- loop back -->
+  <path class="arrow dash" d="M1015,140 V80 H225 V132" marker-end="url(#a)"/>
+  <text class="l" x="620" y="66" text-anchor="middle">plan ends or fails: goals are re-scored at once</text>
+
+  <!-- top row -->
+  <rect class="card sim" x="70" y="140" width="310" height="200" rx="14"/>
+  <rect x="70" y="140" width="9" height="200" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="98" y="185">1 · Choose a goal</text>
+  <text class="b" x="98" y="225">Scores each need:</text>
+  <text class="b" x="98" y="253">urgency × weight</text>
+  <text class="b" x="98" y="281">× inertia</text>
+  <text class="b" x="98" y="309">× discouragement</text>
+
+  <rect class="card planner" x="465" y="140" width="310" height="200" rx="14"/>
+  <rect x="465" y="140" width="9" height="200" rx="4" fill="#2B6A88"/>
+  <text class="h" x="493" y="185">2 · Plan</text>
+  <text class="b" x="493" y="225">Regressive A* from the</text>
+  <text class="b" x="493" y="253">goal's facts back to</text>
+  <text class="b" x="493" y="281">the creature's own</text>
+
+  <rect class="card sim" x="860" y="140" width="310" height="200" rx="14"/>
+  <rect x="860" y="140" width="9" height="200" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="888" y="185">3 · Run the plan</text>
+  <text class="b" x="888" y="225">The executor runs each</text>
+  <text class="b" x="888" y="253">action: Start, Tick, and</text>
+  <text class="b" x="888" y="281">an End that always runs</text>
+
+  <rect class="card unreal" x="1255" y="140" width="310" height="200" rx="14"/>
+  <rect x="1255" y="140" width="9" height="200" rx="4" fill="#6E736D"/>
+  <text class="h" x="1283" y="185">4 · Move and animate</text>
+  <text class="b" x="1283" y="225">IEcoLocomotion adapter;</text>
+  <text class="b" x="1283" y="253">the NavMesh one drives</text>
+  <text class="b" x="1283" y="281">AIController path</text>
+  <text class="b" x="1283" y="309">following</text>
+
+  <path class="arrow" d="M380,240 H457" marker-end="url(#a)"/>
+  <text class="l" x="422" y="227" text-anchor="middle">goal</text>
+  <path class="arrow" d="M775,240 H852" marker-end="url(#a)"/>
+  <text class="l" x="817" y="227" text-anchor="middle">plan</text>
+  <path class="arrow" d="M1170,240 H1247" marker-end="url(#a)"/>
+  <text class="l" x="1212" y="227" text-anchor="middle">orders</text>
+
+  <!-- agent state -->
+  <path class="arrow" d="M225,420 V348" marker-end="url(#a)"/>
+  <text class="l" x="241" y="392">needs</text>
+  <path class="arrow" d="M620,420 V348" marker-end="url(#a)"/>
+  <text class="l" x="636" y="392">facts now</text>
+  <path class="arrow" d="M1015,340 V412" marker-end="url(#a)"/>
+  <text class="l" x="1031" y="392">effects</text>
+
+  <rect class="card sim" x="70" y="420" width="1105" height="210" rx="14"/>
+  <rect x="70" y="420" width="9" height="210" rx="4" fill="#3D6B4F"/>
+  <text class="h" x="98" y="466">Agent state: one plain struct per creature, owned by the world subsystem</text>
+  <text class="b" x="98" y="508">Needs: a deficit from 0 to 1, computed when read · Facts: one bit each, 64 per species</text>
+  <text class="b" x="98" y="538">Goal scores and memory · the running plan and its action's instance data</text>
+  <text class="b" x="98" y="568">Updated by UEcoSimSubsystem on a time budget, not by each actor's Tick</text>
+  <text class="b" x="98" y="598">A need past its threshold makes its fact false; only actions make it true</text>
+
+  <rect class="card unreal" x="1255" y="420" width="310" height="210" rx="14"/>
+  <rect x="1255" y="420" width="9" height="210" rx="4" fill="#6E736D"/>
+  <text class="h" x="1283" y="466">Actor: only a view</text>
+  <text class="b" x="1283" y="508">UEcoAgentComponent</text>
+  <text class="b" x="1283" y="538">holds a handle, so the</text>
+  <text class="b" x="1283" y="568">state outlives the actor</text>
+  <path class="arrow dash" d="M1255,525 H1183" marker-end="url(#a)"/>
+  <text class="l" x="1215" y="512" text-anchor="middle">handle</text>
+
+  <!-- bottom row -->
+  <path class="arrow" d="M330,720 V638" marker-end="url(#a)"/>
+  <text class="l" x="346" y="686">copied in when added</text>
+  <rect class="card data" x="70" y="720" width="520" height="150" rx="14"/>
+  <rect x="70" y="720" width="9" height="150" rx="4" fill="#A8842A"/>
+  <text class="h" x="98" y="766">Species data asset (designer)</text>
+  <text class="b" x="98" y="806">Needs, goals, actions, diet, threats,</text>
+  <text class="b" x="98" y="834">life cycle and inheritable traits</text>
+
+  <path class="arrow" d="M915,630 V712" marker-end="url(#a)"/>
+  <text class="l" x="931" y="686">reads</text>
+  <rect class="card unreal" x="655" y="720" width="520" height="150" rx="14"/>
+  <rect x="655" y="720" width="9" height="150" rx="4" fill="#6E736D"/>
+  <text class="h" x="683" y="766">Gameplay Debugger and Visual Logger</text>
+  <text class="b" x="683" y="806">Show each decision and the goals it beat,</text>
+  <text class="b" x="683" y="834">by tag and action name, never raw ids</text>
+
+  <!-- legend -->
+  <rect x="70" y="935" width="22" height="22" rx="3" fill="#2B6A88"/>
+  <text class="l" x="104" y="954">EcoPlanner (no Engine, tested without a world)</text>
+  <rect x="640" y="935" width="22" height="22" rx="3" fill="#3D6B4F"/>
+  <text class="l" x="674" y="954">EcoSim</text>
+  <rect x="820" y="935" width="22" height="22" rx="3" fill="#6E736D"/>
+  <text class="l" x="854" y="954">Unreal</text>
+  <rect x="1000" y="935" width="22" height="22" rx="3" fill="#A8842A"/>
+  <text class="l" x="1034" y="954">Designer data</text>
+</svg>
