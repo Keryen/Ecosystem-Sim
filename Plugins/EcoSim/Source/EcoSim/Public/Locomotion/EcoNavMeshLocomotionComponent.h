@@ -56,8 +56,8 @@ public:
 	FGameplayTag DefaultGait;
 
 private:
-	/** Stops the engine move this locomotion started, if it is still the controller's current one, and forgets it. */
-	void HaltEngineMove();
+	/** Stops the AI controller's move this locomotion started, if it is still the current one, and forgets it. */
+	void StopControllerMove();
 
 	/** The speed for Gait, falling back to the default gait's; unset if neither is in Gait Speeds. Warns once per missing gait. */
 	TOptional<float> FindSpeed(const FGameplayTag Gait);

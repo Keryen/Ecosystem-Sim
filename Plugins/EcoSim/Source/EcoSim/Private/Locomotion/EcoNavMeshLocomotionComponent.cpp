@@ -59,7 +59,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	// The engine replaces a move on the same controller by itself; anything else leaves the old move running.
 	if (!Refusal.IsNone() || Controller != MovingController.Get())
 	{
-		HaltEngineMove();
+		StopControllerMove();
 	}
 
 	if (!Refusal.IsNone())
@@ -118,11 +118,11 @@ void UEcoNavMeshLocomotionComponent::Stop(const FEcoMoveId Id)
 {
 	if (Tracker.Stop(Id))
 	{
-		HaltEngineMove();
+		StopControllerMove();
 	}
 }
 
-void UEcoNavMeshLocomotionComponent::HaltEngineMove()
+void UEcoNavMeshLocomotionComponent::StopControllerMove()
 {
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;
