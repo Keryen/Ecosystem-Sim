@@ -11,6 +11,7 @@ public class EcoSim : ModuleRules
 		PublicDependencyModuleNames.AddRange(
 			new string[]
 			{
+				"AIModule",
 				"Core",
 				"CoreUObject",
 				"EcoPlanner",

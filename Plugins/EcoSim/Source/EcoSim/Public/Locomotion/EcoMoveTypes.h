@@ -61,6 +61,9 @@ namespace EcoMoveFailure
 	/** Stopped by whoever issued it, before it arrived. */
 	ECOSIM_API extern const FName Stopped;
 
+	/** The engine moving the creature dropped the move for a reason of its own; the log says which. */
+	ECOSIM_API extern const FName Interrupted;
+
 	/** The id names no move this locomotion issued. */
 	ECOSIM_API extern const FName UnknownMove;
 }

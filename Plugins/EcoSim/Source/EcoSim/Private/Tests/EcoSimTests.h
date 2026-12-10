@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "AI/NavigationSystemBase.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/WorldSettings.h"
@@ -16,17 +17,25 @@
  */
 namespace EcoSimTests
 {
+	/** Whether a test world has a navigation system; it never has a NavMesh unless the test builds one. */
+	enum class ENavigation : uint8
+	{
+		None,
+		System
+	};
+
 	/** Any application context, product filter. */
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	/**
 	 * A game world that has begun play, with no game mode or map, destroyed when the helper goes out of scope.
 	 * Setup and teardown follow CQTest's FActorTestSpawner; BeginPlay is routed through the world settings, as
-	 * a game mode would, so actors spawned into it begin play at once.
+	 * a game mode would, so actors spawned into it begin play at once. A navigation system is added as
+	 * UEngine::LoadMap adds it, after InitializeActorsForPlay.
 	 */
 	struct FTestWorld
 	{
-		FTestWorld()
+		explicit FTestWorld(const ENavigation Navigation = ENavigation::None)
 		{
 			const FName WorldName = MakeUniqueObjectName(nullptr, UWorld::StaticClass(), NAME_None, EUniqueObjectNameOptions::GloballyUnique);
 			FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
@@ -35,6 +44,10 @@ namespace EcoSimTests
 			World->AddToRoot();
 			WorldContext.SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
+			if (Navigation == ENavigation::System)
+			{
+				FNavigationSystem::AddNavigationSystemToWorld(*World, FNavigationSystemRunMode::GameMode);
+			}
 			World->BeginPlay();
 			World->GetWorldSettings()->NotifyBeginPlay();
 		}

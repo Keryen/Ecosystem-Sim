@@ -4,6 +4,7 @@
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "GameFramework/Actor.h"
+#include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 
@@ -138,6 +139,38 @@ bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& 
 		TestEqual(TEXT("It still has the need it was added with"), State->Definitions.Needs.Num(), 1);
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_FindsCreatureLocomotion, "EcoSim.Agents.Component.FindsCreatureLocomotion", EcoSimTests::TestFlags)
+
+bool FEcoAgentComponentTest_FindsCreatureLocomotion::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// The locomotion registers first: an actor that has begun play begins each component as it registers.
+	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
+	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rabbit);
+	Legs->RegisterComponent();
+	UEcoAgentComponent* const Agent = NewObject<UEcoAgentComponent>(Rabbit);
+	Agent->RegisterComponent();
+
+	AActor* const Plant = TestWorld.World->SpawnActor<AActor>();
+	UEcoAgentComponent* const Rooted = NewObject<UEcoAgentComponent>(Plant);
+	Rooted->RegisterComponent();
+
+	const FEcoAgentState* const RabbitState = Simulation->FindAgent(Agent->GetAgentHandle());
+	const FEcoAgentState* const PlantState = Simulation->FindAgent(Rooted->GetAgentHandle());
+	if (TestNotNull(TEXT("The rabbit is added"), RabbitState) && TestNotNull(TEXT("So is the plant"), PlantState))
+	{
+		TestTrue(TEXT("A creature moves with the locomotion component on its actor"), RabbitState->Locomotion.Get() == Legs);
+		TestNull(TEXT("One with none has no locomotion"), PlantState->Locomotion.Get());
+	}
 	return true;
 }
 

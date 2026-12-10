@@ -9,5 +9,6 @@ namespace EcoMoveFailure
 	const FName TargetGone(TEXT("TargetGone"));
 	const FName Replaced(TEXT("Replaced"));
 	const FName Stopped(TEXT("Stopped"));
+	const FName Interrupted(TEXT("Interrupted"));
 	const FName UnknownMove(TEXT("UnknownMove"));
 }
