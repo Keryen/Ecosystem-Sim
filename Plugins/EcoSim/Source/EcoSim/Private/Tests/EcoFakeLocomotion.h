@@ -14,7 +14,7 @@
  * A locomotion for world-free tests: records every order and stop, and ends a move only when the test says.
  * Exists only in builds with tests, and is hidden from class pickers.
  */
-UCLASS(Transient, HideDropdown, NotBlueprintable)
+UCLASS(Transient, Hidden, NotBlueprintable)
 class UEcoFakeLocomotion : public UObject, public IEcoLocomotion
 {
 	GENERATED_BODY()

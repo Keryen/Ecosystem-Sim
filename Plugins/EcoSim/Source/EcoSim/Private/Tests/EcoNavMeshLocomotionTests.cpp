@@ -7,7 +7,6 @@
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
-#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -79,23 +78,6 @@ bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parame
 	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
 
 	TestEqual(TEXT("Each reason still fails every move"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
-	return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_NegativeRadiusIsRefused, "EcoSim.Locomotion.NavMesh.NegativeRadiusIsRefused", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_NegativeRadiusIsRefused::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-	FEcoMoveRequest TooClose;
-	TooClose.Location = FarAway;
-	TooClose.AcceptanceRadius = -5.f;
-
-	// An action bug, so it also ensures; the move goes on with a radius of 0.
-	AddExpectedMessagePlain(TEXT("was given an acceptance radius of -5.0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("acceptance radius")) != nullptr; });
-	Legs->MoveTo(TooClose);
 	return true;
 }
 

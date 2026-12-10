@@ -22,7 +22,7 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 
 An action can send the creature to an actor, such as a carrot or another rabbit, instead of a point. The creature follows the actor as it moves.
 
-- A creature is reached at its feet. Any other actor is reached at its pivot: keep the pivot near the ground. A pivot higher above the ground than about the moving creature's half-height is never reached, and the move ends as **Stuck**; how high is too high depends on the creature's size.
+- A Character is reached at its feet, another pawn at its pivot lowered by its **Base Eye Height**, and any other actor at its pivot: keep the pivot near the ground. A point more than about the moving creature's half-height above or below its feet is never reached, and the move ends as **Stuck**; how far is too far depends on the creature's size.
 - Bumping into the actor also counts as arrived.
 - For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
 - If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
@@ -55,4 +55,5 @@ Every failed move has one of these reasons. The actions that move a creature, co
 |---|---|---|
 | `EcoSim: <creature> cannot move: …` | The move fails as NoController, NoMovement or NoNavigation; the message says which setup step is missing. It appears once per creature and reason. | Follow the message, or the table above. |
 | `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
+| `EcoSim: <creature>'s move ended as it started, on a path update or a custom nav link of its AI controller.` | The engine ended the move inside the call that started it, so EcoSim never knew its id. The move fails as Interrupted. | Rare; if it repeats, check custom nav links or code that updates the controller's path. |
 | `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |

@@ -4,6 +4,9 @@
 
 #if WITH_TESTS
 
+// Test classes are Hidden: the class viewer and the class dropdown both leave out hidden classes, while HideDropdown
+// only keeps a class out of the dropdown (SClassViewer.cpp, SPropertyEditorClass.cpp).
+
 #include "AIController.h"
 #include "NavAreas/NavArea_Default.h"
 #include "NavFilters/NavigationQueryFilter.h"
@@ -26,7 +29,7 @@ public:
 };
 
 /** An AI controller whose default navigation filter excludes the default area, as a designer could set it. */
-UCLASS(Hidden)
+UCLASS(Hidden, NotBlueprintable)
 class AEcoTestFilteredController : public AAIController
 {
 	GENERATED_BODY()

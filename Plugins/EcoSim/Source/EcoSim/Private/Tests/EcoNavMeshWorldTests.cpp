@@ -7,6 +7,7 @@
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
+#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -104,6 +105,29 @@ bool FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre::RunTest(con
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	TestTrue(TEXT("Once its centre is within the acceptance radius, walking closer than with its body counted"), FVector::Dist2D(Where(*Legs->GetOwner()), Burrow) <= Legs->DefaultAcceptanceRadius);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero, "EcoSim.Locomotion.NavMeshWorld.NegativeRadiusMovesWithZero", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const FVector Burrow(800.0, 300.0, 0.0);
+	FEcoMoveRequest TooClose;
+	TooClose.Location = Burrow;
+	TooClose.AcceptanceRadius = -5.f;
+
+	// An action bug, so it also ensures; the move goes on with a radius of 0, where the engine would refuse -5.
+	AddExpectedMessagePlain(TEXT("was given an acceptance radius of -5.0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("acceptance radius")) != nullptr; });
+	const FEcoMoveId Id = Legs->MoveTo(TooClose);
+
+	TestTrue(TEXT("A negative radius still starts the move"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	TestTrue(TEXT("With a radius of 0: its body reaches the point"), FVector::Dist2D(Where(*Legs->GetOwner()), Burrow) <= ReachRadius);
 	return true;
 }
 
@@ -224,7 +248,7 @@ bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Paramete
 	const FEcoMoveId Id = Legs->MoveTo(ToWater);
 
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 15.0));
-	TestEqual(TEXT("Stuck under a pivot higher above the ground than about the creature's half-height"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Stuck);
+	TestEqual(TEXT("Stuck under a pivot more than about the creature's half-height above its feet"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Stuck);
 	return true;
 }
 
@@ -243,6 +267,25 @@ bool FEcoNavMeshWorldTest_CreatureTargetIsReached::RunTest(const FString& Parame
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	TestTrue(TEXT("Within the default radius of the target's centre, counted from the mover's body"), FVector::Dist2D(Where(*Legs->GetOwner()), Where(*Friend)) <= Legs->DefaultAcceptanceRadius + ReachRadius);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_BumpingTheTargetArrives, "EcoSim.Locomotion.NavMeshWorld.BumpingTheTargetArrives", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	Legs->DefaultAcceptanceRadius = 0.f;
+	const ACharacter* const Friend = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(800.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest ToFriend;
+	ToFriend.SetTargetActor(Friend);
+
+	const FEcoMoveId Id = Legs->MoveTo(ToFriend);
+
+	// With radius 0 the reach test needs the centres 37.4 cm apart, but the two capsules touch at 68: only the bump ends it.
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("Bumping into the target counts as arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	return true;
 }
 

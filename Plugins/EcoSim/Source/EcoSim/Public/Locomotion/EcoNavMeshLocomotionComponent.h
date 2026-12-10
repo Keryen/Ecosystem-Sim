@@ -52,7 +52,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target creature is reached at its feet; any other target actor at its pivot, which must be no higher above the ground than about the moving creature's half-height. Bumping into a target also counts as arrived. For a place such as water, move to a chosen point on the ground. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived. For a place such as water, move to a chosen point on the ground. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 
