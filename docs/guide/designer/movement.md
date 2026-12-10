@@ -1,0 +1,57 @@
+# Making a creature move
+
+Actions that go somewhere (wandering, walking to water, fleeing) move the creature by giving its **locomotion** a move order: a point on the ground or an actor to follow, how close counts as arrived, and a gait. For ground creatures the locomotion is the **Eco Nav Mesh Locomotion** component, which walks the creature along the level's NavMesh.
+
+## Setting up a creature
+
+1. **A pawn with a movement component.** Base the creature's Blueprint on **Character**, which comes with **Character Movement**. Any pawn works if it has a movement component its AI controller can drive (Character Movement, or the navigation component of the Mover plugin).
+2. **An AI controller.** In the pawn's details, set **Auto Possess AI** to **Placed in World or Spawned**, so creatures placed in the level and creatures spawned during play both get one. Leave **AI Controller Class** at AIController unless you have your own.
+3. **The locomotion.** Add the **Eco Nav Mesh Locomotion** component (under EcoSim in the Add Component list), next to the **Eco Agent** component. The agent finds it when the creature begins play.
+4. **Speed.** Set it on the movement component (**Max Walk Speed** on Character Movement). The locomotion never changes it.
+5. **Size.** Set the capsule's **Radius** to about half the creature's shoulder width. Path following uses it as the creature's width, so paths keep that far from walls and arrival is measured from the creature's body, not its centre.
+6. **The level.** Place a **Nav Mesh Bounds Volume** over the ground creatures walk on, and keep **Enable Navigation System** on in the World Settings. Press **P** in the viewport to see the NavMesh: green ground is walkable.
+
+## Properties
+
+| Property | What it does | Default |
+|---|---|---|
+| **Default Acceptance Radius** | How close counts as arrived when an action doesn't say, in centimetres: the gap between the creature's body and its destination, with a small height tolerance. | 50 |
+
+## Arriving at an actor
+
+An action can send the creature to an actor, such as a carrot or another rabbit, instead of a point. The creature follows the actor as it moves.
+
+- The destination is the actor's pivot. Keep the pivot at ground level: a pivot floating above the ground is never reached, and the move ends as **Stuck**.
+- Bumping into the actor also counts as arrived.
+- For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
+- If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
+
+## Gaits and animation
+
+A move order carries a gait, a tag under `Gait`: `Gait.Walk`, `Gait.Trot` and `Gait.Run` come with EcoSim, and you can add more under `Gait` in **Project Settings > Gameplay Tags**. The gait states how the creature means to move; it does not set the speed.
+
+In the Animation Blueprint, call **Get Current Gait** on the locomotion to pick a pose or blend. It returns the gait of the move in progress, and an empty tag when the creature isn't moving or the action gave no gait.
+
+## Why a move fails
+
+Every failed move has one of these reasons. The actions that move a creature, coming next, will show it in the [debug view](../debugging/debug-view.md).
+
+| Reason | What happened | What to check |
+|---|---|---|
+| **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
+| **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is above the ground. |
+| **TargetGone** | The actor the creature was moving to no longer exists. | Usually nothing: another creature ate the carrot first. |
+| **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |
+| **Stopped** | The action that gave the order stopped it. | Nothing. |
+| **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | The log names what interrupted it. |
+| **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
+| **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
+| **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |
+
+## Messages in the log
+
+| Message | What it means | What to do |
+|---|---|---|
+| `EcoSim: <creature> cannot move: …` | The move fails as NoController, NoMovement or NoNavigation; the message says which setup step is missing. It appears once per creature and reason. | Follow the message, or the table above. |
+| `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
+| `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |

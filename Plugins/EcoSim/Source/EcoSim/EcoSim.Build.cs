@@ -20,6 +20,14 @@ public class EcoSim : ModuleRules
 			}
 			);
 
+		// The locomotion world tests build a NavMesh in code.
+		PrivateDependencyModuleNames.AddRange(
+			new string[]
+			{
+				"NavigationSystem",
+			}
+			);
+
 		SetupGameplayDebuggerSupport(Target);
 	}
 }
