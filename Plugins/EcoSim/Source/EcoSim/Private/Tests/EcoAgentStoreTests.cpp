@@ -2,12 +2,14 @@
 
 #include "Curves/CurveFloat.h"
 #include "EcoAgentStore.h"
+#include "EcoFakeLocomotion.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "UObject/Package.h"
+#include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -428,6 +430,27 @@ bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(con
 	TestTrue(TEXT("During the loop, a removed creature's objects are still reported, as its action may still run"), DuringLoop.Reported.Contains(DyingCurve));
 	TestTrue(TEXT("And so are those of a creature added in the loop, not yet created"), DuringLoop.Reported.Contains(NewbornCurve));
 	TestTrue(TEXT("After the loop, only the newborn's are"), AfterLoop.Reported.Contains(NewbornCurve) && !AfterLoop.Reported.Contains(DyingCurve));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKeepsItsLocomotion, "EcoSim.Agents.Store.CreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
+
+bool FEcoAgentStoreTest_CreatureKeepsItsLocomotion::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> RabbitLegs(NewObject<UEcoFakeLocomotion>());
+	const TStrongObjectPtr<UEcoFakeLocomotion> FoxLegs(NewObject<UEcoFakeLocomotion>());
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0, RabbitLegs.Get());
+	const FEcoAgentHandle Plant = Store.Add({}, 0.0);
+	FEcoAgentHandle Fox;
+	Store.HoldChanges([&Store, &Fox, &FoxLegs] { Fox = Store.Add({}, 0.0, FoxLegs.Get()); });
+
+	TestTrue(TEXT("A creature added with a locomotion keeps it"), Store.Find(Rabbit)->Locomotion.Get() == RabbitLegs.Get());
+	TestNull(TEXT("One added without has none"), Store.Find(Plant)->Locomotion.Get());
+	if (TestNotNull(TEXT("A creature whose add waited exists once the hold ends"), Store.Find(Fox)))
+	{
+		TestTrue(TEXT("And keeps its locomotion too, as one added during the subsystem's tick must"), Store.Find(Fox)->Locomotion.Get() == FoxLegs.Get());
+	}
 	return true;
 }
 

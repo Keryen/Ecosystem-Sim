@@ -22,9 +22,10 @@ public:
 	 * Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its
 	 * handle. Added during the subsystem's tick or a removal, the creature exists only once that ends. While a creature
 	 * removed during its own action call waits to be freed, an add outside the tick waits too, until the next tick or
-	 * RemoveAgent after that call returns; its handle finds nothing until then.
+	 * RemoveAgent after that call returns; its handle finds nothing until then. Locomotion is what moves the creature, a
+	 * component on its actor; a creature that never moves has none.
 	 */
-	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions);
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion = nullptr);
 
 	/**
 	 * Removes the creature, first ending its running action as aborted so the action can release what it holds. Returns

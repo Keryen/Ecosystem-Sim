@@ -5,18 +5,18 @@
 #include "EcoNeedDefinition.h"
 #include "EcoSimLog.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now)
+FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
 {
 	if (MustAddWait())
 	{
 		// The creature takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
-		PendingAdds.Add({ Index, Definitions, Now });
+		PendingAdds.Add({ Index, Definitions, Now, Locomotion });
 		return { Index, 1 };
 	}
 
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
-	Occupy(Index, Definitions, Now);
+	Occupy(Index, Definitions, Now, Locomotion);
 	return { Index, Slots[Index].Generation };
 }
 
@@ -106,12 +106,13 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	});
 }
 
-void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now)
+void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
 {
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Handle = { Index, Slot.Generation };
 	Slot.State.Definitions = Definitions;
+	Slot.State.Locomotion = Locomotion;
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Definition : Definitions.Needs)
 	{
@@ -179,7 +180,7 @@ void FEcoAgentStore::ApplyPending()
 	{
 		const int32 Index = Slots.AddDefaulted();
 		check(Index == Pending.Index);
-		Occupy(Index, Pending.Definitions, Pending.Now);
+		Occupy(Index, Pending.Definitions, Pending.Now, Pending.Locomotion);
 		if (Pending.bCancelled)
 		{
 			Vacate(Index);

@@ -24,8 +24,9 @@ struct ECOSIM_API FEcoAgentStore
 	 * returns its handle. While changes are held (during ForEach or a removal) the handle is returned at once but the
 	 * creature is created when the outermost hold returns, so the handle finds nothing until then. Adds also wait while a
 	 * creature removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it.
+	 * Locomotion is what moves the creature, kept in its state (a creature that never moves has none), also when the add waits.
 	 */
-	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now);
+	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion = nullptr);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
@@ -95,12 +96,15 @@ private:
 		/** Simulation time it was added. */
 		double Now = 0.0;
 
+		/** What moves it, if anything. */
+		TWeakInterfacePtr<IEcoLocomotion> Locomotion;
+
 		/** True if it was removed while its add waited, so it is never created. */
 		bool bCancelled = false;
 	};
 
 	/** Puts a creature in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
-	void Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now);
+	void Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion);
 
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);

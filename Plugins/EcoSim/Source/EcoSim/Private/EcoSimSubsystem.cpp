@@ -6,9 +6,9 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoSimSubsystem)
 
-FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitions)
+FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitions, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
 {
-	return Agents.Add(Definitions, GetTimeSeconds());
+	return Agents.Add(Definitions, GetTimeSeconds(), Locomotion);
 }
 
 bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle& Handle)

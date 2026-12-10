@@ -15,10 +15,19 @@ class AActor;
 /** Where a creature should go, how close counts as there, and how it should move. */
 struct FEcoMoveRequest
 {
-	/** The point to reach; used only when TargetActor is unset. */
+	/**
+	 * True if a target actor was set, even if it has been destroyed since: such a move fails with TargetGone and never
+	 * falls back to Location.
+	 */
+	bool HasTargetActor() const
+	{
+		return !TargetActor.IsExplicitlyNull();
+	}
+
+	/** The point to reach; used only when no target actor was set. */
 	FVector Location = FVector::ZeroVector;
 
-	/** The actor to reach, followed as it moves; wins over Location. If it is destroyed, the move fails with TargetGone. */
+	/** The actor to reach, followed as it moves; wins over Location. If it is gone when the move starts or leaves play during it, the move fails with TargetGone. */
 	TWeakObjectPtr<const AActor> TargetActor;
 
 	/** How close counts as arrived, in centimetres; unset uses the locomotion's default. */
