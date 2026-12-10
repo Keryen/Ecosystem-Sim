@@ -46,9 +46,9 @@ public:
 	/** Starts moving as Request asks, replacing any running move, and returns the new move's id. */
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) = 0;
 
-	/** Where the move with this id stands. */
+	/** Where the move with this id stands. An id this locomotion never issued reads Failed, UnknownMove, with a warning and an ensure. */
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const = 0;
 
-	/** Stops the move with this id if it is the running one; otherwise does nothing. */
+	/** Stops the move with this id if it is the running one; otherwise does nothing. A default id is ignored; an id this locomotion never issued is refused with a warning and an ensure. */
 	virtual void Stop(const FEcoMoveId Id) = 0;
 };

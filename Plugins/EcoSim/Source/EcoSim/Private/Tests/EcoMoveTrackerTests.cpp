@@ -26,14 +26,14 @@ bool FEcoMoveTrackerTest_FinalStatusIsKept::RunTest(const FString& Parameters)
 {
 	FEcoMoveTracker Arriving;
 	const FEcoMoveId ToWater = Arriving.Begin();
-	Arriving.Arrive(ToWater);
+	TestTrue(TEXT("Arriving ends the current move"), Arriving.Arrive(ToWater));
 
 	TestTrue(TEXT("A move that arrives reads Arrived"), Arriving.GetStatus(ToWater).State == EEcoMoveState::Arrived);
 	TestTrue(TEXT("Every time it is read, until a newer move replaces it"), Arriving.GetStatus(ToWater).State == EEcoMoveState::Arrived);
 
 	FEcoMoveTracker Failing;
 	const FEcoMoveId ToFood = Failing.Begin();
-	Failing.Fail(ToFood, EcoMoveFailure::NoPath);
+	TestTrue(TEXT("So does failing"), Failing.Fail(ToFood, EcoMoveFailure::NoPath));
 	const FEcoMoveStatus Failed = Failing.GetStatus(ToFood);
 
 	TestTrue(TEXT("A move that fails reads Failed"), Failed.State == EEcoMoveState::Failed);
@@ -48,8 +48,8 @@ bool FEcoMoveTrackerTest_FirstResultStands::RunTest(const FString& Parameters)
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	Tracker.Arrive(ToWater);
-	Tracker.Fail(ToWater, EcoMoveFailure::Stuck);
 
+	TestFalse(TEXT("A failure after arriving ends nothing"), Tracker.Fail(ToWater, EcoMoveFailure::Stuck));
 	TestTrue(TEXT("A failure after arriving is ignored"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Arrived);
 	TestFalse(TEXT("Stopping a move that already arrived does nothing"), Tracker.Stop(ToWater));
 	TestTrue(TEXT("So it still reads Arrived"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Arrived);
@@ -110,13 +110,13 @@ bool FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored::RunTest(const FString& Par
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	const FEcoMoveId ToFood = Tracker.Begin();
-	Tracker.Fail(ToWater, EcoMoveFailure::Stuck);
 
+	TestFalse(TEXT("A failure for the replaced move ends nothing, so the locomotion knows it was its own"), Tracker.Fail(ToWater, EcoMoveFailure::Stuck));
 	TestTrue(TEXT("A failure for the replaced move leaves the current one moving"), Tracker.GetStatus(ToFood).State == EEcoMoveState::Moving);
 
-	Tracker.Arrive(ToWater);
 
-	TestTrue(TEXT("So does an arrival for it"), Tracker.GetStatus(ToFood).State == EEcoMoveState::Moving);
+	TestFalse(TEXT("Nor does an arrival for it"), Tracker.Arrive(ToWater));
+	TestTrue(TEXT("So the current move is still moving"), Tracker.GetStatus(ToFood).State == EEcoMoveState::Moving);
 	TestEqual(TEXT("And the replaced move still reads Replaced"), Tracker.GetStatus(ToWater).FailureReason, EcoMoveFailure::Replaced);
 	return true;
 }
@@ -129,27 +129,44 @@ bool FEcoMoveTrackerTest_ResultAfterStopIsIgnored::RunTest(const FString& Parame
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	Tracker.Stop(ToWater);
-	Tracker.Fail(ToWater, EcoMoveFailure::Stuck);
-	Tracker.Arrive(ToWater);
 
+	TestFalse(TEXT("The abort that halting causes ends nothing"), Tracker.Fail(ToWater, EcoMoveFailure::Stuck));
+	TestFalse(TEXT("Nor does a late arrival"), Tracker.Arrive(ToWater));
 	TestEqual(TEXT("A stopped move keeps reading Stopped whatever result follows"), Tracker.GetStatus(ToWater).FailureReason, EcoMoveFailure::Stopped);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_StopWithNeverIssuedIdIsRefused, "EcoSim.Locomotion.Tracker.StopWithNeverIssuedIdIsRefused", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall, "EcoSim.Locomotion.Tracker.NeverIssuedIdIsRefusedByEveryCall", EcoSimTests::TestFlags)
 
-bool FEcoMoveTrackerTest_StopWithNeverIssuedIdIsRefused::RunTest(const FString& Parameters)
+bool FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall::RunTest(const FString& Parameters)
 {
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	const FEcoMoveId NeverIssued{ ToWater.Value + 1 };
 
-	// The ensure fires once per session, so it is only swallowed.
-	AddExpectedMessagePlain(TEXT("was never issued by this locomotion"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("was never issued by this locomotion")) != nullptr; });
+	// One warning per refusal; each call's ensure fires once per session, so they are only swallowed.
+	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
 
-	TestFalse(TEXT("Stopping with an id past the latest is refused"), Tracker.Stop(NeverIssued));
-	TestTrue(TEXT("And leaves the current move moving"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Moving);
+	TestFalse(TEXT("An arrival for an id past the latest is refused"), Tracker.Arrive(NeverIssued));
+	TestFalse(TEXT("So is a failure"), Tracker.Fail(NeverIssued, EcoMoveFailure::Stuck));
+	TestFalse(TEXT("And a stop"), Tracker.Stop(NeverIssued));
+	TestTrue(TEXT("None of them touches the current move"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Moving);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_DefaultIdEndsNoMove, "EcoSim.Locomotion.Tracker.DefaultIdEndsNoMove", EcoSimTests::TestFlags)
+
+bool FEcoMoveTrackerTest_DefaultIdEndsNoMove::RunTest(const FString& Parameters)
+{
+	// An action that never ordered a move holds a default id, and its End may still stop it; that is not misuse.
+	FEcoMoveTracker Tracker;
+	const FEcoMoveId ToWater = Tracker.Begin();
+
+	TestFalse(TEXT("Stopping with the default id ends nothing"), Tracker.Stop(FEcoMoveId()));
+	TestFalse(TEXT("Nor does an arrival for it"), Tracker.Arrive(FEcoMoveId()));
+	TestFalse(TEXT("Nor a failure"), Tracker.Fail(FEcoMoveId(), EcoMoveFailure::Stuck));
+	TestTrue(TEXT("So the current move is still moving"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Moving);
 	return true;
 }
 
@@ -162,8 +179,8 @@ bool FEcoMoveTrackerTest_UnknownIdIsRefused::RunTest(const FString& Parameters)
 	const FEcoMoveId NeverIssued{ ToWater.Value + 1 };
 
 	// Two refusals, each logged; the ensure fires once per session, so it is only swallowed.
-	AddExpectedMessagePlain(TEXT("was never issued by this locomotion"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
-	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("was never issued by this locomotion")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
 	const FEcoMoveStatus NoMove = Tracker.GetStatus(FEcoMoveId());
 	const FEcoMoveStatus Future = Tracker.GetStatus(NeverIssued);
 

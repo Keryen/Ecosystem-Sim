@@ -6,7 +6,9 @@
 
 /**
  * The bookkeeping every locomotion shares: which move is current, how it ended, and what older ids read. The latest
- * move keeps its final status until a newer one replaces it, since callers poll at their own rate.
+ * move keeps its final status until a newer one replaces it, since callers poll at their own rate. Ids count up from 1
+ * in each tracker, so only an id past the latest is known to be foreign; an id from another locomotion that is not past
+ * this one's latest is taken as this tracker's own.
  */
 struct ECOSIM_API FEcoMoveTracker
 {
@@ -14,36 +16,37 @@ struct ECOSIM_API FEcoMoveTracker
 	FEcoMoveId Begin();
 
 	/**
-	 * Ends the move with this id as arrived if it is the current move and still moving; otherwise does nothing, so the
-	 * first result stands and a result for an older move cannot end a newer one.
+	 * Ends the move with this id as arrived if it is the current move and still moving, and returns true; otherwise does
+	 * nothing and returns false, so the first result stands and a result for an older move cannot end a newer one. An id
+	 * past the latest is refused with a warning and an ensure.
 	 */
-	void Arrive(const FEcoMoveId Id);
+	bool Arrive(const FEcoMoveId Id);
 
 	/** Ends the move with this id as failed because of Reason, under the same rule as Arrive. */
-	void Fail(const FEcoMoveId Id, const FName Reason);
+	bool Fail(const FEcoMoveId Id, const FName Reason);
 
 	/**
 	 * If Id is the current move and still moving, ends it as stopped and returns true, so the caller halts the creature;
-	 * otherwise does nothing and returns false. A default id names no move and is ignored; an id this tracker never
-	 * issued is refused with a warning and an ensure.
+	 * otherwise does nothing and returns false. A default id names no move and is ignored, since an action that never
+	 * ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
 	 */
 	bool Stop(const FEcoMoveId Id);
 
 	/**
-	 * The move's status. An older id reads Failed, Replaced. An id this tracker never issued is refused with a warning
-	 * and an ensure, and reads Failed, UnknownMove.
+	 * The move's status. An older id reads Failed, Replaced. A default id or an id past the latest is refused with a
+	 * warning and an ensure, and reads Failed, UnknownMove.
 	 */
 	FEcoMoveStatus GetStatus(const FEcoMoveId Id) const;
 
 private:
+	/** True if Id is past the latest id this tracker issued, so it never issued it. */
+	bool IsPastLatest(const FEcoMoveId Id) const;
+
 	/** True if a move has begun and has not ended. */
 	bool IsMoving() const;
 
-	/** Gives the move with this id its final status, if it is the current move and still moving. */
-	void End(const FEcoMoveId Id, const FEcoMoveStatus& Final);
-
-	/** Logs a warning and fires an ensure for an id this tracker never issued. */
-	void ReportNeverIssued(const FEcoMoveId Id) const;
+	/** Gives the move with this id its final status and returns true, if it is the current move and still moving. */
+	bool End(const FEcoMoveId Id, const FEcoMoveStatus& Final);
 
 	/** Id of the latest move; 0 before the first. */
 	uint32 LatestId = 0;

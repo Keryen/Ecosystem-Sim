@@ -3,6 +3,17 @@
 #include "Locomotion/EcoMoveTracker.h"
 #include "EcoSimLog.h"
 
+namespace
+{
+	/** Logs a warning for an id the tracker never issued and returns its text, for the caller's own ensure. */
+	FString ReportNeverIssued(const TCHAR* Call, const FEcoMoveId Id)
+	{
+		const FString Message = FString::Printf(TEXT("EcoSim: %s was given move %u, which this locomotion never issued."), Call, Id.Value);
+		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+		return Message;
+	}
+}
+
 FEcoMoveId FEcoMoveTracker::Begin()
 {
 	++LatestId;
@@ -10,22 +21,39 @@ FEcoMoveId FEcoMoveTracker::Begin()
 	return FEcoMoveId{ LatestId };
 }
 
-void FEcoMoveTracker::Arrive(const FEcoMoveId Id)
+// Each call has its own ensure, which fires with its callstack once per session; the warning repeats for every refusal.
+
+bool FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 {
-	End(Id, FEcoMoveStatus{ EEcoMoveState::Arrived, NAME_None });
+	if (IsPastLatest(Id))
+	{
+		const FString Message = ReportNeverIssued(TEXT("Arrive"), Id);
+		ensureMsgf(false, TEXT("%s"), *Message);
+		return false;
+	}
+
+	return End(Id, FEcoMoveStatus{ EEcoMoveState::Arrived, NAME_None });
 }
 
-void FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
+bool FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
 {
-	End(Id, FEcoMoveStatus{ EEcoMoveState::Failed, Reason });
+	if (IsPastLatest(Id))
+	{
+		const FString Message = ReportNeverIssued(TEXT("Fail"), Id);
+		ensureMsgf(false, TEXT("%s"), *Message);
+		return false;
+	}
+
+	return End(Id, FEcoMoveStatus{ EEcoMoveState::Failed, Reason });
 }
 
 bool FEcoMoveTracker::Stop(const FEcoMoveId Id)
 {
 	// A default id is no move, which an action that never ordered one may stop; only an id past the latest is misuse.
-	if (Id.Value > LatestId)
+	if (IsPastLatest(Id))
 	{
-		ReportNeverIssued(Id);
+		const FString Message = ReportNeverIssued(TEXT("Stop"), Id);
+		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;
 	}
 
@@ -40,10 +68,10 @@ bool FEcoMoveTracker::Stop(const FEcoMoveId Id)
 
 FEcoMoveStatus FEcoMoveTracker::GetStatus(const FEcoMoveId Id) const
 {
-	const bool bNeverIssued = !Id.IsValid() || Id.Value > LatestId;
-	if (bNeverIssued)
+	if (!Id.IsValid() || IsPastLatest(Id))
 	{
-		ReportNeverIssued(Id);
+		const FString Message = ReportNeverIssued(TEXT("GetStatus"), Id);
+		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::UnknownMove };
 	}
 
@@ -55,23 +83,23 @@ FEcoMoveStatus FEcoMoveTracker::GetStatus(const FEcoMoveId Id) const
 	return LatestStatus;
 }
 
+bool FEcoMoveTracker::IsPastLatest(const FEcoMoveId Id) const
+{
+	return Id.Value > LatestId;
+}
+
 bool FEcoMoveTracker::IsMoving() const
 {
 	return LatestId != 0 && LatestStatus.State == EEcoMoveState::Moving;
 }
 
-void FEcoMoveTracker::End(const FEcoMoveId Id, const FEcoMoveStatus& Final)
+bool FEcoMoveTracker::End(const FEcoMoveId Id, const FEcoMoveStatus& Final)
 {
-	if (Id.Value == LatestId && IsMoving())
+	const bool bEndsCurrentMove = Id.Value == LatestId && IsMoving();
+	if (bEndsCurrentMove)
 	{
 		LatestStatus = Final;
 	}
-}
 
-void FEcoMoveTracker::ReportNeverIssued(const FEcoMoveId Id) const
-{
-	const FString Message = FString::Printf(TEXT("EcoSim: move %u was never issued by this locomotion."), Id.Value);
-	// The warning repeats for every refusal; the ensure, with its callstack, fires once per session.
-	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-	ensureMsgf(false, TEXT("%s"), *Message);
+	return bEndsCurrentMove;
 }
