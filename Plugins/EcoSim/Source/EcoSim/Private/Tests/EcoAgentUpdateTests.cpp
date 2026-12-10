@@ -21,12 +21,15 @@ namespace
 	/** Simulation seconds between two frames. */
 	constexpr double FrameSeconds = 0.1;
 
+	/** FrameSeconds as the float frame time the update takes, like the engine's DeltaSeconds. */
+	constexpr float FrameDelta = static_cast<float>(FrameSeconds);
+
 	/** Updates the creature once per frame, from frame First up to but not including frame Last. */
 	void RunFrames(FEcoAgentState& State, FEcoPlanScratch& Scratch, const int32 First, const int32 Last)
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
 		{
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
 		}
 	}
 }
@@ -216,7 +219,7 @@ namespace
 	/** Updates every creature in Store for frame Frame, as the subsystem's tick does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
-		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr); });
+		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr); });
 	}
 }
 
@@ -266,7 +269,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		{
 			Store.ForEach([&Scratch, &bFedEver, Frame](FEcoAgentState& State)
 			{
-				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, static_cast<float>(FrameSeconds), nullptr);
+				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
 				bFedEver = bFedEver || State.Planning.Facts.Get(State.Planning.Registry.Find(TAG_UpdateTest_Fed));
 			});
 		};
@@ -544,7 +547,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	Store.ForEach([&](FEcoAgentState& State)
 	{
 		Visited.Add(State.Handle);
-		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameSeconds, nullptr);
+		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameDelta, nullptr);
 	});
 
 	TestFalse(TEXT("The removal nested in the loop returns without creating the kit: holds nest, and the loop is the outermost"), bKitFoundAfterRemoval);
@@ -568,7 +571,7 @@ namespace
 		Store.ForEach([&](FEcoAgentState& State)
 		{
 			Visited.Add(State.Handle);
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameSeconds, nullptr);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
 		});
 
 		return Visited;
@@ -596,7 +599,7 @@ bool FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits::RunTest(const FString& Par
 	// Breaks the rule on purpose: the action call runs outside any hold, so the removal nested in it is the outermost.
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestTrue(TEXT("The action still ends once, as aborted, after its Tick returns"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("On state the removal did not free"), bStateWholeAtEnd);
@@ -626,7 +629,7 @@ bool FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits::RunTest(const FStr
 	};
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestTrue(TEXT("The removal reports success"), bRemoved);
 	TestTrue(TEXT("But leaves the state the Tick still runs on whole"), bStateWholeAfterRemoval);
@@ -670,7 +673,7 @@ bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FSt
 	// Breaks the rule on purpose: the fox's Tick runs outside any hold, so the rabbit's removal is the outermost.
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestFalse(TEXT("The removal keeps the fox for its Tick and creates no creature while that Tick runs"), bEggFoundDuringFoxTick);
 	TestTrue(TEXT("So the fox's state stays whole"), bFoxStateWhole);
@@ -697,7 +700,7 @@ bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Pa
 	GetTestAction(Store, Rabbit).OnTick = MakeRemoval(Store, Rabbit);
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestFalse(TEXT("Removing the waiting rabbit again from the store fails: it is already removed"), Store.Remove(Rabbit));
 	TestFalse(TEXT("So does removing it through the update, which finds no action to end"), EcoAgentUpdate::Remove(Store, Rabbit, 1 * FrameSeconds, nullptr));
@@ -731,7 +734,7 @@ bool FEcoAgentUpdateTest_AddFromWaitingCreatureWaits::RunTest(const FString& Par
 	};
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestFalse(TEXT("The egg is not created while the rabbit's Tick runs on its slot: creating it could move that slot"), bEggFoundDuringTick);
 	TestNotEqual(TEXT("Nor does it take the waiting rabbit's slot"), Egg.Index, Rabbit.Index);
@@ -761,7 +764,7 @@ bool FEcoAgentUpdateTest_WaitingAddCanBeCancelled::RunTest(const FString& Parame
 	};
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Rabbit), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	// Outside any hold, the egg's handle still cancels it, as during a hold.
 	TestTrue(TEXT("Removing the waiting egg outside a hold cancels it"), Store.Remove(Egg));
@@ -796,7 +799,7 @@ bool FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain::RunTest(const FStr
 	};
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Waiting(IsWaitingRemoval);
-	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameSeconds, nullptr);
+	EcoPlanExecution::Tick(*Store.Find(Fox), 1 * FrameSeconds, FrameDelta, nullptr);
 
 	TestTrue(TEXT("The second removal's apply still finds the fox in its Tick and keeps it, with a second warning"), bFoxStateWholeAfterSecond);
 	TestTrue(TEXT("While it frees the rabbit, which is in no call"), bRabbitGoneAfterSecond && RabbitCalls.Ends == 1);
