@@ -90,6 +90,23 @@ bool FEcoNavMeshWorldTest_ActionRadiusIsUsed::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre, "EcoSim.Locomotion.NavMeshWorld.WithoutAgentRadiusArrivalCountsFromCentre", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	Legs->bUseAgentRadius = false;
+	const FVector Burrow(800.0, 300.0, 0.0);
+
+	const FEcoMoveId Id = MoveToPoint(*Legs, Burrow);
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	TestTrue(TEXT("Once its centre is within the acceptance radius, walking closer than with its body counted"), FVector::Dist2D(Where(*Legs->GetOwner()), Burrow) <= Legs->DefaultAcceptanceRadius);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce, "EcoSim.Locomotion.NavMeshWorld.PointWhereItStandsArrivesAtOnce", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce::RunTest(const FString& Parameters)

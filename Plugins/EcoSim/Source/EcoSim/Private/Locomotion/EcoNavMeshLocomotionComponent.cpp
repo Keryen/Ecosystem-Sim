@@ -86,7 +86,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	MoveRequest.SetAcceptanceRadius(AcceptanceRadius)
 		.SetNavigationFilter(Controller->GetDefaultNavigationFilterClass())
 		.SetAllowPartialPath(false)
-		.SetReachTestIncludesAgentRadius(true)
+		.SetReachTestIncludesAgentRadius(bUseAgentRadius)
 		.SetReachTestIncludesGoalRadius(false);
 
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);

@@ -8,7 +8,7 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 2. **An AI controller.** In the pawn's details, set **Auto Possess AI** to **Placed in World or Spawned**, so creatures placed in the level and creatures spawned during play both get one. Leave **AI Controller Class** at AIController unless you have your own.
 3. **The locomotion.** Add the **Eco Nav Mesh Locomotion** component (under EcoSim in the Add Component list), next to the **Eco Agent** component. The agent finds it when the creature begins play.
 4. **Speed.** Set it on the movement component (**Max Walk Speed** on Character Movement). The locomotion never changes it.
-5. **Size.** Arrival is measured from the edge of the creature's capsule, not its centre, so set the capsule's **Radius** to the creature's body. How far paths keep from walls is not set by the creature: it is the NavMesh's agent radius, in **Project Settings > Navigation System > Supported Agents**, shared by every creature on that NavMesh.
+5. **Size.** With **Use Agent Radius** on (the default), arrival is measured from the edge of the creature's capsule, not its centre, so set the capsule's **Radius** to the creature's body. How far paths keep from walls is not set by the creature: it is the NavMesh's agent radius, in **Project Settings > Navigation System > Supported Agents**, shared by every creature on that NavMesh.
 6. **The level.** Place a **Nav Mesh Bounds Volume** over the ground creatures walk on, and keep **Enable Navigation System** on in the World Settings. Press **P** in the viewport to see the NavMesh: green ground is walkable. The NavMesh can be static (built in the editor) or dynamic (rebuilt during play), as the level needs; the locomotion works with either.
 
 ## Properties
@@ -16,6 +16,7 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 | Property | What it does | Default |
 |---|---|---|
 | **Default Acceptance Radius** | How close counts as arrived when an action doesn't say, in centimetres: the gap between the creature's body and its destination. | 50 |
+| **Use Agent Radius** | Whether arrival counts the creature's size. On: the radius is measured from the edge of its body (the capsule). Off: from its centre, so the creature walks closer by its own radius. Only arrival; wall clearance comes from the NavMesh. | On |
 
 ## Arriving at an actor
 

@@ -9,11 +9,12 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - piece-reviewer on 2c (max): unpossess mid-move fails `NoController`; the controller's default filter is passed; `EndPlay` fails and stops a running move; `NoMovement` checks `INavMovementInterface`; a negative radius is clamped with an ensure (ca095da). Re-entry went to the open questions.
 - 2d (27fdda7; review fixes in the next commit): `FNavMeshTestWorld` builds ground, an island, a NavMesh and bounds in code; 14 world tests, each a fresh world; every assertion checked by mutating the component. Designer guide page docs/guide/designer/movement.md.
 - piece-reviewer on 2d (max): one shared header for locomotion test helpers (a per-file copy broke the unity build, hidden by adaptive builds; unity builds stay on, Enrique); nothing of a destroyed object is read after a tick (manual ticks let garbage collection run); lower bounds on arrival distance and a test setting its own default radius; a test arriving at a creature target; the test NavMesh follows the project's class and generation, static or dynamic (Enrique: the content decides); a test world without NavMesh or ground fails with a clear error; world tests editor-only; frame counter restored. Guide and tooltip: a creature target is reached at its feet, others at their pivot within about the mover's half-height; wall clearance is the NavMesh's agent radius, not the capsule.
+- `bUseAgentRadius` (Enrique, after the review of 2d): whether arrival counts the creature's capsule radius; test-first (red without the wiring).
 
 **Decisions** (also in decisions.md): the 2c changes above (gait as intent, once-per-reason warnings, review fixes); the 2d test NavMesh follows the project's settings; unity builds stay on, shared test helpers in one header.
 
 **Open questions** (for planning; the full list)
-- Agent size (review of 2d, D1): the capsule sets only arrival; how far paths keep from walls is the NavMesh's agent radius, one NavMesh per supported agent. Enrique wants a config flag that makes clear whether agent size is used; what the flag controls is to settle. Guide step 5 (docs/guide/designer/movement.md) states the engine facts until then.
+- Creature size and NavMeshes (review of 2d, D1): settled for arrival with `bUseAgentRadius`; wall clearance stays one NavMesh agent radius shared by all creatures. Whether to add one supported agent per size class (several NavMeshes) is open until M4's body-size trait.
 - NavMesh world tests and host-project settings (review of 2d, D3; before the Fab gate): several supported agents or a different crowd manager class can break them; the test world detects only a missing NavMesh or cube. Document or detect before release.
 - M8 mover swap: move ids count up from 1 in each locomotion, so a tracker detects only ids past its latest; an action that kept an id from a creature's old locomotion could stop or read an unrelated move on the new one (piece-reviewer on 2a). Settle when M8 swaps movers mid-action, for example by ending running actions on a swap.
 - Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (O2, audit of e3896fa..9036eef; joins point 37's question about future callers).
@@ -34,11 +35,11 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
 
 **Next task**
-- Enrique: what the agent-size flag means (guide step 5, review of 2d D1), then the guide's size step and Karlsson in REFERENCES.md; confirm Karlsson p6 (pathfinding radius = half the shoulder width), which could not be re-read here.
+- Enrique reads Karlsson slides 6-9 (pathfinding radius = half the shoulder width, not re-read here); then the guide's size step can cite it and Karlsson joins REFERENCES.md.
 - Unexpected warnings fail EcoSim tests (own piece; open question T2/T3).
 - Planning-chat audit of the whole of piece 2 (ced623d onwards); then piece 3, Wander (read Ramsey, Game AI Pro ch. 44, first). Enrique checks the Actions picker in the editor.
 
-**Numbers**: 255 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
+**Numbers**: 256 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
 
 ## 2026-12-10 (Planning-chat audits of a156bf5..c17960e; audit process; locomotion piece 2 note, 2a and 2b)
 

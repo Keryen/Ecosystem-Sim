@@ -52,9 +52,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination. A target creature is reached at its feet; any other target actor at its pivot, which must be no higher above the ground than about the moving creature's half-height. Bumping into a target also counts as arrived. For a place such as water, move to a chosen point on the ground. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target creature is reached at its feet; any other target actor at its pivot, which must be no higher above the ground than about the moving creature's half-height. Bumping into a target also counts as arrived. For a place such as water, move to a chosen point on the ground. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
+
+	/** Whether arrival counts the creature's size: on, the acceptance radius is measured from the edge of its body (its capsule's radius); off, from its centre, so it walks closer by its radius. Only arrival: how far paths keep from walls is the NavMesh's agent radius, in Project Settings > Navigation System > Supported Agents. */
+	UPROPERTY(EditAnywhere, Category = "Locomotion")
+	bool bUseAgentRadius = true;
 
 protected:
 	virtual void BeginPlay() override;
