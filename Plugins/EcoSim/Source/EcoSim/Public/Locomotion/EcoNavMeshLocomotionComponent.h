@@ -4,8 +4,6 @@
 
 #include "AITypes.h"
 #include "Components/ActorComponent.h"
-#include "Containers/Map.h"
-#include "Containers/Set.h"
 #include "GameplayTagContainer.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Locomotion/EcoMoveTracker.h"
@@ -20,7 +18,7 @@ namespace EcoNavMeshFailure
 	/** The creature is not a pawn possessed by an AI controller. */
 	ECOSIM_API extern const FName NoController;
 
-	/** The creature's pawn has no Character Movement component. */
+	/** The creature's pawn has no movement component, such as Character Movement, for its AI controller to drive. */
 	ECOSIM_API extern const FName NoMovement;
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
@@ -28,8 +26,9 @@ namespace EcoNavMeshFailure
 }
 
 /**
- * Moves a ground creature on the NavMesh through its AI controller and Character Movement. Add it to the creature's pawn,
- * which needs an AI controller (Auto Possess AI set to Placed in World or Spawned) and a Character Movement component.
+ * Moves a ground creature on the NavMesh through its AI controller. Add it to the creature's pawn, which needs an AI
+ * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component such as Character Movement.
+ * The pawn sets its own speed; the move's gait only states intent, which the animation reads from Get Current Gait.
  */
 UCLASS(ClassGroup = (EcoSim), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoNavMeshLocomotionComponent : public UActorComponent, public IEcoLocomotion
@@ -43,24 +42,17 @@ public:
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
 	virtual void Stop(const FEcoMoveId Id) override;
 
+	/** The gait of the move in progress, for the animation to pick how the creature moves; empty when it is not moving or the move gave none. */
+	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
+	FGameplayTag GetCurrentGait() const;
+
 	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination, measured flat. For a target actor, the destination is its centre: its size is not subtracted. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 
-	/** How fast the creature moves at each gait, in centimetres per second. An action asking for a gait missing here moves at the default gait's speed. */
-	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (Categories = "Gait"))
-	TMap<FGameplayTag, float> GaitSpeeds;
-
-	/** The gait used when an action asks for none, or for one missing from Gait Speeds. */
-	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (Categories = "Gait"))
-	FGameplayTag DefaultGait;
-
 private:
 	/** Stops the AI controller's move this locomotion started, if it is still the current one, and forgets it. */
 	void StopControllerMove();
-
-	/** The speed for Gait, falling back to the default gait's; unset if neither is in Gait Speeds. Warns once per missing gait. */
-	TOptional<float> FindSpeed(const FGameplayTag Gait);
 
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
@@ -71,6 +63,6 @@ private:
 	/** The controller running the move in progress. */
 	TWeakObjectPtr<AAIController> MovingController;
 
-	/** Gaits already warned about as missing from Gait Speeds, so each warns once. */
-	TSet<FGameplayTag> WarnedGaits;
+	/** The gait the latest move asked for. */
+	FGameplayTag CurrentGait;
 };

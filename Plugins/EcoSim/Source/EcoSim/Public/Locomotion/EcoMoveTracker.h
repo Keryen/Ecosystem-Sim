@@ -38,12 +38,13 @@ struct ECOSIM_API FEcoMoveTracker
 	 */
 	FEcoMoveStatus GetStatus(const FEcoMoveId Id) const;
 
+	/** True if a move has begun and has not ended. */
+	bool IsMoving() const;
+
 private:
 	/** True if Id is past the latest id this tracker issued, so it never issued it. */
 	bool IsPastLatest(const FEcoMoveId Id) const;
 
-	/** True if a move has begun and has not ended. */
-	bool IsMoving() const;
 
 	/** Gives the move with this id its final status and returns true, if it is the current move and still moving. */
 	bool End(const FEcoMoveId Id, const FEcoMoveStatus& Final);

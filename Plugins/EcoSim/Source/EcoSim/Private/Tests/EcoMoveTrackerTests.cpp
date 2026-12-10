@@ -12,10 +12,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NewMoveIsMoving, "EcoSim.Lo
 bool FEcoMoveTrackerTest_NewMoveIsMoving::RunTest(const FString& Parameters)
 {
 	FEcoMoveTracker Tracker;
+	TestFalse(TEXT("Before its first move, a locomotion is not moving"), Tracker.IsMoving());
 	const FEcoMoveId Walk = Tracker.Begin();
 
 	TestTrue(TEXT("A new move has an id"), Walk.IsValid());
 	TestTrue(TEXT("And is moving"), Tracker.GetStatus(Walk).State == EEcoMoveState::Moving);
+	TestTrue(TEXT("So the locomotion is moving"), Tracker.IsMoving());
 	TestTrue(TEXT("The default id names no move"), !FEcoMoveId().IsValid());
 	return true;
 }
@@ -30,6 +32,7 @@ bool FEcoMoveTrackerTest_FinalStatusIsKept::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("A move that arrives reads Arrived"), Arriving.GetStatus(ToWater).State == EEcoMoveState::Arrived);
 	TestTrue(TEXT("Every time it is read, until a newer move replaces it"), Arriving.GetStatus(ToWater).State == EEcoMoveState::Arrived);
+	TestFalse(TEXT("A locomotion whose move ended is not moving"), Arriving.IsMoving());
 
 	FEcoMoveTracker Failing;
 	const FEcoMoveId ToFood = Failing.Begin();

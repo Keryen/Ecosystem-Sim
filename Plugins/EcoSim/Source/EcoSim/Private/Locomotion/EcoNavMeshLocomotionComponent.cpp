@@ -3,9 +3,7 @@
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "AIController.h"
 #include "EcoSimLog.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Navigation/PathFollowingComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoNavMeshLocomotionComponent)
@@ -20,19 +18,15 @@ namespace EcoNavMeshFailure
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-	GaitSpeeds.Add(TAG_Gait_Walk, 150.f);
-	GaitSpeeds.Add(TAG_Gait_Trot, 300.f);
-	GaitSpeeds.Add(TAG_Gait_Run, 600.f);
-	DefaultGait = TAG_Gait_Walk;
 }
 
 FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request)
 {
 	const FEcoMoveId Id = Tracker.Begin();
+	CurrentGait = Request.Gait;
 	AActor* const Owner = GetOwner();
 	const APawn* const Pawn = Cast<APawn>(Owner);
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
-	UCharacterMovementComponent* const Movement = Owner->FindComponentByClass<UCharacterMovementComponent>();
 
 	FName Refusal;
 	if (!Controller)
@@ -40,9 +34,9 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s cannot move: it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."), *Owner->GetActorNameOrLabel());
 		Refusal = EcoNavMeshFailure::NoController;
 	}
-	else if (!Movement)
+	else if (!Pawn->GetMovementComponent())
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s cannot move: its pawn has no Character Movement component."), *Owner->GetActorNameOrLabel());
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s cannot move: its pawn has no movement component, such as Character Movement."), *Owner->GetActorNameOrLabel());
 		Refusal = EcoNavMeshFailure::NoMovement;
 	}
 	else if (!GetWorld()->GetNavigationSystem())
@@ -71,11 +65,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	// The engine reports the old move's abort inside MoveTo, before returning the new id; with no id stored, that
 	// report is not taken for the new move.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
-
-	if (const TOptional<float> Speed = FindSpeed(Request.Gait))
-	{
-		Movement->MaxWalkSpeed = *Speed;
-	}
 
 	FAIMoveRequest MoveRequest = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	MoveRequest.SetAcceptanceRadius(Request.AcceptanceRadius.Get(DefaultAcceptanceRadius))
@@ -109,6 +98,11 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	return Id;
 }
 
+FGameplayTag UEcoNavMeshLocomotionComponent::GetCurrentGait() const
+{
+	return Tracker.IsMoving() ? CurrentGait : FGameplayTag();
+}
+
 FEcoMoveStatus UEcoNavMeshLocomotionComponent::GetStatus(const FEcoMoveId Id) const
 {
 	return Tracker.GetStatus(Id);
@@ -134,23 +128,4 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	{
 		Controller->StopMovement();
 	}
-}
-
-TOptional<float> UEcoNavMeshLocomotionComponent::FindSpeed(const FGameplayTag Gait)
-{
-	const FGameplayTag Wanted = Gait.IsValid() ? Gait : DefaultGait;
-	if (const float* const Speed = GaitSpeeds.Find(Wanted))
-	{
-		return *Speed;
-	}
-
-	bool bAlreadyWarned = false;
-	WarnedGaits.Add(Wanted, &bAlreadyWarned);
-	if (!bAlreadyWarned)
-	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s has no speed for gait %s; it moves at its default gait's speed. Add the gait to Gait Speeds on its NavMesh locomotion."), *GetOwner()->GetActorNameOrLabel(), *Wanted.ToString());
-	}
-
-	const float* const DefaultSpeed = GaitSpeeds.Find(DefaultGait);
-	return DefaultSpeed ? TOptional<float>(*DefaultSpeed) : TOptional<float>();
 }

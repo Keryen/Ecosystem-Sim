@@ -3,12 +3,10 @@
 #include "AIController.h"
 #include "EcoSimTests.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
-#include "NativeGameplayTags.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -17,8 +15,6 @@
 
 namespace
 {
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_NavMeshTest_Hop, "Gait.Test.NavMesh.Hop");
-
 	/** Somewhere far from the world origin, where a spawned actor stands. */
 	const FVector FarAway(10000.0, 0.0, 0.0);
 
@@ -59,9 +55,9 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutAIController::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutCharacterMovement, "EcoSim.Locomotion.NavMesh.FailsWithoutCharacterMovement", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent, "EcoSim.Locomotion.NavMesh.FailsWithoutMovementComponent", EcoSimTests::TestFlags)
 
-bool FEcoNavMeshLocomotionTest_FailsWithoutCharacterMovement::RunTest(const FString& Parameters)
+bool FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
 	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
@@ -69,10 +65,10 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutCharacterMovement::RunTest(const FStr
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
 	Legs->RegisterComponent();
 
-	AddExpectedMessagePlain(TEXT("cannot move: its pawn has no Character Movement component"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its pawn has no movement component"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
 
-	TestTrue(TEXT("A pawn with no Character Movement fails its move at once"), Status.State == EEcoMoveState::Failed);
+	TestTrue(TEXT("A pawn with no movement component fails its move at once"), Status.State == EEcoMoveState::Failed);
 	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
 	return true;
 }
@@ -120,32 +116,19 @@ bool FEcoNavMeshLocomotionTest_UnreachablePointFailsWithNoPath::RunTest(const FS
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GaitSetsSpeed, "EcoSim.Locomotion.NavMesh.GaitSetsSpeed", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving, "EcoSim.Locomotion.NavMesh.GaitIsEmptyWhenNotMoving", EcoSimTests::TestFlags)
 
-bool FEcoNavMeshLocomotionTest_GaitSetsSpeed::RunTest(const FString& Parameters)
+bool FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-	const UCharacterMovementComponent* const Movement = CastChecked<ACharacter>(Legs->GetOwner())->GetCharacterMovement();
-	Legs->GaitSpeeds = { { TAG_Gait_Walk, 120.f }, { TAG_Gait_Run, 640.f } };
-	Legs->DefaultGait = TAG_Gait_Walk;
 
-	MoveToPoint(*Legs, FarAway, TAG_Gait_Run);
+	TestFalse(TEXT("Before any move, the creature has no gait"), Legs->GetCurrentGait().IsValid());
 
-	TestEqual(TEXT("A move sets the creature's speed from its gait, even one the engine cannot path"), Movement->MaxWalkSpeed, 640.f);
+	const FEcoMoveId Flee = MoveToPoint(*Legs, FarAway, TAG_Gait_Run);
 
-	MoveToPoint(*Legs, FarAway);
-
-	TestEqual(TEXT("A move with no gait uses the default gait's speed"), Movement->MaxWalkSpeed, 120.f);
-
-	// Warned once per gait, however often it is asked for.
-	AddExpectedMessagePlain(TEXT("has no speed for gait Gait.Test.NavMesh.Hop"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	MoveToPoint(*Legs, FarAway, TAG_Gait_Run);
-	MoveToPoint(*Legs, FarAway, TAG_NavMeshTest_Hop);
-
-	TestEqual(TEXT("A gait missing from the map also uses the default gait's speed"), Movement->MaxWalkSpeed, 120.f);
-
-	MoveToPoint(*Legs, FarAway, TAG_NavMeshTest_Hop);
+	TestTrue(TEXT("The move asking to run ended at once"), Legs->GetStatus(Flee).State == EEcoMoveState::Failed);
+	TestFalse(TEXT("So the animation sees no gait, even though the move asked for one"), Legs->GetCurrentGait().IsValid());
 	return true;
 }
 
