@@ -10,22 +10,29 @@ FEcoMoveId FEcoMoveTracker::Begin()
 	return FEcoMoveId{ LatestId };
 }
 
-void FEcoMoveTracker::Arrive()
+void FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 {
-	End(FEcoMoveStatus{ EEcoMoveState::Arrived, NAME_None });
+	End(Id, FEcoMoveStatus{ EEcoMoveState::Arrived, NAME_None });
 }
 
-void FEcoMoveTracker::Fail(const FName Reason)
+void FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
 {
-	End(FEcoMoveStatus{ EEcoMoveState::Failed, Reason });
+	End(Id, FEcoMoveStatus{ EEcoMoveState::Failed, Reason });
 }
 
 bool FEcoMoveTracker::Stop(const FEcoMoveId Id)
 {
+	// A default id is no move, which an action that never ordered one may stop; only an id past the latest is misuse.
+	if (Id.Value > LatestId)
+	{
+		ReportNeverIssued(Id);
+		return false;
+	}
+
 	const bool bStopsCurrentMove = Id.Value == LatestId && IsMoving();
 	if (bStopsCurrentMove)
 	{
-		Fail(EcoMoveFailure::Stopped);
+		Fail(Id, EcoMoveFailure::Stopped);
 	}
 
 	return bStopsCurrentMove;
@@ -36,10 +43,7 @@ FEcoMoveStatus FEcoMoveTracker::GetStatus(const FEcoMoveId Id) const
 	const bool bNeverIssued = !Id.IsValid() || Id.Value > LatestId;
 	if (bNeverIssued)
 	{
-		const FString Message = FString::Printf(TEXT("EcoSim: move %u was never issued by this locomotion."), Id.Value);
-		// The warning repeats for every refusal; the ensure, with its callstack, fires once per session.
-		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-		ensureMsgf(false, TEXT("%s"), *Message);
+		ReportNeverIssued(Id);
 		return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::UnknownMove };
 	}
 
@@ -56,10 +60,18 @@ bool FEcoMoveTracker::IsMoving() const
 	return LatestId != 0 && LatestStatus.State == EEcoMoveState::Moving;
 }
 
-void FEcoMoveTracker::End(const FEcoMoveStatus& Final)
+void FEcoMoveTracker::End(const FEcoMoveId Id, const FEcoMoveStatus& Final)
 {
-	if (IsMoving())
+	if (Id.Value == LatestId && IsMoving())
 	{
 		LatestStatus = Final;
 	}
+}
+
+void FEcoMoveTracker::ReportNeverIssued(const FEcoMoveId Id) const
+{
+	const FString Message = FString::Printf(TEXT("EcoSim: move %u was never issued by this locomotion."), Id.Value);
+	// The warning repeats for every refusal; the ensure, with its callstack, fires once per session.
+	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+	ensureMsgf(false, TEXT("%s"), *Message);
 }

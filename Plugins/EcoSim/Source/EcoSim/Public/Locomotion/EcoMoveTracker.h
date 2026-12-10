@@ -13,15 +13,19 @@ struct ECOSIM_API FEcoMoveTracker
 	/** Starts a move, replacing the current one, and returns its id. */
 	FEcoMoveId Begin();
 
-	/** Ends the current move as arrived. Does nothing if no move is moving, so the first result stands. */
-	void Arrive();
+	/**
+	 * Ends the move with this id as arrived if it is the current move and still moving; otherwise does nothing, so the
+	 * first result stands and a result for an older move cannot end a newer one.
+	 */
+	void Arrive(const FEcoMoveId Id);
 
-	/** Ends the current move as failed because of Reason. Does nothing if no move is moving. */
-	void Fail(const FName Reason);
+	/** Ends the move with this id as failed because of Reason, under the same rule as Arrive. */
+	void Fail(const FEcoMoveId Id, const FName Reason);
 
 	/**
 	 * If Id is the current move and still moving, ends it as stopped and returns true, so the caller halts the creature;
-	 * otherwise does nothing and returns false.
+	 * otherwise does nothing and returns false. A default id names no move and is ignored; an id this tracker never
+	 * issued is refused with a warning and an ensure.
 	 */
 	bool Stop(const FEcoMoveId Id);
 
@@ -35,8 +39,11 @@ private:
 	/** True if a move has begun and has not ended. */
 	bool IsMoving() const;
 
-	/** Gives the current move its final status, if it is still moving. */
-	void End(const FEcoMoveStatus& Final);
+	/** Gives the move with this id its final status, if it is the current move and still moving. */
+	void End(const FEcoMoveId Id, const FEcoMoveStatus& Final);
+
+	/** Logs a warning and fires an ensure for an id this tracker never issued. */
+	void ReportNeverIssued(const FEcoMoveId Id) const;
 
 	/** Id of the latest move; 0 before the first. */
 	uint32 LatestId = 0;

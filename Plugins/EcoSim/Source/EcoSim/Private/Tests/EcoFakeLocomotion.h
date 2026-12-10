@@ -11,7 +11,7 @@
 #include "EcoFakeLocomotion.generated.h"
 
 /**
- * A locomotion for world-free tests: records every order and stop, and ends the current move only when the test says.
+ * A locomotion for world-free tests: records every order and stop, and ends a move only when the test says.
  * Exists only in builds with tests, and is hidden from class pickers.
  */
 UCLASS(Transient, HideDropdown, NotBlueprintable)
@@ -37,16 +37,16 @@ public:
 		Tracker.Stop(Id);
 	}
 
-	/** Ends the current move as arrived, as a real locomotion does when the creature gets there. */
-	void Arrive()
+	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
+	void Arrive(const FEcoMoveId Id)
 	{
-		Tracker.Arrive();
+		Tracker.Arrive(Id);
 	}
 
-	/** Ends the current move as failed because of Reason. */
-	void Fail(const FName Reason)
+	/** Ends the move with this id as failed because of Reason. */
+	void Fail(const FEcoMoveId Id, const FName Reason)
 	{
-		Tracker.Fail(Reason);
+		Tracker.Fail(Id, Reason);
 	}
 
 	/** Every order received, oldest first. */
