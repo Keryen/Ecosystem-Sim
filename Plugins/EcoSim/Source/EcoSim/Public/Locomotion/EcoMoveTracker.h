@@ -45,7 +45,6 @@ private:
 	/** True if Id is past the latest id this tracker issued, so it never issued it. */
 	bool IsPastLatest(const FEcoMoveId Id) const;
 
-
 	/** Gives the move with this id its final status and returns true, if it is the current move and still moving. */
 	bool End(const FEcoMoveId Id, const FEcoMoveStatus& Final);
 
