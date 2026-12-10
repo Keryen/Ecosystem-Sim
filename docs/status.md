@@ -2,6 +2,44 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
+## 2026-12-10 (Locomotion 2c and 2d: the NavMesh adapter and its world tests)
+
+**Done**
+- 2c (db1c3c9..6b95f67): `UEcoNavMeshLocomotionComponent` moves the creature through its AI controller and reports only the current move's result (`EcoNavMesh::ToMoveStatus`); a followed target leaving play fails `TargetGone`; setup refusals `NoController`, `NoMovement`, `NoNavigation`, warned once per reason. The gait is intent only (Enrique, option (b)): `GetCurrentGait` for the animation, no speed set (`GaitSpeeds` removed). The agent component finds the locomotion at BeginPlay.
+- piece-reviewer on 2c (max): unpossess mid-move fails `NoController`; the controller's default filter is passed; `EndPlay` fails and stops a running move; `NoMovement` checks `INavMovementInterface`; a negative radius is clamped with an ensure (ca095da). Re-entry went to the open questions.
+- 2d (27fdda7; review fixes in the next commit): `FNavMeshTestWorld` builds ground, an island, a NavMesh and bounds in code; 14 world tests, each a fresh world; every assertion checked by mutating the component. Designer guide page docs/guide/designer/movement.md.
+- piece-reviewer on 2d (max): one shared header for locomotion test helpers (a per-file copy broke the unity build, hidden by adaptive builds; unity builds stay on, Enrique); nothing of a destroyed object is read after a tick (manual ticks let garbage collection run); lower bounds on arrival distance and a test setting its own default radius; a test arriving at a creature target; the test NavMesh follows the project's class and generation, static or dynamic (Enrique: the content decides); a test world without NavMesh or ground fails with a clear error; world tests editor-only; frame counter restored. Guide and tooltip: a creature target is reached at its feet, others at their pivot within about the mover's half-height; wall clearance is the NavMesh's agent radius, not the capsule.
+
+**Decisions** (also in decisions.md): the 2c changes above (gait as intent, once-per-reason warnings, review fixes); the 2d test NavMesh follows the project's settings; unity builds stay on, shared test helpers in one header.
+
+**Open questions** (for planning; the full list)
+- Agent size (review of 2d, D1): the capsule sets only arrival; how far paths keep from walls is the NavMesh's agent radius, one NavMesh per supported agent. Enrique wants a config flag that makes clear whether agent size is used; what the flag controls is to settle. Guide step 5 (docs/guide/designer/movement.md) states the engine facts until then.
+- NavMesh world tests and host-project settings (review of 2d, D3; before the Fab gate): several supported agents or a different crowd manager class can break them; the test world detects only a missing NavMesh or cube. Document or detect before release.
+- M8 mover swap: move ids count up from 1 in each locomotion, so a tracker detects only ids past its latest; an action that kept an id from a creature's old locomotion could stop or read an unrelated move on the new one (piece-reviewer on 2a). Settle when M8 swaps movers mid-action, for example by ending running actions on a swap.
+- Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (O2, audit of e3896fa..9036eef; joins point 37's question about future callers).
+- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, audit of 3f23a08..8a567e3; open until such a caller appears).
+- Tests (T2 and T3, audit of 3f23a08..8a567e3; again B4 and D2 of the review of 2d, where two mutations were caught only by first-run ensures; next piece, Enrique took the lean: an EcoSim test base overriding `ElevateLogWarningsToErrors`, through `IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST`): an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
+- Context-costs task, targets: Enrique leans to switching to a clearly better target inside the action (Chase re-checks targets each Tick with a penalty on switching, no replan), so plans stay decoupled from how an action carries them out. plan.md:69 describes the other way (one plan candidate per target, the penalty in the planner); settle it in that task's design note.
+- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
+- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
+- M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
+- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
+- M4 species task (plan.md:132): the exclusive-start warning depends on starting facts, which live on the component, per creature (m2-executor point 18). Unless the species asset takes starting facts too, that warning stays once per creature and should name the actor, not the asset; the other four add-time warnings become once per species as planned.
+- From the audit of 3f23a08..8a567e3, neither done nor recorded until now:
+  - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
+  - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
+  - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
+- Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
+- Animation (raised by Enrique, 2026-12-10): whether to amend executor point 11. Point 11 (m2-executor.md:38: actions never drive animation or movement directly), the execution-primitives rule (CLAUDE.md, architecture.md:8) and references.md:625 (no montages played from actions) already decide it, and Enrique's Anguelov takeaway (references.md:581) agrees. Anguelov objects to gameplay knowing animation parameters, transitions and graph topology (12.3-12.5), not only transitions; a montage in a slot maps onto his tracks (12.7), full-body or layered (a montage in the default slot replaces the whole pose). Options: (a) keep point 11: a thin animate primitive takes an animation tag (like the gait), plays the montage in a slot itself and returns a handle, which must also report notify-driven events (a bite landing, swallowing); keeps a test fake, creatures without a mesh in M8, and animators' ownership of the clip. (b) amend point 11 and the rule so actions play montages directly: simplest and Unreal's usual way, but loses the test fake, the M8 tiers without a mesh, and animators' ownership of the clip. Lean (a). Settle with the first animated action (reframed by the audits of fb799ea..bb1bb77 and bb1bb77..c17960e).
+- Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
+
+**Next task**
+- Enrique: what the agent-size flag means (guide step 5, review of 2d D1), then the guide's size step and Karlsson in REFERENCES.md; confirm Karlsson p6 (pathfinding radius = half the shoulder width), which could not be re-read here.
+- Unexpected warnings fail EcoSim tests (own piece; open question T2/T3).
+- Planning-chat audit of the whole of piece 2 (ced623d onwards); then piece 3, Wander (read Ramsey, Game AI Pro ch. 44, first). Enrique checks the Actions picker in the editor.
+
+**Numbers**: 255 tests passing, plus 5 benchmarks; benchmark not re-run (planner unchanged).
+
 ## 2026-12-10 (Planning-chat audits of a156bf5..c17960e; audit process; locomotion piece 2 note, 2a and 2b)
 
 **Done**
@@ -18,25 +56,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Decisions** (also in decisions.md): the base action is hidden at its source by `Hidden`, which the picker tests before the base struct; `ExcludeBaseStruct` is no longer used. Applying an audit gets no audit prompt of its own: its commits (here `bb1bb77..` onwards) go into the audit at the end of piece 2; audit prompts ask for bugs and design questions, and wording fixes alone never start another round (CLAUDE.md). Each finished piece is audited by the local `piece-reviewer` agent (Opus), its effort chosen per piece: max for engine callbacks, lifetimes or re-entrancy (piece 2), extra-high by default, high for small pieces; the planning chat audits finished tasks that are big or self-contained enough; records cite functions, not line numbers. Piece 2 goes through both reviewers once, to compare. Compiler warnings are fixed as soon as they appear, and stay warnings in the build (no warnings as errors, so a release still compiles on newer engines). Locomotion piece 2 as in its note, plus the 2a review changes (decisions.md).
 
-**Open questions** (for planning; the full list)
-- Locomotion piece 2: the questions from the audits of 9036eef..c17960e are settled in docs/notes/m2-locomotion-adapter.md (points 4-7, 9 and 10).
-- M8 mover swap: move ids count up from 1 in each locomotion, so a tracker detects only ids past its latest; an action that kept an id from a creature's old locomotion could stop or read an unrelated move on the new one (piece-reviewer on 2a). Settle when M8 swaps movers mid-action, for example by ending running actions on a swap.
-- Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (O2, audit of e3896fa..9036eef; joins point 37's question about future callers).
-- M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30, revisit with locomotion); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, audit of 3f23a08..8a567e3; open until such a caller appears).
-- Tests (T2 and T3, audit of 3f23a08..8a567e3): an unexpected warning does not fail a test, so a warning that fires too often goes unnoticed (T2), and a swallowed ensure is used up for the session, so a later test that triggers it by mistake only gets the warning (T3; fixing T2 closes it). Lead: `FAutomationTestBase::ElevateLogWarningsToErrors()` is virtual (AutomationTest.h:1921) and turns warnings into errors (AutomationTest.cpp:134), driven by the config `bElevateLogWarningsToErrors`; a test base could override it. Not yet checked: how expected messages interact with it.
-- Context-costs task, targets: Enrique leans to switching to a clearly better target inside the action (Chase re-checks targets each Tick with a penalty on switching, no replan), so plans stay decoupled from how an action carries them out. plan.md:69 describes the other way (one plan candidate per target, the penalty in the planner); settle it in that task's design note.
-- Context-costs task: costs computed by the caller before the search (lean), whether `IEcoWorldCheck` is still needed, plan candidates (architecture.md conflicts with plan.md's two sentences: one candidate per resource, candidates as roots of one search), float equality in cost ties, a species-like benchmark with dominance pruning, what the world check receives.
-- Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
-- M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
-- Later milestones: what stabilises the ecosystem, given the playground needed refuges and hunger-slowed mating (M5/M7); goal selection mode and a per-creature spread (M6); a compiled planning domain with private search internals (M4); genes blend or pick (M5); M5 alertness stored or derived; M7 reproducibility scope; M9 attention selector location; M2 graybox tests with CQTest or Functional Testing maps; brief non-goals (save/load, multiplayer).
-- M4 species task (plan.md:132): the exclusive-start warning depends on starting facts, which live on the component, per creature (m2-executor point 18). Unless the species asset takes starting facts too, that warning stays once per creature and should name the actor, not the asset; the other four add-time warnings become once per species as planned.
-- From the audit of 3f23a08..8a567e3, neither done nor recorded until now:
-  - decisions.md calls a cost of 0 or less designer data, but Cost has ClampMin 0.01 (EcoAction.h:133), so it comes from C++ or script.
-  - The exclusive-start warning names one fact (EcoAgentPlanning.cpp:70). The other is known at :65; the group's parent tag is not, since `AddExclusiveGroup` stores members only.
-  - The old-clone refresh (decisions.md, 2026-12-08): the clean-tree check should be `git status --porcelain --untracked-files=no` (`reset --hard` keeps untracked files), and the steps should say the next build recompiles the whole plugin.
-- Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
-- Animation (raised by Enrique, 2026-12-10): whether to amend executor point 11. Point 11 (m2-executor.md:38: actions never drive animation or movement directly), the execution-primitives rule (CLAUDE.md, architecture.md:8) and references.md:625 (no montages played from actions) already decide it, and Enrique's Anguelov takeaway (references.md:581) agrees. Anguelov objects to gameplay knowing animation parameters, transitions and graph topology (12.3-12.5), not only transitions; a montage in a slot maps onto his tracks (12.7), full-body or layered (a montage in the default slot replaces the whole pose). Options: (a) keep point 11: a thin animate primitive takes an animation tag (like the gait), plays the montage in a slot itself and returns a handle, which must also report notify-driven events (a bite landing, swallowing); keeps a test fake, creatures without a mesh in M8, and animators' ownership of the clip. (b) amend point 11 and the rule so actions play montages directly: simplest and Unreal's usual way, but loses the test fake, the M8 tiers without a mesh, and animators' ownership of the clip. Lean (a). Settle with the first animated action (reframed by the audits of fb799ea..bb1bb77 and bb1bb77..c17960e).
-- Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique checks the Actions picker in the editor (no Test Action, no bare Eco Action; Wait still offered); the debug view waits for a real creature.
@@ -192,36 +212,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Numbers**: 189 tests passing.
 
-## 2026-12-08 (M2 executor: pieces 3 and 4; docs trim)
-
-**Done**
-- Piece 3a (f67ddfe): a group's parent tag is never a member of its own group; a plan naming an out-of-range action fails (MissingAction).
-- Piece 3b-i (ec7eab5): `EcoPlanExecution::Abort` ends the running action as aborted and drops the plan without a failure; asked for during the creature's own Start, Tick or End, it waits until the call returns, and End never runs twice.
-- Piece 3b-ii (808cb0a, point 34): `EcoAgentUpdate::Remove` aborts, then removes; a creature removed mid-loop is no longer found, counted or visited.
-- Piece 4a (0cd3a99, point 35): `AddReferencedObjects` reports every creature's need definitions, actions and running action data.
-- Piece 4b (77c6d80, point 36): `FEcoActionContext::Simulation` is the subsystem running the creature; `FEcoAgentState::Handle` holds the creature's handle.
-- `EngineAssociation` is "5.8" (5659cc3).
-- Every piece test-first, with hand mutations all caught.
-- Docs: no claude.ai links in tracked files or commit messages; status.md and decisions.md trimmed.
-
-**Decisions** (also in decisions.md)
-- Points 34-36; GC references reported in code, not through UPROPERTY; `EngineAssociation` "5.8"; no claude.ai links and short dev-record entries.
-
-**Numbers**: 182 tests passing.
-
-## 2026-12-08 (audits and points 30-33)
-
-**Done**
-- Planning-chat audit of f30929e..9663244: no bugs; comments, a test and goals.md clarified (764d39e).
-- Point 30: a recently failed goal can take a free creature but not interrupt a running plan (`FEcoGoalMemory::IsDiscouraged`); fixes a fox that never drank.
-- Planning-chat audit of 9663244..0e90b52: no bugs. Point 31 (f4a83f0): a goal without a plan is remembered with its facts and skipped until they change. Point 32: an emergency goal held back after one failure is accepted for M2. Point 33 (8c64c75): a running plan is dropped only when its goal is met or a better goal has a plan. Tooltip fix (6b7f455).
-- Build scripts and the project-file hook read the engine folder from `UE_ROOT`.
-
-**Decisions**: points 30-33; NeedNotRelieved warning once per action and need in M4; `UE_ROOT`.
-
-**Numbers**: 166 tests passing.
-
 ## Earlier sessions (summary)
+
+2026-12-08: Executor pieces 3 and 4 (an out-of-range plan action fails; `Abort` ends the running action without a failure and waits when asked during the creature's own call; removal aborts first; GC references reported in code; the action context carries the subsystem and handle). Audits settled points 30-33 (a recently failed goal can take a free creature but not interrupt a running plan; a goal without a plan is skipped until its facts change; a running plan is dropped only when its goal is met or a better goal has a plan). Build scripts read `UE_ROOT`; `EngineAssociation` is "5.8". Last numbers: 182 tests.
 
 2026-12-07: Executor piece 1 (satisfied facts turn false at their threshold, a met goal scores 0, the Actions guide page); the audit of b506625..d29fb81 settled points 20-21. Settings deny `git push` and attribution; the project-file hook; the close-milestone skill; Unreal MCP deferred to M6 (docs/notes/tooling-unreal-mcp.md). The playground moved to `docs/playground/`, published on GitHub Pages by its own workflow and linked from README, then polished after an Impeccable audit. Then points 22-29 test-first (satisfied-fact ids cached, NeedNotRelieved, NoPlan falls through goals above 0, a running plan kept unless a higher goal has a plan, a failed goal waits one re-score interval) and the subsystem wiring (`EcoAgentUpdate::Tick` runs one creature's frame; one shared scratch). Last numbers: 162 tests.
 

@@ -7,21 +7,26 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Misc/AutomationTest.h"
+#include "NavigationData.h"
 #include "NavigationSystem.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
-#include "NavMesh/RecastNavMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace EcoSimTests
 {
+	/** Editor only, product filter: the test ground is an engine mesh that cooked builds may not contain. */
+	inline constexpr EAutomationTestFlags NavMeshWorldTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter;
+
 	/**
 	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap no creature
-	 * crosses, and a NavMesh built over both. The engine builds NavMeshes for levels made in the editor, so this follows
-	 * what a level gives it: a NavMesh actor (generated at runtime, since a static one never builds in a game world), a
-	 * bounds volume (sized by a collision box, since it has no editor brush) and a synchronous build once the navigation
-	 * system has seen both.
+	 * crosses, and a NavMesh built over both. It gives the navigation system what a level gives it: ground, a NavMesh of
+	 * the project's class and generation, static or dynamic, and a bounds volume (sized by a collision box, since it has
+	 * no editor brush); then it builds.
+	 * Assumes the engine's default navigation settings in what matters here: NavMeshes created automatically, built
+	 * everywhere rather than only around invokers, one supported agent, and the default crowd manager. Settings that
+	 * leave the ground without NavMesh fail the test with an error that says so.
 	 */
 	struct FNavMeshTestWorld
 	{
@@ -40,23 +45,21 @@ namespace EcoSimTests
 		/** Builds the world; Test expects the warning the engine's crowd manager logs when the world is torn down. */
 		explicit FNavMeshTestWorld(FAutomationTestBase& Test)
 			: TestWorld(ENavigation::System)
+			, CachedFrameCounter(GFrameCounter)
 		{
+			UWorld& World = *TestWorld.World;
+			UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World);
+			if (!Navigation)
+			{
+				Test.AddError(TEXT("The test world has no navigation system; check the project's navigation system class."));
+				return;
+			}
+
 			// Tearing the world down unregisters the NavMesh, and the crowd manager warns that it finds no other.
 			Test.AddExpectedMessagePlain(TEXT("Unable to find RecastNavMesh instance while trying to create UCrowdManager instance"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 
-			UWorld& World = *TestWorld.World;
-			UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World);
-			check(Navigation);
-
-			SpawnGround(World, FVector::ZeroVector, GroundHalfSize);
-			SpawnGround(World, IslandCentre(), IslandHalfSize);
-
-			ARecastNavMesh* const NavMesh = World.SpawnActorDeferred<ARecastNavMesh>(ARecastNavMesh::StaticClass(), FTransform::Identity);
-			const FProperty* const RuntimeGeneration = FindFProperty<FProperty>(ANavigationData::StaticClass(), TEXT("RuntimeGeneration"));
-			check(RuntimeGeneration);
-			*RuntimeGeneration->ContainerPtrToValuePtr<ERuntimeGenerationType>(NavMesh) = ERuntimeGenerationType::Dynamic;
-			NavMesh->SetConfig(Navigation->GetDefaultSupportedAgentConfig());
-			NavMesh->FinishSpawning(FTransform::Identity);
+			SpawnGround(Test, World, FVector::ZeroVector, GroundHalfSize);
+			SpawnGround(Test, World, IslandCentre(), IslandHalfSize);
 
 			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
 			const double BoundsSize = (GroundHalfSize + IslandGap + IslandHalfSize * 2.0) * 2.0 + 400.0;
@@ -67,10 +70,36 @@ namespace EcoSimTests
 			Brush->UpdateBounds();
 			Navigation->OnNavigationBoundsAdded(Bounds);
 
+			// The NavMesh a level would have saved, of the project's class and generation. A static one builds in a game
+			// world only when flagged for an initial build, as UNavigationSystemV1::SpawnMissingNavigationData flags it.
+			const FNavDataConfig& Agent = Navigation->GetDefaultSupportedAgentConfig();
+			ANavigationData* const NavMesh = World.SpawnActorDeferred<ANavigationData>(Agent.GetNavDataClass<ANavigationData>(), FTransform::Identity);
+			NavMesh->SetConfig(Agent);
+			if (NavMesh->GetRuntimeGenerationMode() == ERuntimeGenerationType::Static)
+			{
+				NavMesh->MarkRequiresInitialRebuild();
+			}
+			NavMesh->FinishSpawning(FTransform::Identity);
+
 			// The navigation system registers the NavMesh and the bounds on its tick.
 			Tick();
 			Navigation->Build();
+
+			FNavLocation OnGround;
+			if (!Navigation->ProjectPointToNavigation(FVector::ZeroVector, OnGround))
+			{
+				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
+			}
 		}
+
+		/** Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends. */
+		~FNavMeshTestWorld()
+		{
+			GFrameCounter = CachedFrameCounter;
+		}
+
+		FNavMeshTestWorld(const FNavMeshTestWorld&) = delete;
+		FNavMeshTestWorld& operator=(const FNavMeshTestWorld&) = delete;
 
 		/** The centre of the island's top. */
 		static FVector IslandCentre()
@@ -100,7 +129,9 @@ namespace EcoSimTests
 
 		/**
 		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one, so
-		 * this advances the frame counter as the engine's FTestWorldWrapper::TickTestWorld does.
+		 * this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does. Garbage collection,
+		 * also once per frame at the end of UWorld::Tick, can then run between two ticks: never use an object destroyed
+		 * before a tick after it.
 		 */
 		void Tick() const
 		{
@@ -113,14 +144,24 @@ namespace EcoSimTests
 
 	private:
 		/** A square of ground with its top centred on TopCentre: a 1 m engine cube, scaled flat. */
-		static void SpawnGround(UWorld& World, const FVector& TopCentre, const double HalfSize)
+		static void SpawnGround(FAutomationTestBase& Test, UWorld& World, const FVector& TopCentre, const double HalfSize)
 		{
+			UStaticMesh* const Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+			if (!Cube)
+			{
+				Test.AddError(TEXT("The engine's cube mesh (/Engine/BasicShapes/Cube) did not load, so the test world has no ground."));
+				return;
+			}
+
 			// Spawning registers its component, and a registered static component refuses a new mesh, so it is movable.
 			AStaticMeshActor* const Ground = World.SpawnActor<AStaticMeshActor>(TopCentre - FVector(0.0, 0.0, 50.0), FRotator::ZeroRotator);
 			Ground->SetActorScale3D(FVector(HalfSize / 50.0, HalfSize / 50.0, 1.0));
 			Ground->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
-			Ground->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
 		}
+
+		/** The engine's frame counter when the world was built. */
+		uint64 CachedFrameCounter;
 	};
 }
 

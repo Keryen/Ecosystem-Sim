@@ -2,7 +2,7 @@
 
 #include "AIController.h"
 #include "EcoSimTests.h"
-#include "GameFramework/Character.h"
+#include "EcoTestLocomotion.h"
 #include "GameFramework/Pawn.h"
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
@@ -16,27 +16,11 @@
 
 namespace
 {
+	using EcoSimTests::MoveToPoint;
+	using EcoSimTests::SpawnWalker;
+
 	/** Somewhere far from the world origin, where a spawned actor stands. */
 	const FVector FarAway(10000.0, 0.0, 0.0);
-
-	/** A character possessed by an AI controller, with a NavMesh locomotion. */
-	UEcoNavMeshLocomotionComponent* SpawnWalker(UWorld& World)
-	{
-		ACharacter* const Rabbit = World.SpawnActor<ACharacter>();
-		World.SpawnActor<AAIController>()->Possess(Rabbit);
-		UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rabbit);
-		Legs->RegisterComponent();
-		return Legs;
-	}
-
-	/** Orders a move to Location. */
-	FEcoMoveId MoveToPoint(IEcoLocomotion& Locomotion, const FVector& Location, const FGameplayTag Gait = FGameplayTag())
-	{
-		FEcoMoveRequest Request;
-		Request.Location = Location;
-		Request.Gait = Gait;
-		return Locomotion.MoveTo(Request);
-	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutAIController, "EcoSim.Locomotion.NavMesh.FailsWithoutAIController", EcoSimTests::TestFlags)

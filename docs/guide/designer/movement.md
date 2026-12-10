@@ -8,20 +8,20 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 2. **An AI controller.** In the pawn's details, set **Auto Possess AI** to **Placed in World or Spawned**, so creatures placed in the level and creatures spawned during play both get one. Leave **AI Controller Class** at AIController unless you have your own.
 3. **The locomotion.** Add the **Eco Nav Mesh Locomotion** component (under EcoSim in the Add Component list), next to the **Eco Agent** component. The agent finds it when the creature begins play.
 4. **Speed.** Set it on the movement component (**Max Walk Speed** on Character Movement). The locomotion never changes it.
-5. **Size.** Set the capsule's **Radius** to about half the creature's shoulder width. Path following uses it as the creature's width, so paths keep that far from walls and arrival is measured from the creature's body, not its centre.
-6. **The level.** Place a **Nav Mesh Bounds Volume** over the ground creatures walk on, and keep **Enable Navigation System** on in the World Settings. Press **P** in the viewport to see the NavMesh: green ground is walkable.
+5. **Size.** Arrival is measured from the edge of the creature's capsule, not its centre, so set the capsule's **Radius** to the creature's body. How far paths keep from walls is not set by the creature: it is the NavMesh's agent radius, in **Project Settings > Navigation System > Supported Agents**, shared by every creature on that NavMesh.
+6. **The level.** Place a **Nav Mesh Bounds Volume** over the ground creatures walk on, and keep **Enable Navigation System** on in the World Settings. Press **P** in the viewport to see the NavMesh: green ground is walkable. The NavMesh can be static (built in the editor) or dynamic (rebuilt during play), as the level needs; the locomotion works with either.
 
 ## Properties
 
 | Property | What it does | Default |
 |---|---|---|
-| **Default Acceptance Radius** | How close counts as arrived when an action doesn't say, in centimetres: the gap between the creature's body and its destination, with a small height tolerance. | 50 |
+| **Default Acceptance Radius** | How close counts as arrived when an action doesn't say, in centimetres: the gap between the creature's body and its destination. | 50 |
 
 ## Arriving at an actor
 
 An action can send the creature to an actor, such as a carrot or another rabbit, instead of a point. The creature follows the actor as it moves.
 
-- The destination is the actor's pivot. Keep the pivot at ground level: a pivot floating above the ground is never reached, and the move ends as **Stuck**.
+- A creature is reached at its feet. Any other actor is reached at its pivot: keep the pivot near the ground. A pivot higher above the ground than about the moving creature's half-height is never reached, and the move ends as **Stuck**; how high is too high depends on the creature's size.
 - Bumping into the actor also counts as arrived.
 - For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
 - If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
@@ -39,11 +39,11 @@ Every failed move has one of these reasons. The actions that move a creature, co
 | Reason | What happened | What to check |
 |---|---|---|
 | **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
-| **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is above the ground. |
+| **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is too high above the ground (see [Arriving at an actor](#arriving-at-an-actor)). |
 | **TargetGone** | The actor the creature was moving to no longer exists. | Usually nothing: another creature ate the carrot first. |
 | **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |
 | **Stopped** | The action that gave the order stopped it. | Nothing. |
-| **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | The log names what interrupted it. |
+| **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | When another system interrupted it, the log says so (below). Removing the locomotion logs nothing. |
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |
