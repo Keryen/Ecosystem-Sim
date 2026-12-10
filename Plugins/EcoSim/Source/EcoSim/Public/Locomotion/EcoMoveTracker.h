@@ -17,8 +17,8 @@ struct ECOSIM_API FEcoMoveTracker
 
 	/**
 	 * Ends the move with this id as arrived if it is the current move and still moving, and returns true; otherwise does
-	 * nothing and returns false, so the first result stands and a result for an older move cannot end a newer one. An id
-	 * past the latest is refused with a warning and an ensure.
+	 * nothing and returns false, so the first result stands and a result for an older move cannot end a newer one. A
+	 * default id or an id past the latest is refused with a warning and an ensure: the locomotion has lost its move's id.
 	 */
 	bool Arrive(const FEcoMoveId Id);
 

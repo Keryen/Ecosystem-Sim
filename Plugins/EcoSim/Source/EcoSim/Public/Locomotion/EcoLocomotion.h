@@ -16,25 +16,43 @@ class AActor;
 struct FEcoMoveRequest
 {
 	/**
-	 * True if a target actor was set, even if it has been destroyed since: such a move fails with TargetGone and never
-	 * falls back to Location.
+	 * Makes Actor the destination, followed as it moves; it wins over Location. Counts as set even if Actor is already
+	 * gone (null), so such a move fails with TargetGone instead of walking to Location; the same if it leaves play during
+	 * the move. Pass the actor whatever pointer the action holds it in.
 	 */
+	void SetTargetActor(const AActor* Actor)
+	{
+		TargetActor = Actor;
+		bHasTargetActor = true;
+	}
+
+	/** True once SetTargetActor was called, even if the actor is gone. */
 	bool HasTargetActor() const
 	{
-		return !TargetActor.IsExplicitlyNull();
+		return bHasTargetActor;
+	}
+
+	/** The target actor, or nullptr if none was set or it is gone. */
+	const AActor* GetTargetActor() const
+	{
+		return TargetActor.Get();
 	}
 
 	/** The point to reach; used only when no target actor was set. */
 	FVector Location = FVector::ZeroVector;
-
-	/** The actor to reach, followed as it moves; wins over Location. If it is gone when the move starts or leaves play during it, the move fails with TargetGone. */
-	TWeakObjectPtr<const AActor> TargetActor;
 
 	/** How close counts as arrived, in centimetres; unset uses the locomotion's default. */
 	TOptional<float> AcceptanceRadius;
 
 	/** How the creature moves, a tag under Gait; an empty tag uses the locomotion's default. */
 	FGameplayTag Gait;
+
+private:
+	/** The actor to reach; see SetTargetActor. */
+	TWeakObjectPtr<const AActor> TargetActor;
+
+	/** True once SetTargetActor was called, so a target that is gone is not mistaken for none. */
+	bool bHasTargetActor = false;
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -55,9 +73,15 @@ public:
 	/** Starts moving as Request asks, replacing any running move, and returns the new move's id. */
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) = 0;
 
-	/** Where the move with this id stands. An id this locomotion never issued reads Failed, UnknownMove, with a warning and an ensure. */
+	/**
+	 * Where the move with this id stands. A default id, or one past the latest this locomotion issued, reads Failed,
+	 * UnknownMove, with a warning and an ensure. Ids count up in each locomotion, so an id from another one is not detected.
+	 */
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const = 0;
 
-	/** Stops the move with this id if it is the running one; otherwise does nothing. A default id is ignored; an id this locomotion never issued is refused with a warning and an ensure. */
+	/**
+	 * Stops the move with this id if it is the running one; otherwise does nothing. A default id is ignored, as an action
+	 * that never ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
+	 */
 	virtual void Stop(const FEcoMoveId Id) = 0;
 };

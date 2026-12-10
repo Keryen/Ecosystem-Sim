@@ -2,6 +2,7 @@
 
 #include "Curves/CurveFloat.h"
 #include "EcoAgentState.h"
+#include "EcoFakeLocomotion.h"
 #include "EcoPlanTypes.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
@@ -9,6 +10,7 @@
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "UObject/Package.h"
+#include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -155,6 +157,30 @@ bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString&
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
 	TestTrue(TEXT("The switch to Feed ends the Drink once, as aborted"), DrinkCalls.Ends == 1 && DrinkCalls.LastEnd == EEcoActionEnd::Aborted && State->RunningPlan.Goal == 1);
 	TestTrue(TEXT("And that End gets the subsystem in its context"), SimulationAtEnd == Simulation);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion, "EcoSim.Agents.Subsystem.AddedCreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
+
+bool FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent({}, Legs.Get());
+	const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+
+	if (TestNotNull(TEXT("The creature is added"), State))
+	{
+		TestTrue(TEXT("With the locomotion it was given"), State->Locomotion.Get() == Legs.Get());
+	}
+
+	Simulation->RemoveAgent(Rabbit);
 	return true;
 }
 

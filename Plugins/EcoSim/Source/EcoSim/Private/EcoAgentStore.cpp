@@ -5,7 +5,7 @@
 #include "EcoNeedDefinition.h"
 #include "EcoSimLog.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
+FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion)
 {
 	if (MustAddWait())
 	{

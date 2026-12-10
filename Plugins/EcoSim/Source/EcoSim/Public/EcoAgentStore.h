@@ -26,7 +26,7 @@ struct ECOSIM_API FEcoAgentStore
 	 * creature removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it.
 	 * Locomotion is what moves the creature, kept in its state (a creature that never moves has none), also when the add waits.
 	 */
-	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion = nullptr);
+	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or

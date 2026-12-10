@@ -7,23 +7,31 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveRequestTest_DestroyedTargetStillCountsAsSet, "EcoSim.Locomotion.Request.DestroyedTargetStillCountsAsSet", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveRequestTest_GoneTargetStillCountsAsSet, "EcoSim.Locomotion.Request.GoneTargetStillCountsAsSet", EcoSimTests::TestFlags)
 
-bool FEcoMoveRequestTest_DestroyedTargetStillCountsAsSet::RunTest(const FString& Parameters)
+bool FEcoMoveRequestTest_GoneTargetStillCountsAsSet::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
 	AActor* const Water = TestWorld.World->SpawnActor<AActor>();
 	FEcoMoveRequest ToWater;
-	ToWater.TargetActor = Water;
+	ToWater.SetTargetActor(Water);
 	const FEcoMoveRequest ToPoint;
 
 	TestTrue(TEXT("A request with a target actor has one"), ToWater.HasTargetActor());
+	TestTrue(TEXT("And gives it back"), ToWater.GetTargetActor() == Water);
 	TestFalse(TEXT("A request for a point has none"), ToPoint.HasTargetActor());
 
 	Water->Destroy();
 
-	TestNull(TEXT("Once destroyed, the target can no longer be reached"), ToWater.TargetActor.Get());
+	TestNull(TEXT("Once destroyed, the target can no longer be reached"), ToWater.GetTargetActor());
 	TestTrue(TEXT("But it still counts as set, so the move fails instead of walking to Location"), ToWater.HasTargetActor());
+
+	// An action whose stored pointer was already nulled (a stale weak pointer resolved, or a strong one the garbage collector cleared) passes null.
+	FEcoMoveRequest ToGoneFood;
+	ToGoneFood.SetTargetActor(nullptr);
+
+	TestTrue(TEXT("A target set to an actor already gone counts as set too"), ToGoneFood.HasTargetActor());
+	TestNull(TEXT("While there is nothing to reach"), ToGoneFood.GetTargetActor());
 	return true;
 }
 

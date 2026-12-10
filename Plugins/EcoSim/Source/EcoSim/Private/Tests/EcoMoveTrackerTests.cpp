@@ -155,18 +155,23 @@ bool FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_DefaultIdEndsNoMove, "EcoSim.Locomotion.Tracker.DefaultIdEndsNoMove", EcoSimTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop, "EcoSim.Locomotion.Tracker.DefaultIdIsIgnoredOnlyByStop", EcoSimTests::TestFlags)
 
-bool FEcoMoveTrackerTest_DefaultIdEndsNoMove::RunTest(const FString& Parameters)
+bool FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop::RunTest(const FString& Parameters)
 {
-	// An action that never ordered a move holds a default id, and its End may still stop it; that is not misuse.
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 
+	// An action that never ordered a move holds a default id, and its End may still stop it; that is not misuse.
 	TestFalse(TEXT("Stopping with the default id ends nothing"), Tracker.Stop(FEcoMoveId()));
-	TestFalse(TEXT("Nor does an arrival for it"), Tracker.Arrive(FEcoMoveId()));
-	TestFalse(TEXT("Nor a failure"), Tracker.Fail(FEcoMoveId(), EcoMoveFailure::Stuck));
-	TestTrue(TEXT("So the current move is still moving"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Moving);
+
+	// A locomotion reporting a result for no move has lost its move's id, which would leave the move moving forever.
+	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
+
+	TestFalse(TEXT("An arrival for the default id is refused"), Tracker.Arrive(FEcoMoveId()));
+	TestFalse(TEXT("So is a failure"), Tracker.Fail(FEcoMoveId(), EcoMoveFailure::Stuck));
+	TestTrue(TEXT("And the current move is still moving"), Tracker.GetStatus(ToWater).State == EEcoMoveState::Moving);
 	return true;
 }
 

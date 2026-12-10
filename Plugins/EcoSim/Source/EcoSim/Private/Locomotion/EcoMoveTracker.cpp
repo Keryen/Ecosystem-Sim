@@ -25,7 +25,7 @@ FEcoMoveId FEcoMoveTracker::Begin()
 
 bool FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 {
-	if (IsPastLatest(Id))
+	if (!Id.IsValid() || IsPastLatest(Id))
 	{
 		const FString Message = ReportNeverIssued(TEXT("Arrive"), Id);
 		ensureMsgf(false, TEXT("%s"), *Message);
@@ -37,7 +37,7 @@ bool FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 
 bool FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
 {
-	if (IsPastLatest(Id))
+	if (!Id.IsValid() || IsPastLatest(Id))
 	{
 		const FString Message = ReportNeverIssued(TEXT("Fail"), Id);
 		ensureMsgf(false, TEXT("%s"), *Message);

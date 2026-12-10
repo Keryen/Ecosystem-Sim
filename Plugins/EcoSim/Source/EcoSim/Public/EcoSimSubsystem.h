@@ -25,7 +25,7 @@ public:
 	 * RemoveAgent after that call returns; its handle finds nothing until then. Locomotion is what moves the creature, a
 	 * component on its actor; a creature that never moves has none.
 	 */
-	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion = nullptr);
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr);
 
 	/**
 	 * Removes the creature, first ending its running action as aborted so the action can release what it holds. Returns
