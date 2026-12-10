@@ -13,16 +13,18 @@
 #include "EcoNavMeshLocomotionComponent.generated.h"
 
 class AAIController;
+class AController;
+class APawn;
 class UPathFollowingComponent;
 struct FPathFollowingResult;
 
 /** Reasons a move fails that only this locomotion reports. */
 namespace EcoNavMeshFailure
 {
-	/** The creature is not a pawn possessed by an AI controller. */
+	/** The creature is not a pawn possessed by an AI controller, or lost its controller during the move. */
 	ECOSIM_API extern const FName NoController;
 
-	/** The creature's pawn has no movement component, such as Character Movement, for its AI controller to drive. */
+	/** The creature's pawn has no movement component its AI controller can drive, such as Character Movement. */
 	ECOSIM_API extern const FName NoMovement;
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
@@ -50,7 +52,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination, measured flat. For a target actor, the gap is to its centre, and bumping into it also counts as arrived. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body and its destination, with a small height tolerance. A target actor's destination is its pivot, which should sit at ground level, and bumping into it also counts as arrived; for a place such as water, move to a chosen point on the ground. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 
@@ -66,14 +68,18 @@ private:
 	UFUNCTION()
 	void OnTargetEndPlay(AActor* Actor, EEndPlayReason::Type Reason);
 
+	/** Fails the current move when the creature's pawn loses its AI controller. */
+	UFUNCTION()
+	void OnControllerChanged(APawn* Pawn, AController* OldController, AController* NewController);
+
 	/** Listens to this path-following component's results, and stops listening to the previous one. */
 	void BindPathFollowing(UPathFollowingComponent* PathFollowing);
 
 	/** Stops listening to the path-following component. */
 	void UnbindPathFollowing();
 
-	/** Stops listening to the followed actor leaving play. */
-	void UnbindTarget();
+	/** Stops listening to the followed actor leaving play and to the pawn changing controller. */
+	void UnbindMoveEvents();
 
 	/** Stops the AI controller's move this locomotion started, if it is still the current one, and forgets it. */
 	void StopControllerMove();
@@ -101,6 +107,9 @@ private:
 
 	/** The actor the move in progress follows, listened to for leaving play. */
 	TWeakObjectPtr<AActor> BoundTarget;
+
+	/** The pawn listened to for changing controller while a move is in progress. */
+	TWeakObjectPtr<APawn> BoundPawn;
 
 	/** The gait the latest move asked for. */
 	FGameplayTag CurrentGait;

@@ -7,6 +7,7 @@
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
+#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -72,6 +73,45 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent::RunTest(const FStr
 
 	TestTrue(TEXT("A pawn with no movement component fails its move at once"), Status.State == EEcoMoveState::Failed);
 	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_WarnsOncePerReason, "EcoSim.Locomotion.NavMesh.WarnsOncePerReason", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
+	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
+	Legs->RegisterComponent();
+
+	// Fixing one problem and hitting the next still tells the designer about the next.
+	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its pawn has no movement component"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	MoveToPoint(*Legs, FarAway);
+	MoveToPoint(*Legs, FarAway);
+	TestWorld.World->SpawnActor<AAIController>()->Possess(Statue);
+	MoveToPoint(*Legs, FarAway);
+	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
+
+	TestEqual(TEXT("Each reason still fails every move"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_NegativeRadiusIsRefused, "EcoSim.Locomotion.NavMesh.NegativeRadiusIsRefused", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_NegativeRadiusIsRefused::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
+	FEcoMoveRequest TooClose;
+	TooClose.Location = FarAway;
+	TooClose.AcceptanceRadius = -5.f;
+
+	// An action bug, so it also ensures; the move goes on with a radius of 0.
+	AddExpectedMessagePlain(TEXT("was given an acceptance radius of -5.0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("acceptance radius")) != nullptr; });
+	Legs->MoveTo(TooClose);
 	return true;
 }
 

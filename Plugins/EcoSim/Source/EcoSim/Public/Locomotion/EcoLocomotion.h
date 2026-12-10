@@ -41,10 +41,10 @@ struct FEcoMoveRequest
 	/** The point to reach; used only when no target actor was set. */
 	FVector Location = FVector::ZeroVector;
 
-	/** How close counts as arrived, in centimetres; unset uses the locomotion's default. */
+	/** How close counts as arrived, in centimetres, 0 or more; unset uses the locomotion's default. */
 	TOptional<float> AcceptanceRadius;
 
-	/** How the creature moves, a tag under Gait; an empty tag uses the locomotion's default. */
+	/** How the creature moves, a tag under Gait that the animation reads; empty states none. */
 	FGameplayTag Gait;
 
 private:

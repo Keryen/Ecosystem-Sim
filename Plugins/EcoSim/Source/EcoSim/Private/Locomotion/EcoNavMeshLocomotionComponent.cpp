@@ -3,6 +3,7 @@
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "AIController.h"
 #include "EcoSimLog.h"
+#include "GameFramework/NavMovementInterface.h"
 #include "GameFramework/Pawn.h"
 #include "Locomotion/EcoPathFollowingResult.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -25,8 +26,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 {
 	const FEcoMoveId Id = Tracker.Begin();
 	CurrentGait = Request.Gait;
-	UnbindTarget();
-	const APawn* const Pawn = Cast<APawn>(GetOwner());
+	UnbindMoveEvents();
+	APawn* const Pawn = Cast<APawn>(GetOwner());
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
 
 	FName Refusal;
@@ -35,14 +36,15 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		Refusal = EcoNavMeshFailure::NoController;
 		WarnOnce(Refusal, TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
 	}
-	else if (!Pawn->GetMovementComponent())
+	else if (!Pawn->FindComponentByInterface<INavMovementInterface>())
 	{
 		Refusal = EcoNavMeshFailure::NoMovement;
-		WarnOnce(Refusal, TEXT("its pawn has no movement component, such as Character Movement."));
+		WarnOnce(Refusal, TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement."));
 	}
 	else if (!GetWorld()->GetNavigationSystem())
 	{
-		// Without one, the engine's MoveTo replaces the destination with the creature's own spot and reports it reached.
+		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
+		// as arrived, and anywhere else the move fails with no reason given.
 		Refusal = EcoNavMeshFailure::NoNavigation;
 		WarnOnce(Refusal, TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
 	}
@@ -69,8 +71,20 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
 	BindPathFollowing(PathFollowing);
 
+	float AcceptanceRadius = Request.AcceptanceRadius.Get(DefaultAcceptanceRadius);
+	if (AcceptanceRadius < 0.f)
+	{
+		// The engine reads -1 as its own default and any other negative radius as an invalid request.
+		const FString Message = FString::Printf(TEXT("EcoSim: %s was given an acceptance radius of %.1f; a radius is 0 or more, so it moves with 0."), *GetOwner()->GetActorNameOrLabel(), AcceptanceRadius);
+		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+		AcceptanceRadius = 0.f;
+	}
+
+	// The engine's MoveToLocation and MoveToActor use the controller's default filter when given none; MoveTo doesn't.
 	FAIMoveRequest MoveRequest = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
-	MoveRequest.SetAcceptanceRadius(Request.AcceptanceRadius.Get(DefaultAcceptanceRadius))
+	MoveRequest.SetAcceptanceRadius(AcceptanceRadius)
+		.SetNavigationFilter(Controller->GetDefaultNavigationFilterClass())
 		.SetAllowPartialPath(false)
 		.SetReachTestIncludesAgentRadius(true)
 		.SetReachTestIncludesGoalRadius(false);
@@ -82,7 +96,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		Tracker.Arrive(Id);
 		break;
 	case EPathFollowingRequestResult::RequestSuccessful:
-		// Something listening to the old move's abort may have started another move inside MoveTo, replacing ours.
+		// The request can end inside MoveTo after its id was stored, on a path update or a custom nav link starting its
+		// segment, so its result was reported before this locomotion knew the id.
 		if (PathFollowing->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
 			CurrentMove = Id;
@@ -91,13 +106,20 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		}
 		else
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's move was replaced by another move on its AI controller as it started."), *GetOwner()->GetActorNameOrLabel());
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's move ended as it started, on a path update or a custom nav link of its AI controller."), *GetOwner()->GetActorNameOrLabel());
 			Tracker.Fail(Id, EcoMoveFailure::Interrupted);
 		}
 		break;
 	default:
 		Tracker.Fail(Id, EcoMoveFailure::NoPath);
 		break;
+	}
+
+	if (Tracker.IsMoving())
+	{
+		// Unpossessing clears the controller's move without reporting its end, which would leave it moving forever.
+		Pawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &UEcoNavMeshLocomotionComponent::OnControllerChanged);
+		BoundPawn = Pawn;
 	}
 
 	if (Request.HasTargetActor() && Tracker.IsMoving())
@@ -143,11 +165,15 @@ void UEcoNavMeshLocomotionComponent::BeginPlay()
 
 void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	// A move nobody tracks any more would drive the pawn on, so it is ended and stopped; a dying pawn's controller was
+	// unpossessed before this, so there is nothing left to stop.
 	// The tracker keeps answering GetStatus and Stop: the agent component may end its action after this.
-	UnbindTarget();
+	if (Tracker.IsMoving())
+	{
+		Tracker.Fail(CurrentMove, EcoMoveFailure::Interrupted);
+	}
+	StopControllerMove();
 	UnbindPathFollowing();
-	CurrentRequestId = FAIRequestID::InvalidRequest;
-	MovingController.Reset();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -161,7 +187,7 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 
 	CurrentRequestId = FAIRequestID::InvalidRequest;
 	MovingController.Reset();
-	UnbindTarget();
+	UnbindMoveEvents();
 
 	const FEcoMoveStatus Final = EcoNavMesh::ToMoveStatus(Result);
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMove) : Tracker.Fail(CurrentMove, Final.FailureReason);
@@ -173,8 +199,18 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 
 void UEcoNavMeshLocomotionComponent::OnTargetEndPlay(AActor* const Actor, const EEndPlayReason::Type Reason)
 {
-	UnbindTarget();
+	UnbindMoveEvents();
 	if (Tracker.Fail(CurrentMove, EcoMoveFailure::TargetGone))
+	{
+		StopControllerMove();
+	}
+}
+
+void UEcoNavMeshLocomotionComponent::OnControllerChanged(APawn* const Pawn, AController* const OldController, AController* const NewController)
+{
+	// Every dying or streamed-out pawn is unpossessed first, so this is no warning; the reason says what happened.
+	UnbindMoveEvents();
+	if (Tracker.Fail(CurrentMove, EcoNavMeshFailure::NoController))
 	{
 		StopControllerMove();
 	}
@@ -205,18 +241,24 @@ void UEcoNavMeshLocomotionComponent::UnbindPathFollowing()
 	RequestFinishedHandle.Reset();
 }
 
-void UEcoNavMeshLocomotionComponent::UnbindTarget()
+void UEcoNavMeshLocomotionComponent::UnbindMoveEvents()
 {
 	if (AActor* const Target = BoundTarget.Get())
 	{
 		Target->OnEndPlay.RemoveDynamic(this, &UEcoNavMeshLocomotionComponent::OnTargetEndPlay);
 	}
 	BoundTarget.Reset();
+
+	if (APawn* const Pawn = BoundPawn.Get())
+	{
+		Pawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &UEcoNavMeshLocomotionComponent::OnControllerChanged);
+	}
+	BoundPawn.Reset();
 }
 
 void UEcoNavMeshLocomotionComponent::StopControllerMove()
 {
-	UnbindTarget();
+	UnbindMoveEvents();
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;
 	CurrentRequestId = FAIRequestID::InvalidRequest;
