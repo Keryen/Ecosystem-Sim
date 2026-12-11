@@ -62,8 +62,6 @@ The [user guide](docs/guide/README.md) is where to start:
 - [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint.
 - [Debugging guide](docs/guide/debugging/README.md): the in-game debug view and what each part means.
 
-For how EcoSim is built, read the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. [References](REFERENCES.md) lists the talks, papers and books behind the design.
-
 ## Requirements
 
 - Unreal Engine 5.8.4
