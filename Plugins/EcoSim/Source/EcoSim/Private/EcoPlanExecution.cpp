@@ -113,8 +113,11 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		const FEcoActionIndex Index = Plan.Cursor.GetCurrentAction();
 		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
 		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
-		if (!ensureMsgf(Action, TEXT("EcoSim: a plan reached action slot %d, which is empty or missing; the planner should never choose it."), Index))
+		if (!Action)
 		{
+			const FString Message = FString::Printf(TEXT("EcoSim: a plan reached action slot %d, which is empty or missing; the planner should never choose it."), Index);
+			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+			ensureMsgf(false, TEXT("%s"), *Message);
 			FailPlan(State, TEXT("MissingAction"), Now);
 			return;
 		}

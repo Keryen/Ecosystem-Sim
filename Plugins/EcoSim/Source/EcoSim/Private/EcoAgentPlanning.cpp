@@ -102,7 +102,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
 		if (Action->Cost <= 0.f)
 		{
-			// The planner's own ensure fires inside the search and once per session; this names the action at every add.
+			// The planner also warns at every search it skips the action in; this one gives the cost, when the creature is set up.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 

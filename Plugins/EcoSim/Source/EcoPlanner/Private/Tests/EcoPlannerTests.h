@@ -22,7 +22,9 @@ namespace EcoPlannerTests
 
 	/**
 	 * Every planner test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
-	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught.
+	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Every
+	 * planner ensure comes with a warning each time its check fails, so a test still sees the failure after the ensure
+	 * has reported once.
 	 */
 	class FTestBase : public FAutomationTestBase
 	{
@@ -32,6 +34,12 @@ namespace EcoPlannerTests
 		virtual bool ElevateLogWarningsToErrors() override
 		{
 			return true;
+		}
+
+		/** A project setting (Suppress Log Warnings in the automation settings) would otherwise drop every warning. */
+		virtual bool SuppressLogWarnings() override
+		{
+			return false;
 		}
 	};
 

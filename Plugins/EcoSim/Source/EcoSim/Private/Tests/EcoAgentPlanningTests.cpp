@@ -493,7 +493,8 @@ bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Pa
 	const FEcoAgentNeed ExtraNeed = Rabbit.Needs[0];
 	Rabbit.Needs.Add(ExtraNeed);
 
-	// Only swallowed, not counted: an ensure fires once per session, so a count would fail on a second run in the same editor.
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("needs (2), need definitions (1) and satisfied facts (1) do not line up"), ELogVerbosity::Warning);
 	const FEnsureScope Mismatch([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("do not line up")) != nullptr; });
 
 	TestFalse(TEXT("Needs that do not match their definitions change nothing"), Rabbit.UpdateSatisfiedFacts(1.1));

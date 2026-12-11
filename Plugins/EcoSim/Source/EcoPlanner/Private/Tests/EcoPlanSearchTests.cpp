@@ -827,7 +827,8 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
-	// Handles only the cost guard's ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("action DrinkForFree has a cost of 0 or less and is never used"), ELogVerbosity::Warning);
 	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("cost of 0 or less")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -847,7 +848,8 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget{ .MaxNodes = -1, .MaxDepth = -1 } };
 
-	// Handles only the budget guard's ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("negative budget (MaxNodes -1, MaxDepth -1) read as 0"), ELogVerbosity::Warning);
 	const FEnsureScope BudgetGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("negative budget")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 

@@ -202,7 +202,8 @@ bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Para
 	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
 
-	// Handles only the empty-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("a plan reached action slot 0, which is empty or missing"), ELogVerbosity::Warning);
 	const FEnsureScope EmptySlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 
@@ -219,7 +220,8 @@ bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 1) });
 	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 3 });
 
-	// Handles only the missing-slot ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("a plan reached action slot 3, which is empty or missing"), ELogVerbosity::Warning);
 	const FEnsureScope MissingSlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
 

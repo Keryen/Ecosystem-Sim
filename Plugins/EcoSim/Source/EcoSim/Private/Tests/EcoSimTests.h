@@ -29,8 +29,10 @@ namespace EcoSimTests
 
 	/**
 	 * Every EcoSim test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
-	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Each
-	 * EcoSim ensure follows a warning, so a check that relies on an ensure still fails once the ensure is used up.
+	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Every
+	 * EcoSim ensure comes with a warning each time its check fails (for FEcoActionResult::Failed, the executor's), so
+	 * a test still sees the failure after the ensure has reported once. The warning can come from any system that
+	 * logs while the test runs, so read its category in the log before blaming the test.
 	 */
 	class FTestBase : public FAutomationTestBase
 	{
@@ -40,6 +42,12 @@ namespace EcoSimTests
 		virtual bool ElevateLogWarningsToErrors() override
 		{
 			return true;
+		}
+
+		/** A project setting (Suppress Log Warnings in the automation settings) would otherwise drop every warning. */
+		virtual bool SuppressLogWarnings() override
+		{
+			return false;
 		}
 	};
 

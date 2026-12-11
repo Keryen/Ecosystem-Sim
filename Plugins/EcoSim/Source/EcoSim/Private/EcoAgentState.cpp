@@ -1,6 +1,8 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentState.h"
+#include "Containers/UnrealString.h"
+#include "EcoSimLog.h"
 #include "UObject/UObjectGlobals.h"
 
 void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
@@ -37,8 +39,12 @@ const FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag) const
 bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 {
 	const bool bLinesUp = Needs.Num() == Definitions.Needs.Num() && Needs.Num() == Planning.NeedSatisfiedFacts.Num();
-	if (!ensureMsgf(bLinesUp, TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num()))
+	if (!bLinesUp)
 	{
+		// Runs on every update, so it warns every time; the ensure reports only the first.
+		const FString Message = FString::Printf(TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num());
+		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;
 	}
 

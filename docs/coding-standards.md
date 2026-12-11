@@ -40,12 +40,12 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 ## Errors and misuse
 - When code must not be called in some state, refuse the call (an ensure, then do nothing or fail) and state the rule where callers look. Don't add machinery that makes the misuse work.
 - Ensure and log messages are short, start with the module (`EcoSim:`), and name what is wrong: the action, fact, goal or need.
-- An ensure fires once per session, so one on a path that can repeat also logs a warning, every time.
+- An ensure fires once per session, so every ensure also logs a warning, every time its check fails; tests fail on that warning once the ensure is used up. Where a caller already warns with more detail each time (the executor for `FEcoActionResult::Failed`), that warning counts.
 - Mistakes in designer data log a warning without an ensure.
 
 ## Tests
 - Write the test first and see it fail for the right reason. Check it with hand mutations, noted in the commit.
-- Declare tests with `IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST` and the module's `FTestBase` (`EcoSimTests::FTestBase`, `EcoPlannerTests::FTestBase`): an unexpected warning fails the test, so a warning that fires when it shouldn't, or too often, is caught. An engine warning that is normal in a test world is expected, with a comment saying why.
+- Declare tests with `IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST` and the module's `FTestBase` (`EcoSimTests::FTestBase`, `EcoPlannerTests::FTestBase`): an unexpected warning fails the test, so a warning that fires when it shouldn't, or too often, is caught. An engine warning that is normal in a test world is expected, with a comment saying why. Any warning logged while a test runs counts against it, from any system or thread, including one in the frame after `RunTest` returns; when a test fails on a warning, read its category in the log before blaming the test.
 - Check warnings with `AddExpectedMessagePlain`; its count is exact. Swallow ensures with `FEnsureScope` and never count them: they fire once per session, so a second run in the same editor would fail.
 - After a mutation, restore the file and touch it, or the build skips it as unchanged.
 

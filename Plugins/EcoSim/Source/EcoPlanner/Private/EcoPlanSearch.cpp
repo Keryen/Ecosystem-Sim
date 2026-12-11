@@ -4,6 +4,8 @@
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
 #include "Containers/Map.h"
+#include "Containers/UnrealString.h"
+#include "EcoPlannerLog.h"
 #include "Math/NumericLimits.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/AssertionMacros.h"
@@ -163,8 +165,12 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	}
 
 	// A negative budget would make Reserve fail fatally; it is read as 0, so nothing is expanded.
-	const bool bBudgetIsNegative = Request.Budget.MaxNodes < 0 || Request.Budget.MaxDepth < 0;
-	ensureMsgf(!bBudgetIsNegative, TEXT("EcoPlanner: negative budget (MaxNodes %d, MaxDepth %d) read as 0."), Request.Budget.MaxNodes, Request.Budget.MaxDepth);
+	if (Request.Budget.MaxNodes < 0 || Request.Budget.MaxDepth < 0)
+	{
+		const FString Message = FString::Printf(TEXT("EcoPlanner: negative budget (MaxNodes %d, MaxDepth %d) read as 0."), Request.Budget.MaxNodes, Request.Budget.MaxDepth);
+		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
 	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
 
 	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
@@ -177,7 +183,13 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
 	for (const FEcoPlanAction& Action : Request.Actions)
 	{
-		const bool bHasValidCost = ensureMsgf(Action.Cost > 0.f, TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
+		const bool bHasValidCost = Action.Cost > 0.f;
+		if (!bHasValidCost)
+		{
+			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
+			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+			ensureMsgf(false, TEXT("%s"), *Message);
+		}
 		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue);
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
