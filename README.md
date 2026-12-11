@@ -13,10 +13,9 @@ EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose
 
 ## Features
 
-- A goal-oriented action planner, in its own module with no dependency on the Engine module.
+- A goal-oriented action planner, in its own module.
 - A creature component and a world subsystem that updates creatures on a time budget.
 - Species data assets: needs, goals, actions, diet, threats, life cycle and inheritable traits.
-- A Gameplay Debugger category and Visual Logger output for every decision.
 - Editor tools: species asset validation and population graphs.
 - A sample ecosystem with plants, rabbits and foxes, in a separate plugin.
 
@@ -63,7 +62,7 @@ The [user guide](docs/guide/README.md) is where to start:
 - [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint.
 - [Debugging guide](docs/guide/debugging/README.md): the in-game debug view and what each part means.
 
-For how EcoSim is built, read the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. The [decision log](docs/decisions.md) records each design choice and why it was made, and [REFERENCES.md](REFERENCES.md) lists the talks, papers and books behind the design.
+For how EcoSim is built, read the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. [References](REFERENCES.md) lists the talks, papers and books behind the design.
 
 ## Requirements
 
