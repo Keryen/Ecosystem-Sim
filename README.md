@@ -101,6 +101,8 @@ Builds the editor, runs the automation tests matching the name prefix headless, 
 | `docs/playground` | The browser ecosystem playground, published to GitHub Pages |
 | `docs` | The development record: architecture, decisions, plan and reading notes |
 
+For how EcoSim is built, read the [architecture](docs/architecture.md): the modules, the planner, how actions are written, and how simulation state is kept outside the actors. [References](REFERENCES.md) lists the talks, papers and books behind the design.
+
 ## Project status
 
 EcoSim is under active development. The public API and the species asset format may change between versions; release notes describe what changed and how to migrate.
