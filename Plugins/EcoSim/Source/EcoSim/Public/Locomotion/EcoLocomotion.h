@@ -97,8 +97,9 @@ public:
 
 	/**
 	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat. A radius of
-	 * 0 or less finds none. When it finds none it says why: NoReachablePoint, or the locomotion's own reason, such as a
-	 * creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
+	 * 0 or less finds none. When it finds none it says why: NoReachablePoint (nothing found, which with a small radius can
+	 * be a missed search rather than an area with no room), or the locomotion's own reason, such as a creature set up
+	 * wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
 	 */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 };

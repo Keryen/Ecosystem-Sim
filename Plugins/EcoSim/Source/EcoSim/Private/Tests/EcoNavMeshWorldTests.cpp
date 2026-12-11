@@ -7,6 +7,7 @@
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -415,7 +416,8 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	for (int32 Query = 0; Query < 20; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
-		// One engine query misses 500 cm about 1 time in 6 on this ground, so twenty in a row also check the retries.
+		// One engine query misses 500 cm about 1 time in 6 on this ground, so twenty in a row show the query is retried,
+		// though not how often.
 		if (!TestTrue(TEXT("Open ground always has a point"), Point.Location.IsSet()))
 		{
 			return true;
@@ -426,6 +428,8 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	}
 	TestTrue(TEXT("Spread over the circle, not all at the creature's feet"), Farthest > Radius / 2.0);
 
+	// Misuse the locomotion cannot tell from designer data, so a warning, once per creature.
+	AddExpectedMessagePlain(TEXT("was asked for a random point within 0.0 cm"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestEqual(TEXT("A radius of 0 finds none"), Legs->FindRandomReachablePoint(0.f).FailureReason, EcoMoveFailure::NoReachablePoint);
 	TestEqual(TEXT("Nor does a negative one"), Legs->FindRandomReachablePoint(-50.f).FailureReason, EcoMoveFailure::NoReachablePoint);
 	return true;
@@ -463,8 +467,108 @@ bool FEcoNavMeshWorldTest_RandomPointUsesControllerFilter::RunTest(const FString
 
 	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
 
+	// The filter forbids even the polygon under the creature, so it stands off the NavMesh it may use, as pathfinding
+	// would find too.
 	TestFalse(TEXT("The controller's filter forbids all ordinary NavMesh, so no point is found"), Point.Location.IsSet());
-	TestEqual(TEXT("With NoReachablePoint, as its moves would fail with NoPath"), Point.FailureReason, EcoMoveFailure::NoReachablePoint);
+	TestEqual(TEXT("With OffNavMesh, since the filter forbids where it stands"), Point.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointAboveTheNavMeshSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+
+	// Its feet 3 m above the ground's NavMesh, as on a ledge that has none; nothing ticks, so it does not fall.
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
+
+	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(1000.f);
+
+	TestFalse(TEXT("A creature farther above its NavMesh than pathfinding looks finds no point, which no move could reach"), Point.Location.IsSet());
+	TestEqual(TEXT("Saying it stands off its NavMesh, not that the area has no point"), Point.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetWithinRadiusOfAPartialPathArrives", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathArrives::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1900.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Watch;
+	Watch.SetTargetActor(Fox);
+	Watch.AcceptanceRadius = 1500.f;
+	const FEcoMoveId Id = Legs->MoveTo(Watch);
+	NavWorld.TickFor(0.3);
+
+	// On the island's near edge: no path reaches it, and the engine ends the partial path about 12 m from it on this
+	// ground, within the radius, so it stops the creature short of that end, once it is within the radius.
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X - 250.0, 0.0));
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("Having walked towards the target first"), Where(*Legs->GetOwner()).X > 500.0);
+	TestTrue(TEXT("As arrived, since the creature is within the radius, as a new order from there would say"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerKeepsTheArrival, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerKeepsTheArrival", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerKeepsTheArrival::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(800.0, 300.0, 0.0));
+
+	// Bound after the locomotion, so it hears the result first and starts another move before the locomotion reads it.
+	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
+	bool bMovedOn = false;
+	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
+	{
+		if (!bMovedOn)
+		{
+			bMovedOn = true;
+			Controller->MoveToLocation(FVector::ZeroVector);
+		}
+	});
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("The other listener did start its move"), bMovedOn);
+	TestTrue(TEXT("A move that reached its point stays arrived, whatever starts next"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndInterrupts, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerAtAPartialEndInterrupts", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndInterrupts::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Follow;
+	Follow.SetTargetActor(Fox);
+	const FEcoMoveId Id = Legs->MoveTo(Follow);
+
+	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
+	bool bMovedOn = false;
+	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
+	{
+		if (!bMovedOn)
+		{
+			bMovedOn = true;
+			Controller->MoveToLocation(FVector::ZeroVector);
+		}
+	});
+	NavWorld.TickFor(0.3);
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+
+	// The end of a partial path, short of the target, with another system already moving the creature on: the
+	// locomotion cannot tell whether the NavMesh or that system ended its move.
+	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("The other listener did start its move"), bMovedOn);
+	TestEqual(TEXT("As interrupted, keeping NoPath for a NavMesh that does not connect"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Interrupted);
 	return true;
 }
 

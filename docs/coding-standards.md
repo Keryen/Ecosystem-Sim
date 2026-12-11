@@ -19,6 +19,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - `static_cast`, not C casts. Use `TNumericLimits` instead of `FLT_MIN`.
 - Avoid mutable globals and singletons.
 - No `using namespace` at file scope.
+- Anything only one class uses lives in that class (a static member, private when its tests allow it), not in a namespace or file of its own. A namespace holds free functions or constants that several types share, or a stateless system working on plain structs, named after that system; a module's log category is declared in the module's own header.
 - Debug, validation and logging code behind macros so it can compile out.
 - No `FORCEINLINE`/`LIKELY` unless profiling proves it matters.
 - A blank line after the closing brace of a `for`, `while` or `if` block when more code follows, so a function does not read as one paragraph. No blank line is needed before a loop or `if` when the line above sets up what it uses (a variable it fills or reads).

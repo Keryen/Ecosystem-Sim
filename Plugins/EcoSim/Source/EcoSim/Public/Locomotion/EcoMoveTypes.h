@@ -67,6 +67,6 @@ namespace EcoMoveFailure
 	/** The id names no move this locomotion issued. */
 	ECOSIM_API extern const FName UnknownMove;
 
-	/** A point query found no point the creature can reach within its radius. */
+	/** A point query found no point the creature can reach within its radius: the area may be boxed in, or the search missed, which is common with small radii (see the locomotion). */
 	ECOSIM_API extern const FName NoReachablePoint;
 }

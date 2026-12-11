@@ -7,6 +7,7 @@
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
+#include "Navigation/PathFollowingComponent.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -149,14 +150,30 @@ bool FEcoNavMeshLocomotionTest_PointQueryWithoutAIControllerSaysWhy::RunTest(con
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
 	Legs->RegisterComponent();
 
-	// The query and the moves share one warning per reason.
+	// Warned by the query itself, once however often it is asked: an action can fail on the reason without ever moving.
 	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	Legs->FindRandomReachablePoint(500.f);
 	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
-	MoveToPoint(*Legs, FarAway);
 
 	TestFalse(TEXT("A creature with no AI controller finds no point"), Point.Location.IsSet());
 	TestEqual(TEXT("Saying why, so the action can fail with the real cause"), Point.FailureReason, EcoNavMeshFailure::NoController);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_PointQueryAndMovesShareTheirWarning, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.PointQueryAndMovesShareTheirWarning", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_PointQueryAndMovesShareTheirWarning::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
+	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
+	Legs->RegisterComponent();
+
+	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Legs->FindRandomReachablePoint(500.f);
+	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
+
+	TestEqual(TEXT("A move after the query fails for the same reason, without warning again"), Status.FailureReason, EcoNavMeshFailure::NoController);
 	return true;
 }
 
@@ -186,6 +203,27 @@ bool FEcoNavMeshLocomotionTest_PointQueryWithoutNavMeshFindsNone::RunTest(const 
 
 	TestFalse(TEXT("With a navigation system but no NavMesh, no point is found"), Point.Location.IsSet());
 	TestEqual(TEXT("With NoReachablePoint"), Point.FailureReason, EcoMoveFailure::NoReachablePoint);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_EveryResultHasAStatus, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.EveryResultHasAStatus", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Parameters)
+{
+	const auto Expect = [this](const TCHAR* What, const FPathFollowingResult& Result, const EEcoMoveState State, const FName Reason)
+	{
+		const FEcoMoveStatus Status = UEcoNavMeshLocomotionComponent::ToMoveStatus(Result);
+		TestTrue(What, Status.State == State);
+		TestEqual(What, Status.FailureReason, Reason);
+	};
+
+	Expect(TEXT("Reaching the destination arrives"), FPathFollowingResult(EPathFollowingResult::Success, FPathFollowingResultFlags::None), EEcoMoveState::Arrived, NAME_None);
+	Expect(TEXT("The engine's block detection means stuck"), FPathFollowingResult(EPathFollowingResult::Blocked, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::Stuck);
+	Expect(TEXT("An invalid request has no path"), FPathFollowingResult(EPathFollowingResult::Invalid, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::NoPath);
+	Expect(TEXT("A path that became unusable, as when a repath finds no path at all, has no path"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::InvalidPath), EEcoMoveState::Failed, EcoMoveFailure::NoPath);
+	Expect(TEXT("Another system's move on the same controller interrupts"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::NewRequest), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
+	Expect(TEXT("So does another system stopping the controller"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::UserAbort), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
+	Expect(TEXT("And leaving the path after someone else paused the move"), FPathFollowingResult(EPathFollowingResult::OffPath, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	return true;
 }
 

@@ -29,6 +29,9 @@ namespace EcoNavMeshFailure
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
 	ECOSIM_API extern const FName NoNavigation;
+
+	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
+	ECOSIM_API extern const FName OffNavMesh;
 }
 
 /**
@@ -48,6 +51,9 @@ public:
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
 	virtual void Stop(const FEcoMoveId Id) override;
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
+
+	/** How this locomotion reads the result the engine's path following ends a move with: Arrived, or Failed with the reason the debugger shows. */
+	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);
 
 	/** The gait of the move in progress, for the animation to pick how the creature moves; empty when it is not moving or the move gave none. */
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
@@ -92,8 +98,8 @@ private:
 	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
-	/** Logs why the creature cannot move, the first time each reason comes up. */
-	void WarnOnce(const FName Reason, const TCHAR* Problem);
+	/** Logs Problem after the creature's name, the first time Key comes up: a reason it cannot move, or a misused call. */
+	void WarnOnce(const FName Key, const TCHAR* Problem);
 
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
@@ -103,6 +109,9 @@ private:
 
 	/** The engine's id for the move in progress; invalid when there is none. */
 	FAIRequestID CurrentRequestId;
+
+	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
+	FAIMoveRequest CurrentMoveRequest;
 
 	/** The controller running the move in progress. */
 	TWeakObjectPtr<AAIController> MovingController;
@@ -122,6 +131,6 @@ private:
 	/** The gait the latest move asked for. */
 	FGameplayTag CurrentGait;
 
-	/** Reasons already warned about, so a creature set up wrong warns once instead of at every move. */
-	TSet<FName> WarnedRefusals;
+	/** Problems already warned about, so a creature set up wrong warns once instead of at every move. */
+	TSet<FName> WarnedProblems;
 };

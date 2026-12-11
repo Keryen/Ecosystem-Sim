@@ -5,7 +5,6 @@
 #include "EcoSimLog.h"
 #include "GameFramework/NavMovementInterface.h"
 #include "GameFramework/Pawn.h"
-#include "Locomotion/EcoPathFollowingResult.h"
 #include "NavFilters/NavigationQueryFilter.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationData.h"
@@ -18,6 +17,7 @@ namespace EcoNavMeshFailure
 	const FName NoController(TEXT("NoController"));
 	const FName NoMovement(TEXT("NoMovement"));
 	const FName NoNavigation(TEXT("NoNavigation"));
+	const FName OffNavMesh(TEXT("OffNavMesh"));
 }
 
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
@@ -88,6 +88,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		{
 			CurrentMove = Id;
 			CurrentRequestId = Result.MoveId;
+			CurrentMoveRequest = MoveRequest;
 			MovingController = Controller;
 		}
 		else
@@ -158,9 +159,22 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Controller->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation ? Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin) : nullptr;
-	if (NavData && Radius > 0.f)
+	const bool bRadiusIsPositive = Radius > 0.f;
+	if (!bRadiusIsPositive)
 	{
+		const FString Misuse = FString::Printf(TEXT("was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), Radius);
+		WarnOnce(TEXT("RadiusNotPositive"), *Misuse);
+	}
+	else if (NavData)
+	{
+		// Pathfinding finds the creature's polygon only within the NavMesh's default query extent (InitPathfinding), but the
+		// random point search looks any distance above or below it, so it starts from the creature's projected position.
 		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+		FNavLocation Start;
+		if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
+		{
+			return FEcoReachablePoint{ .FailureReason = EcoNavMeshFailure::OffNavMesh };
+		}
 
 		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle), so on large flat polygons
 		// a small circle is often missed: on open ground one query misses 300 cm about half the time, 1000 cm 1 in 100.
@@ -168,7 +182,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
 			FNavLocation Point;
-			if (NavData->GetRandomReachablePointInRadius(Origin, Radius, Point, Filter, Controller))
+			if (NavData->GetRandomReachablePointInRadius(Start.Location, Radius, Point, Filter, Controller))
 			{
 				return FEcoReachablePoint{ .Location = Point.Location };
 			}
@@ -176,6 +190,32 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 
 	return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
+}
+
+FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowingResult& Result)
+{
+	switch (Result.Code)
+	{
+	case EPathFollowingResult::Success:
+		return FEcoMoveStatus{ EEcoMoveState::Arrived, NAME_None };
+	case EPathFollowingResult::Blocked:
+		return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::Stuck };
+	case EPathFollowingResult::Invalid:
+		return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
+	case EPathFollowingResult::Aborted:
+		if (Result.HasFlag(FPathFollowingResultFlags::InvalidPath))
+		{
+			// The path became unusable, as when a repath finds no path at all.
+			return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
+		}
+		break;
+	default:
+		break;
+	}
+
+	// Any other abort, and OffPath, come from something else using the controller: this locomotion ends its own
+	// moves in the tracker before it stops or replaces them.
+	return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::Interrupted };
 }
 
 void UEcoNavMeshLocomotionComponent::BeginPlay()
@@ -210,14 +250,18 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	MovingController.Reset();
 	UnbindMoveEvents();
 
-	FEcoMoveStatus Final = EcoNavMesh::ToMoveStatus(Result);
+	FEcoMoveStatus Final = ToMoveStatus(Result);
 	const UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get();
-	if (Final.State == EEcoMoveState::Arrived && PathFollowing && !PathFollowing->DidMoveReachGoal())
+	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && PathFollowing && !PathFollowing->DidMoveReachGoal();
+	if (bEndedShortOfGoal && !PathFollowing->HasReached(CurrentMoveRequest))
 	{
 		// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
-		// target walks out of reach (ANavigationData::TickActor); the creature then stops at the end of that part.
-		// DidMoveReachGoal also reads false if another listener of this result has already started a new move.
-		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
+		// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. It still
+		// counts as arrived within the radius, as the next order's already-at-goal check would say.
+		// DidMoveReachGoal also reads false once another listener of this result has started a new move; then the NavMesh
+		// and that system cannot be told apart, so it reads Interrupted, and NoPath keeps meaning the NavMesh.
+		const bool bMovedOn = PathFollowing->GetStatus() != EPathFollowingStatus::Idle;
+		Final = FEcoMoveStatus{ EEcoMoveState::Failed, bMovedOn ? EcoMoveFailure::Interrupted : EcoMoveFailure::NoPath };
 	}
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMove) : Tracker.Fail(CurrentMove, Final.FailureReason);
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
@@ -304,13 +348,13 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 {
 	if (!Controller)
 	{
-		WarnOnce(EcoNavMeshFailure::NoController, TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
+		WarnOnce(EcoNavMeshFailure::NoController, TEXT("cannot move: it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
 		return EcoNavMeshFailure::NoController;
 	}
 
 	if (!Pawn->FindComponentByInterface<INavMovementInterface>())
 	{
-		WarnOnce(EcoNavMeshFailure::NoMovement, TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement."));
+		WarnOnce(EcoNavMeshFailure::NoMovement, TEXT("cannot move: its pawn has no movement component its AI controller can drive, such as Character Movement."));
 		return EcoNavMeshFailure::NoMovement;
 	}
 
@@ -318,19 +362,19 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	{
 		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
 		// as arrived, and anywhere else the move fails with no reason given.
-		WarnOnce(EcoNavMeshFailure::NoNavigation, TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
+		WarnOnce(EcoNavMeshFailure::NoNavigation, TEXT("cannot move: its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
 		return EcoNavMeshFailure::NoNavigation;
 	}
 
 	return NAME_None;
 }
 
-void UEcoNavMeshLocomotionComponent::WarnOnce(const FName Reason, const TCHAR* const Problem)
+void UEcoNavMeshLocomotionComponent::WarnOnce(const FName Key, const TCHAR* const Problem)
 {
 	bool bAlreadyWarned = false;
-	WarnedRefusals.Add(Reason, &bAlreadyWarned);
+	WarnedProblems.Add(Key, &bAlreadyWarned);
 	if (!bAlreadyWarned)
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s cannot move: %s"), *GetOwner()->GetActorNameOrLabel(), Problem);
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s %s"), *GetOwner()->GetActorNameOrLabel(), Problem);
 	}
 }
