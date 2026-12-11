@@ -20,7 +20,7 @@ public class EcoSim : ModuleRules
 			}
 			);
 
-		// The locomotion world tests build a NavMesh in code.
+		// The NavMesh locomotion queries the NavMesh for points, and its world tests build a NavMesh in code.
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{

@@ -47,6 +47,7 @@ public:
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) override;
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
 	virtual void Stop(const FEcoMoveId Id) override;
+	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 
 	/** The gait of the move in progress, for the animation to pick how the creature moves; empty when it is not moving or the move gave none. */
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
@@ -87,6 +88,9 @@ private:
 
 	/** Stops the AI controller's move this locomotion started, if it is still the current one, and forgets it. */
 	void StopControllerMove();
+
+	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
+	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
 	/** Logs why the creature cannot move, the first time each reason comes up. */
 	void WarnOnce(const FName Reason, const TCHAR* Problem);

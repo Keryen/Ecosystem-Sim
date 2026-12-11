@@ -43,7 +43,7 @@ struct FEcoMoveStatus
 	FName FailureReason;
 };
 
-/** Standard reasons a move fails; a locomotion may add its own. */
+/** Standard reasons a move fails, or a point query finds no point; a locomotion may add its own. */
 namespace EcoMoveFailure
 {
 	/** No path reaches the destination. */
@@ -66,4 +66,7 @@ namespace EcoMoveFailure
 
 	/** The id names no move this locomotion issued. */
 	ECOSIM_API extern const FName UnknownMove;
+
+	/** A point query found no point the creature can reach within its radius. */
+	ECOSIM_API extern const FName NoReachablePoint;
 }

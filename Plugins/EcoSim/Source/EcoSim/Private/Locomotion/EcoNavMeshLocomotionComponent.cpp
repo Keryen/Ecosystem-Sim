@@ -6,7 +6,10 @@
 #include "GameFramework/NavMovementInterface.h"
 #include "GameFramework/Pawn.h"
 #include "Locomotion/EcoPathFollowingResult.h"
+#include "NavFilters/NavigationQueryFilter.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "NavigationData.h"
+#include "NavigationSystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoNavMeshLocomotionComponent)
 
@@ -30,25 +33,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	APawn* const Pawn = Cast<APawn>(GetOwner());
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
 
-	FName Refusal;
-	if (!Controller)
-	{
-		Refusal = EcoNavMeshFailure::NoController;
-		WarnOnce(Refusal, TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
-	}
-	else if (!Pawn->FindComponentByInterface<INavMovementInterface>())
-	{
-		Refusal = EcoNavMeshFailure::NoMovement;
-		WarnOnce(Refusal, TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement."));
-	}
-	else if (!GetWorld()->GetNavigationSystem())
-	{
-		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
-		// as arrived, and anywhere else the move fails with no reason given.
-		Refusal = EcoNavMeshFailure::NoNavigation;
-		WarnOnce(Refusal, TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
-	}
-	else if (Request.HasTargetActor() && !Request.GetTargetActor())
+	FName Refusal = CheckSetup(Pawn, Controller);
+	if (Refusal.IsNone() && Request.HasTargetActor() && !Request.GetTargetActor())
 	{
 		Refusal = EcoMoveFailure::TargetGone;
 	}
@@ -157,6 +143,41 @@ void UEcoNavMeshLocomotionComponent::Stop(const FEcoMoveId Id)
 	}
 }
 
+FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(const float Radius)
+{
+	const APawn* const Pawn = Cast<APawn>(GetOwner());
+	const AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
+	const FName Problem = CheckSetup(Pawn, Controller);
+	if (!Problem.IsNone())
+	{
+		return FEcoReachablePoint{ .FailureReason = Problem };
+	}
+
+	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery), so a point found
+	// here is one its MoveTo reaches; the engine searches outwards from the creature's polygon, so the point is connected.
+	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	const FVector Origin = Controller->GetNavAgentLocation();
+	const ANavigationData* const NavData = Navigation ? Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin) : nullptr;
+	if (NavData && Radius > 0.f)
+	{
+		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+
+		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle), so on large flat polygons
+		// a small circle is often missed: on open ground one query misses 300 cm about half the time, 1000 cm 1 in 100.
+		constexpr int32 Attempts = 8;
+		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
+		{
+			FNavLocation Point;
+			if (NavData->GetRandomReachablePointInRadius(Origin, Radius, Point, Filter, Controller))
+			{
+				return FEcoReachablePoint{ .Location = Point.Location };
+			}
+		}
+	}
+
+	return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
+}
+
 void UEcoNavMeshLocomotionComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -189,7 +210,15 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	MovingController.Reset();
 	UnbindMoveEvents();
 
-	const FEcoMoveStatus Final = EcoNavMesh::ToMoveStatus(Result);
+	FEcoMoveStatus Final = EcoNavMesh::ToMoveStatus(Result);
+	const UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get();
+	if (Final.State == EEcoMoveState::Arrived && PathFollowing && !PathFollowing->DidMoveReachGoal())
+	{
+		// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
+		// target walks out of reach (ANavigationData::TickActor); the creature then stops at the end of that part.
+		// DidMoveReachGoal also reads false if another listener of this result has already started a new move.
+		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
+	}
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMove) : Tracker.Fail(CurrentMove, Final.FailureReason);
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
 	{
@@ -269,6 +298,31 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	{
 		Controller->StopMovement();
 	}
+}
+
+FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const AAIController* const Controller)
+{
+	if (!Controller)
+	{
+		WarnOnce(EcoNavMeshFailure::NoController, TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
+		return EcoNavMeshFailure::NoController;
+	}
+
+	if (!Pawn->FindComponentByInterface<INavMovementInterface>())
+	{
+		WarnOnce(EcoNavMeshFailure::NoMovement, TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement."));
+		return EcoNavMeshFailure::NoMovement;
+	}
+
+	if (!GetWorld()->GetNavigationSystem())
+	{
+		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
+		// as arrived, and anywhere else the move fails with no reason given.
+		WarnOnce(EcoNavMeshFailure::NoNavigation, TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
+		return EcoNavMeshFailure::NoNavigation;
+	}
+
+	return NAME_None;
 }
 
 void UEcoNavMeshLocomotionComponent::WarnOnce(const FName Reason, const TCHAR* const Problem)

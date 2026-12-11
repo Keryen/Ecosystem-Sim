@@ -16,7 +16,7 @@ FEcoMoveStatus EcoNavMesh::ToMoveStatus(const FPathFollowingResult& Result)
 	case EPathFollowingResult::Aborted:
 		if (Result.HasFlag(FPathFollowingResultFlags::InvalidPath))
 		{
-			// A repath failed, as when a followed target walks out of reach.
+			// The path became unusable, as when a repath finds no path at all.
 			return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 		}
 		break;

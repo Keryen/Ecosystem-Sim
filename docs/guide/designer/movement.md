@@ -39,7 +39,7 @@ Every failed move has one of these reasons. The actions that move a creature, co
 
 | Reason | What happened | What to check |
 |---|---|---|
-| **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
+| **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead, except when a creature it follows moves out of reach during the move: then it walks as close as it can, and the move fails there. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
 | **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is too high above the ground (see [Arriving at an actor](#arriving-at-an-actor)). |
 | **TargetGone** | The actor the creature was moving to no longer exists. | Usually nothing: another creature ate the carrot first. |
 | **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |

@@ -37,6 +37,12 @@ public:
 		Tracker.Stop(Id);
 	}
 
+	/** Finds no point, as a creature with nowhere to go. */
+	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override
+	{
+		return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
+	}
+
 	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
 	void Arrive(const FEcoMoveId Id)
 	{

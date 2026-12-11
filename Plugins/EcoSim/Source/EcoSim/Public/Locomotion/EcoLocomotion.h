@@ -55,6 +55,16 @@ private:
 	bool bHasTargetActor = false;
 };
 
+/** A point a creature can reach, or why none was found. */
+struct FEcoReachablePoint
+{
+	/** The point found; unset when none was. */
+	TOptional<FVector> Location;
+
+	/** Why no point was found, as the debugger shows it; None when one was. */
+	FName FailureReason;
+};
+
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
 class UEcoLocomotion : public UInterface
 {
@@ -84,4 +94,11 @@ public:
 	 * that never ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
 	 */
 	virtual void Stop(const FEcoMoveId Id) = 0;
+
+	/**
+	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat. A radius of
+	 * 0 or less finds none. When it finds none it says why: NoReachablePoint, or the locomotion's own reason, such as a
+	 * creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
+	 */
+	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 };

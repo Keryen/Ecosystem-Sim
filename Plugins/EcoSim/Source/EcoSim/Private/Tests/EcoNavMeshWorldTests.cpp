@@ -362,4 +362,110 @@ bool FEcoNavMeshWorldTest_DestroyingAMovingCreatureIsSafe::RunTest(const FString
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetMovedOutOfReachEndsNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetMovedOutOfReachEndsNoPath", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_TargetMovedOutOfReachEndsNoPath::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Follow;
+	Follow.SetTargetActor(Fox);
+	const FEcoMoveId Id = Legs->MoveTo(Follow);
+	NavWorld.TickFor(0.3);
+
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+
+	// The engine keeps going along the part of the way it can still path, to the edge of the ground.
+	TestTrue(TEXT("The move ends once the followed target is where no path reaches"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("Failed, not arrived, at the end of the part it could path"), Legs->GetStatus(Id).State == EEcoMoveState::Failed);
+	TestEqual(TEXT("With NoPath"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	TestTrue(TEXT("Having walked to the edge of the ground nearest the target"), Where(*Legs->GetOwner()).X > EcoSimTests::FNavMeshTestWorld::GroundHalfSize - 300.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.StopFromElsewhereEndsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
+	NavWorld.TickFor(0.3);
+	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
+
+	// Another system, such as a behaviour tree on the same controller, stops the creature.
+	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Controller->StopMovement();
+
+	TestTrue(TEXT("The move ends at once"), Legs->GetStatus(Id).State == EEcoMoveState::Failed);
+	TestEqual(TEXT("With Interrupted, so the action knows something else took over"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Interrupted);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsLieWithinTheRadius", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	constexpr float Radius = 500.f;
+
+	double Farthest = 0.0;
+	for (int32 Query = 0; Query < 20; ++Query)
+	{
+		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
+		// One engine query misses 500 cm about 1 time in 6 on this ground, so twenty in a row also check the retries.
+		if (!TestTrue(TEXT("Open ground always has a point"), Point.Location.IsSet()))
+		{
+			return true;
+		}
+		const double Distance = FVector::Dist2D(*Point.Location, Where(*Legs->GetOwner()));
+		TestTrue(TEXT("Within the radius of where the creature stands, measured flat"), Distance <= Radius);
+		Farthest = FMath::Max(Farthest, Distance);
+	}
+	TestTrue(TEXT("Spread over the circle, not all at the creature's feet"), Farthest > Radius / 2.0);
+
+	TestEqual(TEXT("A radius of 0 finds none"), Legs->FindRandomReachablePoint(0.f).FailureReason, EcoMoveFailure::NoReachablePoint);
+	TestEqual(TEXT("Nor does a negative one"), Legs->FindRandomReachablePoint(-50.f).FailureReason, EcoMoveFailure::NoReachablePoint);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsAreReachable, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsAreReachable", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointsAreReachable::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	const FVector Island = EcoSimTests::FNavMeshTestWorld::IslandCentre();
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(Island.X, Island.Y));
+
+	// The circle covers far more of the main ground than of the island, so points merely on NavMesh would mostly land there.
+	for (int32 Query = 0; Query < 10; ++Query)
+	{
+		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(2000.f);
+		if (!TestTrue(TEXT("The island has a point"), Point.Location.IsSet()))
+		{
+			return true;
+		}
+		const bool bOnIsland = FMath::Abs(Point.Location->X - Island.X) <= EcoSimTests::FNavMeshTestWorld::IslandHalfSize
+			&& FMath::Abs(Point.Location->Y - Island.Y) <= EcoSimTests::FNavMeshTestWorld::IslandHalfSize;
+		TestTrue(TEXT("Every point is on the island the creature stands on, which a path reaches"), bOnIsland);
+	}
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointUsesControllerFilter, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointUsesControllerFilter", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointUsesControllerFilter::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestFilteredController::StaticClass());
+
+	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
+
+	TestFalse(TEXT("The controller's filter forbids all ordinary NavMesh, so no point is found"), Point.Location.IsSet());
+	TestEqual(TEXT("With NoReachablePoint, as its moves would fail with NoPath"), Point.FailureReason, EcoMoveFailure::NoReachablePoint);
+	return true;
+}
+
 #endif

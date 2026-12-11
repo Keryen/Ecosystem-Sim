@@ -11,4 +11,5 @@ namespace EcoMoveFailure
 	const FName Stopped(TEXT("Stopped"));
 	const FName Interrupted(TEXT("Interrupted"));
 	const FName UnknownMove(TEXT("UnknownMove"));
+	const FName NoReachablePoint(TEXT("NoReachablePoint"));
 }
