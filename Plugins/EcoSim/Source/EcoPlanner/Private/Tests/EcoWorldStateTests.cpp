@@ -7,7 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_DefaultsToFalse, "EcoSim.Planner.WorldState.DefaultsToFalse", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_DefaultsToFalse, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.DefaultsToFalse", EcoPlannerTests::TestFlags)
 
 bool FEcoWorldStateTest_DefaultsToFalse::RunTest(const FString& Parameters)
 {
@@ -18,7 +18,7 @@ bool FEcoWorldStateTest_DefaultsToFalse::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_SetThenGet, "EcoSim.Planner.WorldState.SetThenGet", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_SetThenGet, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.SetThenGet", EcoPlannerTests::TestFlags)
 
 bool FEcoWorldStateTest_SetThenGet::RunTest(const FString& Parameters)
 {
@@ -30,7 +30,7 @@ bool FEcoWorldStateTest_SetThenGet::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_ClearFact, "EcoSim.Planner.WorldState.ClearFact", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_ClearFact, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.ClearFact", EcoPlannerTests::TestFlags)
 
 bool FEcoWorldStateTest_ClearFact::RunTest(const FString& Parameters)
 {
@@ -42,7 +42,7 @@ bool FEcoWorldStateTest_ClearFact::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_IgnoresInvalidIds, "EcoSim.Planner.WorldState.IgnoresInvalidIds", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_IgnoresInvalidIds, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.IgnoresInvalidIds", EcoPlannerTests::TestFlags)
 
 bool FEcoWorldStateTest_IgnoresInvalidIds::RunTest(const FString& Parameters)
 {
@@ -56,7 +56,7 @@ bool FEcoWorldStateTest_IgnoresInvalidIds::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_EqualityAndHash, "EcoSim.Planner.WorldState.EqualityAndHash", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_EqualityAndHash, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.EqualityAndHash", EcoPlannerTests::TestFlags)
 
 bool FEcoWorldStateTest_EqualityAndHash::RunTest(const FString& Parameters)
 {

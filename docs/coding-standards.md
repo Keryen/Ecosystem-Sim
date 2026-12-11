@@ -45,6 +45,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 
 ## Tests
 - Write the test first and see it fail for the right reason. Check it with hand mutations, noted in the commit.
+- Declare tests with `IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST` and the module's `FTestBase` (`EcoSimTests::FTestBase`, `EcoPlannerTests::FTestBase`): an unexpected warning fails the test, so a warning that fires when it shouldn't, or too often, is caught. An engine warning that is normal in a test world is expected, with a comment saying why.
 - Check warnings with `AddExpectedMessagePlain`; its count is exact. Swallow ensures with `FEnsureScope` and never count them: they fire once per session, so a second run in the same editor would fail.
 - After a mutation, restore the file and touch it, or the build skips it as unchanged.
 

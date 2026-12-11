@@ -34,7 +34,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_DrinksAgainWhenThirstReturns, "EcoSim.Agents.Update.DrinksAgainWhenThirstReturns", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_DrinksAgainWhenThirstReturns, EcoSimTests::FTestBase, "EcoSim.Agents.Update.DrinksAgainWhenThirstReturns", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_DrinksAgainWhenThirstReturns::RunTest(const FString& Parameters)
 {
@@ -96,7 +96,7 @@ bool FEcoAgentUpdateTest_DrinksAgainWhenThirstReturns::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_IdleFallbackRescoresOnTimerOnly, "EcoSim.Agents.Update.IdleFallbackRescoresOnTimerOnly", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_IdleFallbackRescoresOnTimerOnly, EcoSimTests::FTestBase, "EcoSim.Agents.Update.IdleFallbackRescoresOnTimerOnly", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_IdleFallbackRescoresOnTimerOnly::RunTest(const FString& Parameters)
 {
@@ -121,7 +121,7 @@ bool FEcoAgentUpdateTest_IdleFallbackRescoresOnTimerOnly::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_FailingActionRetriedOncePerInterval, "EcoSim.Agents.Update.FailingActionRetriedOncePerInterval", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_FailingActionRetriedOncePerInterval, EcoSimTests::FTestBase, "EcoSim.Agents.Update.FailingActionRetriedOncePerInterval", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_FailingActionRetriedOncePerInterval::RunTest(const FString& Parameters)
 {
@@ -146,7 +146,7 @@ bool FEcoAgentUpdateTest_FailingActionRetriedOncePerInterval::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother, "EcoSim.Agents.Update.FailingGoalDoesNotStarveAnother", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother, EcoSimTests::FTestBase, "EcoSim.Agents.Update.FailingGoalDoesNotStarveAnother", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString& Parameters)
 {
@@ -223,7 +223,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce, "EcoSim.Agents.Update.RemoveEndsRunningActionAtOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce, EcoSimTests::FTestBase, "EcoSim.Agents.Update.RemoveEndsRunningActionAtOnce", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce::RunTest(const FString& Parameters)
 {
@@ -241,7 +241,7 @@ bool FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingItsOwnCreature, "EcoSim.Agents.Update.ActionRemovingItsOwnCreature", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingItsOwnCreature, EcoSimTests::FTestBase, "EcoSim.Agents.Update.ActionRemovingItsOwnCreature", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Parameters)
 {
@@ -291,7 +291,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingAnotherCreature, "EcoSim.Agents.Update.ActionRemovingAnotherCreature", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingAnotherCreature, EcoSimTests::FTestBase, "EcoSim.Agents.Update.ActionRemovingAnotherCreature", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_ActionRemovingAnotherCreature::RunTest(const FString& Parameters)
 {
@@ -331,7 +331,7 @@ bool FEcoAgentUpdateTest_ActionRemovingAnotherCreature::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd, "EcoSim.Agents.Update.RemovingAgainFromAbortedEnd", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd, EcoSimTests::FTestBase, "EcoSim.Agents.Update.RemovingAgainFromAbortedEnd", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd::RunTest(const FString& Parameters)
 {
@@ -348,7 +348,7 @@ bool FEcoAgentUpdateTest_RemovingAgainFromAbortedEnd::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovals, "EcoSim.Agents.Update.NestedRemovals", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovals, EcoSimTests::FTestBase, "EcoSim.Agents.Update.NestedRemovals", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
 {
@@ -391,7 +391,7 @@ bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovalHoldsStoreChanges, "EcoSim.Agents.Update.RemovalHoldsStoreChanges", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovalHoldsStoreChanges, EcoSimTests::FTestBase, "EcoSim.Agents.Update.RemovalHoldsStoreChanges", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_RemovalHoldsStoreChanges::RunTest(const FString& Parameters)
 {
@@ -430,7 +430,7 @@ bool FEcoAgentUpdateTest_RemovalHoldsStoreChanges::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped, "EcoSim.Agents.Update.LoopInsideRemovalIsSkipped", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped, EcoSimTests::FTestBase, "EcoSim.Agents.Update.LoopInsideRemovalIsSkipped", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Parameters)
 {
@@ -454,7 +454,7 @@ bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovalsBothSucceed, "EcoSim.Agents.Update.NestedRemovalsBothSucceed", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_NestedRemovalsBothSucceed, EcoSimTests::FTestBase, "EcoSim.Agents.Update.NestedRemovalsBothSucceed", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_NestedRemovalsBothSucceed::RunTest(const FString& Parameters)
 {
@@ -492,7 +492,7 @@ bool FEcoAgentUpdateTest_NestedRemovalsBothSucceed::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold, "EcoSim.Agents.Update.RemovingCreatureAddedInSameHold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold, EcoSimTests::FTestBase, "EcoSim.Agents.Update.RemovingCreatureAddedInSameHold", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold::RunTest(const FString& Parameters)
 {
@@ -520,7 +520,7 @@ bool FEcoAgentUpdateTest_RemovingCreatureAddedInSameHold::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop, "EcoSim.Agents.Update.AddedFromNestedRemovalWaitsForLoop", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop, EcoSimTests::FTestBase, "EcoSim.Agents.Update.AddedFromNestedRemovalWaitsForLoop", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FString& Parameters)
 {
@@ -578,7 +578,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits, "EcoSim.Agents.Update.SelfRemovalOutsideHoldWaits", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits, EcoSimTests::FTestBase, "EcoSim.Agents.Update.SelfRemovalOutsideHoldWaits", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits::RunTest(const FString& Parameters)
 {
@@ -609,7 +609,7 @@ bool FEcoAgentUpdateTest_SelfRemovalOutsideHoldWaits::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits, "EcoSim.Agents.Update.DirectStoreRemovalDuringActionWaits", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits, EcoSimTests::FTestBase, "EcoSim.Agents.Update.DirectStoreRemovalDuringActionWaits", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits::RunTest(const FString& Parameters)
 {
@@ -640,7 +640,7 @@ bool FEcoAgentUpdateTest_DirectStoreRemovalDuringActionWaits::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall, "EcoSim.Agents.Update.AddWaitsWhileRemovedCreatureIsInCall", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall, EcoSimTests::FTestBase, "EcoSim.Agents.Update.AddWaitsWhileRemovedCreatureIsInCall", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FString& Parameters)
 {
@@ -686,7 +686,7 @@ bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce, "EcoSim.Agents.Update.WaitingCreatureIsRemovedOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce, EcoSimTests::FTestBase, "EcoSim.Agents.Update.WaitingCreatureIsRemovedOnce", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Parameters)
 {
@@ -713,7 +713,7 @@ bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddFromWaitingCreatureWaits, "EcoSim.Agents.Update.AddFromWaitingCreatureWaits", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_AddFromWaitingCreatureWaits, EcoSimTests::FTestBase, "EcoSim.Agents.Update.AddFromWaitingCreatureWaits", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_AddFromWaitingCreatureWaits::RunTest(const FString& Parameters)
 {
@@ -745,7 +745,7 @@ bool FEcoAgentUpdateTest_AddFromWaitingCreatureWaits::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingAddCanBeCancelled, "EcoSim.Agents.Update.WaitingAddCanBeCancelled", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_WaitingAddCanBeCancelled, EcoSimTests::FTestBase, "EcoSim.Agents.Update.WaitingAddCanBeCancelled", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_WaitingAddCanBeCancelled::RunTest(const FString& Parameters)
 {
@@ -775,7 +775,7 @@ bool FEcoAgentUpdateTest_WaitingAddCanBeCancelled::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain, "EcoSim.Agents.Update.StillInCallAtSecondApplyIsKeptAgain", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain, EcoSimTests::FTestBase, "EcoSim.Agents.Update.StillInCallAtSecondApplyIsKeptAgain", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain::RunTest(const FString& Parameters)
 {

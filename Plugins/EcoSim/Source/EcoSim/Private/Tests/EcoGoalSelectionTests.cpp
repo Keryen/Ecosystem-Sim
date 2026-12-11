@@ -16,7 +16,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalSelectionTest_Hunger, "Need.Test.GoalSelection.Hunger");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_RanksByUrgencyTimesWeight, "EcoSim.Goals.Selection.RanksByUrgencyTimesWeight", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_RanksByUrgencyTimesWeight, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.RanksByUrgencyTimesWeight", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_RanksByUrgencyTimesWeight::RunTest(const FString& Parameters)
 {
@@ -55,7 +55,7 @@ bool FEcoGoalSelectionTest_RanksByUrgencyTimesWeight::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_InertiaKeepsCurrentGoal, "EcoSim.Goals.Selection.InertiaKeepsCurrentGoal", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_InertiaKeepsCurrentGoal, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.InertiaKeepsCurrentGoal", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_InertiaKeepsCurrentGoal::RunTest(const FString& Parameters)
 {
@@ -93,7 +93,7 @@ bool FEcoGoalSelectionTest_InertiaKeepsCurrentGoal::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_DiscouragementFadesBack, "EcoSim.Goals.Selection.DiscouragementFadesBack", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_DiscouragementFadesBack, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.DiscouragementFadesBack", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_DiscouragementFadesBack::RunTest(const FString& Parameters)
 {
@@ -122,7 +122,7 @@ bool FEcoGoalSelectionTest_DiscouragementFadesBack::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_LatestFailureCounts, "EcoSim.Goals.Selection.LatestFailureCounts", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_LatestFailureCounts, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.LatestFailureCounts", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_LatestFailureCounts::RunTest(const FString& Parameters)
 {
@@ -146,7 +146,7 @@ bool FEcoGoalSelectionTest_LatestFailureCounts::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_TiesGoToFirstListed, "EcoSim.Goals.Selection.TiesGoToFirstListed", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_TiesGoToFirstListed, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.TiesGoToFirstListed", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_TiesGoToFirstListed::RunTest(const FString& Parameters)
 {
@@ -166,7 +166,7 @@ bool FEcoGoalSelectionTest_TiesGoToFirstListed::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero, "EcoSim.Goals.Selection.ChooseSkipsGoalsScoringZero", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.ChooseSkipsGoalsScoringZero", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero::RunTest(const FString& Parameters)
 {
@@ -186,7 +186,7 @@ bool FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_UpdateOnlyWhenDue, "EcoSim.Goals.Selection.UpdateOnlyWhenDue", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_UpdateOnlyWhenDue, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.UpdateOnlyWhenDue", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 {
@@ -210,7 +210,7 @@ bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FirstEvaluationsAreSpread, "EcoSim.Goals.Selection.FirstEvaluationsAreSpread", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FirstEvaluationsAreSpread, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.FirstEvaluationsAreSpread", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_FirstEvaluationsAreSpread::RunTest(const FString& Parameters)
 {
@@ -233,7 +233,7 @@ bool FEcoGoalSelectionTest_FirstEvaluationsAreSpread::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_EvaluationReusesItsMemory, "EcoSim.Goals.Selection.EvaluationReusesItsMemory", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_EvaluationReusesItsMemory, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.EvaluationReusesItsMemory", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_EvaluationReusesItsMemory::RunTest(const FString& Parameters)
 {
@@ -276,7 +276,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_MetGoalScoresZero, "EcoSim.Goals.Selection.MetGoalScoresZero", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_MetGoalScoresZero, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.MetGoalScoresZero", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_MetGoalScoresZero::RunTest(const FString& Parameters)
 {
@@ -296,7 +296,7 @@ bool FEcoGoalSelectionTest_MetGoalScoresZero::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_GoalMissingAFactIsNotMet, "EcoSim.Goals.Selection.GoalMissingAFactIsNotMet", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_GoalMissingAFactIsNotMet, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.GoalMissingAFactIsNotMet", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Parameters)
 {
@@ -316,7 +316,7 @@ bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet, "EcoSim.Goals.Selection.FallbackWithoutFactsIsNeverMet", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.FallbackWithoutFactsIsNeverMet", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString& Parameters)
 {
@@ -332,7 +332,7 @@ bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal, "EcoSim.Goals.Selection.FallbackOnlyCreatureAlwaysHasAGoal", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.FallbackOnlyCreatureAlwaysHasAGoal", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal::RunTest(const FString& Parameters)
 {

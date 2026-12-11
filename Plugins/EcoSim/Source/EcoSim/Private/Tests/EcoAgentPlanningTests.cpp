@@ -45,7 +45,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts, "EcoSim.Agents.Planning.BuildTurnsTagsIntoFacts", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.BuildTurnsTagsIntoFacts", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts::RunTest(const FString& Parameters)
 {
@@ -80,7 +80,7 @@ bool FEcoAgentPlanningTest_BuildTurnsTagsIntoFacts::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType, "EcoSim.Agents.Planning.UnlabelledActionIsNamedByItsType", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.UnlabelledActionIsNamedByItsType", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType::RunTest(const FString& Parameters)
 {
@@ -99,7 +99,7 @@ bool FEcoAgentPlanningTest_UnlabelledActionIsNamedByItsType::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices, "EcoSim.Agents.Planning.EmptyActionSlotKeepsIndices", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.EmptyActionSlotKeepsIndices", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices::RunTest(const FString& Parameters)
 {
@@ -122,7 +122,7 @@ bool FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown, "EcoSim.Agents.Planning.FactPastTheLimitStaysUnknown", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.FactPastTheLimitStaysUnknown", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& Parameters)
 {
@@ -156,7 +156,7 @@ bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitReportedOnce, "EcoSim.Agents.Planning.FactPastTheLimitReportedOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactPastTheLimitReportedOnce, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.FactPastTheLimitReportedOnce", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& Parameters)
 {
@@ -191,7 +191,7 @@ bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan, "EcoSim.Agents.Planning.AddedCreatureIsReadyToPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.AddedCreatureIsReadyToPlan", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_AddedCreatureIsReadyToPlan::RunTest(const FString& Parameters)
 {
@@ -224,7 +224,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse, "EcoSim.Agents.Planning.ExclusiveGroupMakesOthersFalse", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.ExclusiveGroupMakesOthersFalse", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString& Parameters)
 {
@@ -244,7 +244,7 @@ bool FEcoAgentPlanningTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup, "EcoSim.Agents.Planning.ParentTagStaysOutOfItsGroup", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.ParentTagStaysOutOfItsGroup", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup::RunTest(const FString& Parameters)
 {
@@ -264,7 +264,7 @@ bool FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts, "EcoSim.Agents.Planning.ExclusiveGroupSeesLaterFacts", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.ExclusiveGroupSeesLaterFacts", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& Parameters)
 {
@@ -282,7 +282,7 @@ bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate, "EcoSim.Agents.Planning.ExclusiveGroupAddsNoDuplicate", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.ExclusiveGroupAddsNoDuplicate", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ExclusiveGroupAddsNoDuplicate::RunTest(const FString& Parameters)
 {
@@ -316,7 +316,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsStartTrue, "EcoSim.Agents.Planning.StartingFactsStartTrue", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsStartTrue, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.StartingFactsStartTrue", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_StartingFactsStartTrue::RunTest(const FString& Parameters)
 {
@@ -332,7 +332,7 @@ bool FEcoAgentPlanningTest_StartingFactsStartTrue::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored, "EcoSim.Agents.Planning.UnmentionedStartingFactIsIgnored", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.UnmentionedStartingFactIsIgnored", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored::RunTest(const FString& Parameters)
 {
@@ -348,7 +348,7 @@ bool FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold, "EcoSim.Agents.Planning.SatisfiedFactStartsTrueBelowThreshold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStartsTrueBelowThreshold", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold::RunTest(const FString& Parameters)
 {
@@ -363,7 +363,7 @@ bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold, "EcoSim.Agents.Planning.SatisfiedFactStartsFalseAtThreshold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStartsFalseAtThreshold", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold::RunTest(const FString& Parameters)
 {
@@ -378,7 +378,7 @@ bool FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold::RunTest(const FS
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported, "EcoSim.Agents.Planning.StartingFactsInOneGroupAreReported", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.StartingFactsInOneGroupAreReported", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FString& Parameters)
 {
@@ -414,7 +414,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold, "EcoSim.Agents.Planning.SatisfiedFactTurnsFalseAtThreshold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactTurnsFalseAtThreshold", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FString& Parameters)
 {
@@ -428,7 +428,7 @@ bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce, "EcoSim.Agents.Planning.SatisfiedFactChangeIsReportedOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactChangeIsReportedOnce", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce::RunTest(const FString& Parameters)
 {
@@ -439,7 +439,7 @@ bool FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops, "EcoSim.Agents.Planning.SatisfiedFactStaysFalseWhenNeedDrops", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStaysFalseWhenNeedDrops", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops::RunTest(const FString& Parameters)
 {
@@ -458,7 +458,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Fatigue, "Need.Test.Planning.Fatigue");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild, "EcoSim.Agents.Planning.NeedSatisfiedFactsAreCachedAtBuild", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.NeedSatisfiedFactsAreCachedAtBuild", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FString& Parameters)
 {
@@ -485,7 +485,7 @@ bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_MismatchedNeedsAreReported, "EcoSim.Agents.Planning.MismatchedNeedsAreReported", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_MismatchedNeedsAreReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.MismatchedNeedsAreReported", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Parameters)
 {
@@ -501,7 +501,7 @@ bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ActionCostingNothingIsReported, "EcoSim.Agents.Planning.ActionCostingNothingIsReported", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ActionCostingNothingIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.ActionCostingNothingIsReported", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_ActionCostingNothingIsReported::RunTest(const FString& Parameters)
 {
@@ -523,7 +523,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_GoalDrink, "Goal.Test.Planning.Drink");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNeedIsReported, "EcoSim.Agents.Planning.GoalWithMissingNeedIsReported", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNeedIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalWithMissingNeedIsReported", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString& Parameters)
 {

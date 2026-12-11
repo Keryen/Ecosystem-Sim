@@ -15,7 +15,7 @@
 // Each test declares its own facts, names and actions. Fact ids, action order and costs vary between tests on
 // purpose, so a pass does not depend on one data set; the search reads ids and costs, never names.
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DrinkWhenWaterKnown, "EcoSim.Planner.Search.DrinkWhenWaterKnown", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DrinkWhenWaterKnown, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DrinkWhenWaterKnown", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DrinkWhenWaterKnown::RunTest(const FString& Parameters)
 {
@@ -41,7 +41,7 @@ bool FEcoPlanSearchTest_DrinkWhenWaterKnown::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown, "EcoSim.Planner.Search.ExploreThenDrinkWhenUnknown", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.ExploreThenDrinkWhenUnknown", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Parameters)
 {
@@ -68,7 +68,7 @@ bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CheaperPlanWins, "EcoSim.Planner.Search.CheaperPlanWins", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CheaperPlanWins, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CheaperPlanWins", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_CheaperPlanWins::RunTest(const FString& Parameters)
 {
@@ -93,7 +93,7 @@ bool FEcoPlanSearchTest_CheaperPlanWins::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostlierShortcutLoses, "EcoSim.Planner.Search.CostlierShortcutLoses", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostlierShortcutLoses, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CostlierShortcutLoses", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters)
 {
@@ -118,7 +118,7 @@ bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MultipleGoalFacts, "EcoSim.Planner.Search.MultipleGoalFacts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MultipleGoalFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.MultipleGoalFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_MultipleGoalFacts::RunTest(const FString& Parameters)
 {
@@ -143,7 +143,7 @@ bool FEcoPlanSearchTest_MultipleGoalFacts::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnreachableGoal, "EcoSim.Planner.Search.UnreachableGoal", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnreachableGoal, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.UnreachableGoal", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_UnreachableGoal::RunTest(const FString& Parameters)
 {
@@ -163,7 +163,7 @@ bool FEcoPlanSearchTest_UnreachableGoal::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_GoalAlreadySatisfied, "EcoSim.Planner.Search.GoalAlreadySatisfied", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_GoalAlreadySatisfied, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.GoalAlreadySatisfied", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
 {
@@ -185,7 +185,7 @@ bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect, "EcoSim.Planner.Search.DoesNotRepeatSatisfiedEffect", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DoesNotRepeatSatisfiedEffect", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect::RunTest(const FString& Parameters)
 {
@@ -208,7 +208,7 @@ bool FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_IgnoresActionsWithoutEffects, "EcoSim.Planner.Search.IgnoresActionsWithoutEffects", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_IgnoresActionsWithoutEffects, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.IgnoresActionsWithoutEffects", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Parameters)
 {
@@ -232,7 +232,7 @@ bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownGoalFactIsUnreachable, "EcoSim.Planner.Search.UnknownGoalFactIsUnreachable", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownGoalFactIsUnreachable, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.UnknownGoalFactIsUnreachable", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_UnknownGoalFactIsUnreachable::RunTest(const FString& Parameters)
 {
@@ -252,7 +252,7 @@ bool FEcoPlanSearchTest_UnknownGoalFactIsUnreachable::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownPreconditionBlocksAction, "EcoSim.Planner.Search.UnknownPreconditionBlocksAction", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnknownPreconditionBlocksAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.UnknownPreconditionBlocksAction", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& Parameters)
 {
@@ -272,7 +272,7 @@ bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExhausted, "EcoSim.Planner.Search.DepthBudgetExhausted", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExhausted, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthBudgetExhausted", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
 {
@@ -298,7 +298,7 @@ bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExactlyEnough, "EcoSim.Planner.Search.DepthBudgetExactlyEnough", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExactlyEnough, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthBudgetExactlyEnough", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Parameters)
 {
@@ -323,7 +323,7 @@ bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExhausted, "EcoSim.Planner.Search.NodeBudgetExhausted", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExhausted, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeBudgetExhausted", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
 {
@@ -349,7 +349,7 @@ bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExactlyEnough, "EcoSim.Planner.Search.NodeBudgetExactlyEnough", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExactlyEnough, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeBudgetExactlyEnough", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Parameters)
 {
@@ -375,7 +375,7 @@ bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan, "EcoSim.Planner.Search.DeadEndAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DeadEndAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parameters)
 {
@@ -398,7 +398,7 @@ bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan, "EcoSim.Planner.Search.ContradictionAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.ContradictionAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan::RunTest(const FString& Parameters)
 {
@@ -422,7 +422,7 @@ bool FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan, "EcoSim.Planner.Search.DepthLimitKeepsShallowerPlan", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthLimitKeepsShallowerPlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Parameters)
 {
@@ -456,7 +456,7 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_SameRequestTwiceIsIdentical, "EcoSim.Planner.Search.SameRequestTwiceIsIdentical", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_SameRequestTwiceIsIdentical, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.SameRequestTwiceIsIdentical", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Parameters)
 {
@@ -481,7 +481,7 @@ bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTiePrefersFewerActions, "EcoSim.Planner.Search.EqualCostTiePrefersFewerActions", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTiePrefersFewerActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.EqualCostTiePrefersFewerActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& Parameters)
 {
@@ -514,7 +514,7 @@ bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualPlansGoToEarlierAction, "EcoSim.Planner.Search.EqualPlansGoToEarlierAction", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualPlansGoToEarlierAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.EqualPlansGoToEarlierAction", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_EqualPlansGoToEarlierAction::RunTest(const FString& Parameters)
 {
@@ -534,7 +534,7 @@ bool FEcoPlanSearchTest_EqualPlansGoToEarlierAction::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FractionalCostsStillCheapest, "EcoSim.Planner.Search.FractionalCostsStillCheapest", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FractionalCostsStillCheapest, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FractionalCostsStillCheapest", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Parameters)
 {
@@ -559,7 +559,7 @@ bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_DanglingParents, "EcoSim.Planner.Regression.DanglingParents", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_DanglingParents, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.DanglingParents", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 {
@@ -589,7 +589,7 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ChildKeepsCurrentFacts, "EcoSim.Planner.Regression.ChildKeepsCurrentFacts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ChildKeepsCurrentFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.ChildKeepsCurrentFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanRegressionTest_ChildKeepsCurrentFacts::RunTest(const FString& Parameters)
 {
@@ -617,7 +617,7 @@ bool FEcoPlanRegressionTest_ChildKeepsCurrentFacts::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_UsesRequestState, "EcoSim.Planner.Regression.UsesRequestState", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_UsesRequestState, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.UsesRequestState", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanRegressionTest_UsesRequestState::RunTest(const FString& Parameters)
 {
@@ -644,7 +644,7 @@ bool FEcoPlanRegressionTest_UsesRequestState::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ClearedFactIsUnsatisfied, "EcoSim.Planner.Regression.ClearedFactIsUnsatisfied", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ClearedFactIsUnsatisfied, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.ClearedFactIsUnsatisfied", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Parameters)
 {
@@ -671,7 +671,7 @@ bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RestStaysAtBurrow, "EcoSim.Planner.Search.RestStaysAtBurrow", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RestStaysAtBurrow, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RestStaysAtBurrow", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
 {
@@ -701,7 +701,7 @@ bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TwoLocationsInOrder, "EcoSim.Planner.Search.TwoLocationsInOrder", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TwoLocationsInOrder, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.TwoLocationsInOrder", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_TwoLocationsInOrder::RunTest(const FString& Parameters)
 {
@@ -727,7 +727,7 @@ bool FEcoPlanSearchTest_TwoLocationsInOrder::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EffectFalseBlocksAction, "EcoSim.Planner.Search.EffectFalseBlocksAction", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EffectFalseBlocksAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.EffectFalseBlocksAction", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_EffectFalseBlocksAction::RunTest(const FString& Parameters)
 {
@@ -748,7 +748,7 @@ bool FEcoPlanSearchTest_EffectFalseBlocksAction::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseMetByEffect, "EcoSim.Planner.Search.PreconditionFalseMetByEffect", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseMetByEffect, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.PreconditionFalseMetByEffect", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Parameters)
 {
@@ -771,7 +771,7 @@ bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseUnmet, "EcoSim.Planner.Search.PreconditionFalseUnmet", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseUnmet, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.PreconditionFalseUnmet", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_PreconditionFalseUnmet::RunTest(const FString& Parameters)
 {
@@ -791,7 +791,7 @@ bool FEcoPlanSearchTest_PreconditionFalseUnmet::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ContradictoryNodeIsPruned, "EcoSim.Planner.Search.ContradictoryNodeIsPruned", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ContradictoryNodeIsPruned, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.ContradictoryNodeIsPruned", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_ContradictoryNodeIsPruned::RunTest(const FString& Parameters)
 {
@@ -813,7 +813,7 @@ bool FEcoPlanSearchTest_ContradictoryNodeIsPruned::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NonPositiveCostIsUnusable, "EcoSim.Planner.Search.NonPositiveCostIsUnusable", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NonPositiveCostIsUnusable, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NonPositiveCostIsUnusable", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parameters)
 {
@@ -835,7 +835,7 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NegativeBudgetSearchesNothing, "EcoSim.Planner.Search.NegativeBudgetSearchesNothing", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NegativeBudgetSearchesNothing, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NegativeBudgetSearchesNothing", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Parameters)
 {
@@ -856,7 +856,7 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckBlocksAction, "EcoSim.Planner.Search.WorldCheckBlocksAction", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckBlocksAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckBlocksAction", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameters)
 {
@@ -887,7 +887,7 @@ bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& Parameters)
 {
@@ -922,7 +922,7 @@ bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckSeesNeededFacts, "EcoSim.Planner.Search.WorldCheckSeesNeededFacts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckSeesNeededFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckSeesNeededFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckSeesNeededFacts::RunTest(const FString& Parameters)
 {
@@ -1157,7 +1157,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearch, "EcoSim.Planner.Search.MatchesExhaustiveSearch", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearch, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.MatchesExhaustiveSearch", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_MatchesExhaustiveSearch::RunTest(const FString& Parameters)
 {
@@ -1165,7 +1165,7 @@ bool FEcoPlanSearchTest_MatchesExhaustiveSearch::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts, "EcoSim.Planner.Search.MatchesExhaustiveSearchFractionalCosts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.MatchesExhaustiveSearchFractionalCosts", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts::RunTest(const FString& Parameters)
 {
@@ -1174,7 +1174,7 @@ bool FEcoPlanSearchTest_MatchesExhaustiveSearchFractionalCosts::RunTest(const FS
 }
 
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearchWithFalseFacts, "EcoSim.Planner.Search.MatchesExhaustiveSearchWithFalseFacts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSearchWithFalseFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.MatchesExhaustiveSearchWithFalseFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_MatchesExhaustiveSearchWithFalseFacts::RunTest(const FString& Parameters)
 {

@@ -7,7 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPathFollowingResultTest_EveryResultHasAStatus, "EcoSim.Locomotion.NavMesh.EveryResultHasAStatus", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPathFollowingResultTest_EveryResultHasAStatus, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.EveryResultHasAStatus", EcoSimTests::TestFlags)
 
 bool FEcoPathFollowingResultTest_EveryResultHasAStatus::RunTest(const FString& Parameters)
 {

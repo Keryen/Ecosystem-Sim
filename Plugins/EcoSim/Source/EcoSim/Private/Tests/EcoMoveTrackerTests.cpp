@@ -7,7 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NewMoveIsMoving, "EcoSim.Locomotion.Tracker.NewMoveIsMoving", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NewMoveIsMoving, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.NewMoveIsMoving", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_NewMoveIsMoving::RunTest(const FString& Parameters)
 {
@@ -22,7 +22,7 @@ bool FEcoMoveTrackerTest_NewMoveIsMoving::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_FinalStatusIsKept, "EcoSim.Locomotion.Tracker.FinalStatusIsKept", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_FinalStatusIsKept, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.FinalStatusIsKept", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_FinalStatusIsKept::RunTest(const FString& Parameters)
 {
@@ -44,7 +44,7 @@ bool FEcoMoveTrackerTest_FinalStatusIsKept::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_FirstResultStands, "EcoSim.Locomotion.Tracker.FirstResultStands", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_FirstResultStands, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.FirstResultStands", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_FirstResultStands::RunTest(const FString& Parameters)
 {
@@ -59,7 +59,7 @@ bool FEcoMoveTrackerTest_FirstResultStands::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NewerMoveReplacesOlder, "EcoSim.Locomotion.Tracker.NewerMoveReplacesOlder", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NewerMoveReplacesOlder, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.NewerMoveReplacesOlder", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_NewerMoveReplacesOlder::RunTest(const FString& Parameters)
 {
@@ -81,7 +81,7 @@ bool FEcoMoveTrackerTest_NewerMoveReplacesOlder::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_StopActsOnlyOnCurrentMove, "EcoSim.Locomotion.Tracker.StopActsOnlyOnCurrentMove", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_StopActsOnlyOnCurrentMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.StopActsOnlyOnCurrentMove", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_StopActsOnlyOnCurrentMove::RunTest(const FString& Parameters)
 {
@@ -105,7 +105,7 @@ bool FEcoMoveTrackerTest_StopActsOnlyOnCurrentMove::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored, "EcoSim.Locomotion.Tracker.ResultForOlderMoveIsIgnored", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.ResultForOlderMoveIsIgnored", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored::RunTest(const FString& Parameters)
 {
@@ -124,7 +124,7 @@ bool FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultAfterStopIsIgnored, "EcoSim.Locomotion.Tracker.ResultAfterStopIsIgnored", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultAfterStopIsIgnored, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.ResultAfterStopIsIgnored", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_ResultAfterStopIsIgnored::RunTest(const FString& Parameters)
 {
@@ -139,7 +139,7 @@ bool FEcoMoveTrackerTest_ResultAfterStopIsIgnored::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall, "EcoSim.Locomotion.Tracker.NeverIssuedIdIsRefusedByEveryCall", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.NeverIssuedIdIsRefusedByEveryCall", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall::RunTest(const FString& Parameters)
 {
@@ -158,7 +158,7 @@ bool FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop, "EcoSim.Locomotion.Tracker.DefaultIdIsIgnoredOnlyByStop", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.DefaultIdIsIgnoredOnlyByStop", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop::RunTest(const FString& Parameters)
 {
@@ -178,7 +178,7 @@ bool FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_UnknownIdIsRefused, "EcoSim.Locomotion.Tracker.UnknownIdIsRefused", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_UnknownIdIsRefused, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.UnknownIdIsRefused", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_UnknownIdIsRefused::RunTest(const FString& Parameters)
 {
@@ -198,7 +198,7 @@ bool FEcoMoveTrackerTest_UnknownIdIsRefused::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_RefusalNamesTheCreature, "EcoSim.Locomotion.Tracker.RefusalNamesTheCreature", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_RefusalNamesTheCreature, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.RefusalNamesTheCreature", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_RefusalNamesTheCreature::RunTest(const FString& Parameters)
 {

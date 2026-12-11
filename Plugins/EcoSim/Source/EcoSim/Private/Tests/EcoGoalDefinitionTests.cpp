@@ -16,7 +16,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalDefinitionTest_Hunger, "Need.Test.GoalDefinition.Hunger");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_UrgencyFollowsDrivingNeed, "EcoSim.Goals.Definition.UrgencyFollowsDrivingNeed", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_UrgencyFollowsDrivingNeed, EcoSimTests::FTestBase, "EcoSim.Goals.Definition.UrgencyFollowsDrivingNeed", EcoSimTests::TestFlags)
 
 bool FEcoGoalDefinitionTest_UrgencyFollowsDrivingNeed::RunTest(const FString& Parameters)
 {
@@ -36,7 +36,7 @@ bool FEcoGoalDefinitionTest_UrgencyFollowsDrivingNeed::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_UrgencyUsesNeedCurve, "EcoSim.Goals.Definition.UrgencyUsesNeedCurve", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_UrgencyUsesNeedCurve, EcoSimTests::FTestBase, "EcoSim.Goals.Definition.UrgencyUsesNeedCurve", EcoSimTests::TestFlags)
 
 bool FEcoGoalDefinitionTest_UrgencyUsesNeedCurve::RunTest(const FString& Parameters)
 {
@@ -60,7 +60,7 @@ bool FEcoGoalDefinitionTest_UrgencyUsesNeedCurve::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_GoalWithoutNeedHasFullUrgency, "EcoSim.Goals.Definition.GoalWithoutNeedHasFullUrgency", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_GoalWithoutNeedHasFullUrgency, EcoSimTests::FTestBase, "EcoSim.Goals.Definition.GoalWithoutNeedHasFullUrgency", EcoSimTests::TestFlags)
 
 bool FEcoGoalDefinitionTest_GoalWithoutNeedHasFullUrgency::RunTest(const FString& Parameters)
 {
@@ -71,7 +71,7 @@ bool FEcoGoalDefinitionTest_GoalWithoutNeedHasFullUrgency::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_MissingNeedGivesNoUrgency, "EcoSim.Goals.Definition.MissingNeedGivesNoUrgency", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_MissingNeedGivesNoUrgency, EcoSimTests::FTestBase, "EcoSim.Goals.Definition.MissingNeedGivesNoUrgency", EcoSimTests::TestFlags)
 
 bool FEcoGoalDefinitionTest_MissingNeedGivesNoUrgency::RunTest(const FString& Parameters)
 {

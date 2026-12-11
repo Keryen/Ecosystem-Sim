@@ -11,7 +11,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureWithoutReasonIsReported, "EcoSim.Actions.FailureWithoutReasonIsReported", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureWithoutReasonIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.FailureWithoutReasonIsReported", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_FailureWithoutReasonIsReported::RunTest(const FString& Parameters)
 {
@@ -23,7 +23,7 @@ bool FEcoActionTest_FailureWithoutReasonIsReported::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_BaseActionSucceedsOnFirstTick, "EcoSim.Actions.BaseActionSucceedsOnFirstTick", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_BaseActionSucceedsOnFirstTick, EcoSimTests::FTestBase, "EcoSim.Actions.BaseActionSucceedsOnFirstTick", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_BaseActionSucceedsOnFirstTick::RunTest(const FString& Parameters)
 {
@@ -38,7 +38,7 @@ bool FEcoActionTest_BaseActionSucceedsOnFirstTick::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureCarriesItsReason, "EcoSim.Actions.FailureCarriesItsReason", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureCarriesItsReason, EcoSimTests::FTestBase, "EcoSim.Actions.FailureCarriesItsReason", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_FailureCarriesItsReason::RunTest(const FString& Parameters)
 {
@@ -51,7 +51,7 @@ bool FEcoActionTest_FailureCarriesItsReason::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitSucceedsAfterItsSeconds, "EcoSim.Actions.WaitSucceedsAfterItsSeconds", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitSucceedsAfterItsSeconds, EcoSimTests::FTestBase, "EcoSim.Actions.WaitSucceedsAfterItsSeconds", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_WaitSucceedsAfterItsSeconds::RunTest(const FString& Parameters)
 {
@@ -72,7 +72,7 @@ bool FEcoActionTest_WaitSucceedsAfterItsSeconds::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart, "EcoSim.Actions.WaitOfZeroSecondsSucceedsAtStart", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart, EcoSimTests::FTestBase, "EcoSim.Actions.WaitOfZeroSecondsSucceedsAtStart", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart::RunTest(const FString& Parameters)
 {
@@ -90,7 +90,7 @@ bool FEcoActionTest_WaitOfZeroSecondsSucceedsAtStart::RunTest(const FString& Par
 
 #if WITH_METADATA
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PickersOfferOnlyRealActions, "EcoSim.Actions.PickersOfferOnlyRealActions", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PickersOfferOnlyRealActions, EcoSimTests::FTestBase, "EcoSim.Actions.PickersOfferOnlyRealActions", EcoSimTests::TestFlags)
 
 bool FEcoActionTest_PickersOfferOnlyRealActions::RunTest(const FString& Parameters)
 {

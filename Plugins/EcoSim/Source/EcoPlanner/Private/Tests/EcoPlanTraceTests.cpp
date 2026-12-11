@@ -14,7 +14,7 @@
 // Recording tests need tracing on; the reset and result tests below hold either way.
 #if ECOPLANNER_WITH_TRACE
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsExpandedNodes, "EcoSim.Planner.Trace.RecordsExpandedNodes", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsExpandedNodes, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsExpandedNodes", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 {
@@ -56,7 +56,7 @@ bool FEcoPlanTraceTest_RecordsExpandedNodes::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsSkippedPath, "EcoSim.Planner.Trace.RecordsSkippedPath", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsSkippedPath, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsSkippedPath", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 {
@@ -83,7 +83,7 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsDepthCut, "EcoSim.Planner.Trace.RecordsDepthCut", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsDepthCut, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsDepthCut", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsDepthCut::RunTest(const FString& Parameters)
 {
@@ -111,7 +111,7 @@ bool FEcoPlanTraceTest_RecordsDepthCut::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsNeededFalse, "EcoSim.Planner.Trace.RecordsNeededFalse", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsNeededFalse, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsNeededFalse", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsNeededFalse::RunTest(const FString& Parameters)
 {
@@ -140,7 +140,7 @@ bool FEcoPlanTraceTest_RecordsNeededFalse::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsFailedWorldCheck, "EcoSim.Planner.Trace.RecordsFailedWorldCheck", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsFailedWorldCheck, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsFailedWorldCheck", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameters)
 {
@@ -176,7 +176,7 @@ bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsActionUndoingNeededFact, "EcoSim.Planner.Trace.RecordsActionUndoingNeededFact", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsActionUndoingNeededFact, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsActionUndoingNeededFact", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsActionUndoingNeededFact::RunTest(const FString& Parameters)
 {
@@ -205,7 +205,7 @@ bool FEcoPlanTraceTest_RecordsActionUndoingNeededFact::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsChildNeedingFactBothWays, "EcoSim.Planner.Trace.RecordsChildNeedingFactBothWays", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsChildNeedingFactBothWays, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsChildNeedingFactBothWays", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_RecordsChildNeedingFactBothWays::RunTest(const FString& Parameters)
 {
@@ -237,7 +237,7 @@ bool FEcoPlanTraceTest_RecordsChildNeedingFactBothWays::RunTest(const FString& P
 
 #endif
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_IsResetPerCall, "EcoSim.Planner.Trace.IsResetPerCall", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_IsResetPerCall, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.IsResetPerCall", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_IsResetPerCall::RunTest(const FString& Parameters)
 {
@@ -262,7 +262,7 @@ bool FEcoPlanTraceTest_IsResetPerCall::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_DoesNotChangeResult, "EcoSim.Planner.Trace.DoesNotChangeResult", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_DoesNotChangeResult, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.DoesNotChangeResult", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanTraceTest_DoesNotChangeResult::RunTest(const FString& Parameters)
 {

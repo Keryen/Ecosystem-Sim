@@ -20,6 +20,21 @@ namespace EcoPlannerTests
 	/** Any application context, product filter. */
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
+	/**
+	 * Every planner test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
+	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught.
+	 */
+	class FTestBase : public FAutomationTestBase
+	{
+	public:
+		using FAutomationTestBase::FAutomationTestBase;
+
+		virtual bool ElevateLogWarningsToErrors() override
+		{
+			return true;
+		}
+	};
+
 	/** A state where exactly these facts are true. */
 	inline FEcoWorldState MakeState(const TArray<FEcoFactId>& TrueFacts)
 	{

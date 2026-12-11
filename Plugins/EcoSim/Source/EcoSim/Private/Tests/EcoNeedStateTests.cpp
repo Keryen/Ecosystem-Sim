@@ -6,7 +6,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_GrowsAtItsRate, "EcoSim.Needs.State.GrowsAtItsRate", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_GrowsAtItsRate, EcoSimTests::FTestBase, "EcoSim.Needs.State.GrowsAtItsRate", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_GrowsAtItsRate::RunTest(const FString& Parameters)
 {
@@ -17,7 +17,7 @@ bool FEcoNeedStateTest_GrowsAtItsRate::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_StaysInRange, "EcoSim.Needs.State.StaysInRange", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_StaysInRange, EcoSimTests::FTestBase, "EcoSim.Needs.State.StaysInRange", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_StaysInRange::RunTest(const FString& Parameters)
 {
@@ -31,7 +31,7 @@ bool FEcoNeedStateTest_StaysInRange::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_ReduceStartsFromValueNow, "EcoSim.Needs.State.ReduceStartsFromValueNow", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_ReduceStartsFromValueNow, EcoSimTests::FTestBase, "EcoSim.Needs.State.ReduceStartsFromValueNow", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_ReduceStartsFromValueNow::RunTest(const FString& Parameters)
 {
@@ -44,7 +44,7 @@ bool FEcoNeedStateTest_ReduceStartsFromValueNow::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_ReduceStopsAtZero, "EcoSim.Needs.State.ReduceStopsAtZero", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_ReduceStopsAtZero, EcoSimTests::FTestBase, "EcoSim.Needs.State.ReduceStopsAtZero", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_ReduceStopsAtZero::RunTest(const FString& Parameters)
 {
@@ -57,7 +57,7 @@ bool FEcoNeedStateTest_ReduceStopsAtZero::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_NegativeReduceStaysInRange, "EcoSim.Needs.State.NegativeReduceStaysInRange", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_NegativeReduceStaysInRange, EcoSimTests::FTestBase, "EcoSim.Needs.State.NegativeReduceStaysInRange", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_NegativeReduceStaysInRange::RunTest(const FString& Parameters)
 {
@@ -71,7 +71,7 @@ bool FEcoNeedStateTest_NegativeReduceStaysInRange::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SetRateKeepsValue, "EcoSim.Needs.State.SetRateKeepsValue", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SetRateKeepsValue, EcoSimTests::FTestBase, "EcoSim.Needs.State.SetRateKeepsValue", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_SetRateKeepsValue::RunTest(const FString& Parameters)
 {
@@ -84,7 +84,7 @@ bool FEcoNeedStateTest_SetRateKeepsValue::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SetRateStartsFromClampedValue, "EcoSim.Needs.State.SetRateStartsFromClampedValue", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SetRateStartsFromClampedValue, EcoSimTests::FTestBase, "EcoSim.Needs.State.SetRateStartsFromClampedValue", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_SetRateStartsFromClampedValue::RunTest(const FString& Parameters)
 {
@@ -97,7 +97,7 @@ bool FEcoNeedStateTest_SetRateStartsFromClampedValue::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SecondsUntilThreshold, "EcoSim.Needs.State.SecondsUntilThreshold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedStateTest_SecondsUntilThreshold, EcoSimTests::FTestBase, "EcoSim.Needs.State.SecondsUntilThreshold", EcoSimTests::TestFlags)
 
 bool FEcoNeedStateTest_SecondsUntilThreshold::RunTest(const FString& Parameters)
 {

@@ -22,7 +22,7 @@ namespace
 	const FVector FarAway(10000.0, 0.0, 0.0);
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutAIController, "EcoSim.Locomotion.NavMesh.FailsWithoutAIController", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutAIController, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutAIController", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_FailsWithoutAIController::RunTest(const FString& Parameters)
 {
@@ -41,7 +41,7 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutAIController::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent, "EcoSim.Locomotion.NavMesh.FailsWithoutMovementComponent", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutMovementComponent", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent::RunTest(const FString& Parameters)
 {
@@ -59,7 +59,7 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_WarnsOncePerReason, "EcoSim.Locomotion.NavMesh.WarnsOncePerReason", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_WarnsOncePerReason, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.WarnsOncePerReason", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parameters)
 {
@@ -81,7 +81,7 @@ bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem, "EcoSim.Locomotion.NavMesh.FailsWithoutNavigationSystem", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutNavigationSystem", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem::RunTest(const FString& Parameters)
 {
@@ -96,7 +96,7 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GoneTargetFailsAtOnce, "EcoSim.Locomotion.NavMesh.GoneTargetFailsAtOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GoneTargetFailsAtOnce, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.GoneTargetFailsAtOnce", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_GoneTargetFailsAtOnce::RunTest(const FString& Parameters)
 {
@@ -111,7 +111,7 @@ bool FEcoNavMeshLocomotionTest_GoneTargetFailsAtOnce::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_UnreachablePointFailsWithNoPath, "EcoSim.Locomotion.NavMesh.UnreachablePointFailsWithNoPath", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_UnreachablePointFailsWithNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.UnreachablePointFailsWithNoPath", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_UnreachablePointFailsWithNoPath::RunTest(const FString& Parameters)
 {
@@ -124,7 +124,7 @@ bool FEcoNavMeshLocomotionTest_UnreachablePointFailsWithNoPath::RunTest(const FS
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving, "EcoSim.Locomotion.NavMesh.GaitIsEmptyWhenNotMoving", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.GaitIsEmptyWhenNotMoving", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving::RunTest(const FString& Parameters)
 {

@@ -6,7 +6,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_EmptyPlanIsCompleted, "EcoSim.Planner.Cursor.EmptyPlanIsCompleted", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_EmptyPlanIsCompleted, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.EmptyPlanIsCompleted", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanCursorTest_EmptyPlanIsCompleted::RunTest(const FString& Parameters)
 {
@@ -19,7 +19,7 @@ bool FEcoPlanCursorTest_EmptyPlanIsCompleted::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_StepsThroughActions, "EcoSim.Planner.Cursor.StepsThroughActions", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_StepsThroughActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.StepsThroughActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanCursorTest_StepsThroughActions::RunTest(const FString& Parameters)
 {
@@ -40,7 +40,7 @@ bool FEcoPlanCursorTest_StepsThroughActions::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_FailEndsThePlan, "EcoSim.Planner.Cursor.FailEndsThePlan", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_FailEndsThePlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.FailEndsThePlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanCursorTest_FailEndsThePlan::RunTest(const FString& Parameters)
 {
@@ -58,7 +58,7 @@ bool FEcoPlanCursorTest_FailEndsThePlan::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_FinishedPlanIgnoresMoreCalls, "EcoSim.Planner.Cursor.FinishedPlanIgnoresMoreCalls", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_FinishedPlanIgnoresMoreCalls, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.FinishedPlanIgnoresMoreCalls", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanCursorTest_FinishedPlanIgnoresMoreCalls::RunTest(const FString& Parameters)
 {
@@ -75,7 +75,7 @@ bool FEcoPlanCursorTest_FinishedPlanIgnoresMoreCalls::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_KeepsWholePlan, "EcoSim.Planner.Cursor.KeepsWholePlan", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_KeepsWholePlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.KeepsWholePlan", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanCursorTest_KeepsWholePlan::RunTest(const FString& Parameters)
 {

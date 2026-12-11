@@ -47,7 +47,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_MoveArrives, "EcoSim.Locomotion.NavMeshWorld.MoveArrives", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_MoveArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.MoveArrives", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_MoveArrives::RunTest(const FString& Parameters)
 {
@@ -70,7 +70,7 @@ bool FEcoNavMeshWorldTest_MoveArrives::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ActionRadiusIsUsed, "EcoSim.Locomotion.NavMeshWorld.ActionRadiusIsUsed", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ActionRadiusIsUsed, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ActionRadiusIsUsed", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_ActionRadiusIsUsed::RunTest(const FString& Parameters)
 {
@@ -91,7 +91,7 @@ bool FEcoNavMeshWorldTest_ActionRadiusIsUsed::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre, "EcoSim.Locomotion.NavMeshWorld.WithoutAgentRadiusArrivalCountsFromCentre", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.WithoutAgentRadiusArrivalCountsFromCentre", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre::RunTest(const FString& Parameters)
 {
@@ -108,7 +108,7 @@ bool FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre::RunTest(con
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero, "EcoSim.Locomotion.NavMeshWorld.NegativeRadiusMovesWithZero", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NegativeRadiusMovesWithZero", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Parameters)
 {
@@ -131,7 +131,7 @@ bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce, "EcoSim.Locomotion.NavMeshWorld.PointWhereItStandsArrivesAtOnce", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.PointWhereItStandsArrivesAtOnce", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce::RunTest(const FString& Parameters)
 {
@@ -144,7 +144,7 @@ bool FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IslandFailsWithNoPath, "EcoSim.Locomotion.NavMeshWorld.IslandFailsWithNoPath", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IslandFailsWithNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IslandFailsWithNoPath", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_IslandFailsWithNoPath::RunTest(const FString& Parameters)
 {
@@ -159,7 +159,7 @@ bool FEcoNavMeshWorldTest_IslandFailsWithNoPath::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ControllerFilterIsUsed, "EcoSim.Locomotion.NavMeshWorld.ControllerFilterIsUsed", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ControllerFilterIsUsed, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ControllerFilterIsUsed", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_ControllerFilterIsUsed::RunTest(const FString& Parameters)
 {
@@ -172,7 +172,7 @@ bool FEcoNavMeshWorldTest_ControllerFilterIsUsed::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_StopHaltsTheCreature, "EcoSim.Locomotion.NavMeshWorld.StopHaltsTheCreature", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_StopHaltsTheCreature, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.StopHaltsTheCreature", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_StopHaltsTheCreature::RunTest(const FString& Parameters)
 {
@@ -190,7 +190,7 @@ bool FEcoNavMeshWorldTest_StopHaltsTheCreature::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewOrderReplacesMovingOne, "EcoSim.Locomotion.NavMeshWorld.NewOrderReplacesMovingOne", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewOrderReplacesMovingOne, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewOrderReplacesMovingOne", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_NewOrderReplacesMovingOne::RunTest(const FString& Parameters)
 {
@@ -213,7 +213,7 @@ bool FEcoNavMeshWorldTest_NewOrderReplacesMovingOne::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetLeavingFailsTheMove, "EcoSim.Locomotion.NavMeshWorld.TargetLeavingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetLeavingFailsTheMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetLeavingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_TargetLeavingFailsTheMove::RunTest(const FString& Parameters)
 {
@@ -234,7 +234,7 @@ bool FEcoNavMeshWorldTest_TargetLeavingFailsTheMove::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RaisedTargetEndsStuck, "EcoSim.Locomotion.NavMeshWorld.RaisedTargetEndsStuck", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RaisedTargetEndsStuck, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RaisedTargetEndsStuck", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Parameters)
 {
@@ -252,7 +252,7 @@ bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_CreatureTargetIsReached, "EcoSim.Locomotion.NavMeshWorld.CreatureTargetIsReached", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_CreatureTargetIsReached, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.CreatureTargetIsReached", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_CreatureTargetIsReached::RunTest(const FString& Parameters)
 {
@@ -270,7 +270,7 @@ bool FEcoNavMeshWorldTest_CreatureTargetIsReached::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_BumpingTheTargetArrives, "EcoSim.Locomotion.NavMeshWorld.BumpingTheTargetArrives", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_BumpingTheTargetArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.BumpingTheTargetArrives", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parameters)
 {
@@ -289,7 +289,7 @@ bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetRadiusIsNotAdded, "EcoSim.Locomotion.NavMeshWorld.TargetRadiusIsNotAdded", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetRadiusIsNotAdded, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetRadiusIsNotAdded", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_TargetRadiusIsNotAdded::RunTest(const FString& Parameters)
 {
@@ -308,7 +308,7 @@ bool FEcoNavMeshWorldTest_TargetRadiusIsNotAdded::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_UnpossessingFailsTheMove, "EcoSim.Locomotion.NavMeshWorld.UnpossessingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_UnpossessingFailsTheMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.UnpossessingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_UnpossessingFailsTheMove::RunTest(const FString& Parameters)
 {
@@ -324,7 +324,7 @@ bool FEcoNavMeshWorldTest_UnpossessingFailsTheMove::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RemovingTheLocomotionEndsItsMove, "EcoSim.Locomotion.NavMeshWorld.RemovingTheLocomotionEndsItsMove", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RemovingTheLocomotionEndsItsMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RemovingTheLocomotionEndsItsMove", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_RemovingTheLocomotionEndsItsMove::RunTest(const FString& Parameters)
 {
@@ -344,7 +344,7 @@ bool FEcoNavMeshWorldTest_RemovingTheLocomotionEndsItsMove::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_DestroyingAMovingCreatureIsSafe, "EcoSim.Locomotion.NavMeshWorld.DestroyingAMovingCreatureIsSafe", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_DestroyingAMovingCreatureIsSafe, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.DestroyingAMovingCreatureIsSafe", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_DestroyingAMovingCreatureIsSafe::RunTest(const FString& Parameters)
 {

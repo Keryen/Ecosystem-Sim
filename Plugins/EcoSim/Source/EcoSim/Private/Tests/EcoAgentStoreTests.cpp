@@ -21,7 +21,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentStoreTest_Fatigue, "Need.Test.AgentStore.Fatigue");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddCreatesNeeds, "EcoSim.Agents.Store.AddCreatesNeeds", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddCreatesNeeds, EcoSimTests::FTestBase, "EcoSim.Agents.Store.AddCreatesNeeds", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 {
@@ -60,7 +60,7 @@ bool FEcoAgentStoreTest_AddCreatesNeeds::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKnowsItsHandle, "EcoSim.Agents.Store.CreatureKnowsItsHandle", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKnowsItsHandle, EcoSimTests::FTestBase, "EcoSim.Agents.Store.CreatureKnowsItsHandle", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_CreatureKnowsItsHandle::RunTest(const FString& Parameters)
 {
@@ -77,7 +77,7 @@ bool FEcoAgentStoreTest_CreatureKnowsItsHandle::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedHandleFindsNothing, "EcoSim.Agents.Store.RemovedHandleFindsNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedHandleFindsNothing, EcoSimTests::FTestBase, "EcoSim.Agents.Store.RemovedHandleFindsNothing", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_RemovedHandleFindsNothing::RunTest(const FString& Parameters)
 {
@@ -91,7 +91,7 @@ bool FEcoAgentStoreTest_RemovedHandleFindsNothing::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReusedSlotRejectsOldHandle, "EcoSim.Agents.Store.ReusedSlotRejectsOldHandle", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReusedSlotRejectsOldHandle, EcoSimTests::FTestBase, "EcoSim.Agents.Store.ReusedSlotRejectsOldHandle", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Parameters)
 {
@@ -117,7 +117,7 @@ bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_InvalidHandlesFindNothing, "EcoSim.Agents.Store.InvalidHandlesFindNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_InvalidHandlesFindNothing, EcoSimTests::FTestBase, "EcoSim.Agents.Store.InvalidHandlesFindNothing", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_InvalidHandlesFindNothing::RunTest(const FString& Parameters)
 {
@@ -139,7 +139,7 @@ bool FEcoAgentStoreTest_InvalidHandlesFindNothing::RunTest(const FString& Parame
 }
 
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ForEachVisitsLiveCreatures, "EcoSim.Agents.Store.ForEachVisitsLiveCreatures", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ForEachVisitsLiveCreatures, EcoSimTests::FTestBase, "EcoSim.Agents.Store.ForEachVisitsLiveCreatures", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_ForEachVisitsLiveCreatures::RunTest(const FString& Parameters)
 {
@@ -157,7 +157,7 @@ bool FEcoAgentStoreTest_ForEachVisitsLiveCreatures::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState, "EcoSim.Agents.Store.RemovingSelfDuringForEachKeepsState", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState, EcoSimTests::FTestBase, "EcoSim.Agents.Store.RemovingSelfDuringForEachKeepsState", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FString& Parameters)
 {
@@ -199,7 +199,7 @@ bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited, "EcoSim.Agents.Store.RemovedBeforeItsTurnIsNotVisited", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited, EcoSimTests::FTestBase, "EcoSim.Agents.Store.RemovedBeforeItsTurnIsNotVisited", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited::RunTest(const FString& Parameters)
 {
@@ -226,7 +226,7 @@ bool FEcoAgentStoreTest_RemovedBeforeItsTurnIsNotVisited::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddingDuringForEachMovesNothing, "EcoSim.Agents.Store.AddingDuringForEachMovesNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddingDuringForEachMovesNothing, EcoSimTests::FTestBase, "EcoSim.Agents.Store.AddingDuringForEachMovesNothing", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& Parameters)
 {
@@ -266,7 +266,7 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddStaggersFirstReScore, "EcoSim.Agents.Store.AddStaggersFirstReScore", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddStaggersFirstReScore, EcoSimTests::FTestBase, "EcoSim.Agents.Store.AddStaggersFirstReScore", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_AddStaggersFirstReScore::RunTest(const FString& Parameters)
 {
@@ -297,7 +297,7 @@ bool FEcoAgentStoreTest_AddStaggersFirstReScore::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot, "EcoSim.Agents.Store.AddedDuringForEachWaitsEvenInFreeSlot", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot, EcoSimTests::FTestBase, "EcoSim.Agents.Store.AddedDuringForEachWaitsEvenInFreeSlot", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FString& Parameters)
 {
@@ -322,7 +322,7 @@ bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives, "EcoSim.Agents.Store.AddedAndRemovedInOneLoopNeverLives", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives, EcoSimTests::FTestBase, "EcoSim.Agents.Store.AddedAndRemovedInOneLoopNeverLives", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives::RunTest(const FString& Parameters)
 {
@@ -350,7 +350,7 @@ bool FEcoAgentStoreTest_AddedAndRemovedInOneLoopNeverLives::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_WrongGenerationCancelsNothing, "EcoSim.Agents.Store.WrongGenerationCancelsNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_WrongGenerationCancelsNothing, EcoSimTests::FTestBase, "EcoSim.Agents.Store.WrongGenerationCancelsNothing", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Parameters)
 {
@@ -406,7 +406,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop, "EcoSim.Agents.Store.ReportsObjectsOfCreaturesChangingDuringLoop", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop, EcoSimTests::FTestBase, "EcoSim.Agents.Store.ReportsObjectsOfCreaturesChangingDuringLoop", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(const FString& Parameters)
 {
@@ -433,7 +433,7 @@ bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(con
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKeepsItsLocomotion, "EcoSim.Agents.Store.CreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKeepsItsLocomotion, EcoSimTests::FTestBase, "EcoSim.Agents.Store.CreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_CreatureKeepsItsLocomotion::RunTest(const FString& Parameters)
 {

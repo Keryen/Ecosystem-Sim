@@ -50,7 +50,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_RunsActionsInOrder, "EcoSim.Actions.Execution.RunsActionsInOrder", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_RunsActionsInOrder, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.RunsActionsInOrder", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_RunsActionsInOrder::RunTest(const FString& Parameters)
 {
@@ -81,7 +81,7 @@ bool FEcoPlanExecutionTest_RunsActionsInOrder::RunTest(const FString& Parameters
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_InstantActionsChainInOneFrame, "EcoSim.Actions.Execution.InstantActionsChainInOneFrame", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_InstantActionsChainInOneFrame, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.InstantActionsChainInOneFrame", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_InstantActionsChainInOneFrame::RunTest(const FString& Parameters)
 {
@@ -96,7 +96,7 @@ bool FEcoPlanExecutionTest_InstantActionsChainInOneFrame::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_SuccessAppliesEffects, "EcoSim.Actions.Execution.SuccessAppliesEffects", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_SuccessAppliesEffects, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.SuccessAppliesEffects", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_SuccessAppliesEffects::RunTest(const FString& Parameters)
 {
@@ -119,7 +119,7 @@ bool FEcoPlanExecutionTest_SuccessAppliesEffects::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FactInBothEffectsEndsTrue, "EcoSim.Actions.Execution.FactInBothEffectsEndsTrue", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FactInBothEffectsEndsTrue, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FactInBothEffectsEndsTrue", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_FactInBothEffectsEndsTrue::RunTest(const FString& Parameters)
 {
@@ -135,7 +135,7 @@ bool FEcoPlanExecutionTest_FactInBothEffectsEndsTrue::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailureDiscouragesGoal, "EcoSim.Actions.Execution.FailureDiscouragesGoal", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailureDiscouragesGoal, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FailureDiscouragesGoal", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parameters)
 {
@@ -162,7 +162,7 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning, "EcoSim.Actions.Execution.InstanceDataOnlyWhileRunning", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.InstanceDataOnlyWhileRunning", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& Parameters)
 {
@@ -180,7 +180,7 @@ bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoPlanRunsNothing, "EcoSim.Actions.Execution.NoPlanRunsNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoPlanRunsNothing, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoPlanRunsNothing", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_NoPlanRunsNothing::RunTest(const FString& Parameters)
 {
@@ -194,7 +194,7 @@ bool FEcoPlanExecutionTest_NoPlanRunsNothing::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFailsPlan, "EcoSim.Actions.Execution.EmptyActionSlotFailsPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.EmptyActionSlotFailsPlan", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Parameters)
 {
@@ -211,7 +211,7 @@ bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan, "EcoSim.Actions.Execution.ActionIndexOutOfRangeFailsPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionIndexOutOfRangeFailsPlan", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString& Parameters)
 {
@@ -258,7 +258,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedHighFails, "EcoSim.Actions.Execution.ActionLeavingNeedHighFails", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedHighFails, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionLeavingNeedHighFails", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Parameters)
 {
@@ -277,7 +277,7 @@ bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds, "EcoSim.Actions.Execution.ActionLeavingNeedBelowThresholdSucceeds", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionLeavingNeedBelowThresholdSucceeds", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds::RunTest(const FString& Parameters)
 {
@@ -342,7 +342,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough, "EcoSim.Actions.Execution.GoalWithoutPlanFallsThrough", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalWithoutPlanFallsThrough", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& Parameters)
 {
@@ -362,7 +362,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan, "EcoSim.Actions.Execution.NoGoalWhenNoScoringGoalHasAPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoGoalWhenNoScoringGoalHasAPlan", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FString& Parameters)
 {
@@ -384,7 +384,7 @@ bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyPlanCountsAsMet, "EcoSim.Actions.Execution.EmptyPlanCountsAsMet", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyPlanCountsAsMet, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.EmptyPlanCountsAsMet", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_EmptyPlanCountsAsMet::RunTest(const FString& Parameters)
 {
@@ -407,7 +407,7 @@ bool FEcoPlanExecutionTest_EmptyPlanCountsAsMet::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_RunningPlanKeptWhileItsGoalLeads, "EcoSim.Actions.Execution.RunningPlanKeptWhileItsGoalLeads", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_RunningPlanKeptWhileItsGoalLeads, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.RunningPlanKeptWhileItsGoalLeads", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_RunningPlanKeptWhileItsGoalLeads::RunTest(const FString& Parameters)
 {
@@ -426,7 +426,7 @@ bool FEcoPlanExecutionTest_RunningPlanKeptWhileItsGoalLeads::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_BetterGoalAbortsRunningAction, "EcoSim.Actions.Execution.BetterGoalAbortsRunningAction", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_BetterGoalAbortsRunningAction, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.BetterGoalAbortsRunningAction", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_BetterGoalAbortsRunningAction::RunTest(const FString& Parameters)
 {
@@ -455,7 +455,7 @@ bool FEcoPlanExecutionTest_BetterGoalAbortsRunningAction::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt, "EcoSim.Actions.Execution.GoalWithoutPlanDoesNotInterrupt", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalWithoutPlanDoesNotInterrupt", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FString& Parameters)
 {
@@ -476,7 +476,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange, "EcoSim.Actions.Execution.GoalWithoutPlanInterruptsOnceItsFactsChange", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalWithoutPlanInterruptsOnceItsFactsChange", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange::RunTest(const FString& Parameters)
 {
@@ -501,7 +501,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange::RunTest(
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction, "EcoSim.Actions.Execution.GoalDroppingToZeroAbortsRunningAction", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalDroppingToZeroAbortsRunningAction", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const FString& Parameters)
 {
@@ -521,7 +521,7 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes, "EcoSim.Actions.Execution.ActionRelievingItsNeedEarlyStillFinishes", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionRelievingItsNeedEarlyStillFinishes", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(const FString& Parameters)
 {
@@ -557,7 +557,7 @@ bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(con
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry, "EcoSim.Actions.Execution.FailedGoalWaitsOneIntervalBeforeRetry", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FailedGoalWaitsOneIntervalBeforeRetry", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const FString& Parameters)
 {
@@ -586,7 +586,7 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate, "EcoSim.Actions.Execution.TwoFailingGoalsDoNotAlternate", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.TwoFailingGoalsDoNotAlternate", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString& Parameters)
 {
@@ -628,7 +628,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortEndsRunningActionOnce, "EcoSim.Actions.Execution.AbortEndsRunningActionOnce", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortEndsRunningActionOnce, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortEndsRunningActionOnce", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortEndsRunningActionOnce::RunTest(const FString& Parameters)
 {
@@ -647,7 +647,7 @@ bool FEcoPlanExecutionTest_AbortEndsRunningActionOnce::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall, "EcoSim.Actions.Execution.AbortFromInsideStartWaitsForTheCall", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortFromInsideStartWaitsForTheCall", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall::RunTest(const FString& Parameters)
 {
@@ -664,7 +664,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideStartWaitsForTheCall::RunTest(const FS
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut, "EcoSim.Actions.Execution.AbortIsForgottenOnceCarriedOut", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortIsForgottenOnceCarriedOut", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut::RunTest(const FString& Parameters)
 {
@@ -683,7 +683,7 @@ bool FEcoPlanExecutionTest_AbortIsForgottenOnceCarriedOut::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult, "EcoSim.Actions.Execution.AbortFromInsideTickIgnoresItsResult", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortFromInsideTickIgnoresItsResult", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult::RunTest(const FString& Parameters)
 {
@@ -701,7 +701,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideTickIgnoresItsResult::RunTest(const FS
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult, "EcoSim.Actions.Execution.AbortFromInsideEndIgnoresItsResult", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortFromInsideEndIgnoresItsResult", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult::RunTest(const FString& Parameters)
 {
@@ -718,7 +718,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndIgnoresItsResult::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch, "EcoSim.Actions.Execution.AbortFromInsideEndStopsGoalSwitch", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortFromInsideEndStopsGoalSwitch", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch::RunTest(const FString& Parameters)
 {
@@ -739,7 +739,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndStopsGoalSwitch::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction, "EcoSim.Actions.Execution.AbortFromInsideEndOfFailedAction", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortFromInsideEndOfFailedAction", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction::RunTest(const FString& Parameters)
 {
@@ -774,7 +774,7 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailureWithoutReasonNamesAction, "EcoSim.Actions.Execution.FailureWithoutReasonNamesAction", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FailureWithoutReasonNamesAction, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FailureWithoutReasonNamesAction", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_FailureWithoutReasonNamesAction::RunTest(const FString& Parameters)
 {
@@ -794,7 +794,7 @@ bool FEcoPlanExecutionTest_FailureWithoutReasonNamesAction::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_HeldBackGoalSaysWhy, "EcoSim.Actions.Execution.HeldBackGoalSaysWhy", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_HeldBackGoalSaysWhy, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.HeldBackGoalSaysWhy", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameters)
 {
@@ -833,7 +833,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReachesCreatureLocomotion, "EcoSim.Actions.Execution.ActionReachesCreatureLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReachesCreatureLocomotion, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionReachesCreatureLocomotion", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionReachesCreatureLocomotion::RunTest(const FString& Parameters)
 {
@@ -851,7 +851,7 @@ bool FEcoPlanExecutionTest_ActionReachesCreatureLocomotion::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull, "EcoSim.Actions.Execution.NoLocomotionReachesActionAsNull", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoLocomotionReachesActionAsNull", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull::RunTest(const FString& Parameters)
 {

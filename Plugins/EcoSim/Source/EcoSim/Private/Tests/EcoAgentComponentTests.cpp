@@ -15,7 +15,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentComponentTest_Thirst, "Need.Test.AgentComponent.Thirst");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_AddsCreatureOnBeginPlay, "EcoSim.Agents.Component.AddsCreatureOnBeginPlay", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_AddsCreatureOnBeginPlay, EcoSimTests::FTestBase, "EcoSim.Agents.Component.AddsCreatureOnBeginPlay", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_AddsCreatureOnBeginPlay::RunTest(const FString& Parameters)
 {
@@ -51,7 +51,7 @@ bool FEcoAgentComponentTest_AddsCreatureOnBeginPlay::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_RemovesCreatureOnEndPlay, "EcoSim.Agents.Component.RemovesCreatureOnEndPlay", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_RemovesCreatureOnEndPlay, EcoSimTests::FTestBase, "EcoSim.Agents.Component.RemovesCreatureOnEndPlay", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_RemovesCreatureOnEndPlay::RunTest(const FString& Parameters)
 {
@@ -74,7 +74,7 @@ bool FEcoAgentComponentTest_RemovesCreatureOnEndPlay::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_SubsystemRescoresGoals, "EcoSim.Agents.Component.SubsystemRescoresGoals", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_SubsystemRescoresGoals, EcoSimTests::FTestBase, "EcoSim.Agents.Component.SubsystemRescoresGoals", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_SubsystemRescoresGoals::RunTest(const FString& Parameters)
 {
@@ -109,7 +109,7 @@ bool FEcoAgentComponentTest_SubsystemRescoresGoals::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_CreatureKeepsItsDefinitions, "EcoSim.Agents.Component.CreatureKeepsItsDefinitions", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_CreatureKeepsItsDefinitions, EcoSimTests::FTestBase, "EcoSim.Agents.Component.CreatureKeepsItsDefinitions", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& Parameters)
 {
@@ -142,7 +142,7 @@ bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_FindsCreatureLocomotion, "EcoSim.Agents.Component.FindsCreatureLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_FindsCreatureLocomotion, EcoSimTests::FTestBase, "EcoSim.Agents.Component.FindsCreatureLocomotion", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_FindsCreatureLocomotion::RunTest(const FString& Parameters)
 {

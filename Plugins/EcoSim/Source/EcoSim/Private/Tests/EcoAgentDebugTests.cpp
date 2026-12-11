@@ -19,7 +19,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Explore, "Goal.Test.AgentDebug.Explore");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesNeedsByName, "EcoSim.Agents.Debug.DescribesNeedsByName", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesNeedsByName, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesNeedsByName", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesNeedsByName::RunTest(const FString& Parameters)
 {
@@ -46,7 +46,7 @@ bool FEcoAgentDebugTest_DescribesNeedsByName::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesGoalsInRankOrder, "EcoSim.Agents.Debug.DescribesGoalsInRankOrder", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesGoalsInRankOrder, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesGoalsInRankOrder", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parameters)
 {
@@ -85,7 +85,7 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_OverdueRescoreShowsZero, "EcoSim.Agents.Debug.OverdueRescoreShowsZero", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_OverdueRescoreShowsZero, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.OverdueRescoreShowsZero", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_OverdueRescoreShowsZero::RunTest(const FString& Parameters)
 {
@@ -112,7 +112,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesRunningPlan, "EcoSim.Agents.Debug.DescribesRunningPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesRunningPlan, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesRunningPlan", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 {
@@ -131,7 +131,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_NoPlanSaysWhy, "EcoSim.Agents.Debug.NoPlanSaysWhy", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_NoPlanSaysWhy, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.NoPlanSaysWhy", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 {
@@ -154,7 +154,7 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned, "EcoSim.Agents.Debug.DescribesHowEachGoalWasPlanned", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesHowEachGoalWasPlanned", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& Parameters)
 {
@@ -193,7 +193,7 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastFailure, "EcoSim.Agents.Debug.DescribesLastFailure", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastFailure, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesLastFailure", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 {
@@ -211,7 +211,7 @@ bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SurvivesSerialization, "EcoSim.Agents.Debug.SurvivesSerialization", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SurvivesSerialization, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.SurvivesSerialization", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters)
 {

@@ -28,6 +28,22 @@ namespace EcoSimTests
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	/**
+	 * Every EcoSim test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
+	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Each
+	 * EcoSim ensure follows a warning, so a check that relies on an ensure still fails once the ensure is used up.
+	 */
+	class FTestBase : public FAutomationTestBase
+	{
+	public:
+		using FAutomationTestBase::FAutomationTestBase;
+
+		virtual bool ElevateLogWarningsToErrors() override
+		{
+			return true;
+		}
+	};
+
+	/**
 	 * A game world that has begun play, with no game mode or map, destroyed when the helper goes out of scope.
 	 * Setup and teardown follow CQTest's FActorTestSpawner; BeginPlay is routed through the world settings, as
 	 * a game mode would, so actors spawned into it begin play at once. A navigation system is added as

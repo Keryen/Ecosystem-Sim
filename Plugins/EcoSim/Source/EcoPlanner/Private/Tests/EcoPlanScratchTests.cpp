@@ -9,7 +9,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ReuseMatchesFresh, "EcoSim.Planner.Scratch.ReuseMatchesFresh", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ReuseMatchesFresh, EcoPlannerTests::FTestBase, "EcoSim.Planner.Scratch.ReuseMatchesFresh", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 {
@@ -42,7 +42,7 @@ bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ReportsNodesUsed, "EcoSim.Planner.Scratch.ReportsNodesUsed", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ReportsNodesUsed, EcoPlannerTests::FTestBase, "EcoSim.Planner.Scratch.ReportsNodesUsed", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanScratchTest_ReportsNodesUsed::RunTest(const FString& Parameters)
 {
@@ -66,7 +66,7 @@ bool FEcoPlanScratchTest_ReportsNodesUsed::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds, "EcoSim.Planner.Scratch.ResetWhenGoalAlreadyHolds", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds, EcoPlannerTests::FTestBase, "EcoSim.Planner.Scratch.ResetWhenGoalAlreadyHolds", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds::RunTest(const FString& Parameters)
 {
@@ -90,7 +90,7 @@ bool FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_CapacityIsKept, "EcoSim.Planner.Scratch.CapacityIsKept", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanScratchTest_CapacityIsKept, EcoPlannerTests::FTestBase, "EcoSim.Planner.Scratch.CapacityIsKept", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 {

@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoPlanAction.h"
+#include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
@@ -99,7 +100,7 @@ namespace
 	}
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions20, "EcoSim.Benchmark.Search.Actions20", BenchmarkFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions20, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Actions20", BenchmarkFlags)
 
 bool FEcoPlanBenchmark_Actions20::RunTest(const FString& Parameters)
 {
@@ -107,7 +108,7 @@ bool FEcoPlanBenchmark_Actions20::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions50, "EcoSim.Benchmark.Search.Actions50", BenchmarkFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions50, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Actions50", BenchmarkFlags)
 
 bool FEcoPlanBenchmark_Actions50::RunTest(const FString& Parameters)
 {
@@ -115,7 +116,7 @@ bool FEcoPlanBenchmark_Actions50::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions100, "EcoSim.Benchmark.Search.Actions100", BenchmarkFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Actions100, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Actions100", BenchmarkFlags)
 
 bool FEcoPlanBenchmark_Actions100::RunTest(const FString& Parameters)
 {
@@ -123,7 +124,7 @@ bool FEcoPlanBenchmark_Actions100::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Scaling, "EcoSim.Benchmark.Search.Scaling", BenchmarkFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Scaling, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Scaling", BenchmarkFlags)
 
 bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 {
@@ -162,7 +163,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Competition, "EcoSim.Benchmark.Search.Competition", BenchmarkFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Competition, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Competition", BenchmarkFlags)
 
 bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 {

@@ -7,7 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoMoveRequestTest_GoneTargetStillCountsAsSet, "EcoSim.Locomotion.Request.GoneTargetStillCountsAsSet", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveRequestTest_GoneTargetStillCountsAsSet, EcoSimTests::FTestBase, "EcoSim.Locomotion.Request.GoneTargetStillCountsAsSet", EcoSimTests::TestFlags)
 
 bool FEcoMoveRequestTest_GoneTargetStillCountsAsSet::RunTest(const FString& Parameters)
 {

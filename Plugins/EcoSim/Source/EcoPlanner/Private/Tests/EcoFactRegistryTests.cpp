@@ -18,7 +18,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_Lying, "Test.Fact.Lying");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, "EcoSim.Planner.Registry.AssignsSequentialIds", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.AssignsSequentialIds", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_AssignsSequentialIds::RunTest(const FString& Parameters)
 {
@@ -30,7 +30,7 @@ bool FEcoFactRegistryTest_AssignsSequentialIds::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegisterIsIdempotent, "EcoSim.Planner.Registry.RegisterIsIdempotent", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegisterIsIdempotent, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.RegisterIsIdempotent", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_RegisterIsIdempotent::RunTest(const FString& Parameters)
 {
@@ -44,7 +44,7 @@ bool FEcoFactRegistryTest_RegisterIsIdempotent::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_FindUnknownReturnsNone, "EcoSim.Planner.Registry.FindUnknownReturnsNone", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_FindUnknownReturnsNone, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.FindUnknownReturnsNone", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_FindUnknownReturnsNone::RunTest(const FString& Parameters)
 {
@@ -54,7 +54,7 @@ bool FEcoFactRegistryTest_FindUnknownReturnsNone::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_GetTagRoundTrips, "EcoSim.Planner.Registry.GetTagRoundTrips", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_GetTagRoundTrips, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.GetTagRoundTrips", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
 {
@@ -67,7 +67,7 @@ bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RefusesMoreThanMaxFacts, "EcoSim.Planner.Registry.RefusesMoreThanMaxFacts", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RefusesMoreThanMaxFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.RefusesMoreThanMaxFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_RefusesMoreThanMaxFacts::RunTest(const FString& Parameters)
 {
@@ -88,7 +88,7 @@ bool FEcoFactRegistryTest_RefusesMoreThanMaxFacts::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse, "EcoSim.Planner.Registry.ExclusiveGroupMakesOthersFalse", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.ExclusiveGroupMakesOthersFalse", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString& Parameters)
 {
@@ -104,7 +104,7 @@ bool FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupsCombine, "EcoSim.Planner.Registry.ExclusiveGroupsCombine", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupsCombine, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.ExclusiveGroupsCombine", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_ExclusiveGroupsCombine::RunTest(const FString& Parameters)
 {
@@ -121,7 +121,7 @@ bool FEcoFactRegistryTest_ExclusiveGroupsCombine::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupIgnoresUnknownIds, "EcoSim.Planner.Registry.ExclusiveGroupIgnoresUnknownIds", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_ExclusiveGroupIgnoresUnknownIds, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.ExclusiveGroupIgnoresUnknownIds", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_ExclusiveGroupIgnoresUnknownIds::RunTest(const FString& Parameters)
 {

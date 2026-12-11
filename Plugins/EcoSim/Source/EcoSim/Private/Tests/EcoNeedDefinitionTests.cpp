@@ -8,7 +8,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate, "EcoSim.Needs.Definition.RateComesFromSecondsToDesperate", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.RateComesFromSecondsToDesperate", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate::RunTest(const FString& Parameters)
 {
@@ -23,7 +23,7 @@ bool FEcoNeedDefinitionTest_RateComesFromSecondsToDesperate::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum, "EcoSim.Needs.Definition.ZeroSecondsUsesMinimum", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.ZeroSecondsUsesMinimum", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum::RunTest(const FString& Parameters)
 {
@@ -38,7 +38,7 @@ bool FEcoNeedDefinitionTest_ZeroSecondsUsesMinimum::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_DefaultUrgencyIsLinear, "EcoSim.Needs.Definition.DefaultUrgencyIsLinear", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_DefaultUrgencyIsLinear, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.DefaultUrgencyIsLinear", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_DefaultUrgencyIsLinear::RunTest(const FString& Parameters)
 {
@@ -50,7 +50,7 @@ bool FEcoNeedDefinitionTest_DefaultUrgencyIsLinear::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyFollowsCurve, "EcoSim.Needs.Definition.UrgencyFollowsCurve", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyFollowsCurve, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.UrgencyFollowsCurve", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_UrgencyFollowsCurve::RunTest(const FString& Parameters)
 {
@@ -66,7 +66,7 @@ bool FEcoNeedDefinitionTest_UrgencyFollowsCurve::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyStaysInRange, "EcoSim.Needs.Definition.UrgencyStaysInRange", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyStaysInRange, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.UrgencyStaysInRange", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_UrgencyStaysInRange::RunTest(const FString& Parameters)
 {

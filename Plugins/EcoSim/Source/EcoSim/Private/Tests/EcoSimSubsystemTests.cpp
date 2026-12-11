@@ -15,7 +15,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_KeepsCreatureObjectsAlive, "EcoSim.Agents.Subsystem.KeepsCreatureObjectsAlive", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_KeepsCreatureObjectsAlive, EcoSimTests::FTestBase, "EcoSim.Agents.Subsystem.KeepsCreatureObjectsAlive", EcoSimTests::TestFlags)
 
 bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Parameters)
 {
@@ -57,7 +57,7 @@ bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_ActionsGetTheirSubsystem, "EcoSim.Agents.Subsystem.ActionsGetTheirSubsystem", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_ActionsGetTheirSubsystem, EcoSimTests::FTestBase, "EcoSim.Agents.Subsystem.ActionsGetTheirSubsystem", EcoSimTests::TestFlags)
 
 bool FEcoSimSubsystemTest_ActionsGetTheirSubsystem::RunTest(const FString& Parameters)
 {
@@ -104,7 +104,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_SubsystemTest_Fed, "Fact.Test.Subsystem.Fed");
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem, "EcoSim.Agents.Subsystem.GoalSwitchGivesEndItsSubsystem", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem, EcoSimTests::FTestBase, "EcoSim.Agents.Subsystem.GoalSwitchGivesEndItsSubsystem", EcoSimTests::TestFlags)
 
 bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString& Parameters)
 {
@@ -160,7 +160,7 @@ bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion, "EcoSim.Agents.Subsystem.AddedCreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion, EcoSimTests::FTestBase, "EcoSim.Agents.Subsystem.AddedCreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
 
 bool FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion::RunTest(const FString& Parameters)
 {
