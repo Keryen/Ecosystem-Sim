@@ -98,9 +98,6 @@ private:
 	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
-	/** Logs Problem after the creature's name, the first time Key comes up: a reason it cannot move, or a misused call. */
-	void WarnOnce(const FName Key, const TCHAR* Problem);
-
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
 

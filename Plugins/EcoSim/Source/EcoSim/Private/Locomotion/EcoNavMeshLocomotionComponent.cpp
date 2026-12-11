@@ -159,11 +159,14 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Controller->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation ? Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin) : nullptr;
-	const bool bRadiusIsPositive = Radius > 0.f;
-	if (!bRadiusIsPositive)
+	if (Radius <= 0.f)
 	{
-		const FString Misuse = FString::Printf(TEXT("was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), Radius);
-		WarnOnce(TEXT("RadiusNotPositive"), *Misuse);
+		const FName Misuse = TEXT("RadiusNotPositive");
+		if (!WarnedProblems.Contains(Misuse))
+		{
+			WarnedProblems.Add(Misuse);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius);
+		}
 	}
 	else if (NavData)
 	{
@@ -346,35 +349,31 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 
 FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const AAIController* const Controller)
 {
+	FName Reason;
+	const TCHAR* Problem = nullptr;
 	if (!Controller)
 	{
-		WarnOnce(EcoNavMeshFailure::NoController, TEXT("cannot move: it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned."));
-		return EcoNavMeshFailure::NoController;
+		Reason = EcoNavMeshFailure::NoController;
+		Problem = TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned.");
 	}
-
-	if (!Pawn->FindComponentByInterface<INavMovementInterface>())
+	else if (!Pawn->FindComponentByInterface<INavMovementInterface>())
 	{
-		WarnOnce(EcoNavMeshFailure::NoMovement, TEXT("cannot move: its pawn has no movement component its AI controller can drive, such as Character Movement."));
-		return EcoNavMeshFailure::NoMovement;
+		Reason = EcoNavMeshFailure::NoMovement;
+		Problem = TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement.");
 	}
-
-	if (!GetWorld()->GetNavigationSystem())
+	else if (!GetWorld()->GetNavigationSystem())
 	{
 		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
 		// as arrived, and anywhere else the move fails with no reason given.
-		WarnOnce(EcoNavMeshFailure::NoNavigation, TEXT("cannot move: its world has no navigation system. Check Enable Navigation System in the level's World Settings."));
-		return EcoNavMeshFailure::NoNavigation;
+		Reason = EcoNavMeshFailure::NoNavigation;
+		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}
 
-	return NAME_None;
-}
-
-void UEcoNavMeshLocomotionComponent::WarnOnce(const FName Key, const TCHAR* const Problem)
-{
-	bool bAlreadyWarned = false;
-	WarnedProblems.Add(Key, &bAlreadyWarned);
-	if (!bAlreadyWarned)
+	if (!Reason.IsNone() && !WarnedProblems.Contains(Reason))
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s %s"), *GetOwner()->GetActorNameOrLabel(), Problem);
+		WarnedProblems.Add(Reason);
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s cannot move: %s"), *GetOwner()->GetActorNameOrLabel(), Problem);
 	}
+
+	return Reason;
 }
