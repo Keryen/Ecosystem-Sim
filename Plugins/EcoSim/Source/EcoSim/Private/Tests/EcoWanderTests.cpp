@@ -1,0 +1,290 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "Actions/EcoAction_Wander.h"
+#include "EcoAction.h"
+#include "EcoAgentState.h"
+#include "EcoFakeLocomotion.h"
+#include "EcoSimTests.h"
+#include "Locomotion/EcoGaitTags.h"
+#include "Locomotion/EcoMoveTypes.h"
+#include "Misc/AutomationTest.h"
+#include "StructUtils/InstancedStruct.h"
+#include "UObject/StrongObjectPtr.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_FailsWithoutALocomotion, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.FailsWithoutALocomotion", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_FailsWithoutALocomotion::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoAction_Wander Wander;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Plant;
+	FEcoActionContext Context{ Plant, Data, nullptr, 0.0 };
+
+	const FEcoActionResult Rooted = Wander.Start(Context);
+	TestTrue(TEXT("A creature with no locomotion cannot wander"), Rooted.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("And the debugger says why"), Rooted.Reason, EcoMoveFailure::NoLocomotion);
+
+	Context.Locomotion = Legs.Get();
+	TestTrue(TEXT("With one, it starts"), Wander.Start(Context).Status == EEcoActionStatus::Running);
+	Context.Locomotion = nullptr;
+	const FEcoActionResult Lost = Wander.Tick(Context, 0.1f);
+	TestTrue(TEXT("Losing it while wandering fails the action, as when the actor was destroyed"), Lost.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("For the same reason"), Lost.Reason, EcoMoveFailure::NoLocomotion);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_FirstMoveGoesToThePointInItsGait, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.FirstMoveGoesToThePointInItsGait", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_FirstMoveGoesToThePointInItsGait::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FVector Clearing(300.0, 200.0, 0.0);
+	Legs->Points.Add(FEcoReachablePoint{ .Location = Clearing });
+	FEcoAction_Wander Wander;
+	Wander.Radius = 700.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	TestTrue(TEXT("Wandering keeps its move and pause in per-creature data"), Data.IsValid());
+	TestTrue(TEXT("Starting reports Running"), Wander.Start(Context).Status == EEcoActionStatus::Running);
+	if (!TestEqual(TEXT("Start orders the first move at once, with no pause first"), Legs->Requests.Num(), 1))
+	{
+		return false;
+	}
+
+	const FEcoMoveRequest& Order = Legs->Requests[0];
+	TestEqual(TEXT("The point is asked for within the action's radius"), Legs->PointRadii, TArray<float>{ 700.f });
+	TestEqual(TEXT("The move goes to the point found"), Order.Location, Clearing);
+	TestEqual(TEXT("In the action's gait, a walk by default"), Order.Gait, FGameplayTag(TAG_Gait_Walk));
+	TestFalse(TEXT("Arrival uses the locomotion's default radius"), Order.AcceptanceRadius.IsSet());
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_ArrivalPausesThenMovesOn, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.ArrivalPausesThenMovesOn", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_ArrivalPausesThenMovesOn::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FVector Clearing(300.0, 0.0, 0.0);
+	const FVector Brook(-400.0, 100.0, 0.0);
+	Legs->Points.Add(FEcoReachablePoint{ .Location = Clearing });
+	Legs->Points.Add(FEcoReachablePoint{ .Location = Brook });
+	FEcoAction_Wander Wander;
+	Wander.MinPause = 2.f;
+	Wander.MaxPause = 2.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 10.0, Legs.Get() };
+
+	Wander.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return false;
+	}
+
+	Context.Now = 10.5;
+	TestTrue(TEXT("On its way, it keeps running"), Wander.Tick(Context, 0.5f).Status == EEcoActionStatus::Running);
+	Legs->Arrive(Legs->Moves[0]);
+	Context.Now = 11.0;
+	TestTrue(TEXT("Arriving does not succeed: wandering never does"), Wander.Tick(Context, 0.5f).Status == EEcoActionStatus::Running);
+	Context.Now = 12.9;
+	Wander.Tick(Context, 1.9f);
+	TestEqual(TEXT("It rests for its pause before moving on"), Legs->Requests.Num(), 1);
+	Context.Now = 13.0;
+	TestTrue(TEXT("Then keeps running"), Wander.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
+	if (!TestEqual(TEXT("Once the pause is over, it orders the next point"), Legs->Requests.Num(), 2))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("A new point, found again"), Legs->Requests[1].Location, Brook);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_PausesLastBetweenMinAndMax, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.PausesLastBetweenMinAndMax", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_PausesLastBetweenMinAndMax::RunTest(const FString& Parameters)
+{
+	// The pause is random, so the bounds are checked over many arrivals.
+	constexpr int32 Arrivals = 20;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	for (int32 Point = 0; Point <= Arrivals; ++Point)
+	{
+		Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(100.0 * Point, 0.0, 0.0) });
+	}
+
+	FEcoAction_Wander Wander;
+	Wander.MinPause = 1.f;
+	Wander.MaxPause = 3.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	Wander.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return false;
+	}
+
+	for (int32 Arrival = 1; Arrival <= Arrivals; ++Arrival)
+	{
+		Legs->Arrive(Legs->Moves.Last());
+		const double ArrivedAt = Context.Now;
+		Wander.Tick(Context, 0.f);
+		Context.Now = ArrivedAt + 0.99;
+		Wander.Tick(Context, 0.99f);
+		TestEqual(TEXT("No pause is shorter than Min Pause"), Legs->Requests.Num(), Arrival);
+		Context.Now = ArrivedAt + 3.0;
+		Wander.Tick(Context, 2.01f);
+		TestEqual(TEXT("None is longer than Max Pause"), Legs->Requests.Num(), Arrival + 1);
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_ThirdMissingPointInARowFails, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.ThirdMissingPointInARowFails", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_ThirdMissingPointInARowFails::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	FEcoAction_Wander Wander;
+	Wander.MinPause = 1.f;
+	Wander.MaxPause = 1.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	TestTrue(TEXT("A first point not found is retried"), Wander.Start(Context).Status == EEcoActionStatus::Running);
+	Context.Now = 0.5;
+	Wander.Tick(Context, 0.5f);
+	TestEqual(TEXT("After a pause, not at once"), Legs->PointRadii.Num(), 1);
+	Context.Now = 1.0;
+	TestTrue(TEXT("So is a second"), Wander.Tick(Context, 0.5f).Status == EEcoActionStatus::Running);
+	TestEqual(TEXT("Asked again once the pause is over"), Legs->PointRadii.Num(), 2);
+	Context.Now = 2.0;
+	const FEcoActionResult Third = Wander.Tick(Context, 1.f);
+	TestTrue(TEXT("The third in a row fails the action"), Third.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the reason the locomotion gave"), Third.Reason, EcoMoveFailure::NoReachablePoint);
+	TestEqual(TEXT("No move was ordered"), Legs->Requests.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_NoPathAndStuckAreRetriedUntilAnArrival, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.NoPathAndStuckAreRetriedUntilAnArrival", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_NoPathAndStuckAreRetriedUntilAnArrival::RunTest(const FString& Parameters)
+{
+	// With no pause, a tick sees the move end and the next one orders the next point.
+	constexpr int32 Points = 6;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	for (int32 Point = 0; Point < Points; ++Point)
+	{
+		Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(100.0 * Point, 0.0, 0.0) });
+	}
+
+	FEcoAction_Wander Wander;
+	Wander.MinPause = 0.f;
+	Wander.MaxPause = 0.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	Wander.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return false;
+	}
+
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::NoPath);
+	TestTrue(TEXT("A point with no path is retried"), Wander.Tick(Context, 0.f).Status == EEcoActionStatus::Running);
+	Wander.Tick(Context, 0.f);
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::Stuck);
+	TestTrue(TEXT("So is getting stuck"), Wander.Tick(Context, 0.f).Status == EEcoActionStatus::Running);
+	Wander.Tick(Context, 0.f);
+	Legs->Arrive(Legs->Moves.Last());
+	Wander.Tick(Context, 0.f);
+	Wander.Tick(Context, 0.f);
+	TestEqual(TEXT("Each retry is a new point"), Legs->Requests.Num(), 4);
+
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::NoPath);
+	TestTrue(TEXT("An arrival starts the count again: this is the first failure since"), Wander.Tick(Context, 0.f).Status == EEcoActionStatus::Running);
+	Wander.Tick(Context, 0.f);
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::NoPath);
+	TestTrue(TEXT("The second"), Wander.Tick(Context, 0.f).Status == EEcoActionStatus::Running);
+	Wander.Tick(Context, 0.f);
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::NoPath);
+	const FEcoActionResult Third = Wander.Tick(Context, 0.f);
+	TestTrue(TEXT("The third in a row fails the action"), Third.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the last move's reason"), Third.Reason, EcoMoveFailure::NoPath);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_OtherFailuresFailAtOnce, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.OtherFailuresFailAtOnce", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_OtherFailuresFailAtOnce::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoAction_Wander Wander;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	Wander.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return false;
+	}
+
+	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::Interrupted);
+	const FEcoActionResult Interrupted = Wander.Tick(Context, 0.1f);
+	TestTrue(TEXT("A move something else ended fails the action at once"), Interrupted.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the move's reason"), Interrupted.Reason, EcoMoveFailure::Interrupted);
+
+	// A reason of the locomotion's own, as the NavMesh one gives for a creature set up wrong.
+	const FName NoController(TEXT("NoController"));
+	Legs->Points.Add(FEcoReachablePoint{ .FailureReason = NoController });
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	const FEcoActionResult SetUpWrong = Wander.Start(Context);
+	TestTrue(TEXT("So does a point query failing for a reason other than finding none"), SetUpWrong.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the locomotion's reason"), SetUpWrong.Reason, NoController);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_EndStopsItsMove, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.EndStopsItsMove", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_EndStopsItsMove::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoAction_Wander Wander;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs.Get() };
+
+	Wander.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return false;
+	}
+
+	Wander.End(Context, EEcoActionEnd::Aborted);
+
+	TestEqual(TEXT("Ending the action stops the move it ordered"), Legs->Stops, Legs->Moves);
+	TestEqual(TEXT("So the creature stands still"), Legs->GetStatus(Legs->Moves[0]).FailureReason, EcoMoveFailure::Stopped);
+	return true;
+}
+
+#endif

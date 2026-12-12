@@ -23,7 +23,9 @@ public:
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) override
 	{
 		Requests.Add(Request);
-		return Tracker.Begin();
+		const FEcoMoveId Id = Tracker.Begin();
+		Moves.Add(Id);
+		return Id;
 	}
 
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override
@@ -37,10 +39,18 @@ public:
 		Tracker.Stop(Id);
 	}
 
-	/** Finds no point, as a creature with nowhere to go. */
+	/** Records Radius and gives the next answer the test set in Points; with none left, finds no point. */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override
 	{
-		return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
+		PointRadii.Add(Radius);
+		if (Points.IsEmpty())
+		{
+			return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
+		}
+
+		const FEcoReachablePoint Next = Points[0];
+		Points.RemoveAt(0);
+		return Next;
 	}
 
 	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
@@ -58,8 +68,17 @@ public:
 	/** Every order received, oldest first. */
 	TArray<FEcoMoveRequest> Requests;
 
+	/** The id each order received, in the same order as Requests. */
+	TArray<FEcoMoveId> Moves;
+
 	/** Every id Stop was called with, oldest first. */
 	TArray<FEcoMoveId> Stops;
+
+	/** The answers the point query gives, first one first: a point, or why there is none. */
+	TArray<FEcoReachablePoint> Points;
+
+	/** Every radius the point query was asked with, oldest first. */
+	TArray<float> PointRadii;
 
 private:
 	/** The id rules every locomotion shares. */

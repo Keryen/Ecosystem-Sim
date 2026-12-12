@@ -43,7 +43,7 @@ struct FEcoMoveStatus
 	FName FailureReason;
 };
 
-/** Standard reasons a move fails, or a point query finds no point; a locomotion may add its own. */
+/** Standard reasons a move fails, a point query finds no point, or an action cannot move at all; a locomotion may add its own. */
 namespace EcoMoveFailure
 {
 	/** No path reaches the destination. */
@@ -69,4 +69,7 @@ namespace EcoMoveFailure
 
 	/** A point query found no point the creature can reach within its radius: the area may be boxed in, or the search missed, which is common with small radii (see the locomotion). */
 	ECOSIM_API extern const FName NoReachablePoint;
+
+	/** The creature has nothing that moves it: no locomotion component, or it left play. */
+	ECOSIM_API extern const FName NoLocomotion;
 }
