@@ -134,6 +134,11 @@ FEcoMoveStatus UEcoNavMeshLocomotionComponent::GetStatus(const FEcoMoveId Id) co
 	return Tracker.GetStatus(Id);
 }
 
+FEcoMoveId UEcoNavMeshLocomotionComponent::GetLatestMove() const
+{
+	return Tracker.GetLatest();
+}
+
 void UEcoNavMeshLocomotionComponent::Stop(const FEcoMoveId Id)
 {
 	if (Tracker.Stop(Id))

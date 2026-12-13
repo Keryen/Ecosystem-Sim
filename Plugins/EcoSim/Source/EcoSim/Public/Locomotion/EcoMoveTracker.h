@@ -42,6 +42,9 @@ struct ECOSIM_API FEcoMoveTracker
 	/** True if a move has begun and has not ended. */
 	bool IsMoving() const;
 
+	/** The latest move's id, running or ended; a default id before the first. */
+	FEcoMoveId GetLatest() const;
+
 	/** Names the creature in refusal warnings, so the log says whose locomotion lost a move's id. */
 	void SetOwnerName(const FString& Name);
 

@@ -22,6 +22,21 @@ bool FEcoMoveTrackerTest_NewMoveIsMoving::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_LatestIsTheLastOrder, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.LatestIsTheLastOrder", EcoSimTests::TestFlags)
+
+bool FEcoMoveTrackerTest_LatestIsTheLastOrder::RunTest(const FString& Parameters)
+{
+	FEcoMoveTracker Tracker;
+	TestFalse(TEXT("Before the first order there is no latest move"), Tracker.GetLatest().IsValid());
+
+	Tracker.Begin();
+	const FEcoMoveId Second = Tracker.Begin();
+	Tracker.Arrive(Second);
+
+	TestTrue(TEXT("The latest is the last order, ended or not"), Tracker.GetLatest() == Second);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_FinalStatusIsKept, EcoSimTests::FTestBase, "EcoSim.Locomotion.Tracker.FinalStatusIsKept", EcoSimTests::TestFlags)
 
 bool FEcoMoveTrackerTest_FinalStatusIsKept::RunTest(const FString& Parameters)

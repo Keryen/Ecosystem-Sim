@@ -1,6 +1,6 @@
 # The debug view
 
-The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following and its last failure, by name.
+The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following, its latest move and its last failure, by name.
 
 ## Opening it
 
@@ -25,6 +25,7 @@ Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.
 Plan for Goal.Drink
   GoToWater
 > Drink
+Move 12  Moving
 Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
 ```
 
@@ -40,6 +41,7 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
 - **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
+- **Move**: the latest move order the creature's locomotion took and how it stands: **Moving**, **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.
@@ -52,4 +54,6 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **The best goal is not the one pursued**: read its brackets. **no plan** means its Required Facts can't be reached with the creature's actions from what it believes; check that some action makes each required fact true, and that those actions' preconditions can be met.
 - **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal. With **goals not scored yet**, wait for the next re-score, shown on the line above.
 - **A goal keeps failing**: the Last failure line names the action and its reason.
+- **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.
+- **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed.
 - **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure. A history view comes later.

@@ -96,6 +96,12 @@ public:
 	virtual void Stop(const FEcoMoveId Id) = 0;
 
 	/**
+	 * The id of the latest move ordered, running or ended; a default id before the first. For the debug view: a new
+	 * order replaces the running one without a visible change, so an id climbing fast shows an action spamming orders.
+	 */
+	virtual FEcoMoveId GetLatestMove() const = 0;
+
+	/**
 	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat, and never one
 	 * a move with the locomotion's default arrival would reach without a step. A radius of 0 or less finds none, and one
 	 * smaller than that arrival finds none either. When it finds none it says why: NoReachablePoint (nothing found, which

@@ -99,6 +99,11 @@ bool FEcoMoveTracker::IsMoving() const
 	return LatestId != 0 && LatestStatus.State == EEcoMoveState::Moving;
 }
 
+FEcoMoveId FEcoMoveTracker::GetLatest() const
+{
+	return FEcoMoveId{ LatestId };
+}
+
 bool FEcoMoveTracker::End(const FEcoMoveId Id, const FEcoMoveStatus& Final)
 {
 	const bool bEndsCurrentMove = Id.Value == LatestId && IsMoving();

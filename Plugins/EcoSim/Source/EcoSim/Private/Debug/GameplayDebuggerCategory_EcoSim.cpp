@@ -99,6 +99,16 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 	}
 
+	// The id shows a new order replacing the last one, which the creature's movement may not.
+	if (Info.MoveId == 0)
+	{
+		CanvasContext.Printf(TEXT("{white}Move  {grey}%s"), *Info.MoveStatus);
+	}
+	else
+	{
+		CanvasContext.Printf(TEXT("{white}Move {yellow}%u  {white}%s"), Info.MoveId, *Info.MoveStatus);
+	}
+
 	if (!Info.FailedGoal.IsEmpty())
 	{
 		CanvasContext.Printf(TEXT("{white}Last failure  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Info.FailedGoal, *Info.FailedAction, *Info.FailureReason, Info.SecondsSinceFailure);

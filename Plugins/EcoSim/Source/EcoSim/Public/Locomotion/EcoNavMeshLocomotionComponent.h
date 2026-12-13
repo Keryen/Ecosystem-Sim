@@ -53,6 +53,7 @@ public:
 
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) override;
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
+	virtual FEcoMoveId GetLatestMove() const override;
 	virtual void Stop(const FEcoMoveId Id) override;
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 

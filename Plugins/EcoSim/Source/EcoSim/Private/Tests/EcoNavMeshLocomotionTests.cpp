@@ -11,7 +11,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// These run in worlds without a NavMesh, so every move that gets as far as the engine fails; moves that succeed are
+// These run in worlds without a NavMesh, so every move fails before the creature takes a step; moves that succeed are
 // tested in a world with a NavMesh.
 
 namespace
@@ -194,6 +194,23 @@ bool FEcoNavMeshLocomotionTest_MoveWithoutNavMeshSaysWhy::RunTest(const FString&
 	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestEqual(TEXT("With a navigation system but no NavMesh, a move fails at once, saying why"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
 	TestEqual(TEXT("Every time, with one warning per creature"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LatestMoveIsTheLastOrder, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LatestMoveIsTheLastOrder", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_LatestMoveIsTheLastOrder::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
+	TestFalse(TEXT("Before the first order there is no latest move"), Legs->GetLatestMove().IsValid());
+
+	// With no NavMesh in this world, every order is refused at once; a refused order is still the latest.
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	MoveToPoint(*Legs, FarAway);
+	const FEcoMoveId Second = MoveToPoint(*Legs, FarAway);
+
+	TestTrue(TEXT("The latest move is the last order"), Legs->GetLatestMove() == Second);
 	return true;
 }
 

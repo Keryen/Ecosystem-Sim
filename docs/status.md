@@ -2,12 +2,13 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-13 (Review of Wander 3b)
+## 2026-12-14 (Wander 3c: the debug move line)
 
 **Done**
-- Review of 2da4d3d..a4d8957 (piece-reviewer, max: the range holds the 3a fixes to `OnRequestFinished`; Enrique took the leans or chose). A move short of its goal is told from its own path, so another listener's instant move can no longer make it read Arrived (the 3a `Interrupted` case is gone). The point query skips points a default move reaches without a step, so a radius within the creature's arrival finds none instead of standing it still. `NoNavMesh` is a setup reason for moves and queries, warned once; three world-free tests that relied on a world without a NavMesh moved or changed. `static const FName` for the radius warning key; `End` with no locomotion is tested; Wander's Radius only refuses negatives; tooltips on the retry pause and Min above Max. Wording: the bump claims in the adapter and Wander notes and reference-usage.
+- `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
+- Wander 3c: `IEcoLocomotion::GetLatestMove` (from `FEcoMoveTracker::GetLatest`), and the debug view's Move line (`Move 12  Moving`, `Failed, Stuck`, `none yet`, `no locomotion`), serialized for networked viewers; the debug-view guide page explains it and how to spot order spam. Anguelov ch. 12 re-read (12.7: order-spam detection). Three tests; three mutations, each caught.
 
-**Decisions** (also in decisions.md): the review changes above; `OffNavMesh` still fails Wander at once; NaN is not checked (coding standard).
+**Decisions**: none new (the Wander note's point 6 as settled).
 
 **Open questions** (for planning; the full list)
 - Creature size and NavMeshes (review of 2d D1, premise corrected by the planning-chat audit of piece 2): `bUseAgentRadius` settles only arrival. The capsule also sets the creature's nav agent radius and height (`UNavMovementComponent::UpdateNavAgent`, while the movement component's Update Nav Agent With Owner's Collision is on), and `AAIController::BuildPathfindingQuery` picks the NavMesh with `GetNavDataForProps(GetNavAgentPropertiesRef())`. With one supported agent every creature gets the main NavMesh, one clearance for all; with several, `UNavigationSystemV1::GetNavDataForProps` picks the smallest NavMesh whose agent radius and height are at least the creature's, else the largest below. The per-creature settings already exist on the movement component: Update Nav Agent With Owner's Collision and Nav Agent Props (Agent Radius, Agent Height, Preferred Nav Data); Karlsson's half shoulder width goes in Agent Radius. Options: (a) no EcoSim flag, the guide explains both cases and those settings (lean); (b) an EcoSim property writing the pawn's nav agent values; (c) the M4 species asset names a supported agent. Guide step 5 follows the outcome.
@@ -31,6 +32,21 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Animation (raised by Enrique, 2026-12-10): whether to amend executor point 11. Point 11 (m2-executor.md:38: actions never drive animation or movement directly), the execution-primitives rule (CLAUDE.md, architecture.md:8) and references.md:625 (no montages played from actions) already decide it, and Enrique's Anguelov takeaway (references.md:581) agrees. Anguelov objects to gameplay knowing animation parameters, transitions and graph topology (12.3-12.5), not only transitions; a montage in a slot maps onto his tracks (12.7), full-body or layered (a montage in the default slot replaces the whole pose). Options: (a) keep point 11: a thin animate primitive takes an animation tag (like the gait), plays the montage in a slot itself and returns a handle, which must also report notify-driven events (a bite landing, swallowing); keeps a test fake, creatures without a mesh in M8, and animators' ownership of the clip. (b) amend point 11 and the rule so actions play montages directly: simplest and Unreal's usual way, but loses the test fake, the M8 tiers without a mesh, and animators' ownership of the clip. Lean (a). Settle with the first animated action (reframed by the audits of fb799ea..bb1bb77 and bb1bb77..c17960e).
 - Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
+
+**Next task**
+- Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
+- Wander 3d: Wander's world test, the sampling-filter test, tooltips and guides (the designer Actions page; the movement page's reason table gains `NoLocomotion`, `NoReachablePoint` and `OffNavMesh`; cpp-actions.md's locomotion section, with the tracker's "never issued" warnings and `GetLatestMove` for programmers writing a locomotion). Then tick the locomotion task in plan.md.
+
+**Numbers**: 278 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+
+## 2026-12-13 (Review of Wander 3b)
+
+**Done**
+- Review of 2da4d3d..a4d8957 (piece-reviewer, max: the range holds the 3a fixes to `OnRequestFinished`; Enrique took the leans or chose). A move short of its goal is told from its own path, so another listener's instant move can no longer make it read Arrived (the 3a `Interrupted` case is gone). The point query skips points a default move reaches without a step, so a radius within the creature's arrival finds none instead of standing it still. `NoNavMesh` is a setup reason for moves and queries, warned once; three world-free tests that relied on a world without a NavMesh moved or changed. `static const FName` for the radius warning key; `End` with no locomotion is tested; Wander's Radius only refuses negatives; tooltips on the retry pause and Min above Max. Wording: the bump claims in the adapter and Wander notes and reference-usage.
+
+**Decisions** (also in decisions.md): the review changes above; `OffNavMesh` still fails Wander at once; NaN is not checked (coding standard).
+
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
@@ -205,20 +221,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Numbers**: 208 tests passing: 71 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 5 cursor), 13 needs (8 state, 5 definition), 71 agents (14 store, 22 planning, 21 update, 3 subsystem, 4 component, 7 debug), 17 goals (4 definition, 13 selection) and 36 actions (31 execution, 5 action). Benchmark not re-run (planner search unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
 
-## 2026-12-09 (Planning-chat audit of 8a567e3..e3896fa: no bugs; text fixes)
-
-**Done**
-- No bugs, so under the stopping rule (decisions.md, 2026-12-09) nothing reopens the store or warning work. Each item checked against the code first; all held.
-- Text and test comment (9c3da00): `AddAgent` and `RemoveAgent` cover point 42's waiting adds; the missing-need warning leads with fixing the Need tag, says a cleared Need makes a fallback scored by its weight alone, and names a goal with no tag by its place in the list (test-first: red on both expected messages); `WaitingCreatureIsRemovedOnce` says why the rabbit is free before the next Add (confirmed by deleting the `EcoAgentUpdate::Remove` call: the Add then got a new index). Also split two statements b153433 had left on one line in the missing-need test.
-- Docs: point 41's change line for point 42; the 2026-12-09 Decisions line says the leans were taken except the per-store "reported once" set, deferred to M4.
-
-**Decisions**: none new; points 42 and 43 stand as the audit accepted them.
-
-**Numbers**: 202 tests passing.
-
 ## Earlier sessions (summary)
 
-2026-12-08 to 2026-12-09: planning-chat audits of 2c096d5..3f23a08 and 3f23a08..8a567e3. Executor points 41-43: the store never frees or moves a creature mid-call (an apply that keeps one also keeps every add); a fact past the limit is reported once per build. LF line endings, with a one-time refresh for clones made before 3f23a08. Every ensure on a repeatable path also warns. Mutation restores use `cp`, since `Copy-Item` kept old timestamps. Last numbers: 202 tests passing.
+2026-12-08 to 2026-12-09: planning-chat audits of 2c096d5..3f23a08, 3f23a08..8a567e3 and 8a567e3..e3896fa (no bugs; text fixes). Executor points 41-43: the store never frees or moves a creature mid-call (an apply that keeps one also keeps every add); a fact past the limit is reported once per build. LF line endings, with a one-time refresh for clones made before 3f23a08. Every ensure on a repeatable path also warns. Mutation restores use `cp`, since `Copy-Item` kept old timestamps. Last numbers: 202 tests passing.
 
 2026-12-08: Executor pieces 3 and 4 (an out-of-range plan action fails; `Abort` ends the running action without a failure and waits when asked during the creature's own call; removal aborts first; GC references reported in code; the action context carries the subsystem and handle). Audits settled points 30-33 (a recently failed goal can take a free creature but not interrupt a running plan; a goal without a plan is skipped until its facts change; a running plan is dropped only when its goal is met or a better goal has a plan). The audit of b90be0b..2c096d5 brought points 37-40: store changes held until the outermost loop or removal ends (`FEcoAgentStore::HoldChanges`), `EcoAgentUpdate::Remove` returning whether the creature was alive, a pending add cancelled only by a handle with its generation, and `EndPlay` checking for a null world. Build scripts read `UE_ROOT`; `EngineAssociation` is "5.8". Last numbers: 189 tests.
 

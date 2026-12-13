@@ -81,6 +81,12 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** Why the creature has no running plan, in words; empty while it has one. */
 	FString NoPlanReason;
 
+	/** Id of the latest move the creature's locomotion took; 0 before the first, or with no locomotion. */
+	uint32 MoveId = 0;
+
+	/** How that move stands, in words: Moving, Arrived, or Failed with its reason; "none yet" or "no locomotion" without one. */
+	FString MoveStatus;
+
 	/** The creature's last failed plan: its goal and action by name, the reason, and how long ago; FailedGoal is empty if none failed. */
 	FString FailedGoal;
 	FString FailedAction;

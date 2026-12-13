@@ -3,12 +3,14 @@
 #include "Curves/RichCurve.h"
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
+#include "EcoFakeLocomotion.h"
 #include "EcoGoalSelection.h"
 #include "EcoSimTests.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
+#include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -211,6 +213,35 @@ bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsTheLatestMove, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsTheLatestMove", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	FEcoAgentState Rabbit;
+	const FEcoAgentDebugInfo Rooted = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	TestEqual(TEXT("A creature with no locomotion says so"), Rooted.MoveStatus, FString(TEXT("no locomotion")));
+	TestEqual(TEXT("With no move id"), Rooted.MoveId, 0u);
+
+	Rabbit.Locomotion = Legs.Get();
+	TestEqual(TEXT("Before its first move, it has none"), EcoDebug::DescribeAgent(Rabbit, 0.0).MoveStatus, FString(TEXT("none yet")));
+
+	const FEcoMoveId First = Legs->MoveTo(FEcoMoveRequest());
+	const FEcoAgentDebugInfo Walking = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	TestEqual(TEXT("A move shows its id"), Walking.MoveId, First.Value);
+	TestEqual(TEXT("And that it is under way"), Walking.MoveStatus, FString(TEXT("Moving")));
+
+	Legs->Fail(First, EcoMoveFailure::Stuck);
+	TestEqual(TEXT("A failed move shows its reason"), EcoDebug::DescribeAgent(Rabbit, 0.0).MoveStatus, FString(TEXT("Failed, Stuck")));
+
+	const FEcoMoveId Second = Legs->MoveTo(FEcoMoveRequest());
+	Legs->Arrive(Second);
+	const FEcoAgentDebugInfo There = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	TestEqual(TEXT("The latest order is the one shown, so an id climbing fast shows orders replacing each other"), There.MoveId, Second.Value);
+	TestEqual(TEXT("An arrival shows as such"), There.MoveStatus, FString(TEXT("Arrived")));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SurvivesSerialization, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.SurvivesSerialization", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters)
@@ -228,6 +259,8 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("TargetGone");
 	Info.SecondsSinceFailure = 12.5;
+	Info.MoveId = 12;
+	Info.MoveStatus = TEXT("Failed, Stuck");
 
 	TArray<uint8> Bytes;
 	FMemoryWriter Writer(Bytes);

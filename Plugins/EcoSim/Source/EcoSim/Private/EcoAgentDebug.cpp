@@ -2,6 +2,7 @@
 
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
+#include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
 #include "Serialization/Archive.h"
 
@@ -120,6 +121,34 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.NoPlanReason = DescribeNoPlan(State);
 	}
 
+	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+	const FEcoMoveId Move = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
+	Info.MoveId = Move.Value;
+	if (!Locomotion)
+	{
+		Info.MoveStatus = TEXT("no locomotion");
+	}
+	else if (!Move.IsValid())
+	{
+		Info.MoveStatus = TEXT("none yet");
+	}
+	else
+	{
+		const FEcoMoveStatus Status = Locomotion->GetStatus(Move);
+		switch (Status.State)
+		{
+		case EEcoMoveState::Moving:
+			Info.MoveStatus = TEXT("Moving");
+			break;
+		case EEcoMoveState::Arrived:
+			Info.MoveStatus = TEXT("Arrived");
+			break;
+		case EEcoMoveState::Failed:
+			Info.MoveStatus = FString::Printf(TEXT("Failed, %s"), *Status.FailureReason.ToString());
+			break;
+		}
+	}
+
 	const FEcoPlanFailure& Failure = State.GoalMemory.LastPlanFailure;
 	if (Failure.Goal != INDEX_NONE)
 	{
@@ -146,5 +175,6 @@ FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	Ar << Info.MoveId << Info.MoveStatus;
 	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 }

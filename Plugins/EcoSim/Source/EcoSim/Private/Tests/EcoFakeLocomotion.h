@@ -33,6 +33,11 @@ public:
 		return Tracker.GetStatus(Id);
 	}
 
+	virtual FEcoMoveId GetLatestMove() const override
+	{
+		return Tracker.GetLatest();
+	}
+
 	virtual void Stop(const FEcoMoveId Id) override
 	{
 		Stops.Add(Id);
