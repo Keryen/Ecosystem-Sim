@@ -107,7 +107,7 @@ bool FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving::RunTest(const FString& 
 	TestFalse(TEXT("Before any move, the creature has no gait"), Legs->GetCurrentGait().IsValid());
 
 	// With no NavMesh in this world, any move ends at once.
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	const FEcoMoveId Flee = MoveToPoint(*Legs, FarAway, TAG_Gait_Run);
 
 	TestTrue(TEXT("The move asking to run ended at once"), Legs->GetStatus(Flee).State == EEcoMoveState::Failed);
@@ -173,7 +173,7 @@ bool FEcoNavMeshLocomotionTest_PointQueryWithoutNavMeshSaysWhy::RunTest(const FS
 	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
 
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
 	Legs->FindRandomReachablePoint(500.f);
 
@@ -191,7 +191,7 @@ bool FEcoNavMeshLocomotionTest_MoveWithoutNavMeshSaysWhy::RunTest(const FString&
 	FEcoMoveRequest Request;
 	Request.Location = FVector(500.0, 0.0, 0.0);
 
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestEqual(TEXT("With a navigation system but no NavMesh, a move fails at once, saying why"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
 	TestEqual(TEXT("Every time, with one warning per creature"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
 	return true;
@@ -206,7 +206,7 @@ bool FEcoNavMeshLocomotionTest_LatestMoveIsTheLastOrder::RunTest(const FString& 
 	TestFalse(TEXT("Before the first order there is no latest move"), Legs->GetLatestMove().IsValid());
 
 	// With no NavMesh in this world, every order is refused at once; a refused order is still the latest.
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh for it"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	MoveToPoint(*Legs, FarAway);
 	const FEcoMoveId Second = MoveToPoint(*Legs, FarAway);
 

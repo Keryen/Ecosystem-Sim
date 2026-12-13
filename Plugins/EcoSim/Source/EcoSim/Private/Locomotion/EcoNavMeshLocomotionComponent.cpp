@@ -71,8 +71,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
-	FNavPathSharedPtr MovePath;
-	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest, &MovePath);
+	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
 	switch (Result.Code)
 	{
 	case EPathFollowingRequestResult::AlreadyAtGoal:
@@ -83,10 +82,12 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		// segment, so its result was reported before this locomotion knew the id.
 		if (PathFollowing->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
+			// The path the path-following component runs: set only when a move starts (RequestMove) and refilled on each
+			// repath. Read from it, not from MoveTo, which a project's controller can override without handing it back.
 			CurrentMove = Id;
 			CurrentRequestId = Result.MoveId;
 			CurrentMoveRequest = MoveRequest;
-			CurrentMovePath = MovePath;
+			CurrentMovePath = PathFollowing->GetPath();
 			MovingController = Controller;
 		}
 		else
@@ -163,6 +164,8 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Controller->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
+	const UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
+	const float ArrivalRadius = FMath::Max(DefaultAcceptanceRadius, 0.f);
 	if (Radius <= 0.f)
 	{
 		static const FName Misuse(TEXT("RadiusNotPositive"));
@@ -170,6 +173,17 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		{
 			WarnedProblems.Add(Misuse);
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius);
+		}
+	}
+	else if (PathFollowing && PathFollowing->HasReached(MakeAIMoveRequest(FAIMoveRequest(Origin + FVector(Radius, 0.0, 0.0)), ArrivalRadius, *Controller)))
+	{
+		// The creature already counts as at the circle's edge, so at every point in it: each would end a default move
+		// without a step, and the search below would skip them all.
+		static const FName WithinArrival(TEXT("RadiusWithinArrival"));
+		if (!WarnedProblems.Contains(WithinArrival))
+		{
+			WarnedProblems.Add(WithinArrival);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm, which all lies where it already counts as arrived (Default Acceptance Radius %.1f cm, plus its own radius with Use Agent Radius on), so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius, ArrivalRadius);
 		}
 	}
 	else
@@ -187,7 +201,6 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		// a small circle is often missed: on open ground one query misses 300 cm about half the time, 1000 cm 1 in 100.
 		// A point the creature already stands at, as the engine's already-at-goal check on a default move says, would end
 		// that move without a step, so it is skipped too.
-		const UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
 		constexpr int32 Attempts = 8;
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
@@ -197,7 +210,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 				continue;
 			}
 
-			const FAIMoveRequest DefaultMove = MakeAIMoveRequest(FAIMoveRequest(Point.Location), FMath::Max(DefaultAcceptanceRadius, 0.f), *Controller);
+			const FAIMoveRequest DefaultMove = MakeAIMoveRequest(FAIMoveRequest(Point.Location), ArrivalRadius, *Controller);
 			const bool bAlreadyThere = PathFollowing && PathFollowing->HasReached(DefaultMove);
 			if (!bAlreadyThere)
 			{
@@ -386,9 +399,10 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	else if (const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Controller->GetNavAgentLocation()))
 	{
-		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing.
+		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing. The engine falls
+		// back to the best-fitting or main NavMesh, even one built for a smaller agent, so only a world with none gets here.
 		Reason = EcoNavMeshFailure::NoNavMesh;
-		Problem = TEXT("its world has no NavMesh for it. Place a Nav Mesh Bounds Volume over the ground it walks on; with several Supported Agents in the Navigation System project settings, check one fits its size.");
+		Problem = TEXT("its world has no NavMesh, or the streamed level that holds it has not loaded yet. Place a Nav Mesh Bounds Volume over the ground it walks on.");
 	}
 
 	if (!Reason.IsNone() && !WarnedProblems.Contains(Reason))

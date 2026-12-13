@@ -2,16 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-14 (Wander 3c: the debug move line)
+## 2026-12-14 (Wander 3c: the debug move line; review of 3c)
 
 **Done**
 - `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
 - Wander 3c: `IEcoLocomotion::GetLatestMove` (from `FEcoMoveTracker::GetLatest`), and the debug view's Move line (`Move 12  Moving`, `Failed, Stuck`, `none yet`, `no locomotion`), serialized for networked viewers; the debug-view guide page explains it and how to spot order spam. Anguelov ch. 12 re-read (12.7: order-spam detection). Three tests; three mutations, each caught.
+- Review of 3c (piece-reviewer, max; no bugs; Enrique took the leans): the move's path read from path following, the query's arrival warning, the `NoNavMesh` and bump wording. Three tests (one replaces `RandomPointsNeedAStep`); five mutations, each caught.
 
-**Decisions**: none new (the Wander note's point 6 as settled).
+**Decisions**: the 3c review's two change lines in decisions.md (Wander and partial-path entries).
 
 **Open questions** (for planning; the full list)
-- Creature size and NavMeshes (review of 2d D1, premise corrected by the planning-chat audit of piece 2): `bUseAgentRadius` settles only arrival. The capsule also sets the creature's nav agent radius and height (`UNavMovementComponent::UpdateNavAgent`, while the movement component's Update Nav Agent With Owner's Collision is on), and `AAIController::BuildPathfindingQuery` picks the NavMesh with `GetNavDataForProps(GetNavAgentPropertiesRef())`. With one supported agent every creature gets the main NavMesh, one clearance for all; with several, `UNavigationSystemV1::GetNavDataForProps` picks the smallest NavMesh whose agent radius and height are at least the creature's, else the largest below. The per-creature settings already exist on the movement component: Update Nav Agent With Owner's Collision and Nav Agent Props (Agent Radius, Agent Height, Preferred Nav Data); Karlsson's half shoulder width goes in Agent Radius. Options: (a) no EcoSim flag, the guide explains both cases and those settings (lean); (b) an EcoSim property writing the pawn's nav agent values; (c) the M4 species asset names a supported agent. Guide step 5 follows the outcome.
+- Creature size and NavMeshes (review of 2d D1, premise corrected by the planning-chat audit of piece 2): `bUseAgentRadius` settles only arrival. The capsule also sets the creature's nav agent radius and height (`UNavMovementComponent::UpdateNavAgent`, while the movement component's Update Nav Agent With Owner's Collision is on), and `AAIController::BuildPathfindingQuery` picks the NavMesh with `GetNavDataForProps(GetNavAgentPropertiesRef())`. With one supported agent every creature gets the main NavMesh, one clearance for all; with several, `UNavigationSystemV1::GetNavDataForProps` picks the smallest NavMesh whose agent radius and height are at least the creature's, else the largest below. The per-creature settings already exist on the movement component: Update Nav Agent With Owner's Collision and Nav Agent Props (Agent Radius, Agent Height, Preferred Nav Data); Karlsson's half shoulder width goes in Agent Radius. Options: (a) no EcoSim flag, the guide explains both cases and those settings (lean); (b) an EcoSim property writing the pawn's nav agent values; (c) the M4 species asset names a supported agent. Guide step 5 follows the outcome. Also (review of 3c): a creature bigger than every supported agent silently gets a smaller agent's NavMesh; whether to warn when the NavMesh picked is smaller than the creature.
 - `GetCurrentGait` in AnimBPs with thread-safe update (planning-chat audit of piece 2): a direct call from a thread-safe function needs `BlueprintThreadSafe` (AnimGraphNode_CallFunction.cpp), and Property Access to a getter without it compiles with a warning and runs on the game thread before the event graph, cached (AnimBlueprintExtension_PropertyAccess.cpp). Options: mark the getter `BlueprintThreadSafe` (it reads state the game thread writes), or a read-only property updated on the game thread. Settle with the first AnimBP that reads the gait.
 - Locomotion, from the review of 3a: a creature off its NavMesh gets `OffNavMesh` from the point query but `NoPath` from `MoveTo` (pathfinding fails at the start the same way); whether `MoveTo` should project first and say `OffNavMesh` too. No test shows the sampling step uses the controller's filter (the test filter forbids all ground, so the projection fails first); needs a NavMesh area modifier in the test world, with 3d's world test.
 - NavMesh world tests and host-project settings (review of 2d, D3; before the Fab gate): several supported agents or a different crowd manager class can break them; the test world detects only a missing NavMesh or cube. Document or detect before release.
@@ -35,9 +36,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
-- Wander 3d: Wander's world test, the sampling-filter test, tooltips and guides (the designer Actions page; the movement page's reason table gains `NoLocomotion`, `NoReachablePoint` and `OffNavMesh`; cpp-actions.md's locomotion section, with the tracker's "never issued" warnings and `GetLatestMove` for programmers writing a locomotion). Then tick the locomotion task in plan.md.
+- Wander 3d: Wander's world test, the sampling-filter test, tooltips and guides (the designer Actions page; the movement page's reason table gains `NoLocomotion`, `NoReachablePoint` and `OffNavMesh`; cpp-actions.md's locomotion section, with the tracker's "never issued" warnings, `GetLatestMove` for programmers writing a locomotion, and the query's skip of points already reached as part of the contract). Then tick the locomotion task in plan.md.
 
-**Numbers**: 278 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 280 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
 
 ## 2026-12-13 (Review of Wander 3b)
 

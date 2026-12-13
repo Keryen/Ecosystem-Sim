@@ -400,6 +400,25 @@ bool FEcoNavMeshWorldTest_TargetMovedOutOfReachEndsNoPath::RunTest(const FString
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetOutOfReachEndsNoPathWithACustomMoveTo, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetOutOfReachEndsNoPathWithACustomMoveTo", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_TargetOutOfReachEndsNoPathWithACustomMoveTo::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestPathHidingController::StaticClass());
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Follow;
+	Follow.SetTargetActor(Fox);
+	const FEcoMoveId Id = Legs->MoveTo(Follow);
+	NavWorld.TickFor(0.3);
+
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestEqual(TEXT("At the end of a partial path it has no path, even when the controller's MoveTo hands back no path"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.StopFromElsewhereEndsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted::RunTest(const FString& Parameters)
@@ -443,7 +462,7 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	}
 	TestTrue(TEXT("Spread over the circle, not all at the creature's feet"), Farthest > Radius / 2.0);
 
-	// Misuse the locomotion cannot tell from designer data, so a warning, once per creature.
+	// From an action's code or a designer's radius, so a warning, once per creature.
 	AddExpectedMessagePlain(TEXT("was asked for a random point within 0.0 cm"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestEqual(TEXT("A radius of 0 finds none"), Legs->FindRandomReachablePoint(0.f).FailureReason, EcoMoveFailure::NoReachablePoint);
 	TestEqual(TEXT("Nor does a negative one"), Legs->FindRandomReachablePoint(-50.f).FailureReason, EcoMoveFailure::NoReachablePoint);
@@ -616,15 +635,17 @@ bool FEcoNavMeshWorldTest_InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath:
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsNeedAStep, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsNeedAStep", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RadiusWithinArrivalSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RadiusWithinArrivalSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_RandomPointsNeedAStep::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_RadiusWithinArrivalSaysWhy::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// Every point within this radius is within the default arrival: 50 cm plus the creature's reach.
+	// Every point within this radius is within the default arrival: 50 cm plus the creature's reach. A designer's radius,
+	// so a warning, once per creature.
 	const float Radius = Legs->DefaultAcceptanceRadius + ReachRadius - 5.0;
+	AddExpectedMessagePlain(TEXT("lies where it already counts as arrived"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	for (int32 Query = 0; Query < 20; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
@@ -632,6 +653,30 @@ bool FEcoNavMeshWorldTest_RandomPointsNeedAStep::RunTest(const FString& Paramete
 		TestEqual(TEXT("A radius within its arrival finds none"), Point.FailureReason, EcoMoveFailure::NoReachablePoint);
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsLieBeyondArrival, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsLieBeyondArrival", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointsLieBeyondArrival::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	// A ring 60 cm wide just beyond the default arrival, around a disc that holds about a third of the circle.
+	const double Arrival = Legs->DefaultAcceptanceRadius + ReachRadius;
+	const float Radius = Arrival + 60.0;
+	int32 Found = 0;
+	for (int32 Query = 0; Query < 20; ++Query)
+	{
+		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
+		if (Point.Location.IsSet())
+		{
+			++Found;
+			TestTrue(TEXT("Every point lies beyond where the creature already counts as arrived"), FVector::Dist2D(*Point.Location, Where(*Legs->GetOwner())) > Arrival);
+		}
+	}
+	TestTrue(TEXT("Points just beyond that are still given"), Found > 0);
 	return true;
 }
 

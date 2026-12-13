@@ -31,7 +31,7 @@ namespace EcoNavMeshFailure
 	/** The world has no navigation system, so the engine cannot find paths in it. */
 	ECOSIM_API extern const FName NoNavigation;
 
-	/** The world has no NavMesh for the creature: none was built, or none fits its nav agent size. */
+	/** The world has no NavMesh: none was placed, or the streamed level that holds it has not loaded yet. With one built for another agent size, the engine uses that one instead. */
 	ECOSIM_API extern const FName NoNavMesh;
 
 	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
@@ -64,7 +64,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived. For a place such as water, move to a chosen point on the ground. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived, unless the target has moved where no path reaches it. For a place such as water, move to a chosen point on the ground. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 

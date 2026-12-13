@@ -23,7 +23,7 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 An action can send the creature to an actor, such as a carrot or another rabbit, instead of a point. The creature follows the actor as it moves.
 
 - A Character is reached at its feet, another pawn at its pivot lowered by its **Base Eye Height**, and any other actor at its pivot: keep the pivot near the ground. A point more than about the moving creature's half-height above or below its feet is never reached, and the move ends as **Stuck**; how far is too far depends on the creature's size.
-- Bumping into the actor also counts as arrived.
+- Bumping into the actor also counts as arrived, unless the actor has moved where no path reaches it: then only the acceptance radius counts (see **NoPath** below).
 - For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
 - If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
 
@@ -48,7 +48,7 @@ Every failed move has one of these reasons. The actions that move a creature, co
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |
-| **NoNavMesh** | The level has no NavMesh the creature can use. | Step 6: place a **Nav Mesh Bounds Volume**. With several **Supported Agents** in the Navigation System project settings, check one fits the creature's size. |
+| **NoNavMesh** | The level has no NavMesh, or the streamed level that holds it has not loaded yet. | Step 6: place a **Nav Mesh Bounds Volume**. With several **Supported Agents** in the Navigation System project settings, a creature bigger than all of them uses one built for a smaller size, with no failure: check one fits it. |
 
 ## Messages in the log
 
@@ -58,3 +58,4 @@ Every failed move has one of these reasons. The actions that move a creature, co
 | `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
 | `EcoSim: <creature>'s move ended as it started, on a path update or a custom nav link of its AI controller.` | The engine ended the move inside the call that started it, so EcoSim never knew its id. The move fails as Interrupted. | Rare; if it repeats, check custom nav links or code that updates the controller's path. |
 | `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |
+| `EcoSim: <creature> was asked for a random point within …` | An action such as Wander asked for a point within a radius of 0, or within a circle where the creature already counts as arrived, so it finds none. Once per creature and reason. | Give the action a radius larger than the creature's **Default Acceptance Radius** plus its own radius. |
