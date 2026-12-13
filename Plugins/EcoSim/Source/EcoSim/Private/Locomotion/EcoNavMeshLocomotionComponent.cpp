@@ -70,7 +70,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	}
 
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
-	const FAIMoveRequest MoveRequest = MakeEngineRequest(Goal, AcceptanceRadius, *Controller);
+	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
 	FNavPathSharedPtr MovePath;
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest, &MovePath);
 	switch (Result.Code)
@@ -192,7 +192,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 				continue;
 			}
 
-			const FAIMoveRequest DefaultMove = MakeEngineRequest(FAIMoveRequest(Point.Location), FMath::Max(DefaultAcceptanceRadius, 0.f), *Controller);
+			const FAIMoveRequest DefaultMove = MakeAIMoveRequest(FAIMoveRequest(Point.Location), FMath::Max(DefaultAcceptanceRadius, 0.f), *Controller);
 			const bool bAlreadyThere = PathFollowing && PathFollowing->HasReached(DefaultMove);
 			if (!bAlreadyThere)
 			{
@@ -395,7 +395,7 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	return Reason;
 }
 
-FAIMoveRequest UEcoNavMeshLocomotionComponent::MakeEngineRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const
+FAIMoveRequest UEcoNavMeshLocomotionComponent::MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const
 {
 	// The engine's MoveToLocation and MoveToActor use the controller's default filter when given none; MoveTo doesn't.
 	Goal.SetAcceptanceRadius(AcceptanceRadius)

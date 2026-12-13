@@ -102,8 +102,8 @@ private:
 	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
-	/** The engine request this locomotion sends for a move to Goal: arrival within AcceptanceRadius, the controller's default filter, no partial paths. */
-	FAIMoveRequest MakeEngineRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
+	/** The AI move request this locomotion sends for a move to Goal: arrival within AcceptanceRadius, the controller's default filter, no partial paths. */
+	FAIMoveRequest MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
 
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
