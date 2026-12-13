@@ -17,6 +17,7 @@ namespace EcoNavMeshFailure
 	const FName NoController(TEXT("NoController"));
 	const FName NoMovement(TEXT("NoMovement"));
 	const FName NoNavigation(TEXT("NoNavigation"));
+	const FName NoNavMesh(TEXT("NoNavMesh"));
 	const FName OffNavMesh(TEXT("OffNavMesh"));
 }
 
@@ -54,6 +55,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	// The engine reports the old move's abort inside MoveTo, before returning the new id; with no id stored, that
 	// report is not taken for the new move.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
+	CurrentMovePath.Reset();
 	UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
 	BindPathFollowing(PathFollowing);
 
@@ -67,15 +69,10 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		AcceptanceRadius = 0.f;
 	}
 
-	// The engine's MoveToLocation and MoveToActor use the controller's default filter when given none; MoveTo doesn't.
-	FAIMoveRequest MoveRequest = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
-	MoveRequest.SetAcceptanceRadius(AcceptanceRadius)
-		.SetNavigationFilter(Controller->GetDefaultNavigationFilterClass())
-		.SetAllowPartialPath(false)
-		.SetReachTestIncludesAgentRadius(bUseAgentRadius)
-		.SetReachTestIncludesGoalRadius(false);
-
-	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
+	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
+	const FAIMoveRequest MoveRequest = MakeEngineRequest(Goal, AcceptanceRadius, *Controller);
+	FNavPathSharedPtr MovePath;
+	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest, &MovePath);
 	switch (Result.Code)
 	{
 	case EPathFollowingRequestResult::AlreadyAtGoal:
@@ -89,6 +86,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 			CurrentMove = Id;
 			CurrentRequestId = Result.MoveId;
 			CurrentMoveRequest = MoveRequest;
+			CurrentMovePath = MovePath;
 			MovingController = Controller;
 		}
 		else
@@ -156,19 +154,20 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery), so a point found
 	// here is one its MoveTo reaches; the engine searches outwards from the creature's polygon, so the point is connected.
+	// CheckSetup has found the NavMesh.
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Controller->GetNavAgentLocation();
-	const ANavigationData* const NavData = Navigation ? Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin) : nullptr;
+	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
 	if (Radius <= 0.f)
 	{
-		const FName Misuse = TEXT("RadiusNotPositive");
+		static const FName Misuse(TEXT("RadiusNotPositive"));
 		if (!WarnedProblems.Contains(Misuse))
 		{
 			WarnedProblems.Add(Misuse);
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius);
 		}
 	}
-	else if (NavData)
+	else
 	{
 		// Pathfinding finds the creature's polygon only within the NavMesh's default query extent (InitPathfinding), but the
 		// random point search looks any distance above or below it, so it starts from the creature's projected position.
@@ -181,11 +180,21 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle), so on large flat polygons
 		// a small circle is often missed: on open ground one query misses 300 cm about half the time, 1000 cm 1 in 100.
+		// A point the creature already stands at, as the engine's already-at-goal check on a default move says, would end
+		// that move without a step, so it is skipped too.
+		const UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
 		constexpr int32 Attempts = 8;
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
 			FNavLocation Point;
-			if (NavData->GetRandomReachablePointInRadius(Start.Location, Radius, Point, Filter, Controller))
+			if (!NavData->GetRandomReachablePointInRadius(Start.Location, Radius, Point, Filter, Controller))
+			{
+				continue;
+			}
+
+			const FAIMoveRequest DefaultMove = MakeEngineRequest(FAIMoveRequest(Point.Location), FMath::Max(DefaultAcceptanceRadius, 0.f), *Controller);
+			const bool bAlreadyThere = PathFollowing && PathFollowing->HasReached(DefaultMove);
+			if (!bAlreadyThere)
 			{
 				return FEcoReachablePoint{ .Location = Point.Location };
 			}
@@ -250,21 +259,21 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	}
 
 	CurrentRequestId = FAIRequestID::InvalidRequest;
+	const FNavPathSharedPtr MovePath = MoveTemp(CurrentMovePath);
 	MovingController.Reset();
 	UnbindMoveEvents();
 
+	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed target
+	// walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. Its own rule, success on
+	// a path that is not partial (UPathFollowingComponent::OnPathFinished), is read from this move's path: the component's
+	// copy may already describe a move another listener of this result started. Within the radius it still counts as
+	// arrived, as the next order's already-at-goal check would say.
 	FEcoMoveStatus Final = ToMoveStatus(Result);
 	const UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get();
-	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && PathFollowing && !PathFollowing->DidMoveReachGoal();
-	if (bEndedShortOfGoal && !PathFollowing->HasReached(CurrentMoveRequest))
+	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && MovePath.IsValid() && MovePath->IsPartial();
+	if (bEndedShortOfGoal && !(PathFollowing && PathFollowing->HasReached(CurrentMoveRequest)))
 	{
-		// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
-		// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. It still
-		// counts as arrived within the radius, as the next order's already-at-goal check would say.
-		// DidMoveReachGoal also reads false once another listener of this result has started a new move; then the NavMesh
-		// and that system cannot be told apart, so it reads Interrupted, and NoPath keeps meaning the NavMesh.
-		const bool bMovedOn = PathFollowing->GetStatus() != EPathFollowingStatus::Idle;
-		Final = FEcoMoveStatus{ EEcoMoveState::Failed, bMovedOn ? EcoMoveFailure::Interrupted : EcoMoveFailure::NoPath };
+		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 	}
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMove) : Tracker.Fail(CurrentMove, Final.FailureReason);
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
@@ -338,6 +347,7 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;
 	CurrentRequestId = FAIRequestID::InvalidRequest;
+	CurrentMovePath.Reset();
 	MovingController.Reset();
 
 	const UPathFollowingComponent* const PathFollowing = Controller ? Controller->GetPathFollowingComponent() : nullptr;
@@ -368,6 +378,13 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 		Reason = EcoNavMeshFailure::NoNavigation;
 		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}
+	else if (const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Controller->GetNavAgentLocation()))
+	{
+		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing.
+		Reason = EcoNavMeshFailure::NoNavMesh;
+		Problem = TEXT("its world has no NavMesh for it. Place a Nav Mesh Bounds Volume over the ground it walks on; with several Supported Agents in the Navigation System project settings, check one fits its size.");
+	}
 
 	if (!Reason.IsNone() && !WarnedProblems.Contains(Reason))
 	{
@@ -376,4 +393,15 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	}
 
 	return Reason;
+}
+
+FAIMoveRequest UEcoNavMeshLocomotionComponent::MakeEngineRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const
+{
+	// The engine's MoveToLocation and MoveToActor use the controller's default filter when given none; MoveTo doesn't.
+	Goal.SetAcceptanceRadius(AcceptanceRadius)
+		.SetNavigationFilter(Controller.GetDefaultNavigationFilterClass())
+		.SetAllowPartialPath(false)
+		.SetReachTestIncludesAgentRadius(bUseAgentRadius)
+		.SetReachTestIncludesGoalRadius(false);
+	return Goal;
 }

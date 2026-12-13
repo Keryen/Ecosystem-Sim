@@ -235,6 +235,21 @@ bool FEcoNavMeshWorldTest_TargetLeavingFailsTheMove::RunTest(const FString& Para
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_GoneTargetFailsAtOnce, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.GoneTargetFailsAtOnce", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_GoneTargetFailsAtOnce::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	FEcoMoveRequest ToEatenCarrot;
+	ToEatenCarrot.SetTargetActor(nullptr);
+	const FEcoMoveStatus Status = Legs->GetStatus(Legs->MoveTo(ToEatenCarrot));
+
+	TestTrue(TEXT("A move to a target that is already gone fails at once"), Status.State == EEcoMoveState::Failed);
+	TestEqual(TEXT("Because the target is gone, not because of where Location points"), Status.FailureReason, EcoMoveFailure::TargetGone);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RaisedTargetEndsStuck, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RaisedTargetEndsStuck", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Parameters)
@@ -539,9 +554,9 @@ bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerKeepsTheArrival::RunTest(con
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndInterrupts, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerAtAPartialEndInterrupts", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndEndsNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerAtAPartialEndEndsNoPath", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndInterrupts::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndEndsNoPath::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
@@ -563,12 +578,60 @@ bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndInterrupts::Run
 	NavWorld.TickFor(0.3);
 	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
 
-	// The end of a partial path, short of the target, with another system already moving the creature on: the
-	// locomotion cannot tell whether the NavMesh or that system ended its move.
-	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("The other listener did start its move"), bMovedOn);
-	TestEqual(TEXT("As interrupted, keeping NoPath for a NavMesh that does not connect"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Interrupted);
+	TestEqual(TEXT("At the end of a partial path, short of the target, it has no path, whatever another system starts next"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Follow;
+	Follow.SetTargetActor(Fox);
+	const FEcoMoveId Id = Legs->MoveTo(Follow);
+
+	// A move to where the creature stands ends inside the engine's MoveTo, rewriting the engine's record of whether the
+	// last move reached its goal before the locomotion hears this result.
+	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
+	bool bMovedOn = false;
+	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
+	{
+		if (!bMovedOn)
+		{
+			bMovedOn = true;
+			Controller->MoveToLocation(Controller->GetPawn()->GetActorLocation());
+		}
+	});
+	NavWorld.TickFor(0.3);
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("The other listener did order its move"), bMovedOn);
+	TestEqual(TEXT("At the end of a partial path it has no path, even when the next move arrives at once"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsNeedAStep, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsNeedAStep", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointsNeedAStep::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	// Every point within this radius is within the default arrival: 50 cm plus the creature's reach.
+	const float Radius = Legs->DefaultAcceptanceRadius + ReachRadius - 5.0;
+	for (int32 Query = 0; Query < 20; ++Query)
+	{
+		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
+		TestFalse(TEXT("A point the creature already stands at is never given, so a move to it needs a step"), Point.Location.IsSet());
+		TestEqual(TEXT("A radius within its arrival finds none"), Point.FailureReason, EcoMoveFailure::NoReachablePoint);
+	}
+
 	return true;
 }
 

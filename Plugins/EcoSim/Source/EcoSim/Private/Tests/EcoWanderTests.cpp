@@ -28,6 +28,8 @@ bool FEcoWanderTest_FailsWithoutALocomotion::RunTest(const FString& Parameters)
 	const FEcoActionResult Rooted = Wander.Start(Context);
 	TestTrue(TEXT("A creature with no locomotion cannot wander"), Rooted.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("And the debugger says why"), Rooted.Reason, EcoMoveFailure::NoLocomotion);
+	Wander.End(Context, EEcoActionEnd::Failed);
+	TestEqual(TEXT("Ending it then, as the executor does, is safe"), Legs->Stops.Num(), 0);
 
 	Context.Locomotion = Legs.Get();
 	TestTrue(TEXT("With one, it starts"), Wander.Start(Context).Status == EEcoActionStatus::Running);

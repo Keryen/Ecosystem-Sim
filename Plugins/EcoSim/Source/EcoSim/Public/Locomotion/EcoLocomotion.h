@@ -96,10 +96,11 @@ public:
 	virtual void Stop(const FEcoMoveId Id) = 0;
 
 	/**
-	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat. A radius of
-	 * 0 or less finds none. When it finds none it says why: NoReachablePoint (nothing found, which with a small radius can
-	 * be a missed search rather than an area with no room), or the locomotion's own reason, such as a creature set up
-	 * wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
+	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat, and never one
+	 * a move with the locomotion's default arrival would reach without a step. A radius of 0 or less finds none, and one
+	 * smaller than that arrival finds none either. When it finds none it says why: NoReachablePoint (nothing found, which
+	 * with a small radius can be a missed search rather than an area with no room), or the locomotion's own reason, such
+	 * as a creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
 	 */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 };

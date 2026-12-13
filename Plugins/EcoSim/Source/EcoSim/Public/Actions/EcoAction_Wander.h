@@ -46,21 +46,25 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 	static constexpr int32 MaxFailuresInRow = 3;
 
 	/**
-	 * How far from where the creature stands each point may be, measured flat. Small radii often find no point on large
-	 * open ground (below about 300 cm), which counts as a failure.
+	 * How far from where the creature stands each point may be, measured flat. Points the creature would reach without a
+	 * step are never picked, so a radius within its arrival distance finds none; small radii also often miss on large
+	 * open ground (below about 300 cm). Each time no point is found counts as a failure.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "1", Units = "Centimeters"))
+	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Centimeters"))
 	float Radius = 1000.f;
 
 	/** How the creature moves between points; its animation reads it. */
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (Categories = "Gait"))
 	FGameplayTag Gait = TAG_Gait_Walk;
 
-	/** Shortest rest after each point, in simulation seconds. Each rest is random between Min Pause and Max Pause. */
+	/**
+	 * Shortest rest, in simulation seconds, after each point and before each new try when a point could not be found or
+	 * reached. Each rest is random between Min Pause and Max Pause; keep Min Pause at or below Max Pause.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Seconds"))
 	float MinPause = 1.f;
 
-	/** Longest rest after each point, in simulation seconds. */
+	/** Longest rest, in simulation seconds, after each point and before each new try. */
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Seconds"))
 	float MaxPause = 3.f;
 };

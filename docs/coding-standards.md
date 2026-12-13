@@ -34,6 +34,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Asset validation reports problems without crashing the editor (no `check` on user-editable data in editor code).
 - No hardcoded paths, no `ConstructorHelpers` outside editor-only code.
 - Never construct `FName` from strings at runtime; use `static const FName` (and native gameplay tags).
+- Floats are treated as valid numbers: no NaN checks. A NaN comes only from a bug upstream (0/0, normalising a zero vector), and is fixed there.
 - `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
 - Use `EndPlay` as the counterpart of `BeginPlay`; destroy only actors you own.
 - `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.

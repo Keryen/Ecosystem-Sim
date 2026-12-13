@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "AI/Navigation/NavigationTypes.h"
 #include "AITypes.h"
 #include "Components/ActorComponent.h"
 #include "Containers/Set.h"
@@ -29,6 +30,9 @@ namespace EcoNavMeshFailure
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
 	ECOSIM_API extern const FName NoNavigation;
+
+	/** The world has no NavMesh for the creature: none was built, or none fits its nav agent size. */
+	ECOSIM_API extern const FName NoNavMesh;
 
 	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
 	ECOSIM_API extern const FName OffNavMesh;
@@ -98,6 +102,9 @@ private:
 	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
+	/** The engine request this locomotion sends for a move to Goal: arrival within AcceptanceRadius, the controller's default filter, no partial paths. */
+	FAIMoveRequest MakeEngineRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
+
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
 
@@ -109,6 +116,9 @@ private:
 
 	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
 	FAIMoveRequest CurrentMoveRequest;
+
+	/** The path of the move in progress, which the engine refills on each repath, to tell when it ends whether it was partial. */
+	FNavPathSharedPtr CurrentMovePath;
 
 	/** The controller running the move in progress. */
 	TWeakObjectPtr<AAIController> MovingController;

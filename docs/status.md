@@ -2,13 +2,12 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-12 (Wander 3b: the action)
+## 2026-12-13 (Review of Wander 3b)
 
 **Done**
-- `EcoPlanner.h` moved to the planner's Public folder, `LogEcoPlanner` exported; `WarnOnce` folded into its callers (Enrique; coding standard: a longer body over many small functions).
-- Wander 3b: `FEcoAction_Wander` with its instance data, and the standard reason `EcoMoveFailure::NoLocomotion`. Settled with Enrique (docs/notes/m2-wander.md, "Settled for 3b"): a point within arrival reach is accepted, `NoLocomotion` is a standard move reason, the first move is ordered at Start, only the standard reasons are retried. The fake locomotion answers the point query with answers the test sets, and records each radius asked and each order's id. Eight world-free tests (EcoSim.Actions.Wander); red first, all eight failed; eleven hand mutations, each caught.
+- Review of 2da4d3d..a4d8957 (piece-reviewer, max: the range holds the 3a fixes to `OnRequestFinished`; Enrique took the leans or chose). A move short of its goal is told from its own path, so another listener's instant move can no longer make it read Arrived (the 3a `Interrupted` case is gone). The point query skips points a default move reaches without a step, so a radius within the creature's arrival finds none instead of standing it still. `NoNavMesh` is a setup reason for moves and queries, warned once; three world-free tests that relied on a world without a NavMesh moved or changed. `static const FName` for the radius warning key; `End` with no locomotion is tested; Wander's Radius only refuses negatives; tooltips on the retry pause and Min above Max. Wording: the bump claims in the adapter and Wander notes and reference-usage.
 
-**Decisions** (also in decisions.md): the four 3b points above; extract a function only when several places call it or it needs its own test.
+**Decisions** (also in decisions.md): the review changes above; `OffNavMesh` still fails Wander at once; NaN is not checked (coding standard).
 
 **Open questions** (for planning; the full list)
 - Creature size and NavMeshes (review of 2d D1, premise corrected by the planning-chat audit of piece 2): `bUseAgentRadius` settles only arrival. The capsule also sets the creature's nav agent radius and height (`UNavMovementComponent::UpdateNavAgent`, while the movement component's Update Nav Agent With Owner's Collision is on), and `AAIController::BuildPathfindingQuery` picks the NavMesh with `GetNavDataForProps(GetNavAgentPropertiesRef())`. With one supported agent every creature gets the main NavMesh, one clearance for all; with several, `UNavigationSystemV1::GetNavDataForProps` picks the smallest NavMesh whose agent radius and height are at least the creature's, else the largest below. The per-creature settings already exist on the movement component: Update Nav Agent With Owner's Collision and Nav Agent Props (Agent Radius, Agent Height, Preferred Nav Data); Karlsson's half shoulder width goes in Agent Radius. Options: (a) no EcoSim flag, the guide explains both cases and those settings (lean); (b) an EcoSim property writing the pawn's nav agent values; (c) the M4 species asset names a supported agent. Guide step 5 follows the outcome.
@@ -31,7 +30,23 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
 - Animation (raised by Enrique, 2026-12-10): whether to amend executor point 11. Point 11 (m2-executor.md:38: actions never drive animation or movement directly), the execution-primitives rule (CLAUDE.md, architecture.md:8) and references.md:625 (no montages played from actions) already decide it, and Enrique's Anguelov takeaway (references.md:581) agrees. Anguelov objects to gameplay knowing animation parameters, transitions and graph topology (12.3-12.5), not only transitions; a montage in a slot maps onto his tracks (12.7), full-body or layered (a montage in the default slot replaces the whole pose). Options: (a) keep point 11: a thin animate primitive takes an animation tag (like the gait), plays the montage in a slot itself and returns a handle, which must also report notify-driven events (a bite landing, swallowing); keeps a test fake, creatures without a mesh in M8, and animators' ownership of the clip. (b) amend point 11 and the rule so actions play montages directly: simplest and Unreal's usual way, but loses the test fake, the M8 tiers without a mesh, and animators' ownership of the clip. Lean (a). Settle with the first animated action (reframed by the audits of fb799ea..bb1bb77 and bb1bb77..c17960e).
 - Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
-- `FindRandomReachablePoint` with a NaN radius reaches the engine search since Enrique's hand edit (`Radius <= 0.f` is false for NaN); what Detour does with it is unchecked. Options: `!(Radius > 0.f)`, or leave it, since NaN only comes from a caller's bug.
+- M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
+
+**Next task**
+- Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
+- Wander 3c: the debug move line; then 3d: Wander's world test, the sampling-filter test, tooltips and guides (the movement page's reason table gains `NoLocomotion`, `NoReachablePoint` and `OffNavMesh`).
+
+**Numbers**: 275 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+
+## 2026-12-12 (Wander 3b: the action)
+
+**Done**
+- `EcoPlanner.h` moved to the planner's Public folder, `LogEcoPlanner` exported; `WarnOnce` folded into its callers (Enrique; coding standard: a longer body over many small functions).
+- Wander 3b: `FEcoAction_Wander` with its instance data, and the standard reason `EcoMoveFailure::NoLocomotion`. Settled with Enrique (docs/notes/m2-wander.md, "Settled for 3b"): a point within arrival reach is accepted, `NoLocomotion` is a standard move reason, the first move is ordered at Start, only the standard reasons are retried. The fake locomotion answers the point query with answers the test sets, and records each radius asked and each order's id. Eight world-free tests (EcoSim.Actions.Wander); red first, all eight failed; eleven hand mutations, each caught.
+
+**Decisions** (also in decisions.md): the four 3b points above; extract a function only when several places call it or it needs its own test.
+
+**Open questions**: moved to the newer entry.
 
 **Next task**
 - Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
@@ -201,41 +216,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Numbers**: 202 tests passing.
 
-## 2026-12-09 (Planning-chat audit of 3f23a08..8a567e3)
-
-**Done**
-- This PC was 27 commits behind GitHub at the start; fast-forwarded to 8a567e3 before any work.
-- Findings checked against the code; all held (B1 reproduced by a test before the fix):
-  - B1 became point 42 (c932aa5): an apply that keeps a creature for its action call also keeps every add, so no append can move that creature's slot; while it waits, an `Add` outside a hold queues too (`MustAddWait`), which also covers a direct add from its own call, and `Remove` cancels a waiting add outside a hold. Design note points 42-43 in the same commit.
-  - T1 and T4 (c932aa5, 0ba52a7): the fox-rabbit-egg case; a waiting creature is removed once; an add from it waits and can be cancelled; a second apply keeps it again with a second warning.
-  - D2 became point 43 (3a6d119): a fact past the limit is reported once per build, not once per list naming it. The per-creature repeat of the add-time warnings and their missing creature name (D3) wait for M4, recorded in the species task.
-  - D1 (2df64fe): point 41's claim narrowed in the store, `EcoPlanExecution.h`, `EcoAgentUpdate.h` and the note: only a creature removed during its own call is protected, from frees and moves.
-- Every piece test-first, each test seen failing for the right reason, with hand mutations, all caught. A mutation restored with PowerShell `Copy-Item` kept its old timestamp, so the build skipped it and six tests failed until the file was touched; restores now use `cp`.
-
-**Decisions** (also in decisions.md): points 42 and 43 (Enrique took Claude's leans, decision 1 sharpened to "never frees or moves a creature it knows is mid-call", except the per-store "reported once" set, which was deferred to M4 (point 43)); after the next audit only bugs reopen this work.
-
-**Numbers**: 202 tests passing.
-
-## 2026-12-08 (Planning-chat audit of 2c096d5..3f23a08)
-
-**Done**
-- Findings checked against the code; all five held:
-  - B1: LoopInsideRemovalIsSkipped counted a once-per-session ensure; now only swallowed (0c480bc).
-  - D1 became point 41: an action call outside a hold that removed its own creature freed state still in use. The store now never frees a creature mid-call: it logs a warning, raises an ensure naming the action, keeps it hidden and frees it at the next hold; `EcoPlanExecution.h` says to call `Tick`, `UpdatePlan` and `Abort` inside a hold (02a5d9d, 1678868, f72cb0f).
-  - D2: clones made before 3f23a08 keep CRLF files. Reproduced on a temporary clone (119 files); a one-time refresh on a clean tree fixes it, leaving only the .bat files CRLF.
-  - T1: removing a creature added in the same hold returns true, then false (0c480bc).
-  - T2: a creature added from a removal nested in the loop appears only when the loop ends (0c480bc).
-- Text fixes (cc34687): subsystem `AddAgent`, `RemoveAgent` and `FindAgent` comments; End not guaranteed at world end or after a direct store removal; "hold" wording in the store; decisions.md header and the point 37 change line; point 13 marked amended; the line-ending comments checked against the 5.8 source (`LINE_TERMINATOR` is CRLF on Windows for .ini and JSON writers) and VS Code (EditorConfig needs the extension).
-- Warnings (b153433): every ensure on a path that can repeat also logs a warning; adding a creature warns about an empty action entry, an action costing 0 or less and a goal driven by a missing need; an action failing without a reason is named. Each warning has a test; StartingFactsInOneGroupAreReported no longer counts an ensure. Designer guide updated.
-- Every piece test-first with hand mutations, all caught, except the warnings, written before their tests and then mutated one by one.
-
-**Decisions** (also in decisions.md): point 41; LF line endings (3f23a08); the one-time refresh for old clones; warnings beside ensures that can repeat.
-
-**For Samuel** (once, in a clone made before 3f23a08, in Git Bash): check `git status --porcelain` prints nothing (`reset --hard` discards local edits), then run `git rm --cached -r -q .` and `git reset --hard`.
-
-**Numbers**: 196 tests passing: 70 planner (8 registry, 5 world state, 36 search, 4 regression, 4 scratch, 9 trace, 4 cursor), 13 needs (8 state, 5 definition), 61 agents (14 store, 21 planning, 16 update, 3 subsystem, 4 component, 3 debug), 17 goals (4 definition, 13 selection) and 35 actions (30 execution, 5 action). Benchmark not re-run (planner unchanged): 20 actions 1.22e+06 plans per second, 50 actions 7.86e+05, 100 actions 5.92e+05.
-
 ## Earlier sessions (summary)
+
+2026-12-08 to 2026-12-09: planning-chat audits of 2c096d5..3f23a08 and 3f23a08..8a567e3. Executor points 41-43: the store never frees or moves a creature mid-call (an apply that keeps one also keeps every add); a fact past the limit is reported once per build. LF line endings, with a one-time refresh for clones made before 3f23a08. Every ensure on a repeatable path also warns. Mutation restores use `cp`, since `Copy-Item` kept old timestamps. Last numbers: 202 tests passing.
 
 2026-12-08: Executor pieces 3 and 4 (an out-of-range plan action fails; `Abort` ends the running action without a failure and waits when asked during the creature's own call; removal aborts first; GC references reported in code; the action context carries the subsystem and handle). Audits settled points 30-33 (a recently failed goal can take a free creature but not interrupt a running plan; a goal without a plan is skipped until its facts change; a running plan is dropped only when its goal is met or a better goal has a plan). The audit of b90be0b..2c096d5 brought points 37-40: store changes held until the outermost loop or removal ends (`FEcoAgentStore::HoldChanges`), `EcoAgentUpdate::Remove` returning whether the creature was alive, a pending add cancelled only by a handle with its generation, and `EndPlay` checking for a null world. Build scripts read `UE_ROOT`; `EngineAssociation` is "5.8". Last numbers: 189 tests.
 

@@ -48,12 +48,13 @@ Every failed move has one of these reasons. The actions that move a creature, co
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |
+| **NoNavMesh** | The level has no NavMesh the creature can use. | Step 6: place a **Nav Mesh Bounds Volume**. With several **Supported Agents** in the Navigation System project settings, check one fits the creature's size. |
 
 ## Messages in the log
 
 | Message | What it means | What to do |
 |---|---|---|
-| `EcoSim: <creature> cannot move: …` | The move fails as NoController, NoMovement or NoNavigation; the message says which setup step is missing. It appears once per creature and reason. | Follow the message, or the table above. |
+| `EcoSim: <creature> cannot move: …` | The move fails as NoController, NoMovement, NoNavigation or NoNavMesh; the message says which setup step is missing. It appears once per creature and reason. | Follow the message, or the table above. |
 | `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
 | `EcoSim: <creature>'s move ended as it started, on a path update or a custom nav link of its AI controller.` | The engine ended the move inside the call that started it, so EcoSim never knew its id. The move fails as Interrupted. | Rare; if it repeats, check custom nav links or code that updates the controller's path. |
 | `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |
