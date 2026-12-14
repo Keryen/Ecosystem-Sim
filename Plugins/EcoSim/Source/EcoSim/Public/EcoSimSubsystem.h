@@ -5,6 +5,7 @@
 #include "EcoAgentStore.h"
 #include "EcoPlanTypes.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Targets/EcoTargetList.h"
 #include "EcoSimSubsystem.generated.h"
 
 /**
@@ -42,6 +43,15 @@ public:
 	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
 
+	/** Adds something creatures can go to and use, and returns its handle. */
+	FEcoTargetHandle AddTarget(const FEcoTarget& Target);
+
+	/** Removes the target; true if the handle named one. Creatures choosing targets from then on no longer see it. */
+	bool RemoveTarget(const FEcoTargetHandle& Handle);
+
+	/** The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget: keep handles, not pointers. */
+	const FEcoTarget* FindTarget(const FEcoTargetHandle& Handle) const;
+
 	/**
 	 * The simulation's current time in seconds. For now the world's game time, which pauses with the game and follows
 	 * time dilation; the one place to change if the simulation gets its own clock.
@@ -67,6 +77,9 @@ protected:
 private:
 	/** Every creature in this world. */
 	FEcoAgentStore Agents;
+
+	/** Everything creatures can go to and use in this world. */
+	FEcoTargetList Targets;
 
 	/** The planner's reusable memory, shared by every creature, since they plan one at a time. */
 	FEcoPlanScratch PlanScratch;

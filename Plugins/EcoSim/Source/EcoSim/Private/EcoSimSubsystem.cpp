@@ -26,6 +26,21 @@ const FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle& Handle)
 	return Agents.Find(Handle);
 }
 
+FEcoTargetHandle UEcoSimSubsystem::AddTarget(const FEcoTarget& Target)
+{
+	return Targets.Add(Target);
+}
+
+bool UEcoSimSubsystem::RemoveTarget(const FEcoTargetHandle& Handle)
+{
+	return Targets.Remove(Handle);
+}
+
+const FEcoTarget* UEcoSimSubsystem::FindTarget(const FEcoTargetHandle& Handle) const
+{
+	return Targets.Find(Handle);
+}
+
 double UEcoSimSubsystem::GetTimeSeconds() const
 {
 	return GetWorld()->GetTimeSeconds();
