@@ -92,7 +92,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - Dave Mark’s GDC AI Summit talks on utility AI
 - David “Rez” Graham, Practical Utility AI (GDC 2024, Vault 1034572) [core]: normalised curves, geometric mean, action before target, time-sliced re-evaluation
 - The Simplest AI Trick in the Book, Graham's segment (GDC 2024, Vault 1034564) [core]: discouragements
-- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter; watched by Enrique on 2026-12-14 (whole talk), notes in docs/references.md
+- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter; watched by Enrique on 2026-12-14 (the whole talk, video https://www.youtube.com/watch?v=9Su5es3mL7c), notes in docs/references.md
 - Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
 - Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making
 - Sebastian Hanlon and Cody Watts, Behavior Decision System: Dragon Age Inquisition's Utility Scoring Architecture (Game AI Pro 3, ch. 31, free PDF)
@@ -328,7 +328,7 @@ Your tech designer builds the showcase world (a savanna, or something fantastic)
 - Game AI Pro 360: Guide to Character Behavior, ch. 4 (orig. Game AI Pro 2, ch. 36): Realizing NPCs: Animation and Behavior Control for Believable Characters — Jeet Shroff
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 47–61 — Richard Kogelnig. Path smoothing options (arc, spline, polyline with pure pursuit) so turns suit the animations
 - Free PDF: https://www.gameaipro.com/GameAIPro/GameAIPro_Chapter25_Animation-Driven_Locomotion_with_Locomotion_Planning.pdf (orig. Game AI Pro, ch. 25): Animation-Driven Locomotion with Locomotion Planning — Jarosław Ciupiński (if the showcase uses animation-driven movement)
-- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016) [core]: slides 42–57; watched by Enrique on 2026-12-14 (whole talk)
+- Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016) [core]: slides 42–57; watched by Enrique on 2026-12-14 (the whole talk, video https://www.youtube.com/watch?v=9Su5es3mL7c)
 - Optional (Game AI Pro 3 free PDFs): Optimization for Smooth Paths (Mark Langerak); The Illusion of Intelligence (Steve Rabin)
 
 ## Fab release

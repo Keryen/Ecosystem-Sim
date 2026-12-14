@@ -129,7 +129,7 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 
 ## Moving the creature
 
-An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (`Locomotion/EcoLocomotion.h`), never through the AI controller or the movement component directly. It is null when the creature has no locomotion component, and becomes null if the component leaves play, so check it in every call and fail with `EcoMoveFailure::NoLocomotion`.
+An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (`Locomotion/EcoLocomotion.h`), never through the AI controller or the movement component directly. It is null when the creature has no locomotion component, and becomes null once the component is destroyed (it is held weakly), so check it in every call and fail with `EcoMoveFailure::NoLocomotion`.
 
 - **`MoveTo(Request)`** orders a move and returns its id. The request is a point (`Location`) or an actor to follow (`SetTargetActor`), an optional `AcceptanceRadius` (unset uses the locomotion's default), and a `Gait` tag the animation reads. Keep the id in instance data.
 - **`GetStatus(Id)`** says where the move stands: Moving, Arrived, or Failed with a reason. Poll it in `Tick`; an ended move keeps its status until a newer order replaces it.
@@ -224,7 +224,7 @@ On an `FEcoAgentStore` you own (in a test or a tool), call them inside `HoldChan
 
 ## Log messages
 
-Warnings appear in the output log under `LogEcoSim`, each time they happen. An *ensure* breaks into an attached debugger once per session in development builds and logs `Ensure condition failed` with a call stack; *ensure only* means there is no `LogEcoSim` warning beside it.
+Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEcoPlanner`), each time they happen. An *ensure* breaks into an attached debugger once per session in development builds and logs `Ensure condition failed` with a call stack; the warning beside it still appears every time.
 
 | Message starts with | What it means | What to do |
 |---|---|---|
@@ -234,7 +234,7 @@ Warnings appear in the output log under `LogEcoSim`, each time they happen. An *
 | `EcoSim: a creature removed during its own action <action> outside a hold` (*ensure*) | Code ran an action on a store's creature outside a hold, and the action removed its own creature. The creature is kept until the next hold so the action's data stays valid. | Wrap the call in `HoldChanges`, and never run plans on the subsystem's creatures yourself (see [Running plans from your own code](#running-plans-from-your-own-code)). |
 | `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called on a store that was already looping or removing a creature. That loop was skipped, so it visited no creature. Only code that owns a store can cause this; the subsystem's own update never does. | Don't start a loop on a store from inside its own loop or removal. |
 | `EcoSim: GetStatus was given move <n>, which <creature>'s locomotion never issued` (*ensure*; also `Stop`, and `Arrive` or `Fail` from a locomotion) | An action asked about a move before ordering one (a default id, `0`), or kept an id from another locomotion. `GetStatus` then reads Failed, `UnknownMove`. From `Arrive` or `Fail`, a locomotion lost its own move's id. | Order the move before polling it, and ask the locomotion that issued the id. |
-| `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure only*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
-| `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure only*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
+| `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
+| `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
 
 Warnings about a creature's data (an empty action entry, too many facts, two starting facts in one exclusive group, a goal driven by a missing need) are written for designers and explained on the designer pages: [Actions](../designer/actions.md) and [Goals](../designer/goals.md).

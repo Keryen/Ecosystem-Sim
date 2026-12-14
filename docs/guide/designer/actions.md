@@ -56,7 +56,7 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 | Property | What it does | Default |
 |---|---|---|
-| **Radius** | How far from where the creature stands each point may be, in centimetres, measured flat. A radius inside the creature's arrival distance (its **Default Acceptance Radius** plus its own radius) finds no point, and the log says so. Below about 300 cm the search often misses on open ground. | 1000 |
+| **Radius** | How far from where the creature stands each point may be, in centimetres, measured flat. A radius inside the creature's arrival distance (its **Default Acceptance Radius**, plus 1.1 times its capsule radius with **Use Agent Radius** on) finds no point, and the log says so; one just above it almost never finds one. Below about 300 cm the search often misses on open ground. | 1000 |
 | **Gait** | How the creature moves between points. Its animation reads it. | `Gait.Walk` |
 | **Min Pause**, **Max Pause** | The rest after each point, in simulation seconds, random between the two. Keep Min at or below Max. | 1 and 3 |
 

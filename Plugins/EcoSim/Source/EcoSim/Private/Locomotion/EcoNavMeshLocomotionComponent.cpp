@@ -183,7 +183,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		if (!WarnedProblems.Contains(WithinArrival))
 		{
 			WarnedProblems.Add(WithinArrival);
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm, which all lies where it already counts as arrived (Default Acceptance Radius %.1f cm, plus its own radius with Use Agent Radius on), so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius, ArrivalRadius);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm, which all lies where it already counts as arrived (Default Acceptance Radius %.1f cm, plus 1.1 times its capsule radius with Use Agent Radius on), so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius, ArrivalRadius);
 		}
 	}
 	else

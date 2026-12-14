@@ -48,8 +48,9 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 
 	/**
 	 * How far from where the creature stands each point may be, measured flat. Points the creature would reach without a
-	 * step are never picked, so a radius within its arrival distance (its locomotion's Default Acceptance Radius plus its
-	 * own radius) finds none, and the log says so; small radii also often miss on large open ground (below about 300 cm).
+	 * step are never picked, so a radius within its arrival distance (its locomotion's Default Acceptance Radius, plus 1.1
+	 * times its capsule radius with Use Agent Radius on) finds none, and the log says so; one just above it almost never
+	 * finds one, and small radii also often miss on large open ground (below about 300 cm).
 	 * Each time no point is found counts as a failure.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Centimeters"))

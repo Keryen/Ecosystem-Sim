@@ -41,6 +41,15 @@ namespace EcoPlannerTests
 		{
 			return false;
 		}
+
+		/**
+		 * A project setting (Suppress Log Errors) would otherwise drop every error, the warnings elevated above included
+		 * (AutomationTest.cpp, GetAutomationLogLevel).
+		 */
+		virtual bool SuppressLogErrors() override
+		{
+			return false;
+		}
 	};
 
 	/** A state where exactly these facts are true. */

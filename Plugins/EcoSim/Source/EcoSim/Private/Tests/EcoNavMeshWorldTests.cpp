@@ -429,6 +429,9 @@ bool FEcoNavMeshWorldTest_TargetBackInReachArrives::RunTest(const FString& Param
 
 	// With a radius of 0 only the bump ends the move, with the centres 68 cm apart where the reach test needs 37.4, so
 	// only the path's own partial flag, cleared by the repath, tells this arrival from the end of a partial path.
+	// The waits rely on engine defaults: the NavMesh checks followed targets every 0.5 s from the move's start
+	// (ANavigationData::ObservedPathsTickInterval), so the repath to the island comes before the check at 0.6 s; and a
+	// Character's default walk speed keeps the creature well short of the ground's edge by then.
 	Legs->DefaultAcceptanceRadius = 0.f;
 	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
 	FEcoMoveRequest Follow;

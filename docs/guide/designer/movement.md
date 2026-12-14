@@ -47,7 +47,7 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 | **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |
 | **Stopped** | The action that gave the order stopped it. | Nothing. |
 | **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | When another system interrupted it, the log says so (below). Removing the locomotion logs nothing. |
-| **NoLocomotion** | The action could not move the creature at all: it has no locomotion component, or the component left play. | Step 3. |
+| **NoLocomotion** | The action could not move the creature at all: it has no locomotion component, or the component was destroyed (as when its actor is). | Step 3. |
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |
@@ -61,4 +61,4 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 | `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
 | `EcoSim: <creature>'s move ended as it started, on a path update or a custom nav link of its AI controller.` | The engine ended the move inside the call that started it, so EcoSim never knew its id. The move fails as Interrupted. | Rare; if it repeats, check custom nav links or code that updates the controller's path. |
 | `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |
-| `EcoSim: <creature> was asked for a random point within …` | An action such as Wander asked for a point within a radius of 0, or within a circle where the creature already counts as arrived, so it finds none. Once per creature and reason. | Give the action a radius larger than the creature's **Default Acceptance Radius** plus its own radius. |
+| `EcoSim: <creature> was asked for a random point within …` | An action such as Wander asked for a point within a radius of 0, or within a circle where the creature already counts as arrived, so it finds none. Once per creature and reason. | Give the action a radius well beyond the creature's arrival distance: its **Default Acceptance Radius**, plus 1.1 times its capsule radius with **Use Agent Radius** on. A radius just above that distance almost never finds a point, with no message. |
