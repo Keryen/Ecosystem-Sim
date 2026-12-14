@@ -23,6 +23,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 - David "Rez" Graham, [*Practical Utility AI*](https://gdcvault.com/play/1034572) (GDC 2024). Re-score on a timer rather than every frame; choose the goal before its target.
 - Jackson Barr, David "Rez" Graham, Daniel Brewer and Jeff Orkin, [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1034564) (GDC 2024). Graham's discouragements: a goal that just failed is scored down for a while.
 - Kevin Dill, in [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1020832) (GDC 2014). Modular targets: filters first, then a score, to choose which target an action goes for.
+- Richard Evans, [*Representing Personality Traits as Conditionals*](https://philarchive.org/archive/EVARPT) (2011). Score what a particular target offers now, not what its kind promises, from the same data that later updates the need.
 
 ## Plan execution
 
@@ -37,6 +38,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 ## Movement
 
 - Richard Kogelnig, [*Stepping off the shortest path*](https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path) (AI and Games Conference 2026). Corridor, path and path following stay behind the locomotion interface; actions give a destination and never see path points.
+- Arta Seify and Nathan Sturtevant, [*Living in Procedural Worlds: Creature Movement and Spawning in Nightingale*](https://gdcvault.com/play/1028930/AI-Summit-Living-in-Procedural) (GDC 2023). Rule out unreachable targets before choosing one.
 - Ben Sunshine-Hill, [*Best Practices for Character Navigation*](https://aka.ms/bengdc26) (GDC 2026). The movement layer reports being stuck or failing to the action, and owns stuck detection and its fallbacks.
 - Graham Pentheny, [*A Unified Theory of Locomotion*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter18_A_Unified_Theory_of_Locomotion.pdf) (Game AI Pro 3, ch. 18). Navmesh, path and avoidance as restrictors and directors combined inside the movement layer, so the action only states where to go.
 

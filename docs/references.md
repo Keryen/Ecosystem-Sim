@@ -265,7 +265,7 @@ GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of
 
 ### Living in Procedural Worlds: Creature Movement and Spawning in Nightingale (Arta Seify, Nathan Sturtevant; Inflexion; GDC 2023)
 - UE5. Recast supports their requirements but is inefficient for many queries, so they built an abstract graph on top: regions grouped by terrain type, 200k navmesh polygons to 50k nodes (p16, p31–40). Terrain preferences make paths follow roads (p18–28); the graph speeds up queries such as "find closest unit" (p29–30).
-- Connected components: label with a flood fill on static navmesh, repair locally when tiles change on dynamic navmesh; reachability becomes a label comparison (p48–77).
+- Connected components: label with a flood fill on static navmesh, repair locally when tiles change on dynamic navmesh; reachability becomes a label comparison (p48–77). Re-read on 2026-12-14 (Claude subagent, local deck): flood fill by breadth-first search (p56), repair when tiles change (p57); the repair is drawn, not written: a merge rewrites one label (p58–67), a split searches from each neighbouring region and gives the cut-off side a new label (p68–77), the costlier case; labels change at runtime as players build (p50, p53); the labels likely live on the abstract graph (p4, p97 list connected components among its queries); "compare labels" is implied, never written; nothing on targets off the navmesh, and no cost figures.
 - Spawning: dynamic spawn points and k-means clustering over points of interest to spread creatures evenly (p78–96). A spawner that keeps the world populated, which EcoSim rules out as a sustaining mechanism.
 - The slides are thin without the audio; demos at movingai.com/gdc23.
 
@@ -369,7 +369,7 @@ To consider in EcoSim:
 
 ### Representing Personality Traits as Conditionals (Richard Evans, 2011 paper)
 Free PDF: https://philarchive.org/archive/EVARPT
-Corrected on 2026-11-25 after reading the paper (7 pages; the planning chat's summary was partly wrong):
+Corrected on 2026-11-25 after reading the paper (7 pages; the planning chat's summary was partly wrong); re-read by Claude on 2026-12-14 for the targets note, which confirmed these notes:
 - The Sims 3 gave each Sim up to 5 of 80 traits, applied three ways: an extra motive per trait with actions tagged as satisfying it, ad-hoc if-thens in code, and rules for social interactions (p2). Weaknesses: a heavy authoring burden per trait, a finite set, incompatibilities written by hand, no link to a Sim's history (p2–3).
 - The problem (p3): actions were tagged at design time with the motives they "promise" to satisfy. When the promise broke (the action failed, or an unforeseen conflict), Sims repeated the failing sequence; and because motives were attached to action types rather than to action instances in context, they lost opportunism.
 - The proposal: a trait is a declarative conditional from world state to emotion, and emotions are what motivate; some traits carry a dissipation rule (p3). Actions declare post-conditions that make the conditionals true (p3–4). Each conditional serves twice: the planner uses it to predict emotions, the simulator to update them (p4–5). Authoring drops from traits × actions to a short list of emotions; extra conditions make a trait more specific; incompatibility is derived rather than written (p5).
@@ -433,7 +433,7 @@ Slides with full speaker notes, 75 pages: https://aka.ms/bengdc26 (local copy in
 - Force accumulation suits flocks only; context steering arbitrates better, and good avoidance resolves early (p50–53). Squads: one path for a leader proxy rather than RVO or ORCA (p56–58). Quadrupeds in open terrain can use a circular footprint and be treated like bipeds (p64).
 - Time-slice pathfinding: a few frames of latency are fine, frame hitches are not (p72–73).
 
-Checked in the UE 5.8 source: the engine already offers asynchronous path queries (`FindPathAsync`, NavigationSystem.h:668), a cost limit on a query with `ComputeCostLimitFromHeuristic` (NavigationSystemTypes.h), and a heuristic scale on the Recast navmesh (`ARecastNavMesh::HeuristicScale`, RecastNavMesh.h:984). No public connected-component (island) query was found in NavigationSystem's headers.
+Checked in the UE 5.8 source: the engine already offers asynchronous path queries (`FindPathAsync`, NavigationSystem.h:668), a cost limit on a query with `ComputeCostLimitFromHeuristic` (NavigationSystemTypes.h), and a heuristic scale on the Recast navmesh (`ARecastNavMesh::HeuristicScale`, RecastNavMesh.h:984). No public connected-component (island) query was found in NavigationSystem's headers. Corrected on 2026-12-14: `UNavigationSystemV1::TestPathSync` with `EPathFindingMode::Hierarchical` tests reachability over the Recast NavMesh's clusters (`ARecastNavMesh::TestHierarchicalPath`, `dtNavMeshQuery::testClusterPath`), compiled in by default (`TargetRules.bCompileNavmeshClusterLinks`); it uses the default query filter and falls back to a full path test for any other. A search over clusters, not a label comparison; the targets note (notes/m2-targets.md, point 5) uses it.
 
 To consider in EcoSim:
 - M2 targets (confirms Nightingale): filter candidates by connected component, then rank by a cheap distance estimate. The island query may have to be our own.
