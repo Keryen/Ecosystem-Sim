@@ -44,8 +44,27 @@ How far below the threshold the action leaves the need decides how soon the crea
 | Type | What it does |
 |---|---|
 | **Wait** | Waits for **Seconds** of simulation time, then succeeds. 0 succeeds at once. |
+| **Wander** | Walks to a random point nearby, rests, and repeats. It never succeeds. See [Wander](#wander). |
 
-More types (move, use a resource) come with locomotion.
+More types (going to a resource, using it) come with targets.
+
+### Wander
+
+Wander keeps a creature moving when nothing is urgent. The creature needs a locomotion (see [Making a creature move](movement.md)).
+
+To use it, give the creature a fallback goal (a goal with no Need, see [Goals](goals.md)) that requires a fact such as `Fact.Explored`, and list that fact in Wander's **Effects True**. Wander never succeeds, so the fact never turns true and the creature wanders until a more urgent goal takes over. A fallback goal with no Required Facts needs no action, so the creature would stand idle instead.
+
+| Property | What it does | Default |
+|---|---|---|
+| **Radius** | How far from where the creature stands each point may be, in centimetres, measured flat. A radius inside the creature's arrival distance (its **Default Acceptance Radius** plus its own radius) finds no point, and the log says so. Below about 300 cm the search often misses on open ground. | 1000 |
+| **Gait** | How the creature moves between points. Its animation reads it. | `Gait.Walk` |
+| **Min Pause**, **Max Pause** | The rest after each point, in simulation seconds, random between the two. Keep Min at or below Max. | 1 and 3 |
+
+- Every point is one the creature can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.
+- When no point is found, or a move finds no path or gets stuck, Wander rests and tries another point. Three of these in a row, with no arrival between them, fail it with the last reason: **NoReachablePoint**, **NoPath** or **Stuck**.
+- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
+- When the creature switches to another goal, Wander stops the creature's move.
+- Points and rests are random, so two runs of the same level differ. Goal choice and planning stay the same from run to run.
 
 ## Starting Facts
 

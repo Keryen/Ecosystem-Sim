@@ -508,6 +508,30 @@ bool FEcoNavMeshWorldTest_RandomPointUsesControllerFilter::RunTest(const FString
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsKeepOutOfAreasTheFilterExcludes, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointsKeepOutOfAreasTheFilterExcludes", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_RandomPointsKeepOutOfAreasTheFilterExcludes::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestPatchAvoidingController::StaticClass());
+
+	// The patch's inside, 50 cm in from its edge (the NavMesh marks areas cell by cell), covers about a fifth of the
+	// circle, so forty points would all miss it about once in 8,000 if the search ignored the filter.
+	const FVector Patch = EcoSimTests::FNavMeshTestWorld::PatchCentre();
+	const double Inside = EcoSimTests::FNavMeshTestWorld::PatchHalfSize - 50.0;
+	for (int32 Query = 0; Query < 40; ++Query)
+	{
+		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(1000.f);
+		if (!TestTrue(TEXT("The ground around the patch has points"), Point.Location.IsSet()))
+		{
+			return true;
+		}
+		const bool bInPatch = FMath::Abs(Point.Location->X - Patch.X) < Inside && FMath::Abs(Point.Location->Y - Patch.Y) < Inside;
+		TestFalse(TEXT("No point lies in an area the controller's filter excludes, which no move could reach"), bInPatch);
+	}
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointAboveTheNavMeshSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy::RunTest(const FString& Parameters)

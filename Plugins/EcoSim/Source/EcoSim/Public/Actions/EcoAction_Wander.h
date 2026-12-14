@@ -29,8 +29,9 @@ struct ECOSIM_API FEcoWanderInstanceData
 
 /**
  * Walks to a random point nearby, pauses, and repeats. Never succeeds, so the creature wanders until a better goal takes
- * over: give it to a fallback goal. When no point is found, or a move finds no path or gets stuck, it pauses and tries
- * another point; three of those in a row without an arrival fail it. Any other failure fails it at once.
+ * over: give it to a fallback goal, listing a fact that goal requires (such as Fact.Explored) in its Effects True. When
+ * no point is found, or a move finds no path or gets stuck, it pauses and tries another point; three of those in a row
+ * without an arrival fail it. Any other failure fails it at once.
  */
 USTRUCT(meta = (DisplayName = "Wander"))
 struct ECOSIM_API FEcoAction_Wander : public FEcoAction
@@ -47,8 +48,9 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 
 	/**
 	 * How far from where the creature stands each point may be, measured flat. Points the creature would reach without a
-	 * step are never picked, so a radius within its arrival distance finds none; small radii also often miss on large
-	 * open ground (below about 300 cm). Each time no point is found counts as a failure.
+	 * step are never picked, so a radius within its arrival distance (its locomotion's Default Acceptance Radius plus its
+	 * own radius) finds none, and the log says so; small radii also often miss on large open ground (below about 300 cm).
+	 * Each time no point is found counts as a failure.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Centimeters"))
 	float Radius = 1000.f;

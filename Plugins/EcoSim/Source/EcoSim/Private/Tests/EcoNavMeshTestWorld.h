@@ -3,13 +3,17 @@
 #pragma once
 
 #include "Components/BrushComponent.h"
+#include "Components/SceneComponent.h"
 #include "EcoSimTests.h"
+#include "EcoTestNavigation.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Misc/AutomationTest.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
+#include "NavMesh/RecastNavMesh.h"
+#include "NavModifierComponent.h"
 #include "PhysicsEngine/BodySetup.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -18,6 +22,16 @@ namespace EcoSimTests
 {
 	/** Editor only, product filter: the test ground is an engine mesh that cooked builds may not contain. */
 	inline constexpr EAutomationTestFlags NavMeshWorldTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter;
+
+	/** What the test ground holds besides plain NavMesh. */
+	enum class ENavMeshTestGround : uint8
+	{
+		/** Plain NavMesh only. */
+		Plain,
+
+		/** Also a patch of the tests' own area (UEcoTestPatchArea) beside the ground's centre, which a filter can exclude. */
+		WithPatch,
+	};
 
 	/**
 	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap no creature
@@ -39,11 +53,14 @@ namespace EcoSimTests
 		/** The gap between the ground and the island. */
 		static constexpr double IslandGap = 600.0;
 
+		/** Half the side of the patch, in centimetres. */
+		static constexpr double PatchHalfSize = 500.0;
+
 		/** The world's frame time, as a game running at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
 		/** Builds the world; Test expects the warning the engine's crowd manager logs when the world is torn down. */
-		explicit FNavMeshTestWorld(FAutomationTestBase& Test)
+		explicit FNavMeshTestWorld(FAutomationTestBase& Test, const ENavMeshTestGround Ground = ENavMeshTestGround::Plain)
 			: TestWorld(ENavigation::System)
 			, CachedFrameCounter(GFrameCounter)
 		{
@@ -60,6 +77,10 @@ namespace EcoSimTests
 
 			SpawnGround(Test, World, FVector::ZeroVector, GroundHalfSize);
 			SpawnGround(Test, World, IslandCentre(), IslandHalfSize);
+			if (Ground == ENavMeshTestGround::WithPatch)
+			{
+				SpawnPatch(World);
+			}
 
 			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
 			const double BoundsSize = (GroundHalfSize + IslandGap + IslandHalfSize * 2.0) * 2.0 + 400.0;
@@ -90,6 +111,19 @@ namespace EcoSimTests
 			{
 				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
 			}
+
+			// A patch the NavMesh left unmarked would let a test of a filter that excludes it pass without showing anything.
+			if (Ground == ENavMeshTestGround::WithPatch)
+			{
+				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
+				FNavLocation OnPatch;
+				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(PatchCentre(), OnPatch)
+					&& static_cast<int32>(Recast->GetPolyAreaID(OnPatch.NodeRef)) == Recast->GetAreaID(UEcoTestPatchArea::StaticClass());
+				if (!bMarked)
+				{
+					Test.AddError(TEXT("The test world's patch is not marked on its NavMesh; the patch tests assume a Recast NavMesh."));
+				}
+			}
 		}
 
 		/** Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends. */
@@ -105,6 +139,12 @@ namespace EcoSimTests
 		static FVector IslandCentre()
 		{
 			return FVector(GroundHalfSize + IslandGap + IslandHalfSize, 0.0, 0.0);
+		}
+
+		/** The centre of the patch's top: it starts 2 m from the ground's centre, where creatures start. */
+		static FVector PatchCentre()
+		{
+			return FVector(200.0 + PatchHalfSize, 0.0, 0.0);
 		}
 
 		/** Ticks the world until Done returns true or MaxSeconds of game time pass; returns whether Done did. */
@@ -158,6 +198,21 @@ namespace EcoSimTests
 			Ground->SetActorScale3D(FVector(HalfSize / 50.0, HalfSize / 50.0, 1.0));
 			Ground->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
+		}
+
+		/** The patch: a nav modifier of the tests' own area, sized by its failsafe box, since its actor has no collision. */
+		static void SpawnPatch(UWorld& World)
+		{
+			AActor* const Patch = World.SpawnActor<AActor>();
+			USceneComponent* const Root = NewObject<USceneComponent>(Patch);
+			Patch->SetRootComponent(Root);
+			Root->RegisterComponent();
+			Patch->SetActorLocation(PatchCentre());
+
+			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Patch);
+			Modifier->AreaClass = UEcoTestPatchArea::StaticClass();
+			Modifier->FailsafeExtent = FVector(PatchHalfSize, PatchHalfSize, 100.0);
+			Modifier->RegisterComponent();
 		}
 
 		/** The engine's frame counter when the world was built. */

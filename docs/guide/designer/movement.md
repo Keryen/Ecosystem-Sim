@@ -35,16 +35,19 @@ In the Animation Blueprint, call **Get Current Gait** on the locomotion to pick 
 
 ## Why a move fails
 
-Every failed move has one of these reasons. The actions that move a creature, coming next, will show it in the [debug view](../debugging/debug-view.md).
+Every failed move, and every failed search for a point (as Wander makes), has one of these reasons. The [debug view](../debugging/debug-view.md) shows it on the creature's Move line, and as its last failure when the action fails with it.
 
 | Reason | What happened | What to check |
 |---|---|---|
 | **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead, except when the way is cut off during the move (a creature it follows moves out of reach, or a dynamic NavMesh cuts off the destination): then it walks as close as it can, and the move fails there, unless it got within the acceptance radius, which counts as arrived. A target that leaves the NavMesh entirely fails the move at once, where the creature stands. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
 | **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is too high above the ground (see [Arriving at an actor](#arriving-at-an-actor)). |
+| **NoReachablePoint** | A search for a point within a radius found none the creature can walk to. The area may be boxed in, or the search missed: it samples a few spots, so it often misses with a radius below about 300 cm on open ground. | The radius (see [Wander](actions.md#wander)), and the NavMesh view around the creature. |
+| **OffNavMesh** | A search for a point found the creature standing where its NavMesh does not reach: too far above or below it, beside it, or on ground its AI controller's navigation filter forbids. | Where the creature stands in the NavMesh view (**P**). A creature spawned in the air reads this until it lands, and so does one whose NavMesh is built during play, or only around invokers, until the NavMesh reaches it. |
 | **TargetGone** | The actor the creature was moving to no longer exists. | Usually nothing: another creature ate the carrot first. |
 | **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |
 | **Stopped** | The action that gave the order stopped it. | Nothing. |
 | **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | When another system interrupted it, the log says so (below). Removing the locomotion logs nothing. |
+| **NoLocomotion** | The action could not move the creature at all: it has no locomotion component, or the component left play. | Step 3. |
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |

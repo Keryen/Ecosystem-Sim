@@ -127,6 +127,78 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 
 `Context.Now` is the simulation time in seconds. It pauses with the game and follows time dilation. For anything that lasts a set time, compare `Context.Now` with a start time stored in instance data, as Wait does. Adding up `DeltaSeconds` works too, but drifts over long waits. `DeltaSeconds` suits rates, as in Graze.
 
+## Moving the creature
+
+An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (`Locomotion/EcoLocomotion.h`), never through the AI controller or the movement component directly. It is null when the creature has no locomotion component, and becomes null if the component leaves play, so check it in every call and fail with `EcoMoveFailure::NoLocomotion`.
+
+- **`MoveTo(Request)`** orders a move and returns its id. The request is a point (`Location`) or an actor to follow (`SetTargetActor`), an optional `AcceptanceRadius` (unset uses the locomotion's default), and a `Gait` tag the animation reads. Keep the id in instance data.
+- **`GetStatus(Id)`** says where the move stands: Moving, Arrived, or Failed with a reason. Poll it in `Tick`; an ended move keeps its status until a newer order replaces it.
+- **`Stop(Id)`** stops the move if it is still the running one. Call it in `End`, however the action ended: it ignores a move that has already ended, and a default id from an action that never ordered one.
+- **`FindRandomReachablePoint(Radius)`** returns a point the creature can walk to, or the reason there is none.
+
+Go Home walks to a point set on the action, `Burrow`, and keeps the move's id in its instance data (an `FEcoMoveId Move`, see [Per-creature data](#per-creature-data)):
+
+```cpp
+FEcoActionResult FMyAction_GoHome::Start(FEcoActionContext& Context) const
+{
+	if (!Context.Locomotion)
+	{
+		return FEcoActionResult::Failed(EcoMoveFailure::NoLocomotion);
+	}
+
+	FEcoMoveRequest Request;
+	Request.Location = Burrow;
+	Request.Gait = TAG_Gait_Walk;
+	Context.GetInstanceData<FMyGoHomeInstanceData>().Move = Context.Locomotion->MoveTo(Request);
+	return FEcoActionResult::Running();
+}
+
+FEcoActionResult FMyAction_GoHome::Tick(FEcoActionContext& Context, const float DeltaSeconds) const
+{
+	if (!Context.Locomotion)
+	{
+		return FEcoActionResult::Failed(EcoMoveFailure::NoLocomotion);
+	}
+
+	const FEcoMoveStatus Status = Context.Locomotion->GetStatus(Context.GetInstanceData<FMyGoHomeInstanceData>().Move);
+	switch (Status.State)
+	{
+	case EEcoMoveState::Moving:
+		return FEcoActionResult::Running();
+	case EEcoMoveState::Arrived:
+		return FEcoActionResult::Succeeded();
+	default:
+		return FEcoActionResult::Failed(Status.FailureReason);
+	}
+}
+
+void FMyAction_GoHome::End(FEcoActionContext& Context, const EEcoActionEnd How) const
+{
+	if (Context.Locomotion)
+	{
+		Context.Locomotion->Stop(Context.GetInstanceData<FMyGoHomeInstanceData>().Move);
+	}
+}
+```
+
+- **Fail with the move's reason.** The standard reasons are in `EcoMoveFailure` (`Locomotion/EcoMoveTypes.h`); a locomotion can add its own, such as `EcoNavMeshFailure::OffNavMesh`. Passing the reason on lets the debug view say why. Retry only reasons another try may fix (`NoPath`, `Stuck`, `NoReachablePoint`), and fail at once on any other, including reasons you don't know, as Wander does.
+- **Order once, then poll.** Every order replaces the running move and starts pathfinding again, so an action that orders a move every `Tick` keeps its creature from getting anywhere. The debug view's Move number climbs with every order, which shows it.
+- **Ids belong to one locomotion.** Ask the locomotion that issued an id; a default id, or one it never issued, is refused (see [Log messages](#log-messages)).
+
+**Wander** (`Actions/EcoAction_Wander.h`) is the full example: it queries points, retries some failures, and pauses on the simulation clock.
+
+## Writing a locomotion
+
+A locomotion moves creatures some other way: flying, swimming, a crowd system. It is a component implementing `IEcoLocomotion`, in C++ only. The agent component takes the first component on its actor that implements the interface, when the creature begins play.
+
+- **Ids and statuses.** Keep an `FEcoMoveTracker` (`Locomotion/EcoMoveTracker.h`): `Begin` in `MoveTo`, then `Arrive` or `Fail` when the move ends, `Stop` and `GetStatus` passed straight through. It applies the rules every locomotion shares: a new order replaces the running one, which then reads `Replaced`, and an id the tracker never issued is refused with a warning and an ensure. Call `SetOwnerName` in `BeginPlay` so those warnings name the creature. `Arrive` and `Fail` return false when the move has already ended or been replaced, so a late result never changes a newer move.
+- **`GetLatestMove`** returns `Tracker.GetLatest()`. The debug view reads it.
+- **`FindRandomReachablePoint`** must never return a point the creature would reach without a step. Actions such as Wander count every arrival as progress: a move that arrives where the creature stands resets their failure count, so the creature would stand still forever with nothing failing. Return no point instead, with `NoReachablePoint` or a reason of your own.
+- **Reasons of your own** go in a namespace of `FName`s, as `EcoNavMeshFailure` does, with a comment designers can act on, and a row in the designer guide's [Why a move fails](../designer/movement.md#why-a-move-fails). Actions fail at once on reasons they don't know.
+- **Setup problems** (no controller, no navigation): fail the move at once with a reason, and warn once per creature and reason, as the NavMesh locomotion does.
+
+The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the full example.
+
 ## Other creatures
 
 `Context.Simulation` is the `UEcoSimSubsystem` running the creature. It is null when an action runs in a test without a world, so check it before use. `Context.State.Handle` is this creature's handle.
@@ -159,6 +231,7 @@ Warnings appear in the output log under `LogEcoSim`, each time they happen. An *
 | `EcoSim: <action> succeeded but left <need> at …` | The action makes a need's satisfied fact true but returned Succeeded with the need still at or above its threshold. It counts as failed with the reason `NeedNotRelieved`; otherwise the creature would repeat it in a loop. | Run the action until the need is below its **Satisfied Threshold**, or remove the fact from its Effects True. |
 | `EcoSim: a creature removed during its own action <action> outside a hold` (*ensure*) | Code ran an action on a store's creature outside a hold, and the action removed its own creature. The creature is kept until the next hold so the action's data stays valid. | Wrap the call in `HoldChanges`, and never run plans on the subsystem's creatures yourself (see [Running plans from your own code](#running-plans-from-your-own-code)). |
 | `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called on a store that was already looping or removing a creature. That loop was skipped, so it visited no creature. Only code that owns a store can cause this; the subsystem's own update never does. | Don't start a loop on a store from inside its own loop or removal. |
+| `EcoSim: GetStatus was given move <n>, which <creature>'s locomotion never issued` (*ensure*; also `Stop`, and `Arrive` or `Fail` from a locomotion) | An action asked about a move before ordering one (a default id, `0`), or kept an id from another locomotion. `GetStatus` then reads Failed, `UnknownMove`. From `Arrive` or `Fail`, a locomotion lost its own move's id. | Order the move before polling it, and ask the locomotion that issued the id. |
 | `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure only*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
 | `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure only*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
 

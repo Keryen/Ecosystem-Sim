@@ -8,6 +8,7 @@
 // only keeps a class out of the dropdown (SClassViewer.cpp, SPropertyEditorClass.cpp).
 
 #include "AIController.h"
+#include "NavAreas/NavArea.h"
 #include "NavAreas/NavArea_Default.h"
 #include "NavFilters/NavigationQueryFilter.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -39,6 +40,42 @@ public:
 	AEcoTestFilteredController()
 	{
 		DefaultNavigationFilterClass = UEcoTestNoDefaultAreaFilter::StaticClass();
+	}
+};
+
+/** A navigation area of the tests' own, marking a patch of the test ground that a filter can exclude. */
+UCLASS(Hidden)
+class UEcoTestPatchArea : public UNavArea
+{
+	GENERATED_BODY()
+};
+
+/** A navigation filter that excludes the test patch, as a designer could keep creatures out of an area. */
+UCLASS(Hidden)
+class UEcoTestNoPatchFilter : public UNavigationQueryFilter
+{
+	GENERATED_BODY()
+
+public:
+	UEcoTestNoPatchFilter()
+	{
+		FNavigationFilterArea NoPatch;
+		NoPatch.AreaClass = UEcoTestPatchArea::StaticClass();
+		NoPatch.bIsExcluded = true;
+		Areas.Add(NoPatch);
+	}
+};
+
+/** An AI controller whose default navigation filter excludes the test patch. */
+UCLASS(Hidden, NotBlueprintable)
+class AEcoTestPatchAvoidingController : public AAIController
+{
+	GENERATED_BODY()
+
+public:
+	AEcoTestPatchAvoidingController()
+	{
+		DefaultNavigationFilterClass = UEcoTestNoPatchFilter::StaticClass();
 	}
 };
 

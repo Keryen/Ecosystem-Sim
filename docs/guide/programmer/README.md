@@ -4,7 +4,7 @@ How to extend EcoSim when the editor is not enough. Simple behaviour changes can
 
 ## Pages
 
-- [C++ actions](cpp-actions.md): writing a new action type, its lifecycle, its per-creature data, working with other creatures, and what each log message means.
+- [C++ actions](cpp-actions.md): writing a new action type, its lifecycle, its per-creature data, moving the creature, writing a locomotion, working with other creatures, and what each log message means.
 
 ## Still to come
 

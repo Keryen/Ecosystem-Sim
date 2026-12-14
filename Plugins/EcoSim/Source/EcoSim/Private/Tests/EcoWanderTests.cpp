@@ -4,9 +4,12 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoFakeLocomotion.h"
+#include "EcoNavMeshTestWorld.h"
 #include "EcoSimTests.h"
+#include "EcoTestLocomotion.h"
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
+#include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "StructUtils/InstancedStruct.h"
 #include "UObject/StrongObjectPtr.h"
@@ -286,6 +289,67 @@ bool FEcoWanderTest_EndStopsItsMove::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("Ending the action stops the move it ordered"), Legs->Stops, Legs->Moves);
 	TestEqual(TEXT("So the creature stands still"), Legs->GetStatus(Legs->Moves[0]).FailureReason, EcoMoveFailure::Stopped);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_WandersOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.WandersOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
+	FEcoAction_Wander Wander;
+	Wander.Radius = 600.f;
+	Wander.MinPause = 0.2f;
+	Wander.MaxPause = 0.5f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, World.GetTimeSeconds(), Legs };
+
+	// Driven as the executor drives it: on the simulation clock, one tick a frame. A move counts as arrived only once it
+	// was seen moving, so an order that arrives without a step does not count.
+	FEcoActionResult Result = Wander.Start(Context);
+	FEcoMoveId Watched;
+	bool bWalked = false;
+	int32 Arrivals = 0;
+	int32 Failures = 0;
+	for (double Elapsed = 0.0; Elapsed < 12.0 && Result.Status == EEcoActionStatus::Running; Elapsed += EcoSimTests::FNavMeshTestWorld::TickSeconds)
+	{
+		const FEcoMoveId Latest = Legs->GetLatestMove();
+		if (Latest != Watched)
+		{
+			Watched = Latest;
+			bWalked = false;
+		}
+		const EEcoMoveState State = Legs->GetStatus(Watched).State;
+		if (State == EEcoMoveState::Moving && !bWalked)
+		{
+			bWalked = true;
+		}
+		else if (State == EEcoMoveState::Arrived && bWalked)
+		{
+			++Arrivals;
+			bWalked = false;
+		}
+		else if (State == EEcoMoveState::Failed && bWalked)
+		{
+			++Failures;
+			bWalked = false;
+		}
+
+		NavWorld.Tick();
+		Context.Now = World.GetTimeSeconds();
+		Result = Wander.Tick(Context, EcoSimTests::FNavMeshTestWorld::TickSeconds);
+	}
+
+	TestTrue(TEXT("Wandering runs on, never succeeding nor failing on open ground"), Result.Status == EEcoActionStatus::Running);
+	TestTrue(TEXT("The creature walks to point after point"), Arrivals >= 3);
+	TestEqual(TEXT("Every move on open ground arrives"), Failures, 0);
+
+	Wander.End(Context, EEcoActionEnd::Aborted);
+	TestTrue(TEXT("Ending it leaves no move running"), Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Moving);
 	return true;
 }
 
