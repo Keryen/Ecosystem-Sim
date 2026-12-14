@@ -31,13 +31,6 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTag Kind;
 
-	/**
-	 * What this target holds when it begins play, such as how much food a plant has. Must be above 0; with 0 or less,
-	 * the actor is not a target. Read once, when the actor begins play.
-	 */
-	UPROPERTY(EditAnywhere, Category = "Target", meta = (ClampMin = "0.01"))
-	float Value = 1.f;
-
 protected:
 	/** Adds the target to the world's EcoSim subsystem, where the actor is now. */
 	virtual void BeginPlay() override;

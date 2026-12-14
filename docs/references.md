@@ -379,7 +379,7 @@ Corrected on 2026-11-25 after reading the paper (7 pages; the planning chat's su
 To consider in EcoSim:
 - Validation (corrects the earlier note): EcoSim's effects are also declared per action type at design time, the same shape as the broken promise. `Eat` claims "fed" even when the plant has gone. Preconditions rechecked at action start and the M2 failure memory are the real fix, not the post-conditions themselves.
 - M2 executor: an action that keeps failing must not be re-chosen forever. Add a repeat discouragement or a failure memory, in line with Graham's discouragements.
-- M2 candidates: score each resource's value at runtime (this plant's nutrition now), not only the action type's.
+- M5 resources (moved from the M2 targets task on 2026-12-14, when Enrique replaced the target's single Value with typed resource data): score each resource's value at runtime (this plant's nutrition now), not only the action type's.
 - M2 and M3: one data source for how much a resource satisfies a need, used both to score candidates and to update the need, so the debugger can show predicted against actual.
 - M4 genes: purely numeric genes show up only statistically. Consider a few qualitative behavioural genes (for example "fox seen: fear gain doubled") that are visible in one creature's behaviour and in the debugger.
 

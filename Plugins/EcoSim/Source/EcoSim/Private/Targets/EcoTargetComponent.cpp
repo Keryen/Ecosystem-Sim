@@ -37,15 +37,9 @@ void UEcoTargetComponent::BeginPlay()
 		return;
 	}
 
-	if (Value <= 0.f)
-	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: the target component on %s has a Value of %.2f, so it is not a target; a Value is above 0."), *GetOwner()->GetActorNameOrLabel(), Value);
-		return;
-	}
-
 	if (UEcoSimSubsystem* const Simulation = GetWorld()->GetSubsystem<UEcoSimSubsystem>())
 	{
-		TargetHandle = Simulation->AddTarget({ .Kind = Kind, .Location = GetOwner()->GetActorLocation(), .Value = Value, .Actor = GetOwner() });
+		TargetHandle = Simulation->AddTarget({ .Kind = Kind, .Location = GetOwner()->GetActorLocation(), .Actor = GetOwner() });
 	}
 }
 

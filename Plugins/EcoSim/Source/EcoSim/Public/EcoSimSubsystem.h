@@ -43,7 +43,7 @@ public:
 	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
 
-	/** Adds something creatures can go to and use, and returns its handle; a Value of 0 or less is refused (see FEcoTargetList::Add). */
+	/** Adds something creatures can go to and use, and returns its handle. */
 	FEcoTargetHandle AddTarget(const FEcoTarget& Target);
 
 	/** Removes the target; true if the handle named one. Creatures choosing targets from then on no longer see it. */

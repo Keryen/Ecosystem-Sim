@@ -40,9 +40,6 @@ struct ECOSIM_API FEcoTarget
 	/** Where it is, copied when it was added; targets do not move. */
 	FVector Location = FVector::ZeroVector;
 
-	/** What it holds now, such as how much food a plant has; the selector prefers targets with more. */
-	float Value = 1.f;
-
 	/** The actor that shows it; unset or gone for a target with no actor. */
 	TWeakObjectPtr<AActor> Actor;
 };
@@ -54,10 +51,7 @@ struct ECOSIM_API FEcoTarget
  */
 struct ECOSIM_API FEcoTargetList
 {
-	/**
-	 * Adds the target and returns its handle. A Value of 0 or less is refused (a warning and an ensure, and a default
-	 * handle), since the selector divides by it; components refuse such data before calling this.
-	 */
+	/** Adds the target and returns its handle. */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 
 	/** Removes the target; true if this call removed it. Its slot is reused by a later Add, and its handle finds nothing from now on. */

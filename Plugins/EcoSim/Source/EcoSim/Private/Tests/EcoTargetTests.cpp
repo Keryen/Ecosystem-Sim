@@ -8,7 +8,6 @@
 #include "NativeGameplayTags.h"
 #include "Targets/EcoTargetComponent.h"
 #include "Targets/EcoTargetList.h"
-#include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -23,8 +22,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_AddFindsTarget, EcoSi
 bool FEcoTargetListTest_AddFindsTarget::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
-	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0), .Value = 2.f });
-	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0), .Value = 5.f });
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
 
 	TestEqual(TEXT("The list holds two targets"), Targets.Num(), 2);
 	TestFalse(TEXT("The two handles differ"), Clover == Pond);
@@ -34,7 +33,6 @@ bool FEcoTargetListTest_AddFindsTarget::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("It keeps its kind"), Found->Kind, TAG_TargetTest_Plant.GetTag());
 		TestEqual(TEXT("It keeps its location"), Found->Location, FVector(100.0, 0.0, 0.0));
-		TestEqual(TEXT("It keeps its value"), Found->Value, 2.f);
 	}
 
 	const FEcoTarget* const FoundPond = Targets.Find(Pond);
@@ -53,41 +51,24 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_RemoveKeepsOtherTarge
 bool FEcoTargetListTest_RemoveKeepsOtherTargets::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
-	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Value = 1.f });
-	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Value = 2.f });
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
 
 	Targets.Remove(Clover);
 	const FEcoTarget* const PondBefore = Targets.Find(Pond);
 	if (TestNotNull(TEXT("Removing the first target leaves the second"), PondBefore))
 	{
-		TestEqual(TEXT("Unchanged"), PondBefore->Value, 2.f);
+		TestEqual(TEXT("Unchanged"), PondBefore->Location, FVector(0.0, 300.0, 0.0));
 	}
 
-	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Value = 3.f });
+	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
 	TestEqual(TEXT("The new target takes the removed target's slot"), Dandelion.Index, Clover.Index);
 	const FEcoTarget* const PondAfter = Targets.Find(Pond);
 	if (TestNotNull(TEXT("The second target is still found after the add"), PondAfter))
 	{
-		TestEqual(TEXT("Still with its own value, not overwritten"), PondAfter->Value, 2.f);
+		TestEqual(TEXT("Still where it was, not overwritten"), PondAfter->Location, FVector(0.0, 300.0, 0.0));
 	}
 
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_AddRefusesValueAtOrBelowZero, EcoSimTests::FTestBase, "EcoSim.Targets.List.AddRefusesValueAtOrBelowZero", EcoSimTests::TestFlags)
-
-bool FEcoTargetListTest_AddRefusesValueAtOrBelowZero::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("and refused; a Value is above 0")) != nullptr; });
-
-	AddExpectedMessagePlain(TEXT("with a Value of 0.00 and refused; a Value is above 0"), ELogVerbosity::Warning);
-	TestFalse(TEXT("A target with a Value of 0 gets no handle"), Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Value = 0.f }).IsSet());
-
-	AddExpectedMessagePlain(TEXT("with a Value of -1.00 and refused; a Value is above 0"), ELogVerbosity::Warning);
-	TestFalse(TEXT("A target with a negative Value gets no handle"), Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Value = -1.f }).IsSet());
-
-	TestEqual(TEXT("Neither was added"), Targets.Num(), 0);
 	return true;
 }
 
@@ -103,13 +84,13 @@ bool FEcoTargetListTest_RemovedHandleFindsNothing::RunTest(const FString& Parame
 	TestNull(TEXT("Its handle finds nothing"), Targets.Find(Clover));
 	TestFalse(TEXT("Removing it again reports nothing was removed"), Targets.Remove(Clover));
 
-	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Value = 3.f });
+	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
 	TestEqual(TEXT("A new target reuses the freed slot"), Dandelion.Index, Clover.Index);
 	TestNull(TEXT("The old handle still finds nothing, not the new target in its slot"), Targets.Find(Clover));
 	const FEcoTarget* const Found = Targets.Find(Dandelion);
 	if (TestNotNull(TEXT("The new handle finds the new target"), Found))
 	{
-		TestEqual(TEXT("With the new target's value"), Found->Value, 3.f);
+		TestEqual(TEXT("At the new target's location"), Found->Location, FVector(-50.0, 0.0, 0.0));
 	}
 
 	TestFalse(TEXT("Removing with a default handle removes nothing"), Targets.Remove(FEcoTargetHandle()));
@@ -135,7 +116,6 @@ bool FEcoTargetComponentTest_RegistersOnBeginPlay::RunTest(const FString& Parame
 	Clover->SetActorLocation(FVector(250.0, -40.0, 10.0));
 	UEcoTargetComponent* const Target = NewObject<UEcoTargetComponent>(Clover);
 	Target->Kind = TAG_TargetTest_Plant.GetTag();
-	Target->Value = 4.f;
 
 	TestFalse(TEXT("Before it begins play, the component has no handle"), Target->GetTargetHandle().IsSet());
 	Target->RegisterComponent();
@@ -148,7 +128,6 @@ bool FEcoTargetComponentTest_RegistersOnBeginPlay::RunTest(const FString& Parame
 	}
 
 	TestEqual(TEXT("It has the component's kind"), Found->Kind, TAG_TargetTest_Plant.GetTag());
-	TestEqual(TEXT("It has the component's value"), Found->Value, 4.f);
 	TestEqual(TEXT("It is where the actor is"), Found->Location, FVector(250.0, -40.0, 10.0));
 	TestTrue(TEXT("It refers to the actor"), Found->Actor.Get() == Clover);
 	return true;
@@ -211,23 +190,6 @@ bool FEcoTargetComponentTest_UnknownKindIsNoTarget::RunTest(const FString& Param
 	Target->RegisterComponent();
 
 	TestFalse(TEXT("A component with an unknown kind gets no handle"), Target->GetTargetHandle().IsSet());
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetComponentTest_ValueAtOrBelowZeroIsNoTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Component.ValueAtOrBelowZeroIsNoTarget", EcoSimTests::TestFlags)
-
-bool FEcoTargetComponentTest_ValueAtOrBelowZeroIsNoTarget::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	AActor* const Stump = TestWorld.World->SpawnActor<AActor>();
-	UEcoTargetComponent* const Target = NewObject<UEcoTargetComponent>(Stump);
-	Target->Kind = TAG_TargetTest_Plant.GetTag();
-	Target->Value = 0.f;
-
-	AddExpectedMessagePlain(TEXT("has a Value of 0.00, so it is not a target; a Value is above 0"), ELogVerbosity::Warning);
-	Target->RegisterComponent();
-
-	TestFalse(TEXT("A component with a Value of 0 gets no handle, and no ensure from the list"), Target->GetTargetHandle().IsSet());
 	return true;
 }
 

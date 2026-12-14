@@ -23,7 +23,6 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 - David "Rez" Graham, [*Practical Utility AI*](https://gdcvault.com/play/1034572) (GDC 2024). Re-score on a timer rather than every frame; choose the goal before its target.
 - Jackson Barr, David "Rez" Graham, Daniel Brewer and Jeff Orkin, [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1034564) (GDC 2024). Graham's discouragements: a goal that just failed is scored down for a while.
 - Kevin Dill, in [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1020832) (GDC 2014). Modular targets: filters first, then a score, to choose which target an action goes for.
-- Richard Evans, [*Representing Personality Traits as Conditionals*](https://philarchive.org/archive/EVARPT) (2011). Score what a particular target offers now, not what its kind promises, from the same data that later updates the need.
 
 ## Plan execution
 

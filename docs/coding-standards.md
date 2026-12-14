@@ -28,6 +28,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 ## Unreal
 - Use reflection only when needed: prefer native structs; a UCLASS deriving directly from UObject is a red flag (consider instanced structs).
 - No "just in case" Blueprint exposure. Comment every UPROPERTY/UFUNCTION (the comment is the editor tooltip).
+- Clamp every edited number to what it means (Enrique): a score, fraction or percentage `ClampMin = "0", ClampMax = "1"`; a distance or duration `ClampMin = "0"` with its `Units`; a divisor or cost above 0. The tooltip states the range. The clamp only guards the details panel, so code that cannot accept a value outside it still refuses it (see Errors and misuse).
 - Component classes are named `U...Component`, and only created when justified.
 - Don't abuse Tick; use callbacks/events.
 - Use `TObjectPtr` in headers instead of raw UObject pointers.
