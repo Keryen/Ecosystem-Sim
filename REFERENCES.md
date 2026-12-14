@@ -5,7 +5,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 ## Planning
 
 - Jeff Orkin, [*Three States and a Plan: The A.I. of F.E.A.R.*](https://gdcvault.com/play/1013394/Three-States-and-a-Plan) (GDC 2006). The planner as A* over world states with actions as edges, and execution through a few simple states; explaining a lack of action ("I've got nowhere to go!").
-- Peter Higley, Chris Conway and Éric Jacopin, [*Goal-Oriented Action Planning: Ten Years Old and No Fear!*](https://www.gdcvault.com/play/1022019/Goal-Oriented-Action-Planning-Ten) (GDC 2015). Regressive search from the goal, as in Middle-earth: Shadow of Mordor; small fact sets; mutually exclusive facts; the questions a planner debugger answers (Tomb Raider): what is it doing, and why isn't it doing something else.
+- Peter Higley, Chris Conway and Éric Jacopin, [*Goal-Oriented Action Planning: Ten Years Old and No Fear!*](https://www.gdcvault.com/play/1022019/Goal-Oriented-Action-Planning-Ten) (GDC 2015). Regressive search from the goal, as in Middle-earth: Shadow of Mordor; small fact sets; mutually exclusive facts; the questions a planner debugger answers (Tomb Raider): what is it doing, and why isn't it doing something else. Targets chosen outside the planner and held by the plan (Shadow of Mordor), and switched to a clearly better one while the plan runs, with a penalty multiplier per goal (Tomb Raider).
 - Éric Jacopin, [*Optimizing Practical Planning for Game AI*](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter13_Optimizing_Practical_Planning_for_Game_AI.pdf) (Game AI Pro 2, ch. 13). World states as bitsets, actions without variables, and search budgets.
 - Éric Jacopin, [*AI Planning Analytics: From F.E.A.R. (2005) to Assassin's Creed Shadows (2025)*](https://www.youtube.com/watch?v=33yHDnPAMGw) (AI and Games Conference 2025). Bind an action's target when it starts, never for later steps of the plan.
 - Malik Ghallab, Dana Nau and Paolo Traverso, [*Acting, Planning, and Learning*](https://projects.laas.fr/planning/) (Cambridge University Press, 2025). Relevant and consistent actions for backward search with facts that can become false, used to check the search; planning models kept apart from acting models.
@@ -22,6 +22,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 - Richard Evans, [*Modeling Individual Personalities in The Sims 3*](https://www.youtube.com/watch?v=DVMs5_B611E) (GDC 2010). Tiered goal weights, so survival outranks everything else.
 - David "Rez" Graham, [*Practical Utility AI*](https://gdcvault.com/play/1034572) (GDC 2024). Re-score on a timer rather than every frame; choose the goal before its target.
 - Jackson Barr, David "Rez" Graham, Daniel Brewer and Jeff Orkin, [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1034564) (GDC 2024). Graham's discouragements: a goal that just failed is scored down for a while.
+- Kevin Dill, in [*The Simplest AI Trick in the Book*](https://gdcvault.com/play/1020832) (GDC 2014). Modular targets: filters first, then a score, to choose which target an action goes for.
 
 ## Plan execution
 

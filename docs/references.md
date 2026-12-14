@@ -300,6 +300,13 @@ Other editions of the session, from the planning chat's scrape on 2026-12-03 (sl
 - 2025 (slides 1035568; video members-only): Schwab, debugging assumptions; Martin (IO Interactive), resources score agents; Graham, modern C++.
 - No recording found for 2016 or 2020-2023, though the 2017 abstract implies a 2016 session.
 
+Checked by Claude on 2026-12-14 against the 2014 and 2025 slide PDFs, for the context-costs task:
+- Dill (2014, slides 8-12): a target is an interface (position, facing, whether it has an entity, the entity, whether it is still valid), built from data through a factory; an entity picker runs filters (side, geometry) and then a weight-based random pick over considerations (line of sight, distance, rank, role). Matches the lead. Applied: the selector's filters, then a score (context-costs note, point 3); weighted random waits for M6.
+- Martin (2025, slides 11-23): resources score and choose the agents that use them; formation slots score agents and veto with a multiplier of 0 on distance and readiness; traffic intersections choose which agent goes. Matches the lead.
+
+To consider in EcoSim:
+- M6 herds: a plant or water hole scores the rabbits that want it and admits the best few (Martin), so a herd spreads over several plants instead of crowding one; ties in with claims.
+
 ### Notes: Modeling Individual Personalities in The Sims 3 (Richard Evans, Maxis, GDC 2010)
 - Hierarchical choice (lot, Sim, interaction) makes cost additive; a lookup from motive to the interactions that satisfy it, so sated Sims scan nothing.
 - Motive level of detail: background Sims don't decay; on screen, each motive is read off a daily curve plus jitter. "Story progression" steers the town towards target ratios with rare life events.
