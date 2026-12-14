@@ -311,14 +311,13 @@ bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
 	// Driven as the executor drives it: on the simulation clock, one tick a frame. Each order is counted once, when it
 	// ends: an arrival only if the move was seen moving, so an order that arrives without a step does not count, and a
 	// failure however it came, an order refused inside MoveTo included.
-	constexpr float FrameSeconds = EcoSimTests::FNavMeshTestWorld::TickSeconds;
 	FEcoActionResult Result = Wander.Start(Context);
 	FEcoMoveId Watched;
 	bool bWalked = false;
 	bool bEnded = false;
 	int32 Arrivals = 0;
 	int32 Failures = 0;
-	for (double Elapsed = 0.0; Elapsed < 12.0 && Result.Status == EEcoActionStatus::Running; Elapsed += FrameSeconds)
+	for (double Elapsed = 0.0; Elapsed < 12.0 && Result.Status == EEcoActionStatus::Running; Elapsed += EcoSimTests::FNavMeshTestWorld::TickSeconds)
 	{
 		const FEcoMoveId Latest = Legs->GetLatestMove();
 		if (Latest != Watched)
@@ -341,7 +340,7 @@ bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
 
 		NavWorld.Tick();
 		Context.Now = World.GetTimeSeconds();
-		Result = Wander.Tick(Context, FrameSeconds);
+		Result = Wander.Tick(Context, EcoSimTests::FNavMeshTestWorld::TickSeconds);
 	}
 
 	TestTrue(TEXT("Wandering runs on, never succeeding nor failing on open ground"), Result.Status == EEcoActionStatus::Running);
@@ -349,11 +348,11 @@ bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Every move on open ground arrives"), Failures, 0);
 
 	// Ended mid-walk, as when a better goal takes over.
-	for (double Waited = 0.0; Waited < 5.0 && Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Moving; Waited += FrameSeconds)
+	for (double Waited = 0.0; Waited < 5.0 && Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Moving; Waited += EcoSimTests::FNavMeshTestWorld::TickSeconds)
 	{
 		NavWorld.Tick();
 		Context.Now = World.GetTimeSeconds();
-		Result = Wander.Tick(Context, FrameSeconds);
+		Result = Wander.Tick(Context, EcoSimTests::FNavMeshTestWorld::TickSeconds);
 	}
 	const FEcoMoveId Last = Legs->GetLatestMove();
 	TestTrue(TEXT("A move is under way when the creature switches goal"), Legs->GetStatus(Last).State == EEcoMoveState::Moving);
