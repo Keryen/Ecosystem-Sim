@@ -183,7 +183,7 @@ void FMyAction_GoHome::End(FEcoActionContext& Context, const EEcoActionEnd How) 
 
 - **Fail with the move's reason.** The standard reasons are in `EcoMoveFailure` (`Locomotion/EcoMoveTypes.h`); a locomotion can add its own, such as `EcoNavMeshFailure::OffNavMesh`. Passing the reason on lets the debug view say why. Retry only reasons another try may fix (`NoPath`, `Stuck`, `NoReachablePoint`), and fail at once on any other, including reasons you don't know, as Wander does.
 - **Order once, then poll.** Every order replaces the running move and starts pathfinding again, so an action that orders a move every `Tick` keeps its creature from getting anywhere. The debug view's Move number climbs with every order, which shows it.
-- **Ids belong to one locomotion.** Ask the locomotion that issued an id; a default id, or one it never issued, is refused (see [Log messages](#log-messages)).
+- **Ids belong to one locomotion.** Ask the locomotion that issued an id. `GetStatus` refuses a default id (asked before any order) and an id past the locomotion's latest (see [Log messages](#log-messages)), but an id from another locomotion below that is not detected: it reads one of this locomotion's moves.
 
 **Wander** (`Actions/EcoAction_Wander.h`) is the full example: it queries points, retries some failures, and pauses on the simulation clock.
 
@@ -198,6 +198,8 @@ A locomotion moves creatures some other way: flying, swimming, a crowd system. I
 - **Setup problems** (no controller, no navigation): fail the move at once with a reason, and warn once per creature and reason, as the NavMesh locomotion does.
 
 The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the full example.
+
+**Your own AI controller.** The NavMesh locomotion moves through `AAIController::MoveTo`. A controller that overrides it must pass the request on unchanged and return what `Super::MoveTo` returns: the locomotion matches the returned id with the path-following component's current request, and judges a move that ends short of its goal with the request it sent. A controller that changes the request (allowing partial paths, another acceptance radius) makes EcoSim's arrival disagree with the engine's, and one that returns another id makes every move fail as Interrupted.
 
 ## Other creatures
 

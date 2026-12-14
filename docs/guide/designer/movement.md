@@ -5,7 +5,7 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 ## Setting up a creature
 
 1. **A pawn with a movement component.** Base the creature's Blueprint on **Character**, which comes with **Character Movement**. Any pawn works if it has a movement component its AI controller can drive (Character Movement, or the navigation component of the Mover plugin).
-2. **An AI controller.** In the pawn's details, set **Auto Possess AI** to **Placed in World or Spawned**, so creatures placed in the level and creatures spawned during play both get one. Leave **AI Controller Class** at AIController unless you have your own.
+2. **An AI controller.** In the pawn's details, set **Auto Possess AI** to **Placed in World or Spawned**, so creatures placed in the level and creatures spawned during play both get one. Leave **AI Controller Class** at AIController unless you have your own; a programmer's own controller must pass moves on unchanged (see [Writing a locomotion](../programmer/cpp-actions.md#writing-a-locomotion)).
 3. **The locomotion.** Add the **Eco Nav Mesh Locomotion** component (under EcoSim in the Add Component list), next to the **Eco Agent** component. The agent finds it when the creature begins play.
 4. **Speed.** Set it on the movement component (**Max Walk Speed** on Character Movement). The locomotion never changes it.
 5. **Size.** With **Use Agent Radius** on (the default), arrival is measured from the edge of the creature's capsule, not its centre, so set the capsule's **Radius** to the creature's body. How far paths keep from walls is not set by the creature: it is the NavMesh's agent radius, in **Project Settings > Navigation System > Supported Agents**, shared by every creature on that NavMesh.
@@ -35,13 +35,13 @@ In the Animation Blueprint, call **Get Current Gait** on the locomotion to pick 
 
 ## Why a move fails
 
-Every failed move, and every failed search for a point (as Wander makes), has one of these reasons. The [debug view](../debugging/debug-view.md) shows it on the creature's Move line, and as its last failure when the action fails with it.
+Every failed move, and every failed search for a point (as Wander makes), has one of these reasons. In the [debug view](../debugging/debug-view.md), a failed move shows on the creature's Move line. A failed search orders no move, so it shows only as the last failure, once the action fails with it.
 
 | Reason | What happened | What to check |
 |---|---|---|
 | **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead, except when the way is cut off during the move (a creature it follows moves out of reach, or a dynamic NavMesh cuts off the destination): then it walks as close as it can, and the move fails there, unless it got within the acceptance radius, which counts as arrived. A target that leaves the NavMesh entirely fails the move at once, where the creature stands. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
 | **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is too high above the ground (see [Arriving at an actor](#arriving-at-an-actor)). |
-| **NoReachablePoint** | A search for a point within a radius found none the creature can walk to. The area may be boxed in, or the search missed: it samples a few spots, so it often misses with a radius below about 300 cm on open ground. | The radius (see [Wander](actions.md#wander)), and the NavMesh view around the creature. |
+| **NoReachablePoint** | A search for a point within a radius found none the creature can walk to. The area may be boxed in, or the search missed: it samples a few spots, so it often misses with a radius below about 300 cm on open ground, and almost always with a radius just above the creature's arrival distance, since only the thin ring beyond it holds points. | The radius (see [Wander](actions.md#wander)), and the NavMesh view around the creature. |
 | **OffNavMesh** | A search for a point found the creature standing where its NavMesh does not reach: too far above or below it, beside it, or on ground its AI controller's navigation filter forbids. | Where the creature stands in the NavMesh view (**P**). A creature spawned in the air reads this until it lands, and so does one whose NavMesh is built during play, or only around invokers, until the NavMesh reaches it. |
 | **TargetGone** | The actor the creature was moving to no longer exists. | Usually nothing: another creature ate the carrot first. |
 | **Replaced** | The same creature got a newer move order. | Nothing; the new order took over. |

@@ -419,6 +419,34 @@ bool FEcoNavMeshWorldTest_TargetOutOfReachEndsNoPathWithACustomMoveTo::RunTest(c
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetBackInReachArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetBackInReachArrives", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_TargetBackInReachArrives::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const UPathFollowingComponent* const PathFollowing = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController())->GetPathFollowingComponent();
+
+	// With a radius of 0 only the bump ends the move, with the centres 68 cm apart where the reach test needs 37.4, so
+	// only the path's own partial flag, cleared by the repath, tells this arrival from the end of a partial path.
+	Legs->DefaultAcceptanceRadius = 0.f;
+	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
+	FEcoMoveRequest Follow;
+	Follow.SetTargetActor(Fox);
+	const FEcoMoveId Id = Legs->MoveTo(Follow);
+	NavWorld.TickFor(0.3);
+
+	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+	NavWorld.TickFor(0.3);
+	TestTrue(TEXT("Out of reach, the engine keeps a partial path"), PathFollowing->GetPath().IsValid() && PathFollowing->GetPath()->IsPartial());
+
+	Fox->SetActorLocation(StandingAt(Where(*Legs->GetOwner()).X + 500.0, 0.0));
+
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("Back in reach, bumping into the target is arrived again"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.StopFromElsewhereEndsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted::RunTest(const FString& Parameters)
@@ -513,7 +541,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointsKeepOut
 bool FEcoNavMeshWorldTest_RandomPointsKeepOutOfAreasTheFilterExcludes::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestPatchAvoidingController::StaticClass());
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
 
 	// The patch's inside, 50 cm in from its edge (the NavMesh marks areas cell by cell), covers about a fifth of the
 	// circle, so forty points would all miss it about once in 8,000 if the search ignored the filter.

@@ -2,15 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-14 (Wander 3c: the debug move line; review of 3c; Wander 3d)
+## 2026-12-14 (Wander 3c, 3d and their reviews; locomotion task done)
 
 **Done**
 - `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
 - Wander 3c: `IEcoLocomotion::GetLatestMove` (from `FEcoMoveTracker::GetLatest`), and the debug view's Move line (`Move 12  Moving`, `Failed, Stuck`, `none yet`, `no locomotion`), serialized for networked viewers; the debug-view guide page explains it and how to spot order spam. Anguelov ch. 12 re-read (12.7: order-spam detection). Three tests; three mutations, each caught.
 - Review of 3c (piece-reviewer, max; no bugs; Enrique took the leans): the move's path read from path following, the query's arrival warning, the `NoNavMesh` and bump wording. Three tests (one replaces `RandomPointsNeedAStep`); five mutations, each caught.
-- Wander 3d: Wander's world test on the NavMesh, the sampling-filter test (the test world can hold a patch of a test nav area), the Wander tooltips and the `IEcoLocomotion` point-query contract; the designer Actions page (Wander), the movement page's reasons (`NoReachablePoint`, `OffNavMesh`, `NoLocomotion`), and the C++ page's Moving the creature and Writing a locomotion sections. Four mutations, each caught. Awaits the piece-reviewer.
+- Wander 3d: Wander's world test on the NavMesh, the sampling-filter test (the test world can hold a patch of a test nav area), the Wander tooltips and the `IEcoLocomotion` point-query contract; the designer Actions page (Wander), the movement page's reasons (`NoReachablePoint`, `OffNavMesh`, `NoLocomotion`), and the C++ page's Moving the creature and Writing a locomotion sections. Four mutations, each caught.
+- Review of 3d (piece-reviewer, max; no runtime bug; Enrique took the leans): the test patch uses the engine's obstacle area (a test area class would be saved into host levels); the Wander world test counts refused orders and ends Wander mid-walk; new `TargetBackInReachArrives` (corrects the 3c note's "no test can tell"); guide fixes (custom AI controllers, radii just above the arrival, failed searches show only as the last failure, ids from another locomotion, what randomness changes). Four mutations, each caught.
+- Locomotion task ticked in plan.md, with what is not built yet.
 
-**Decisions**: the 3c review's two change lines in decisions.md (Wander and partial-path entries).
+**Decisions**: the 3c review's two change lines and the 3d review's (test code uses engine nav areas only) in decisions.md.
 
 **Open questions** (for planning; the full list)
 - Creature size and NavMeshes (review of 2d D1, premise corrected by the planning-chat audit of piece 2): `bUseAgentRadius` settles only arrival. The capsule also sets the creature's nav agent radius and height (`UNavMovementComponent::UpdateNavAgent`, while the movement component's Update Nav Agent With Owner's Collision is on), and `AAIController::BuildPathfindingQuery` picks the NavMesh with `GetNavDataForProps(GetNavAgentPropertiesRef())`. With one supported agent every creature gets the main NavMesh, one clearance for all; with several, `UNavigationSystemV1::GetNavDataForProps` picks the smallest NavMesh whose agent radius and height are at least the creature's, else the largest below. The per-creature settings already exist on the movement component: Update Nav Agent With Owner's Collision and Nav Agent Props (Agent Radius, Agent Height, Preferred Nav Data); Karlsson's half shoulder width goes in Agent Radius. Options: (a) no EcoSim flag, the guide explains both cases and those settings (lean); (b) an EcoSim property writing the pawn's nav agent values; (c) the M4 species asset names a supported agent. Guide step 5 follows the outcome. Also (review of 3c): a creature bigger than every supported agent silently gets a smaller agent's NavMesh; whether to warn when the NavMesh picked is smaller than the creature.
@@ -33,14 +35,14 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Which playground parameters map to species asset values, so a playground run and an Unreal run of the same setup can be compared. Settled when the M7 browser-view task starts.
 - Animation (raised by Enrique, 2026-12-10): whether to amend executor point 11. Point 11 (m2-executor.md:38: actions never drive animation or movement directly), the execution-primitives rule (CLAUDE.md, architecture.md:8) and references.md:625 (no montages played from actions) already decide it, and Enrique's Anguelov takeaway (references.md:581) agrees. Anguelov objects to gameplay knowing animation parameters, transitions and graph topology (12.3-12.5), not only transitions; a montage in a slot maps onto his tracks (12.7), full-body or layered (a montage in the default slot replaces the whole pose). Options: (a) keep point 11: a thin animate primitive takes an animation tag (like the gait), plays the montage in a slot itself and returns a handle, which must also report notify-driven events (a bite landing, swallowing); keeps a test fake, creatures without a mesh in M8, and animators' ownership of the clip. (b) amend point 11 and the rule so actions play montages directly: simplest and Unreal's usual way, but loses the test fake, the M8 tiers without a mesh, and animators' ownership of the clip. Lean (a). Settle with the first animated action (reframed by the audits of fb799ea..bb1bb77 and bb1bb77..c17960e).
 - Locomotion re-entry (review of 2c, D5; not reachable today): a listener of the old move's abort calling the same locomotion's `MoveTo` inside `MoveTo` would leave the inner move Moving forever (the engine drops it) and its target bound. Whether `IEcoLocomotion::MoveTo` documents itself as not re-entrant, or the adapter refuses re-entry with an ensure.
-- Locomotion task, later steps: plan.md:73 also asks for context in the move request (what to avoid, what attracts), the radius fallback, repaths only on leaving the corridor, and time-sliced async queries with cost limits; m2-locomotion.md point 4 left them for when M6 herds or M8 counts show the need. Where they go when the task is ticked: a new task in M6 or M8, or a note on the ticked task.
+- Locomotion task, later steps: plan.md:73 also asks for context in the move request (what to avoid, what attracts), the radius fallback, repaths only on leaving the corridor, and time-sliced async queries with cost limits; m2-locomotion.md point 4 left them for when M6 herds or M8 counts show the need. The task is ticked with them listed as not built yet; whether they become a task of their own in M6 or M8.
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
 
 **Next task**
 - Enrique's hand checks and Karlsson slides 6-9 (unchanged from 2026-12-11).
-- The piece-reviewer on Wander 3d, then tick the locomotion task in plan.md and sync with the planning chat.
+- Planning-chat audit of the locomotion task (977fa5a..HEAD). Then the next M2 task as planning picks it; plan.md order: context costs and targets.
 
-**Numbers**: 282 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 283 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
 
 ## 2026-12-13 (Review of Wander 3b)
 

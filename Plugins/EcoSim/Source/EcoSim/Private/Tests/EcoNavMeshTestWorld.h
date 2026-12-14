@@ -29,7 +29,7 @@ namespace EcoSimTests
 		/** Plain NavMesh only. */
 		Plain,
 
-		/** Also a patch of the tests' own area (UEcoTestPatchArea) beside the ground's centre, which a filter can exclude. */
+		/** Also a patch of the engine's obstacle area beside the ground's centre, which a filter can exclude. */
 		WithPatch,
 	};
 
@@ -118,7 +118,7 @@ namespace EcoSimTests
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
 				FNavLocation OnPatch;
 				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(PatchCentre(), OnPatch)
-					&& static_cast<int32>(Recast->GetPolyAreaID(OnPatch.NodeRef)) == Recast->GetAreaID(UEcoTestPatchArea::StaticClass());
+					&& static_cast<int32>(Recast->GetPolyAreaID(OnPatch.NodeRef)) == Recast->GetAreaID(UNavArea_Obstacle::StaticClass());
 				if (!bMarked)
 				{
 					Test.AddError(TEXT("The test world's patch is not marked on its NavMesh; the patch tests assume a Recast NavMesh."));
@@ -200,7 +200,7 @@ namespace EcoSimTests
 			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
 		}
 
-		/** The patch: a nav modifier of the tests' own area, sized by its failsafe box, since its actor has no collision. */
+		/** The patch: a nav modifier of the obstacle area, sized by its failsafe box, since its actor has no collision. Test code adds no area class of its own: the navigation system registers every area class and NavMeshes save the list. */
 		static void SpawnPatch(UWorld& World)
 		{
 			AActor* const Patch = World.SpawnActor<AActor>();
@@ -210,7 +210,7 @@ namespace EcoSimTests
 			Patch->SetActorLocation(PatchCentre());
 
 			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Patch);
-			Modifier->AreaClass = UEcoTestPatchArea::StaticClass();
+			Modifier->AreaClass = UNavArea_Obstacle::StaticClass();
 			Modifier->FailsafeExtent = FVector(PatchHalfSize, PatchHalfSize, 100.0);
 			Modifier->RegisterComponent();
 		}
