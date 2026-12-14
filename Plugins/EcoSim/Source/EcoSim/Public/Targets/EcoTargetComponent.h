@@ -10,7 +10,7 @@
 /**
  * Makes an actor something creatures can go to and use, such as a plant or water. The target lives in the world's
  * EcoSim subsystem from the moment the actor begins play until it ends play; the component only holds its handle.
- * Does not tick.
+ * The target stays where the actor was when it began play: after moving the actor, call Update Location. Does not tick.
  */
 UCLASS(ClassGroup = "EcoSim", meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoTargetComponent : public UActorComponent
@@ -22,6 +22,14 @@ public:
 
 	/** This target's handle in the world's EcoSim subsystem; unset before BeginPlay, after EndPlay, and with no Kind. */
 	const FEcoTargetHandle& GetTargetHandle() const;
+
+	/**
+	 * Moves the target to where the actor is now. Creatures go to where the actor was when it began play, so call this
+	 * after moving the actor: at the end of its Event BeginPlay if it snaps itself to the ground, or after a spawner
+	 * moves it. Does nothing if the actor is not a target (no Kind, or it has not begun play yet).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "EcoSim|Target")
+	void UpdateLocation();
 
 	/**
 	 * What kind of target this is, such as Target.Plant or Target.Water. Creatures go to targets of the kind their

@@ -36,6 +36,11 @@ bool UEcoSimSubsystem::RemoveTarget(const FEcoTargetHandle& Handle)
 	return Targets.Remove(Handle);
 }
 
+bool UEcoSimSubsystem::SetTargetLocation(const FEcoTargetHandle& Handle, const FVector& Location)
+{
+	return Targets.SetLocation(Handle, Location);
+}
+
 const FEcoTarget* UEcoSimSubsystem::FindTarget(const FEcoTargetHandle& Handle) const
 {
 	return Targets.Find(Handle);

@@ -37,7 +37,7 @@ struct ECOSIM_API FEcoTarget
 	/** What kind of target it is, a tag under Target (Target.Plant); actions name the kind they need. */
 	FGameplayTag Kind;
 
-	/** Where it is, copied when it was added; targets do not move. */
+	/** Where it is, copied when it was added; changed only by SetLocation, never by following the actor. */
 	FVector Location = FVector::ZeroVector;
 
 	/** The actor that shows it; unset or gone for a target with no actor. */
@@ -56,6 +56,9 @@ struct ECOSIM_API FEcoTargetList
 
 	/** Removes the target; true if this call removed it. Its slot is reused by a later Add, and its handle finds nothing from now on. */
 	bool Remove(const FEcoTargetHandle& Handle);
+
+	/** Moves the target to Location; true if the handle found it, false (and nothing changed) otherwise. */
+	bool SetLocation(const FEcoTargetHandle& Handle, const FVector& Location);
 
 	/** The target, or nullptr if the handle is default, out of range or from a removed target. */
 	const FEcoTarget* Find(const FEcoTargetHandle& Handle) const;

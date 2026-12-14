@@ -98,6 +98,36 @@ bool FEcoTargetListTest_RemovedHandleFindsNothing::RunTest(const FString& Parame
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_SetLocationMovesOnlyThatTarget, EcoSimTests::FTestBase, "EcoSim.Targets.List.SetLocationMovesOnlyThatTarget", EcoSimTests::TestFlags)
+
+bool FEcoTargetListTest_SetLocationMovesOnlyThatTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
+
+	TestTrue(TEXT("Setting a target's location reports it was there"), Targets.SetLocation(Clover, FVector(120.0, 0.0, -5.0)));
+	if (const FEcoTarget* const Moved = Targets.Find(Clover); TestNotNull(TEXT("The moved target is still found"), Moved))
+	{
+		TestEqual(TEXT("It is at its new location"), Moved->Location, FVector(120.0, 0.0, -5.0));
+	}
+
+	if (const FEcoTarget* const Other = Targets.Find(Pond); TestNotNull(TEXT("The other target is still found"), Other))
+	{
+		TestEqual(TEXT("The other target has not moved"), Other->Location, FVector(0.0, 300.0, 0.0));
+	}
+
+	Targets.Remove(Clover);
+	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
+	TestFalse(TEXT("A removed target's handle moves nothing"), Targets.SetLocation(Clover, FVector(999.0, 0.0, 0.0)));
+	if (const FEcoTarget* const InSameSlot = Targets.Find(Dandelion); TestNotNull(TEXT("The target in the reused slot is found"), InSameSlot))
+	{
+		TestEqual(TEXT("The target now in that slot has not moved"), InSameSlot->Location, FVector(-50.0, 0.0, 0.0));
+	}
+
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetComponentTest_RegistersOnBeginPlay, EcoSimTests::FTestBase, "EcoSim.Targets.Component.RegistersOnBeginPlay", EcoSimTests::TestFlags)
 
 bool FEcoTargetComponentTest_RegistersOnBeginPlay::RunTest(const FString& Parameters)
@@ -159,6 +189,45 @@ bool FEcoTargetComponentTest_UnregistersOnEndPlay::RunTest(const FString& Parame
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetComponentTest_UpdateLocationMovesTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Component.UpdateLocationMovesTarget", EcoSimTests::TestFlags)
+
+bool FEcoTargetComponentTest_UpdateLocationMovesTarget::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	AActor* const Clover = TestWorld.World->SpawnActor<AActor>();
+	USceneComponent* const Root = NewObject<USceneComponent>(Clover);
+	Clover->SetRootComponent(Root);
+	Root->RegisterComponent();
+	UEcoTargetComponent* const Target = NewObject<UEcoTargetComponent>(Clover);
+	Target->Kind = TAG_TargetTest_Plant.GetTag();
+	Target->RegisterComponent();
+
+	// As a spawner moving the actor after it began play, or the actor's own Event BeginPlay snapping it to the ground.
+	Clover->SetActorLocation(FVector(250.0, -40.0, 10.0));
+	const FEcoTarget* Found = Simulation->FindTarget(Target->GetTargetHandle());
+	if (!TestNotNull(TEXT("The target was added when it began play"), Found))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("Moving the actor alone leaves the target where it began play"), Found->Location, FVector::ZeroVector);
+
+	Target->UpdateLocation();
+	Found = Simulation->FindTarget(Target->GetTargetHandle());
+	if (TestNotNull(TEXT("The target is still there after the update"), Found))
+	{
+		TestEqual(TEXT("Update Location moves the target to where the actor is now"), Found->Location, FVector(250.0, -40.0, 10.0));
+	}
+
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetComponentTest_NoKindIsNoTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Component.NoKindIsNoTarget", EcoSimTests::TestFlags)
 
 bool FEcoTargetComponentTest_NoKindIsNoTarget::RunTest(const FString& Parameters)
@@ -171,6 +240,9 @@ bool FEcoTargetComponentTest_NoKindIsNoTarget::RunTest(const FString& Parameters
 	Target->RegisterComponent();
 
 	TestFalse(TEXT("A component with no kind gets no handle"), Target->GetTargetHandle().IsSet());
+
+	Target->UpdateLocation();
+	TestFalse(TEXT("Update Location on a component that is not a target adds nothing, silently"), Target->GetTargetHandle().IsSet());
 	return true;
 }
 

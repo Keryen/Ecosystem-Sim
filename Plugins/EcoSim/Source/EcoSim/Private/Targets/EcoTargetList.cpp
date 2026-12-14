@@ -26,6 +26,17 @@ bool FEcoTargetList::Remove(const FEcoTargetHandle& Handle)
 	return true;
 }
 
+bool FEcoTargetList::SetLocation(const FEcoTargetHandle& Handle, const FVector& Location)
+{
+	if (!Find(Handle))
+	{
+		return false;
+	}
+
+	Slots[Handle.Index].Target.Location = Location;
+	return true;
+}
+
 const FEcoTarget* FEcoTargetList::Find(const FEcoTargetHandle& Handle) const
 {
 	if (!Slots.IsValidIndex(Handle.Index))

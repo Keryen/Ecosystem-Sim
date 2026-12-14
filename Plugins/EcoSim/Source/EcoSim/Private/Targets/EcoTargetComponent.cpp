@@ -19,6 +19,21 @@ const FEcoTargetHandle& UEcoTargetComponent::GetTargetHandle() const
 	return TargetHandle;
 }
 
+void UEcoTargetComponent::UpdateLocation()
+{
+	// Without a handle there is nothing to move: BeginPlay already warned why, or has not run yet and will copy the
+	// location itself.
+	if (!TargetHandle.IsSet())
+	{
+		return;
+	}
+
+	if (UEcoSimSubsystem* const Simulation = GetWorld()->GetSubsystem<UEcoSimSubsystem>())
+	{
+		Simulation->SetTargetLocation(TargetHandle, GetOwner()->GetActorLocation());
+	}
+}
+
 void UEcoTargetComponent::BeginPlay()
 {
 	Super::BeginPlay();

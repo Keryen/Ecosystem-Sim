@@ -49,6 +49,9 @@ public:
 	/** Removes the target; true if the handle named one. Creatures choosing targets from then on no longer see it. */
 	bool RemoveTarget(const FEcoTargetHandle& Handle);
 
+	/** Moves the target to Location; true if the handle named one. Targets never follow their actors on their own. */
+	bool SetTargetLocation(const FEcoTargetHandle& Handle, const FVector& Location);
+
 	/** The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget, and when that target is removed: keep handles, not pointers. */
 	const FEcoTarget* FindTarget(const FEcoTargetHandle& Handle) const;
 
