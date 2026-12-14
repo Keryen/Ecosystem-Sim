@@ -65,6 +65,29 @@ struct FEcoReachablePoint
 	FName FailureReason;
 };
 
+/** Whether a creature can walk to a point. */
+enum class EEcoReach : uint8
+{
+	/** A path takes the creature there. */
+	Reachable,
+
+	/** No path takes the creature to this point; other points may still be reachable. */
+	Unreachable,
+
+	/** No point can be tested now, such as when the creature is set up wrong or stands where it cannot start a path. */
+	CannotTell
+};
+
+/** Whether a creature can walk to a point, and why not when it cannot. */
+struct FEcoReachTest
+{
+	/** The answer. */
+	EEcoReach Result = EEcoReach::CannotTell;
+
+	/** Why the point is not reachable, or why no point can be tested, as the debugger shows it; None when reachable. */
+	FName FailureReason;
+};
+
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
 class UEcoLocomotion : public UInterface
 {
@@ -110,4 +133,15 @@ public:
 	 * as a creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
 	 */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
+
+	/** Where the creature stands on the ground, the point its moves start from; unset when the locomotion cannot say. */
+	virtual TOptional<FVector> GetLocation() const = 0;
+
+	/**
+	 * Whether a path takes the creature from where it stands to Location, not how long it is. Unreachable comes with this
+	 * point's reason, such as NoPath; CannotTell with the reason no point can be tested now, such as a creature set up
+	 * wrong, so a caller testing several points can stop at the first. Not const, so a locomotion can warn about its
+	 * setup as MoveTo does.
+	 */
+	virtual FEcoReachTest CanReach(const FVector& Location) = 0;
 };

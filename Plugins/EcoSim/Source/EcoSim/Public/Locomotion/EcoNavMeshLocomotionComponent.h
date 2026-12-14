@@ -36,6 +36,9 @@ namespace EcoNavMeshFailure
 
 	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
 	ECOSIM_API extern const FName OffNavMesh;
+
+	/** The point to reach lies where the creature's NavMesh does not reach (more than 50 cm beside it, 250 cm above or below it, or on ground its controller's filter forbids), so no path can end there. Put the target's pivot on walkable ground. */
+	ECOSIM_API extern const FName TargetOffNavMesh;
 }
 
 /**
@@ -56,6 +59,12 @@ public:
 	virtual FEcoMoveId GetLatestMove() const override;
 	virtual void Stop(const FEcoMoveId Id) override;
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
+
+	/** The pawn's own nav agent location: a Character's feet, another pawn's pivot lowered by its Base Eye Height; unset on an actor that is not a pawn. */
+	virtual TOptional<FVector> GetLocation() const override;
+
+	/** Tests a path as the controller's moves find one (its NavMesh and default filter), over NavMesh clusters when the filter is the NavMesh's default one, as a full search otherwise. */
+	virtual FEcoReachTest CanReach(const FVector& Location) override;
 
 	/** How this locomotion reads the result the engine's path following ends a move with: Arrived, or Failed with the reason the debugger shows. */
 	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);

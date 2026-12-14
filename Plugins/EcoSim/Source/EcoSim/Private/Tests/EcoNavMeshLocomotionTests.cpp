@@ -1,8 +1,10 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "AIController.h"
+#include "Components/CapsuleComponent.h"
 #include "EcoSimTests.h"
 #include "EcoTestLocomotion.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
@@ -232,6 +234,73 @@ bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Par
 	Expect(TEXT("Another system's move on the same controller interrupts"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::NewRequest), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	Expect(TEXT("So does another system stopping the controller"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::UserAbort), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	Expect(TEXT("And leaving the path after someone else paused the move"), FPathFollowingResult(EPathFollowingResult::OffPath, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LocationIsAtTheFeet, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LocationIsAtTheFeet", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_LocationIsAtTheFeet::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World, FarAway);
+	const ACharacter* const Rabbit = CastChecked<ACharacter>(Legs->GetOwner());
+
+	const TOptional<FVector> Location = Legs->GetLocation();
+	if (TestTrue(TEXT("A creature has a location"), Location.IsSet()))
+	{
+		const FVector Feet = Rabbit->GetActorLocation() - FVector(0.0, 0.0, Rabbit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		TestEqual(TEXT("A Character's is at its feet, where its moves start, not its capsule's centre"), *Location, Feet);
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LocationOfANonPawnIsUnset, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LocationOfANonPawnIsUnset", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_LocationOfANonPawnIsUnset::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	AActor* const Rock = TestWorld.World->SpawnActor<AActor>(FarAway, FRotator::ZeroRotator);
+	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rock);
+	Legs->RegisterComponent();
+
+	TestFalse(TEXT("On an actor that is not a pawn, the locomotion has no location"), Legs->GetLocation().IsSet());
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.ReachTestWithoutAIControllerCannotTell", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	APawn* const Statue = TestWorld.World->SpawnActor<APawn>(FarAway, FRotator::ZeroRotator);
+	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
+	Legs->RegisterComponent();
+
+	TestTrue(TEXT("A pawn with no AI controller still has a location"), Legs->GetLocation().IsSet());
+
+	// Warned once, shared with moves and point queries.
+	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Legs->CanReach(FVector::ZeroVector);
+	const FEcoReachTest Reach = Legs->CanReach(FVector::ZeroVector);
+
+	TestTrue(TEXT("It cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoController);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_ReachTestWithoutNavMeshCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.ReachTestWithoutNavMeshCannotTell", EcoSimTests::TestFlags)
+
+bool FEcoNavMeshLocomotionTest_ReachTestWithoutNavMeshCannotTell::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
+
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FEcoReachTest Reach = Legs->CanReach(FVector(500.0, 0.0, 0.0));
+
+	TestTrue(TEXT("With a navigation system but no NavMesh, it cannot tell"), Reach.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoNavMesh);
 	return true;
 }
 

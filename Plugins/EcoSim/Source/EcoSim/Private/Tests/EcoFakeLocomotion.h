@@ -5,6 +5,7 @@
 #if WITH_TESTS
 
 #include "Containers/Array.h"
+#include "Containers/Map.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Locomotion/EcoMoveTracker.h"
 #include "UObject/Object.h"
@@ -58,6 +59,20 @@ public:
 		return Next;
 	}
 
+	/** The location the test set. */
+	virtual TOptional<FVector> GetLocation() const override
+	{
+		return Location;
+	}
+
+	/** Records Point and gives the answer the test set for it in ReachAnswers; Reachable for any other point. */
+	virtual FEcoReachTest CanReach(const FVector& Point) override
+	{
+		ReachQueries.Add(Point);
+		const FEcoReachTest* const Answer = ReachAnswers.Find(Point);
+		return Answer ? *Answer : FEcoReachTest{ .Result = EEcoReach::Reachable };
+	}
+
 	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
 	void Arrive(const FEcoMoveId Id)
 	{
@@ -84,6 +99,15 @@ public:
 
 	/** Every radius the point query was asked with, oldest first. */
 	TArray<float> PointRadii;
+
+	/** Where the creature stands; unset gives no location. */
+	TOptional<FVector> Location;
+
+	/** The reach test's answer for each point the test sets; points not here are reachable. */
+	TMap<FVector, FEcoReachTest> ReachAnswers;
+
+	/** Every point the reach test was asked about, oldest first. */
+	TArray<FVector> ReachQueries;
 
 private:
 	/** The id rules every locomotion shares. */

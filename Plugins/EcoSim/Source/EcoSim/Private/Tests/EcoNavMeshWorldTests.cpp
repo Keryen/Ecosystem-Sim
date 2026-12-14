@@ -735,4 +735,72 @@ bool FEcoNavMeshWorldTest_RandomPointsLieBeyondArrival::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestFindsTheGroundNotTheIsland, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestFindsTheGroundNotTheIsland", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestFindsTheGroundNotTheIsland::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	const FEcoReachTest Ground = Legs->CanReach(FVector(800.0, 300.0, 0.0));
+	TestTrue(TEXT("A point on the ground it stands on is reachable"), Ground.Result == EEcoReach::Reachable);
+	TestEqual(TEXT("With no reason"), Ground.FailureReason, FName());
+
+	// The island has NavMesh, so the point is on it; only a path to it is missing.
+	const FEcoReachTest Island = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre());
+	TestTrue(TEXT("A point on the island beyond the gap is not reachable"), Island.Result == EEcoReach::Unreachable);
+	TestEqual(TEXT("With NoPath"), Island.FailureReason, EcoMoveFailure::NoPath);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestToAPointAboveTheNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestToAPointAboveTheNavMeshSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestToAPointAboveTheNavMeshSaysWhy::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	// The NavMesh is looked for 250 cm above and below a point (its default query extent), as moves look for it.
+	const FEcoReachTest Near = Legs->CanReach(FVector(800.0, 0.0, 200.0));
+	TestTrue(TEXT("A point 2 m above the ground is still found on its NavMesh, and reachable"), Near.Result == EEcoReach::Reachable);
+
+	const FEcoReachTest Far = Legs->CanReach(FVector(800.0, 0.0, 300.0));
+	TestTrue(TEXT("A point 3 m above the ground is not reachable"), Far.Result == EEcoReach::Unreachable);
+	TestEqual(TEXT("Saying it is off the NavMesh, not that no path reaches it"), Far.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestAboveTheNavMeshCannotTell", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshCannotTell::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+
+	// Its feet 3 m above the ground's NavMesh, as on a ledge that has none; nothing ticks, so it does not fall.
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
+
+	const FEcoReachTest Reach = Legs->CanReach(FVector(800.0, 0.0, 0.0));
+
+	TestTrue(TEXT("A creature off its NavMesh cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying it stands off its NavMesh"), Reach.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestUsesControllerFilter, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestUsesControllerFilter", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestUsesControllerFilter::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
+
+	// With a filter of its own, the engine skips its quick test and searches a full path.
+	const FEcoReachTest InPatch = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::PatchCentre());
+	TestTrue(TEXT("A point in an area the controller's filter excludes is not reachable"), InPatch.Result == EEcoReach::Unreachable);
+	TestEqual(TEXT("Saying it is off the NavMesh the creature may use"), InPatch.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
+
+	const FVector BeyondPatch = EcoSimTests::FNavMeshTestWorld::PatchCentre() + FVector(EcoSimTests::FNavMeshTestWorld::PatchHalfSize + 300.0, 0.0, 0.0);
+	TestTrue(TEXT("A point beyond the patch is reachable around it"), Legs->CanReach(BeyondPatch).Result == EEcoReach::Reachable);
+	return true;
+}
+
 #endif
