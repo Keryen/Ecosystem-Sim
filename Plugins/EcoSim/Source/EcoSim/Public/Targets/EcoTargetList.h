@@ -49,11 +49,15 @@ struct ECOSIM_API FEcoTarget
 
 /**
  * Every target in one world, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
- * Find returns a pointer valid until the next Add: keep the handle, not the pointer, between calls.
+ * Find returns a pointer valid until the next Add, or until that target is removed, which empties its slot in place:
+ * keep the handle, not the pointer, between calls.
  */
 struct ECOSIM_API FEcoTargetList
 {
-	/** Adds the target and returns its handle. */
+	/**
+	 * Adds the target and returns its handle. A Value of 0 or less is refused (a warning and an ensure, and a default
+	 * handle), since the selector divides by it; components refuse such data before calling this.
+	 */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 
 	/** Removes the target; true if this call removed it. Its slot is reused by a later Add, and its handle finds nothing from now on. */

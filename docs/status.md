@@ -15,6 +15,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The locomotion task's unbuilt steps moved in plan.md (Enrique took the planning lean): context in the request to M6's foxes task, the radius fallback to M4's traits task, corridor-only repaths and async queries to a new M8 task, Locomotion at scale.
 - Context-costs design note (docs/notes/m2-context-costs.md): all points settled (9a: targets within a `Sense Range`, no traces; 9c: no angle or line-of-sight filter in M2); Conway's and Higley's decks re-read, Dill's (GDC 2014) and Martin's (GDC 2025) slides read, the 5.8 AI Perception source checked for point 9. plan.md's task and architecture.md's target rule reworded to match.
 - Targets note for piece (a) (docs/notes/m2-targets.md): settled on Claude's leans; Evans 2011 and Nightingale re-read; the engine's hierarchical reachability test found (corrects the Kogelnig note in references.md).
+- Targets a1: the target component, list and handles. Review of a1 (piece-reviewer, max; no bugs; Enrique took the leans): `Value` at or below 0 and unknown kinds are no targets, parent matching for kinds, target pivots on walkable ground; three test gaps closed.
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only) the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), in decisions.md.
 
@@ -27,6 +28,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Subsystem: no held way to run or abort a plan from outside its update (its store is private); M3's debugger needs one, such as `AbortAgent(Handle)` holding the store itself (O2, audit of e3896fa..9036eef; joins point 37's question about future callers).
 - M2 executor: a creature that removes itself still finishes its update that frame, so a plan chosen then never runs, after one planner search (point 34). A goal that failed once waits the full Discouragement Seconds before interrupting an open-ended fallback such as a wander (point 30; kept by the Wander note, point 5, revisit in the replanning-triggers task); the same holds back an emergency goal such as Flee (point 32, revisit with M5 alertness and M6 fleeing). Once the world check is wired, a goal's no-plan record must expire (point 31). Any future caller that runs actions outside the loop (debug abort, M8 catch-up) must hold store changes (point 37); points 41-42 protect only a creature removed during its own call, so an add from any other call outside a hold can still move the slots (D1, audit of 3f23a08..8a567e3; open until such a caller appears).
 - M6 foxes task (context-costs note, 9a): line of sight and hearing between predators and prey, through engine AI Perception or our own traces on the `Sense Range` query's candidates (Enrique wants engine perception revisited); and a range for losing a moving target larger than for finding it (9b).
+- Targets, review of a1 (DQ2): a target's location is copied at its component's BeginPlay, before the actor's Event BeginPlay and before a spawner's SetActorLocation, and never again. Claude's lean: follow the root component's `TransformUpdated` and write the new location into the list. Waiting for Enrique.
+- Targets, review of a1: no Blueprint off switch for a target (the component ignores Deactivate; adding and removing are C++ only). Settle when the graybox needs one.
 - Context-costs task: whether `IEcoWorldCheck` stays (M2 close, note point 5), one plan candidate per target as roots of one search (note point 1, until two targets of one kind need different plans), float equality in cost ties, a species-like benchmark with dominance pruning.
 - Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
 - M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
@@ -45,9 +48,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
-- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 the target component, list and handles; a2 `Sense Range`, `GetLocation` and `CanReach`, the selector; a3 `Target Kind`, the plan's targets, the debugger line.
+- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 done, apart from the location question (DQ2); a2 `Sense Range`, `GetLocation` and `CanReach`, the selector; a3 `Target Kind`, the plan's targets, the debugger line.
 
-**Numbers**: 283 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 292 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
 
 ## 2026-12-13 (Review of Wander 3b)
 

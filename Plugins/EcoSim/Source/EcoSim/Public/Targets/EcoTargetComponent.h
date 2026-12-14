@@ -25,15 +25,15 @@ public:
 
 	/**
 	 * What kind of target this is, such as Target.Plant or Target.Water. Creatures go to targets of the kind their
-	 * actions name. Add your own kinds under Target in the project's gameplay tags. Without a kind, the actor is not a
-	 * target. Read once, when the actor begins play.
+	 * actions name. Add your own kinds under Target in the project's gameplay tags. Without a kind, or with one the
+	 * project's tags no longer have, the actor is not a target. Read once, when the actor begins play.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTag Kind;
 
 	/**
-	 * What this target holds when it begins play, such as how much food a plant has. Read once, when the actor begins
-	 * play.
+	 * What this target holds when it begins play, such as how much food a plant has. Must be above 0; with 0 or less,
+	 * the actor is not a target. Read once, when the actor begins play.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (ClampMin = "0.01"))
 	float Value = 1.f;
