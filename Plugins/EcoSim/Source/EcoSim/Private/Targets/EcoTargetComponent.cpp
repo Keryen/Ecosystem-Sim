@@ -21,8 +21,9 @@ const FEcoTargetHandle& UEcoTargetComponent::GetTargetHandle() const
 
 void UEcoTargetComponent::UpdateLocation()
 {
-	// Without a handle there is nothing to move: BeginPlay already warned why, or has not run yet and will copy the
-	// location itself.
+	// Without a handle there is nothing to move: BeginPlay added no target (it warned for a missing or unknown kind; a
+	// world without the EcoSim subsystem adds none, silently), has not run yet and will copy the location itself, or
+	// EndPlay removed the target.
 	if (!TargetHandle.IsSet())
 	{
 		return;

@@ -117,6 +117,17 @@ bool FEcoTargetListTest_SetLocationMovesOnlyThatTarget::RunTest(const FString& P
 		TestEqual(TEXT("The other target has not moved"), Other->Location, FVector(0.0, 300.0, 0.0));
 	}
 
+	TestTrue(TEXT("Setting a later slot's location reports it was there"), Targets.SetLocation(Pond, FVector(0.0, 320.0, 0.0)));
+	if (const FEcoTarget* const Moved = Targets.Find(Pond); TestNotNull(TEXT("The later target is still found"), Moved))
+	{
+		TestEqual(TEXT("The later target is at its new location"), Moved->Location, FVector(0.0, 320.0, 0.0));
+	}
+
+	if (const FEcoTarget* const First = Targets.Find(Clover); TestNotNull(TEXT("The first target is still found"), First))
+	{
+		TestEqual(TEXT("The first target stays where it was set"), First->Location, FVector(120.0, 0.0, -5.0));
+	}
+
 	Targets.Remove(Clover);
 	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
 	TestFalse(TEXT("A removed target's handle moves nothing"), Targets.SetLocation(Clover, FVector(999.0, 0.0, 0.0)));

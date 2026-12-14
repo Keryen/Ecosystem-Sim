@@ -26,7 +26,8 @@ public:
 	/**
 	 * Moves the target to where the actor is now. Creatures go to where the actor was when it began play, so call this
 	 * after moving the actor: at the end of its Event BeginPlay if it snaps itself to the ground, or after a spawner
-	 * moves it. Does nothing if the actor is not a target (no Kind, or it has not begun play yet).
+	 * moves it. Does nothing if the actor is not a target: no Kind, a Kind the project's tags no longer have, before it
+	 * begins play or after it ends play.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "EcoSim|Target")
 	void UpdateLocation();
