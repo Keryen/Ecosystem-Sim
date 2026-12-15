@@ -7,6 +7,7 @@
 #include "EcoPlanAction.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
+#include "GameplayTagContainer.h"
 
 struct FEcoAgentDefinitions;
 
@@ -34,4 +35,7 @@ struct ECOSIM_API FEcoAgentPlanning
 
 	/** One per need of the definitions, at the same index: the need's satisfied fact, or INDEX_NONE when it has none or no action or goal mentions it. */
 	TArray<FEcoFactId> NeedSatisfiedFacts;
+
+	/** Every target kind the creature's actions name, once each, first mention first; kinds the project's tags do not have are left out. */
+	TArray<FGameplayTag> TargetKinds;
 };

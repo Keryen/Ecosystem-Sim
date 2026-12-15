@@ -5,6 +5,7 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoSimLog.h"
+#include "GameplayTagsManager.h"
 
 namespace
 {
@@ -111,6 +112,18 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue, ReportedUnknown);
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
+
+		// A kind deleted from the project keeps its name; selecting it would raise MatchesTag's ensure and find nothing.
+		const FGameplayTag& Kind = Action->TargetKind;
+		if (Kind.IsValid() && UGameplayTagsManager::Get().RequestGameplayTag(Kind.GetTagName(), false).IsValid())
+		{
+			TargetKinds.AddUnique(Kind);
+		}
+		else if (Kind.IsValid())
+		{
+			// Designer data rather than a code error, so a warning without an ensure.
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has the Target Kind %s, which is not in the project's gameplay tags, so the creature never selects a target for it; pick a kind under Target."), *PlanAction.DebugName.ToString(), *Kind.ToString());
+		}
 	}
 
 	Goals.Reserve(Definitions.Goals.Num());

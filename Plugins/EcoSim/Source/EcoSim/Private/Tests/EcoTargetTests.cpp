@@ -1,9 +1,14 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "Components/SceneComponent.h"
+#include "EcoAgentComponent.h"
+#include "EcoAgentState.h"
+#include "EcoAgentUpdate.h"
 #include "EcoFakeLocomotion.h"
+#include "EcoPlanTypes.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
+#include "EcoTestAction.h"
 #include "GameFramework/Actor.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
@@ -539,6 +544,198 @@ bool FEcoTargetListTest_AddRefusesKindsTheProjectDoesNotHave::RunTest(const FStr
 	TestFalse(TEXT("A target with no kind gets no handle"), Targets.Add({ .Location = FVector(100.0, 0.0, 0.0) }).IsSet());
 	TestFalse(TEXT("A target whose kind the project's tags no longer have gets no handle, so selection never meets it"), Targets.Add({ .Kind = Deleted }).IsSet());
 	TestEqual(TEXT("Neither was added"), Targets.Num(), 0);
+	return true;
+}
+
+namespace
+{
+	/** A creature with one test action per kind, built for planning; an empty kind gives an action with no target. */
+	FEcoAgentState MakeCreatureWithKinds(const TArray<FGameplayTag>& Kinds)
+	{
+		FEcoAgentState State;
+		for (const FGameplayTag& Kind : Kinds)
+		{
+			FEcoTestAction Action;
+			Action.TargetKind = Kind;
+			State.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
+		}
+
+		State.Planning.Build(State.Definitions);
+		return State;
+	}
+
+	/** Simulation seconds between two frames in the creature tests. */
+	constexpr float TargetTestFrame = 0.1f;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_KindsComeFromTheActions, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.KindsComeFromTheActions", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_KindsComeFromTheActions::RunTest(const FString& Parameters)
+{
+	const FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Water, FGameplayTag(), TAG_TargetTest_Plant, TAG_TargetTest_Water, TAG_TargetTest_Clover });
+
+	const TArray<FGameplayTag> Expected{ TAG_TargetTest_Water, TAG_TargetTest_Plant, TAG_TargetTest_Clover };
+	TestTrue(TEXT("Each kind the actions name, once, first mention first; a kind under another is a kind of its own"), Rabbit.Planning.TargetKinds == Expected);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_UnknownKindIsNeverSelected, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.UnknownKindIsNeverSelected", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_UnknownKindIsNeverSelected::RunTest(const FString& Parameters)
+{
+	// What an action keeps after its kind was deleted from the project's tags: the old name, loaded as is.
+	FGameplayTag Deleted;
+	Deleted.FromExportString(TEXT("(TagName=\"Target.Test.Deleted\")"), PPF_SerializedAsImportText);
+
+	AddExpectedMessagePlain(TEXT("has the Target Kind Target.Test.Deleted, which is not in the project's gameplay tags"), ELogVerbosity::Warning);
+	const FEcoAgentState Rabbit = MakeCreatureWithKinds({ Deleted, TAG_TargetTest_Plant });
+
+	const TArray<FGameplayTag> Expected{ TAG_TargetTest_Plant };
+	TestTrue(TEXT("The unknown kind is not one of the creature's kinds, so it is never selected"), Rabbit.Planning.TargetKinds == Expected);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SelectsEachKindAtARescore, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SelectsEachKindAtARescore", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_SelectsEachKindAtARescore::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 500.0, 0.0) });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant, TAG_TargetTest_Water });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Rabbit.Locomotion = Legs.Get();
+	Rabbit.NextEvaluationTime = 1.0;
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.9, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("Nothing is selected before the first re-score"), Rabbit.TargetSelections.Num(), 0);
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.0, TargetTestFrame, nullptr, &Targets);
+	if (!TestEqual(TEXT("At the re-score, one selection per kind"), Rabbit.TargetSelections.Num(), 2))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("The plant kind finds the clover under it"), Rabbit.TargetSelections[0].Target == Clover);
+	TestEqual(TEXT("At its distance"), Rabbit.TargetSelections[0].Distance, 300.0);
+	TestTrue(TEXT("The water kind finds the pond"), Rabbit.TargetSelections[1].Target == Pond);
+
+	// Between re-scores nothing is selected, so a nearer plant waits for the next one.
+	const FEcoTargetHandle Nearer = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const int32 TestsBefore = Legs->ReachQueries.Num();
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.1, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("No reach test between re-scores"), Legs->ReachQueries.Num(), TestsBefore);
+	TestTrue(TEXT("The selection stays until the next re-score"), Rabbit.TargetSelections[0].Target == Clover);
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("The next re-score finds the nearer plant"), Rabbit.TargetSelections[0].Target == Nearer);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SenseRangeLimitsSelection, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SenseRangeLimitsSelection", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_SenseRangeLimitsSelection::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Sense Range is 20 m unless set"), FEcoAgentDefinitions().SenseRange, 2000.f);
+	TestEqual(TEXT("On the agent component too"), GetDefault<UEcoAgentComponent>()->SenseRange, 2000.f);
+
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(1000.0, 0.0, 0.0) });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
+	Rabbit.Definitions.SenseRange = 500.f;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Rabbit.Locomotion = Legs.Get();
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("A plant 10 m away is out of a 5 m Sense Range"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneInRange);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_NoLocomotionSelectsNothing, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.NoLocomotionSelectsNothing", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_NoLocomotionSelectsNothing::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("A creature with no locomotion cannot say where it stands"), Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoLocation);
+	TestEqual(TEXT("And says so"), Rabbit.TargetSelections[0].FailureReason, EcoTargetFailure::NoLocation);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.CannotTellIsRetriedAtEveryUpdate", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString& Parameters)
+{
+	const FVector PlantLocation(300.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = PlantLocation });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(PlantLocation, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
+	Rabbit.Locomotion = Legs.Get();
+	const double Interval = Rabbit.Definitions.GoalSelection.EvaluationSeconds;
+	FEcoPlanScratch Scratch;
+
+	// A creature still falling after it spawned stands off its NavMesh.
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("The re-score's selection cannot tell"), Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::CannotTell);
+	TestEqual(TEXT("One reach test"), Legs->ReachQueries.Num(), 1);
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("The next update selects again, before the next re-score"), Legs->ReachQueries.Num(), 2);
+	TestEqual(TEXT("Without re-scoring, since nothing changed"), Rabbit.NextEvaluationTime, Interval);
+
+	// The creature lands.
+	Legs->ReachAnswers.Empty();
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("Once it can tell, the plant is chosen"), Rabbit.TargetSelections[0].Target == Plant);
+	TestEqual(TEXT("The changed outcome re-scores at once"), Rabbit.NextEvaluationTime, 0.2 + Interval);
+	TestEqual(TEXT("Reusing that selection rather than testing again"), Legs->ReachQueries.Num(), 3);
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.3, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("With a target chosen, updates between re-scores test nothing"), Legs->ReachQueries.Num(), 3);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SubsystemSelectsFromItsTargets, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SubsystemSelectsFromItsTargets", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_SubsystemSelectsFromItsTargets::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FEcoTargetHandle Plant = Simulation->AddTarget({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(MakeCreatureWithKinds({ TAG_TargetTest_Plant }).Definitions, Legs.Get());
+	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+	if (!TestNotNull(TEXT("The creature was added"), State))
+	{
+		return true;
+	}
+
+	State->NextEvaluationTime = 0.0;
+	TestWorld.World->Tick(LEVELTICK_All, 1.f);
+	TestTrue(TEXT("The subsystem's update selects from the subsystem's own targets"), State->TargetSelections.Num() == 1 && State->TargetSelections[0].Target == Plant);
 	return true;
 }
 

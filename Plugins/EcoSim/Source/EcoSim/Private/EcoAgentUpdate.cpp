@@ -6,8 +6,32 @@
 #include "EcoAgentStore.h"
 #include "EcoGoalSelection.h"
 #include "EcoPlanExecution.h"
+#include "Targets/EcoTargetList.h"
 
-void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation)
+namespace
+{
+	/** Selects a target for each of the creature's kinds; returns true if any kind's outcome differs from the last selection. */
+	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets)
+	{
+		const TArray<FGameplayTag>& Kinds = State.Planning.TargetKinds;
+		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+		bool bChanged = State.TargetSelections.Num() != Kinds.Num();
+		State.TargetSelections.SetNum(Kinds.Num());
+		for (int32 Index = 0; Index < Kinds.Num(); ++Index)
+		{
+			// With no locomotion the creature cannot say where it stands, as a locomotion that cannot would say.
+			const FEcoTargetSelection Selection = Locomotion
+				? Targets.Select(Kinds[Index], *Locomotion, State.Definitions.SenseRange)
+				: FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
+			bChanged |= Selection.Outcome != State.TargetSelections[Index].Outcome;
+			State.TargetSelections[Index] = Selection;
+		}
+
+		return bChanged;
+	}
+}
+
+void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
 	if (State.UpdateSatisfiedFacts(Now))
 	{
@@ -16,8 +40,21 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation);
 
+	// A kind the locomotion could not test (a creature still falling off its NavMesh) is selected again at every
+	// update; a changed outcome re-scores now, reusing this selection.
+	const bool bRetry = Targets && State.TargetSelections.ContainsByPredicate([](const FEcoTargetSelection& Selection) { return Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell; });
+	if (bRetry && SelectTargets(State, *Targets))
+	{
+		EcoGoals::RequestEvaluation(State, Now);
+	}
+
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{
+		if (Targets && !bRetry)
+		{
+			SelectTargets(State, *Targets);
+		}
+
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
 	}
 }

@@ -137,4 +137,12 @@ struct ECOSIM_API FEcoAction
 	/** How costly the planner considers this action; it prefers the cheapest plan. Must be above 0. */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
 	float Cost = 1.f;
+
+	/**
+	 * What kind of target this action works on, a tag under Target (Target.Plant); empty for an action with no target.
+	 * At each goal re-score the creature chooses the nearest target of this kind, or of a kind under it, within its
+	 * Sense Range that it can reach.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
+	FGameplayTag TargetKind;
 };

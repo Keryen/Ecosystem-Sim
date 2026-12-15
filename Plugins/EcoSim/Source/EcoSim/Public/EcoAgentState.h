@@ -14,6 +14,7 @@
 #include "GameplayTagContainer.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/WeakInterfacePtr.h"
 
 class FReferenceCollector;
@@ -48,6 +49,9 @@ struct ECOSIM_API FEcoAgentDefinitions
 
 	/** Facts the creature believes when it is added; facts no action or goal mentions are ignored. */
 	FGameplayTagContainer StartingFacts;
+
+	/** How far the creature senses targets, in a straight line in centimetres; 0 senses nothing. */
+	float SenseRange = 2000.f;
 };
 
 /** One need of one creature, with the tag that names it. */
@@ -102,4 +106,7 @@ struct ECOSIM_API FEcoAgentState
 
 	/** What moves the creature, a component on its actor; unset if it has none. Weak, since actors are views onto this state. */
 	TWeakInterfacePtr<IEcoLocomotion> Locomotion;
+
+	/** The last selection for each of Planning.TargetKinds, at the same index; empty before the first. */
+	TArray<FEcoTargetSelection> TargetSelections;
 };
