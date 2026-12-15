@@ -31,6 +31,9 @@ namespace EcoSimTests
 
 		/** Also a patch of the engine's obstacle area beside the ground's centre, which a filter can exclude. */
 		WithPatch,
+
+		/** Also a strip of the engine's obstacle area across the whole ground, past where creatures start, which a creature whose filter excludes the area cannot cross. */
+		WithStrip,
 	};
 
 	/**
@@ -56,6 +59,9 @@ namespace EcoSimTests
 		/** Half the side of the patch, in centimetres. */
 		static constexpr double PatchHalfSize = 500.0;
 
+		/** Half the width of the strip, in centimetres; it runs the ground's full length. */
+		static constexpr double StripHalfWidth = 150.0;
+
 		/** The world's frame time, as a game running at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
@@ -79,7 +85,11 @@ namespace EcoSimTests
 			SpawnGround(Test, World, IslandCentre(), IslandHalfSize);
 			if (Ground == ENavMeshTestGround::WithPatch)
 			{
-				SpawnPatch(World);
+				SpawnObstacleArea(World, PatchCentre(), FVector2D(PatchHalfSize, PatchHalfSize));
+			}
+			else if (Ground == ENavMeshTestGround::WithStrip)
+			{
+				SpawnObstacleArea(World, StripCentre(), FVector2D(StripHalfWidth, GroundHalfSize + 100.0));
 			}
 
 			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
@@ -112,16 +122,17 @@ namespace EcoSimTests
 				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
 			}
 
-			// A patch the NavMesh left unmarked would let a test of a filter that excludes it pass without showing anything.
-			if (Ground == ENavMeshTestGround::WithPatch)
+			// An area the NavMesh left unmarked would let a test of a filter that excludes it pass without showing anything.
+			if (Ground != ENavMeshTestGround::Plain)
 			{
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
-				FNavLocation OnPatch;
-				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(PatchCentre(), OnPatch)
-					&& static_cast<int32>(Recast->GetPolyAreaID(OnPatch.NodeRef)) == Recast->GetAreaID(UNavArea_Obstacle::StaticClass());
+				FNavLocation InArea;
+				const FVector AreaCentre = Ground == ENavMeshTestGround::WithPatch ? PatchCentre() : StripCentre();
+				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(AreaCentre, InArea)
+					&& static_cast<int32>(Recast->GetPolyAreaID(InArea.NodeRef)) == Recast->GetAreaID(UNavArea_Obstacle::StaticClass());
 				if (!bMarked)
 				{
-					Test.AddError(TEXT("The test world's patch is not marked on its NavMesh; the patch tests assume a Recast NavMesh."));
+					Test.AddError(TEXT("The test world's obstacle area is not marked on its NavMesh; the tests that use it assume a Recast NavMesh."));
 				}
 			}
 		}
@@ -145,6 +156,12 @@ namespace EcoSimTests
 		static FVector PatchCentre()
 		{
 			return FVector(200.0 + PatchHalfSize, 0.0, 0.0);
+		}
+
+		/** The centre of the strip's top: it crosses the ground 10 m from its centre, where creatures start. */
+		static FVector StripCentre()
+		{
+			return FVector(1000.0, 0.0, 0.0);
 		}
 
 		/** Ticks the world until Done returns true or MaxSeconds of game time pass; returns whether Done did. */
@@ -200,18 +217,18 @@ namespace EcoSimTests
 			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
 		}
 
-		/** The patch: a nav modifier of the obstacle area, sized by its failsafe box, since its actor has no collision. Test code adds no area class of its own: the navigation system registers every area class and NavMeshes save the list. */
-		static void SpawnPatch(UWorld& World)
+		/** A rectangle of the obstacle area centred on Centre: a nav modifier sized by its failsafe box, since its actor has no collision. Test code adds no area class of its own: the navigation system registers every area class and NavMeshes save the list. */
+		static void SpawnObstacleArea(UWorld& World, const FVector& Centre, const FVector2D& HalfSize)
 		{
-			AActor* const Patch = World.SpawnActor<AActor>();
-			USceneComponent* const Root = NewObject<USceneComponent>(Patch);
-			Patch->SetRootComponent(Root);
+			AActor* const Area = World.SpawnActor<AActor>();
+			USceneComponent* const Root = NewObject<USceneComponent>(Area);
+			Area->SetRootComponent(Root);
 			Root->RegisterComponent();
-			Patch->SetActorLocation(PatchCentre());
+			Area->SetActorLocation(Centre);
 
-			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Patch);
+			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Area);
 			Modifier->AreaClass = UNavArea_Obstacle::StaticClass();
-			Modifier->FailsafeExtent = FVector(PatchHalfSize, PatchHalfSize, 100.0);
+			Modifier->FailsafeExtent = FVector(HalfSize.X, HalfSize.Y, 100.0);
 			Modifier->RegisterComponent();
 		}
 

@@ -138,7 +138,8 @@ public:
 	virtual TOptional<FVector> GetLocation() const = 0;
 
 	/**
-	 * Whether a path takes the creature from where it stands to Location, not how long it is. Unreachable comes with this
+	 * Whether a path takes the creature from where it stands to Location, not how long it is. A cheap answer, so a move
+	 * to a point found reachable may still fail, such as with NoPath; see the locomotion. Unreachable comes with this
 	 * point's reason, such as NoPath; CannotTell with the reason no point can be tested now, such as a creature set up
 	 * wrong, so a caller testing several points can stop at the first. Not const, so a locomotion can warn about its
 	 * setup as MoveTo does.

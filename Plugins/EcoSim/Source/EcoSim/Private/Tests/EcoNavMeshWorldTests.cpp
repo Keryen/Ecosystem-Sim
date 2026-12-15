@@ -803,4 +803,49 @@ bool FEcoNavMeshWorldTest_ReachTestUsesControllerFilter::RunTest(const FString& 
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestDoesNotCrossAreasTheFilterExcludes, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestDoesNotCrossAreasTheFilterExcludes", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestDoesNotCrossAreasTheFilterExcludes::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithStrip);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
+
+	// The point lies on ground the filter allows, so only the path test, not the search for its polygon, can tell.
+	const FVector BeyondStrip = EcoSimTests::FNavMeshTestWorld::StripCentre() + FVector(EcoSimTests::FNavMeshTestWorld::StripHalfWidth + 400.0, 0.0, 0.0);
+	const FEcoReachTest Reach = Legs->CanReach(BeyondStrip);
+
+	TestTrue(TEXT("A point the creature reaches only across an area its filter excludes is not reachable"), Reach.Result == EEcoReach::Unreachable);
+	TestEqual(TEXT("With NoPath, as its move would fail"), Reach.FailureReason, EcoMoveFailure::NoPath);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestLooksAsHighAsPathfinding, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestLooksAsHighAsPathfinding", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestLooksAsHighAsPathfinding::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World)->GetDefaultNavDataInstance());
+	if (!TestNotNull(TEXT("The test world has a Recast NavMesh"), Recast))
+	{
+		return true;
+	}
+
+	// Pathfinding then looks 250 + 100 cm above and below a point; read at each query, so it applies after the build.
+	Recast->VerticalDeviationFromGroundCompensation = 100.f;
+	UEcoNavMeshLocomotionComponent* const OnGround = SpawnWalker(World, StandingAt(0.0, 0.0));
+
+	TestTrue(TEXT("A point 3 m above the ground is within the raised height, so reachable"), OnGround->CanReach(FVector(800.0, 0.0, 300.0)).Result == EEcoReach::Reachable);
+	const FEcoReachTest High = OnGround->CanReach(FVector(800.0, 0.0, 400.0));
+	TestTrue(TEXT("A point 4 m above it is beyond the height pathfinding looks, so not reachable"), High.Result == EEcoReach::Unreachable);
+	TestEqual(TEXT("Saying it is off the NavMesh, not that no path reaches it"), High.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
+
+	// Its feet about 4 m above the ground; nothing ticks, so it does not fall.
+	UEcoNavMeshLocomotionComponent* const Raised = SpawnWalker(World, StandingAt(-800.0, 0.0) + FVector(0.0, 0.0, 390.0));
+	const FEcoReachTest FromHigh = Raised->CanReach(FVector(800.0, 0.0, 0.0));
+	TestTrue(TEXT("A creature beyond that height cannot tell"), FromHigh.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying it stands off its NavMesh"), FromHigh.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
 #endif

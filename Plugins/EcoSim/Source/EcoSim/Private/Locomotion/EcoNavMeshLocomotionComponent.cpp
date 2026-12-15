@@ -6,7 +6,6 @@
 #include "GameFramework/NavMovementInterface.h"
 #include "GameFramework/Pawn.h"
 #include "NavFilters/NavigationQueryFilter.h"
-#include "NavMesh/RecastNavMesh.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
@@ -164,7 +163,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	// here is one its MoveTo reaches; the engine searches outwards from the creature's polygon, so the point is connected.
 	// CheckSetup has found the NavMesh.
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	const FVector Origin = Controller->GetNavAgentLocation();
+	const FVector Origin = Pawn->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
 	const UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
 	const float ArrivalRadius = FMath::Max(DefaultAcceptanceRadius, 0.f);
@@ -226,7 +225,8 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 TOptional<FVector> UEcoNavMeshLocomotionComponent::GetLocation() const
 {
-	// The pawn's own, not its controller's, which reads (0,0,0) once the controller has no pawn.
+	// The pawn's own, as everywhere in this locomotion: the controller's reads (0,0,0) without a pawn, and while it possesses
+	// one, until it sets it (AController::OnPossess calls PossessedBy before SetPawn).
 	const APawn* const Pawn = Cast<APawn>(GetOwner());
 	return Pawn ? Pawn->GetNavAgentLocation() : TOptional<FVector>();
 }
@@ -241,32 +241,37 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = Problem };
 	}
 
-	// The NavMesh, start and filter the controller's moves use, as for the point query; CheckSetup has found the NavMesh.
+	// The NavMesh and filter the controller's moves use, as for the point query; CheckSetup has found the NavMesh.
 	UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	const FVector Origin = Controller->GetNavAgentLocation();
+	const FVector Origin = Pawn->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
 	const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
 
 	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would, so both ends are
-	// looked for first, in the box pathfinding looks in (FPImplRecastNavMesh::InitPathfinding).
-	const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavData);
-	const FVector Extent = Recast ? Recast->GetModifiedQueryExtent(NavData->GetDefaultQueryExtent()) : NavData->GetDefaultQueryExtent();
+	// looked for first. Pathfinding looks in the default extent raised by the NavMesh's height compensation
+	// (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
 	FNavLocation OnNavMesh;
-	if (!NavData->ProjectPoint(Origin, OnNavMesh, Extent, Filter, Controller))
+	if (!NavData->ProjectPoint(Origin, OnNavMesh, NavData->GetDefaultQueryExtent(), Filter, Controller))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = EcoNavMeshFailure::OffNavMesh };
 	}
 
-	if (!NavData->ProjectPoint(Location, OnNavMesh, Extent, Filter, Controller))
+	if (!NavData->ProjectPoint(Location, OnNavMesh, NavData->GetDefaultQueryExtent(), Filter, Controller))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoNavMeshFailure::TargetOffNavMesh };
 	}
 
-	// Hierarchical: over NavMesh clusters when the filter is the NavMesh's default one, which the query gets when the
-	// controller has no filter class; a full search otherwise (ARecastNavMesh::TestHierarchicalPath). A partial path counts
-	// as none.
+	// Hierarchical tests whether both ends are connected through NavMesh clusters, with no node budget, when the filter is
+	// the NavMesh's default one, which the query gets when the controller has no filter class; with another filter it
+	// searches a full path (ARecastNavMesh::TestHierarchicalPath). Compiled without cluster links, hierarchical fails every
+	// test, so a full search is used. A partial path counts as none.
+#if WITH_NAVMESH_CLUSTER_LINKS
+	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Hierarchical;
+#else
+	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Regular;
+#endif
 	const FPathFindingQuery Query(Controller, *NavData, Origin, Location, Filter);
-	if (!Navigation->TestPathSync(Query, EPathFindingMode::Hierarchical))
+	if (!Navigation->TestPathSync(Query, Mode))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath };
 	}
@@ -449,7 +454,7 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}
 	else if (const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Controller->GetNavAgentLocation()))
+		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Pawn->GetNavAgentLocation()))
 	{
 		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing. The engine falls
 		// back to the best-fitting or main NavMesh, even one built for a smaller agent, so only a world with none gets here.

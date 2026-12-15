@@ -37,7 +37,7 @@ namespace EcoNavMeshFailure
 	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
 	ECOSIM_API extern const FName OffNavMesh;
 
-	/** The point to reach lies where the creature's NavMesh does not reach (more than 50 cm beside it, 250 cm above or below it, or on ground its controller's filter forbids), so no path can end there. Put the target's pivot on walkable ground. */
+	/** The point to reach lies where the creature's NavMesh does not reach (beyond the NavMesh's Default Query Extent, by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids), so no path can end there. Put the target's pivot on walkable ground. */
 	ECOSIM_API extern const FName TargetOffNavMesh;
 }
 
@@ -63,7 +63,7 @@ public:
 	/** The pawn's own nav agent location: a Character's feet, another pawn's pivot lowered by its Base Eye Height; unset on an actor that is not a pawn. */
 	virtual TOptional<FVector> GetLocation() const override;
 
-	/** Tests a path as the controller's moves find one (its NavMesh and default filter), over NavMesh clusters when the filter is the NavMesh's default one, as a full search otherwise. */
+	/** Tests a path on the NavMesh and with the filter the controller's moves use. With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters, which is cheaper but skips the node budget a move's search has, so a move may still fail NoPath; with a filter of the controller's own, it searches a full path. */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
 
 	/** How this locomotion reads the result the engine's path following ends a move with: Arrived, or Failed with the reason the debugger shows. */
