@@ -11,16 +11,6 @@
 
 struct FEcoAgentDefinitions;
 
-/** A target kind a creature's actions name. */
-struct ECOSIM_API FEcoAgentTargetKind
-{
-	/** The kind, a tag under Target. */
-	FGameplayTag Tag;
-
-	/** False when the project's gameplay tags do not have the kind (deleted after an action named it): it is never selected, and reads UnknownKind. */
-	bool bKnown = true;
-};
-
 // TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4) adds the shared asset; only Facts stays per creature.
 /**
  * A creature's actions and goals as the planner reads them, and the facts the creature believes. Built from its
@@ -47,5 +37,5 @@ struct ECOSIM_API FEcoAgentPlanning
 	TArray<FEcoFactId> NeedSatisfiedFacts;
 
 	/** Every target kind the creature's actions name, once each, first mention first. */
-	TArray<FEcoAgentTargetKind> TargetKinds;
+	TArray<FGameplayTag> TargetKinds;
 };

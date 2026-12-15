@@ -74,7 +74,7 @@ enum class EEcoReach : uint8
 	/** No path takes the creature to this point; other points may still be reachable. */
 	Unreachable,
 
-	/** No point can be tested now, such as when the creature is set up wrong or stands where it cannot start a path. */
+	/** No point can be tested now, whatever the point; the reason says why. */
 	CannotTell
 };
 
@@ -126,11 +126,10 @@ public:
 
 	/**
 	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat, and never one
-	 * a move with the locomotion's default arrival would reach without a step: actions such as Wander count every arrival
+	 * a move with the locomotion's default arrival would reach without a step: an action may count every arrival
 	 * as progress, so such a point would keep the creature standing still with nothing failing. A radius of 0 or less
 	 * finds none, and one smaller than that arrival finds none either. When it finds none it says why: NoReachablePoint (nothing found, which
-	 * with a small radius can be a missed search rather than an area with no room), or the locomotion's own reason, such
-	 * as a creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
+	 * with a small radius can be a missed search rather than an area with no room), or the locomotion's own reason. Not const, so a locomotion can warn about its setup as MoveTo does.
 	 */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 
@@ -139,9 +138,8 @@ public:
 
 	/**
 	 * Whether a path takes the creature from where it stands to Location, not how long it is. A cheap answer, so a move
-	 * to a point found reachable may still fail, such as with NoPath; see the locomotion. Unreachable comes with this
-	 * point's reason, such as NoPath; CannotTell with the reason no point can be tested now, such as a creature set up
-	 * wrong, so a caller testing several points can stop at the first; both need a reason, which the debugger shows.
+	 * to a point found reachable may still fail; see the locomotion. Unreachable comes with this point's reason;
+	 * CannotTell with the reason no point can be tested now, so a caller testing several points can stop at the first; both need a reason, which the debugger shows.
 	 * Not const, so a locomotion can warn about its setup as MoveTo does; it must not add or remove targets, as target
 	 * selection calls it while going through them.
 	 */

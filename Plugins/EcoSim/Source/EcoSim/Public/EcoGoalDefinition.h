@@ -21,21 +21,19 @@ struct ECOSIM_API FEcoGoalDefinition
 	 */
 	float GetUrgency(const FEcoAgentState& State, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now) const;
 
-	/** Name of the goal, under Goal (for example Goal.Drink). The debugger shows goals by this tag. */
+	/** Name of the goal, under Goal. The debugger shows goals by this tag. */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Goal"))
 	FGameplayTag Tag;
 
 	/**
-	 * Facts the creature's plan must make true to reach this goal, usually its need's satisfied fact (for example
-	 * Fact.Hydrated). Require what the goal achieves, not where the creature stands: a location fact stops holding as
+	 * Facts the creature's plan must make true to reach this goal, usually its need's satisfied fact. Require what the goal achieves, not where the creature stands: a location fact stops holding as
 	 * soon as the creature walks away.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal")
 	FGameplayTagContainer RequiredFacts;
 
 	/**
-	 * The need that makes this goal urgent (for example Need.Thirst). Leave empty for a fallback goal such as
-	 * exploring: its score is then always its weight, so keep that weight low.
+	 * The need that makes this goal urgent. Leave empty for a fallback goal: its score is then always its weight, so keep that weight low.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Need"))
 	FGameplayTag Need;

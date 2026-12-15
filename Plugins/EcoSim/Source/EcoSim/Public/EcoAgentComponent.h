@@ -49,16 +49,14 @@ public:
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
 	 * Facts that cannot be true together. Each tag here names a group: of the facts under it, at most one is true at a
-	 * time. List Fact.Location and an action that makes Fact.Location.Water true also makes Fact.Location.Burrow false,
-	 * without listing it. Read once, when the creature starts playing.
+	 * time: an action that makes one of them true also makes the others false, without listing them. Read once, when the creature starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Facts that are true when the creature starts playing (for example Fact.Location.Burrow); every other fact starts
-	 * false. A fact that none of the creature's actions or goals mentions is ignored. A need's satisfied fact starts
+	 * Facts that are true when the creature starts playing; every other fact starts false. A fact that none of the creature's actions or goals mentions is ignored. A need's satisfied fact starts
 	 * true on its own when the need starts below its threshold.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))

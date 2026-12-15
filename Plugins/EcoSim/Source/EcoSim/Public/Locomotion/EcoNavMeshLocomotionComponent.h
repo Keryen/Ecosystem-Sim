@@ -25,7 +25,7 @@ namespace EcoNavMeshFailure
 	/** The creature is not a pawn possessed by an AI controller, or lost its controller during the move. */
 	ECOSIM_API extern const FName NoController;
 
-	/** The creature's pawn has no movement component its AI controller can drive, such as Character Movement. */
+	/** The creature's pawn has no movement component its AI controller can drive. */
 	ECOSIM_API extern const FName NoMovement;
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
@@ -43,7 +43,7 @@ namespace EcoNavMeshFailure
 
 /**
  * Moves a ground creature on the NavMesh through its AI controller. Add it to the creature's pawn, which needs an AI
- * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component such as Character Movement.
+ * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component the controller can drive.
  * The pawn sets its own speed; the move's gait only states intent, which the animation reads from Get Current Gait.
  */
 UCLASS(ClassGroup = (EcoSim), meta = (BlueprintSpawnableComponent))
@@ -73,7 +73,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived, unless the target has moved where no path reaches it. For a place such as water, move to a chosen point on the ground. */
+	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived, unless the target has moved where no path reaches it. For an actor whose pivot is off walkable ground, move to a chosen point on the ground. */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 

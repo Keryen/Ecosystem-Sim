@@ -8,6 +8,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Prefer a longer function body to many small functions: extract a function only when several places call it or it needs a test of its own, not to give a few lines a name; a short comment over the block does that.
 - Keep comments short: one line where possible, only what the code can't say. Long comments go unread. Related plain fields (not UPROPERTY) may share one comment above the group.
 - A module's comments describe only that module. No mentions of other modules, the sample content (rabbits, species, the debugger) or milestones, even as examples; the coupling should not exist even conceptually. Tests may use sample-like fixtures.
+- Comments, tooltips, warnings and errors state the rule, never a specific example of it (Enrique): no sample tags, reasons, values or situations, no "such as" or "for example". In comments they are filler that does not help understand the code; in warnings and errors they can mislead. Examples belong in the guides. Test descriptions may describe their own scenario.
 - `const` for every value that doesn't change: locals, parameters, pointers whose target doesn't change. Make methods const when possible; prefer static when a function uses no members and never will. Exception: no const member variables (they block move construction).
 - Use immediately invoked lambdas to keep complex initialisation const.
 - Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.

@@ -28,7 +28,7 @@ struct ECOSIM_API FEcoNeedDefinition
 	/** One creature's state for this need, at StartingValue from Now. */
 	FEcoNeedState MakeState(const double Now) const;
 
-	/** Name of the need, under Need (for example Need.Thirst). Goals, actions and the debugger refer to the need by this tag. */
+	/** Name of the need, under Need. Goals, actions and the debugger refer to the need by this tag. */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Need"))
 	FGameplayTag Tag;
 
@@ -49,7 +49,7 @@ struct ECOSIM_API FEcoNeedDefinition
 	FRuntimeFloatCurve UrgencyCurve;
 
 	/**
-	 * Fact that is true while this need is satisfied, under Fact (for example Fact.Hydrated). It turns false when the
+	 * Fact that is true while this need is satisfied, under Fact. It turns false when the
 	 * need reaches Satisfied Threshold, and only an action that lists it as an effect makes it true again. A goal that
 	 * requires this fact is how a creature comes back to the need. Leave empty if no goal needs it.
 	 */

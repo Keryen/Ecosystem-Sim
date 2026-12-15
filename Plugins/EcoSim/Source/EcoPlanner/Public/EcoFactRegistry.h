@@ -32,7 +32,7 @@ struct ECOPLANNER_API FEcoFactRegistry
 	int32 Num() const;
 
 	/**
-	 * Declares facts of which at most one is true at a time, such as locations. Ids that were never registered are left out.
+	 * Declares facts of which at most one is true at a time. Ids that were never registered are left out.
 	 * Groups may share facts.
 	 */
 	void AddExclusiveGroup(TConstArrayView<FEcoFactId> Members);

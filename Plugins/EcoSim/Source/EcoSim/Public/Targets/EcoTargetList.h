@@ -32,10 +32,10 @@ struct ECOSIM_API FEcoTargetHandle
 	uint32 Generation = 0;
 };
 
-/** Something creatures can go to and use, such as a plant or water, as plain data that outlives its actor. */
+/** Something creatures can go to and use, as plain data that outlives its actor. */
 struct ECOSIM_API FEcoTarget
 {
-	/** What kind of target it is, a tag under Target (Target.Plant); actions name the kind they need. */
+	/** What kind of target it is, a tag under Target; actions name the kind they need. */
 	FGameplayTag Kind;
 
 	/** Where it is, copied when it was added; changed only by SetLocation, never by following the actor. */
@@ -62,9 +62,6 @@ namespace EcoTargetFailure
 
 	/** The creature's locomotion said a target was out of reach, or that it could not test any, without saying why. */
 	ECOSIM_API extern const FName MissingReason;
-
-	/** The kind is not in the project's gameplay tags, such as one deleted after an action named it, so no target is selected for it. */
-	ECOSIM_API extern const FName UnknownKind;
 }
 
 /** How a target selection ended. */
@@ -85,11 +82,8 @@ enum class EEcoTargetSelectionOutcome : uint8
 	/** Targets of the kind are in range, but none is reachable. */
 	NoneReachable,
 
-	/** The creature's locomotion could not test any target now, such as when the creature stands off its NavMesh; worth selecting again soon. */
-	CannotTell,
-
-	/** The kind is not in the project's gameplay tags. Set by the creature's update without selecting, never by Select. */
-	UnknownKind
+	/** The creature's locomotion could not test any target now; worth selecting again soon. */
+	CannotTell
 };
 
 /** The target a creature chose for a kind, or why it chose none. */
@@ -113,7 +107,7 @@ struct FEcoTargetSelection
 	/** The nearest target the locomotion found unreachable, for the debugger; unset when none was. */
 	FEcoTargetHandle NearestUnreachable;
 
-	/** Why the locomotion could not reach NearestUnreachable, such as NoPath. */
+	/** Why the locomotion could not reach NearestUnreachable. */
 	FName NearestUnreachableReason;
 
 	/** How many targets the locomotion tested for reachability. */

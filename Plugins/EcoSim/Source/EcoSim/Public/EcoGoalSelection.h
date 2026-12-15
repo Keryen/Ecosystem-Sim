@@ -57,7 +57,7 @@ struct ECOSIM_API FEcoPlanFailure
 	/** The action that failed, as an index into the species' actions; INDEX_NONE until a plan fails. */
 	FEcoActionIndex Action = INDEX_NONE;
 
-	/** Why it failed, as the action reported it (for example TargetGone or NeedNotRelieved). */
+	/** Why it failed, as the action reported it. */
 	FName Reason;
 
 	/** Simulation time of the failure. */

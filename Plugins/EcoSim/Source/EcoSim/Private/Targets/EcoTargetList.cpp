@@ -14,7 +14,6 @@ namespace EcoTargetFailure
 	const FName NoneInRange(TEXT("NoneInRange"));
 	const FName NoneReachable(TEXT("NoneReachable"));
 	const FName MissingReason(TEXT("MissingReason"));
-	const FName UnknownKind(TEXT("UnknownKind"));
 }
 
 FEcoTargetHandle FEcoTargetList::Add(const FEcoTarget& Target)
@@ -152,7 +151,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTag& Kind, IEcoLocomot
 
 		if (Reach.Result != EEcoReach::Reachable && Reach.FailureReason.IsNone())
 		{
-			const FString Message = FString::Printf(TEXT("EcoSim: the locomotion of %s answered a reach test without a reason, so the debugger shows MissingReason; give one, such as NoPath."), *CreatureName());
+			const FString Message = FString::Printf(TEXT("EcoSim: the locomotion of %s answered a reach test without a reason, so the debugger shows MissingReason; give every answer that is not Reachable a reason."), *CreatureName());
 			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 			Reach.FailureReason = EcoTargetFailure::MissingReason;

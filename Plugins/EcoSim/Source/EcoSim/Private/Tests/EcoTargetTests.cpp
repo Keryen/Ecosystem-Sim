@@ -567,17 +567,6 @@ namespace
 	/** Simulation seconds between two frames in the creature tests. */
 	constexpr float TargetTestFrame = 0.1f;
 
-	/** The tags of the creature's target kinds, in order. */
-	TArray<FGameplayTag> GetKindTags(const FEcoAgentPlanning& Planning)
-	{
-		TArray<FGameplayTag> Tags;
-		for (const FEcoAgentTargetKind& Kind : Planning.TargetKinds)
-		{
-			Tags.Add(Kind.Tag);
-		}
-
-		return Tags;
-	}
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_KindsComeFromTheActions, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.KindsComeFromTheActions", EcoSimTests::TestFlags)
@@ -587,34 +576,29 @@ bool FEcoTargetAgentTest_KindsComeFromTheActions::RunTest(const FString& Paramet
 	const FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Water, FGameplayTag(), TAG_TargetTest_Plant, TAG_TargetTest_Water, TAG_TargetTest_Clover });
 
 	const TArray<FGameplayTag> Expected{ TAG_TargetTest_Water, TAG_TargetTest_Plant, TAG_TargetTest_Clover };
-	TestTrue(TEXT("Each kind the actions name, once, first mention first; a kind under another is a kind of its own"), GetKindTags(Rabbit.Planning) == Expected);
+	TestTrue(TEXT("Each kind the actions name, once, first mention first; a kind under another is a kind of its own"), Rabbit.Planning.TargetKinds == Expected);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_UnknownKindIsNeverSelected, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.UnknownKindIsNeverSelected", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_UnknownKindReadsNoneOfKind, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.UnknownKindReadsNoneOfKind", EcoSimTests::TestFlags)
 
-bool FEcoTargetAgentTest_UnknownKindIsNeverSelected::RunTest(const FString& Parameters)
+bool FEcoTargetAgentTest_UnknownKindReadsNoneOfKind::RunTest(const FString& Parameters)
 {
 	// What an action keeps after its kind was deleted from the project's tags: the old name, loaded as is.
 	FGameplayTag Deleted;
 	Deleted.FromExportString(TEXT("(TagName=\"Target.Test.Deleted\")"), PPF_SerializedAsImportText);
 
-	AddExpectedMessagePlain(TEXT("has the Target Kind Target.Test.Deleted, which is not in the project's gameplay tags"), ELogVerbosity::Warning);
-	FEcoAgentState Rabbit = MakeCreatureWithKinds({ Deleted, TAG_TargetTest_Plant });
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ Deleted });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	Rabbit.Locomotion = Legs.Get();
-	const FEcoTargetList Targets;
 	FEcoPlanScratch Scratch;
 
+	// No warning or ensure: an unexpected one fails the test. MatchesTag is called on each target's own kind, which the list
+	// holds only when the project has it, and an unknown kind passed to it matches nothing.
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	if (!TestEqual(TEXT("The unknown kind is still one of the creature's kinds, so the debugger can name it"), Rabbit.TargetSelections.Num(), 2))
-	{
-		return false;
-	}
-
-	TestTrue(TEXT("It reads UnknownKind, without being selected"), Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::UnknownKind);
-	TestEqual(TEXT("And says why"), Rabbit.TargetSelections[0].FailureReason, EcoTargetFailure::UnknownKind);
-	TestTrue(TEXT("The known kind is selected as usual"), Rabbit.TargetSelections[1].Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
+	TestTrue(TEXT("A kind the project no longer has finds no target, as a kind with none placed"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	return true;
 }
 
@@ -834,9 +818,9 @@ bool FEcoTargetAgentTest_SenseRangeReachesTheCreature::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SettingsThatSenseWrongAreWarnedAbout, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SettingsThatSenseWrongAreWarnedAbout", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_RootKindIsAnyTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.RootKindIsAnyTarget", EcoSimTests::TestFlags)
 
-bool FEcoTargetAgentTest_SettingsThatSenseWrongAreWarnedAbout::RunTest(const FString& Parameters)
+bool FEcoTargetAgentTest_RootKindIsAnyTarget::RunTest(const FString& Parameters)
 {
 	const FGameplayTag Root = FGameplayTag::RequestGameplayTag(TEXT("Target"), false);
 	if (!TestTrue(TEXT("The root Target tag exists, as the parent of the test kinds"), Root.IsValid()))
@@ -844,10 +828,25 @@ bool FEcoTargetAgentTest_SettingsThatSenseWrongAreWarnedAbout::RunTest(const FSt
 		return true;
 	}
 
-	AddExpectedMessagePlain(TEXT("has the Target Kind Target, which every kind of target matches"), ELogVerbosity::Warning);
-	const FEcoAgentState Rabbit = MakeCreatureWithKinds({ Root });
-	TestTrue(TEXT("The root kind is still selected, as any target"), Rabbit.Planning.TargetKinds.Num() == 1 && Rabbit.Planning.TargetKinds[0].bKnown);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
 
+	// No warning: an unexpected one fails the test.
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ Root });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Rabbit.Locomotion = Legs.Get();
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("The root kind is accepted silently and chooses the nearest target of any kind"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Target == Pond);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.NegativeSenseRangeIsWarnedAbout", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString& Parameters)
+{
 	FEcoAgentDefinitions Definitions;
 	Definitions.SenseRange = -1.f;
 	AddExpectedMessagePlain(TEXT("Sense Range is -1 cm, below 0, so the creature senses nothing"), ELogVerbosity::Warning);

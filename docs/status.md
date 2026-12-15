@@ -2,7 +2,7 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-14 and 15 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
+## 2026-12-14 to 16 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 
 **Done**
 - `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
@@ -25,7 +25,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Review of a2b (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): an outcome enum on the selection; `NoneOfKind` apart from `NoneInRange` (with the nearest distance); `MissingReason` for reach answers without one, CannotTell included; empty kinds refused by `Select`, kinds missing from the project's tags by `FEcoTargetList::Add`; candidates copied before the reach tests; the warning names the creature. Into the note: keeping the current target is a3's rule. Three new tests, two extended; five mutations, each caught by its own test.
 - Targets a3 split in three (Enrique took Claude's leans; targets note): a3a selection on the creature, a3b actions left out of the search and the plan's targets, a3c the debugger line and guide pages.
 - Targets a3a: `Target Kind` on actions, `Sense Range` on the agent component, the creature's target kinds (unknown kinds warned about and never selected), one selection per kind at every re-score, kept on the creature; after CannotTell the selection alone runs again at each update until its outcome changes, which re-scores at once. Seven tests; eight mutations in three rounds, each caught.
-- Review of a3a (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): unknown kinds read `UnknownKind`; no retry for a CannotTell without a reason; the target list required; warnings for the root Target kind and a negative Sense Range; three test gaps closed (two of the reviewer's mutations passed before, now caught); the wrong `MatchesTag` reason corrected in the comment, the note and decisions. Four new tests, two extended; six mutations in two rounds, each caught.
+- Review of a3a (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): unknown kinds read `UnknownKind`; no retry for a CannotTell without a reason; the target list required; a warning for a negative Sense Range (the root Target kind means any target, with no warning: Enrique); three test gaps closed (two of the reviewer's mutations passed before, now caught); the wrong `MatchesTag` reason corrected in the comment, the note and decisions. Four new tests, two extended; six mutations in two rounds, each caught.
+- Enrique reverted the review's unknown-kind handling (overengineering: tags change only in the editor, and the engine warns on load; an unknown kind now reads NoneOfKind) and the root-kind warning (the tooltip states the rule). Every specific example removed from comments, tooltips, warnings and errors across the plugin (new coding-standard rule). Audit of other tag checks: see open questions.
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, a2b and its review, a3's details and the a3a review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -41,6 +42,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Targets, review of a1: no Blueprint off switch for a target (the component ignores Deactivate; adding and removing are C++ only). Settle when the graybox needs one.
 - Targets, review of Update Location: a component whose target other code removed keeps its handle, and Update Location and EndPlay ignore it silently (reachable today only through a direct C++ `RemoveTarget`). Claude's lean: no ensure, since M5's eaten plant leaving the list is normal; M5's resources task decides how the component learns its target is gone.
 - Targets, review of a3a: creatures whose CannotTell clears on the same frame (NavMesh tiles streaming in, a group landing) all re-score that frame and lose the stagger `EcoGoals::GetFirstEvaluationDelay` gives them, until their own events spread them again. Claude's lean: accept it, and use it as a test case for the budgeted update (size not measured).
+- Tags deleted from the project (Enrique, 2026-12-16: they change only in the editor, and the engine warns on load). Not handled the same way everywhere: the target component warns and adds no target for an unknown kind, and `FEcoTargetList::Add` refuses one with an ensure, because there the unknown kind is the tag `MatchesTag` is called on, which ensures; `FEcoAgentPlanning::Build` calls `MatchesTag` on each fact tag when it builds exclusive groups, unguarded, so a deleted fact tag ensures there; goals, needs and facts otherwise compare tags by name, which needs no check. Options: (a) no EcoSim checks for deleted tags anywhere, keeping only the empty-kind warning (the engine's load warning and `MatchesTag`'s own ensure report it); (b) guard every `MatchesTag` called on a designer tag, adding the fact groups.
 - Context-costs task: whether `IEcoWorldCheck` stays (M2 close, note point 5), one plan candidate per target as roots of one search (note point 1, until two targets of one kind need different plans), float equality in cost ties, a species-like benchmark with dominance pruning.
 - Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
 - M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
@@ -61,7 +63,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 - Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3a done; a3b actions left out of the search, the no-plan memory, the plan's targets; then a3c the debugger line and the targets guide page.
 
-**Numbers**: 326 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 327 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
 
 ## 2026-12-13 (Review of Wander 3b)
 

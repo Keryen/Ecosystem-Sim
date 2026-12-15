@@ -29,7 +29,7 @@ struct ECOSIM_API FEcoWanderInstanceData
 
 /**
  * Walks to a random point nearby, pauses, and repeats. Never succeeds, so the creature wanders until a better goal takes
- * over: give it to a fallback goal, listing a fact that goal requires (such as Fact.Explored) in its Effects True. When
+ * over: give it to a fallback goal, listing a fact that goal requires in its Effects True. When
  * no point is found, or a move finds no path or gets stuck, it pauses and tries another point; three of those in a row
  * without an arrival fail it. Any other failure fails it at once.
  */

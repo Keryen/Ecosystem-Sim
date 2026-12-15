@@ -444,7 +444,7 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	else if (!Pawn->FindComponentByInterface<INavMovementInterface>())
 	{
 		Reason = EcoNavMeshFailure::NoMovement;
-		Problem = TEXT("its pawn has no movement component its AI controller can drive, such as Character Movement.");
+		Problem = TEXT("its pawn has no movement component its AI controller can drive.");
 	}
 	else if (!GetWorld()->GetNavigationSystem())
 	{

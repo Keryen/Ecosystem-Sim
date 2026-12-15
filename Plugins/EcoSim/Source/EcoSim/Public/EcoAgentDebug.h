@@ -46,7 +46,7 @@ struct ECOSIM_API FEcoGoalDebugLine
 	/** True when every fact the goal requires holds, which is why it scores 0. */
 	bool bIsMet = false;
 
-	/** How planning went for the goal at the last decision, in words (for example "plan found"); empty if it was never reached. */
+	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
 	FString Planning;
 
 	/** True if every field matches. */

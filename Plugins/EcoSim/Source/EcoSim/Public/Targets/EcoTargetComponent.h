@@ -8,7 +8,7 @@
 #include "EcoTargetComponent.generated.h"
 
 /**
- * Makes an actor something creatures can go to and use, such as a plant or water. The target lives in the world's
+ * Makes an actor something creatures can go to and use. The target lives in the world's
  * EcoSim subsystem from the moment the actor begins play until it ends play; the component only holds its handle.
  * The target stays where the actor was when it began play: after moving the actor, call Update Location. Does not tick.
  */
@@ -33,7 +33,7 @@ public:
 	void UpdateLocation();
 
 	/**
-	 * What kind of target this is, such as Target.Plant or Target.Water. Creatures go to targets of the kind their
+	 * What kind of target this is. Creatures go to targets of the kind their
 	 * actions name. Add your own kinds under Target in the project's gameplay tags. Without a kind, or with one the
 	 * project's tags no longer have, the actor is not a target. Read once, when the actor begins play.
 	 */

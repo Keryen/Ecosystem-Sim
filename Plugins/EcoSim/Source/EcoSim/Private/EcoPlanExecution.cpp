@@ -164,7 +164,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		// FEcoActionResult::Failed raises an ensure once per session and cannot name the action; this names it every time.
 		if (Result.Status == EEcoActionStatus::Failed && Result.Reason.IsNone())
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s failed without a reason, so the debugger shows none; give Failed a name such as TargetGone."), *PlanAction.DebugName.ToString());
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s failed without a reason, so the debugger shows none; give Failed a reason."), *PlanAction.DebugName.ToString());
 		}
 
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;

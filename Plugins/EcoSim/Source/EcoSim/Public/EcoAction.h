@@ -37,7 +37,7 @@ enum class EEcoActionEnd : uint8
 	Aborted,
 };
 
-/** A status and, for a failure, the reason the debugger shows (for example TargetGone). */
+/** A status and, for a failure, the reason the debugger shows. */
 struct ECOSIM_API FEcoActionResult
 {
 	/** Still working. */
@@ -111,7 +111,7 @@ struct ECOSIM_API FEcoAction
 	 */
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 
-	/** Name shown in the debugger, for telling apart two actions of the same type (Go To Water, Go To Food). */
+	/** Name shown in the debugger, for telling apart two actions of the same type. */
 	UPROPERTY(EditAnywhere, Category = "Action")
 	FName Label;
 
@@ -139,9 +139,9 @@ struct ECOSIM_API FEcoAction
 	float Cost = 1.f;
 
 	/**
-	 * What kind of target this action works on, a tag under Target (Target.Plant); empty for an action with no target.
+	 * What kind of target this action works on, a tag under Target; empty for an action with no target.
 	 * At each goal re-score the creature chooses the nearest target of this kind, or of a kind under it, within its
-	 * Sense Range that it can reach.
+	 * Sense Range that it can reach. Target itself matches every kind.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTag TargetKind;
