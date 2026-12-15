@@ -169,12 +169,12 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 		{ .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found },
 		{ .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::NoPlan },
 		{ .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted },
-		{ .Goal = 3, .PlanStatus = EEcoPlanSearchStatus::NoPlan, .Skip = EEcoGoalSkip::FactsUnchanged },
+		{ .Goal = 3, .PlanStatus = EEcoPlanSearchStatus::NoPlan, .Skip = EEcoGoalSkip::NothingChanged },
 		{ .Goal = 4, .Skip = EEcoGoalSkip::WaitingToRetry },
 		{ .Goal = 5, .Skip = EEcoGoalSkip::HeldBackWhileBusy },
 		{ .Goal = 6 },
 		{ .Goal = 7 },
-		{ .Goal = 8, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted, .Skip = EEcoGoalSkip::FactsUnchanged } };
+		{ .Goal = 8, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted, .Skip = EEcoGoalSkip::NothingChanged } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
 
@@ -186,12 +186,12 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestEqual(TEXT("A plan was found"), Info.Goals[0].Planning, FString(TEXT("plan found")));
 	TestEqual(TEXT("Searched, no plan"), Info.Goals[1].Planning, FString(TEXT("no plan")));
 	TestEqual(TEXT("Searched, the budget ran out"), Info.Goals[2].Planning, FString(TEXT("search ran out of budget")));
-	TestEqual(TEXT("Not searched again from the same facts"), Info.Goals[3].Planning, FString(TEXT("no plan; facts unchanged, not searched again")));
+	TestEqual(TEXT("Not searched again with nothing changed"), Info.Goals[3].Planning, FString(TEXT("no plan; nothing changed, not searched again")));
 	TestEqual(TEXT("Waiting to retry"), Info.Goals[4].Planning, FString(TEXT("failed; waits one re-score before retrying")));
 	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
 	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
 	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
-	TestEqual(TEXT("Not searched again after running out of budget from the same facts"), Info.Goals[8].Planning, FString(TEXT("search ran out of budget; facts unchanged, not searched again")));
+	TestEqual(TEXT("Not searched again after running out of budget with nothing changed"), Info.Goals[8].Planning, FString(TEXT("search ran out of budget; nothing changed, not searched again")));
 	return true;
 }
 

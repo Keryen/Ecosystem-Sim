@@ -472,7 +472,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 
 	TestTrue(TEXT("The Fed goal ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 1);
 	TestTrue(TEXT("Its facts have not changed, so it still has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
-	TestTrue(TEXT("Remembered, not searched again: the debugger can tell"), GetSkip(Rabbit, 1) == EEcoGoalSkip::FactsUnchanged);
+	TestTrue(TEXT("Remembered, not searched again: the debugger can tell"), GetSkip(Rabbit, 1) == EEcoGoalSkip::NothingChanged);
 	TestTrue(TEXT("So the running Drink is neither ended nor restarted"), Drink.Starts == 1 && Drink.Ends == 0);
 	TestEqual(TEXT("And the Drink goal stays the one pursued"), Rabbit.GoalMemory.CurrentGoal, 0);
 	return true;
@@ -503,7 +503,81 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsFactsChange::RunTest(
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalDroppingToZeroAbortsRunningAction", EcoSimTests::TestFlags)
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Plant, "Target.Test.Execution.Plant");
+
+	/** As MakeActionMaking, finishing after one tick, for an action that needs a target of Kind. */
+	TInstancedStruct<FEcoAction> MakeTargetedActionMaking(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const FGameplayTag Kind)
+	{
+		TInstancedStruct<FEcoAction> Action = MakeActionMaking(Calls, Fact, 1);
+		Action.GetMutable().TargetKind = Kind;
+		return Action;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionWithoutTargetIsLeftOut", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls EatClover;
+	FEcoTestActionCalls Forage;
+	TInstancedStruct<FEcoAction> ForageAction = MakeActionMaking(Forage, TAG_ExecutionTest_Fed, 1);
+	ForageAction.GetMutable().Cost = 5.f;
+	const auto MakeRabbit = [&]()
+	{
+		return MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant), ForageAction });
+	};
+	constexpr FEcoActionIndex EatCloverIndex = 0;
+	constexpr FEcoActionIndex ForageIndex = 1;
+	FEcoPlanScratch Scratch;
+
+	FEcoAgentState NothingSelected = MakeRabbit();
+	EcoPlanExecution::UpdatePlan(NothingSelected, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("Before any selection, the action that needs a plant is left out, so the costlier forage is planned"), NothingSelected.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+
+	FEcoAgentState NoneInRange = MakeRabbit();
+	NoneInRange.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
+	EcoPlanExecution::UpdatePlan(NoneInRange, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("A kind whose selection chose nothing leaves its action out"), NoneInRange.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+
+	FEcoAgentState PlantChosen = MakeRabbit();
+	PlantChosen.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	EcoPlanExecution::UpdatePlan(PlantChosen, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("Once a plant is chosen, the cheaper action that needs it is planned"), PlantChosen.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalWithoutPlanInterruptsOnceItsTargetIsChosen", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls EatClover;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
+		{ MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10), MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) });
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneOfKind } };
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+	TestEqual(TEXT("No plant is chosen, so the Fed goal has no plan and the rabbit drinks"), Rabbit.RunningPlan.Goal, 0);
+
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+	TestTrue(TEXT("With nothing changed, the Fed goal is not searched again"), GetSkip(Rabbit, 1) == EEcoGoalSkip::NothingChanged);
+
+	// Its facts are the same: only the selection changed.
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	EcoGoals::UpdateIfDue(Rabbit, 2.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);
+
+	TestTrue(TEXT("A plant is chosen while it drinks, so the Fed goal is searched again and has a plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found));
+	TestTrue(TEXT("Which interrupts the Drink at once"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestEqual(TEXT("The creature follows the Fed goal's plan"), Rabbit.RunningPlan.Goal, 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction,EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalDroppingToZeroAbortsRunningAction", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const FString& Parameters)
 {

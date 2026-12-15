@@ -24,7 +24,7 @@ namespace
 	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
 	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan)
 	{
-		const bool bFactsUnchanged = Score.Skip == EEcoGoalSkip::FactsUnchanged;
+		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
 		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
 		{
 			return TEXT("plan found");
@@ -32,12 +32,12 @@ namespace
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
 		{
-			return bFactsUnchanged ? TEXT("no plan; facts unchanged, not searched again") : TEXT("no plan");
+			return bNothingChanged ? TEXT("no plan; nothing changed, not searched again") : TEXT("no plan");
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::BudgetExhausted)
 		{
-			return bFactsUnchanged ? TEXT("search ran out of budget; facts unchanged, not searched again") : TEXT("search ran out of budget");
+			return bNothingChanged ? TEXT("search ran out of budget; nothing changed, not searched again") : TEXT("search ran out of budget");
 		}
 
 		if (Score.Skip == EEcoGoalSkip::WaitingToRetry)

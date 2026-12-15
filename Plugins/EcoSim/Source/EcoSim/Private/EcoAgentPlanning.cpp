@@ -85,12 +85,14 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	FGameplayTagContainer ReportedUnknown;
 
 	Actions.Reserve(Definitions.Actions.Num());
+	ActionTargetKinds.Reserve(Definitions.Actions.Num());
 	for (int32 Index = 0; Index < Definitions.Actions.Num(); ++Index)
 	{
 		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
 
 		// Added before the check, so an empty slot keeps its place and planner indices match the creature's actions.
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
+		int32& ActionTargetKind = ActionTargetKinds.Add_GetRef(INDEX_NONE);
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
@@ -114,7 +116,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 
 		if (Action->TargetKind.IsValid())
 		{
-			TargetKinds.AddUnique(Action->TargetKind);
+			ActionTargetKind = TargetKinds.AddUnique(Action->TargetKind);
 		}
 	}
 

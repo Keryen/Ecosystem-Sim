@@ -197,6 +197,18 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Current = State.Planning.Facts;
 	Request.Actions = State.Planning.Actions;
 
+	// An action that needs a target is left out unless its kind's last selection chose one.
+	TArray<bool> LeftOutActions;
+	LeftOutActions.Reserve(State.Planning.ActionTargetKinds.Num());
+	for (const int32 Kind : State.Planning.ActionTargetKinds)
+	{
+		const bool bHasTarget = Kind == INDEX_NONE
+			|| (State.TargetSelections.IsValidIndex(Kind) && State.TargetSelections[Kind].Outcome == EEcoTargetSelectionOutcome::Chosen);
+		LeftOutActions.Add(!bHasTarget);
+	}
+
+	Request.LeftOutActions = LeftOutActions;
+
 	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
 	{
@@ -226,12 +238,13 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// Not searched again from the facts it had no plan with; once they change it is, and a plan found may interrupt.
-		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current);
+		// Not searched again while its facts and left-out actions are those it had no plan with; once either changes it is,
+		// and a plan found may interrupt.
+		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current, LeftOutActions);
 		if (NoPlan.IsSet())
 		{
 			Score.PlanStatus = NoPlan;
-			Score.Skip = EEcoGoalSkip::FactsUnchanged;
+			Score.Skip = EEcoGoalSkip::NothingChanged;
 			continue;
 		}
 
@@ -253,7 +266,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		}
 
 		// Not a failure: the facts explain it, so the goal is not discouraged and comes back as soon as they change.
-		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, Result.Status);
+		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
 	}
 
 	// No goal above 0 had a plan, so a running plan's goal scores 0. Only a met goal drops its plan, so an action that

@@ -85,14 +85,17 @@ struct ECOSIM_API FEcoGoalMemory
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
-	/** Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature believed Facts. */
-	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const EEcoPlanSearchStatus Status);
+	/**
+	 * Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature believed Facts,
+	 * with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
+	 */
+	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status);
 
 	/**
-	 * How Goal's last search without a plan ended, if the creature believed the same Facts then; unset otherwise. The
-	 * planner is deterministic given facts and actions, so a new search would end the same way.
+	 * How Goal's last search without a plan ended, if the creature believed the same Facts then and the same actions were
+	 * left out; unset otherwise. The planner is deterministic given facts and actions, so a new search would end the same way.
 	 */
-	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts) const;
+	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const;
 
 	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
@@ -107,11 +110,14 @@ private:
 	/** Simulation time of each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
 	TArray<double> LastFailureTimes;
 
-	/** A goal's last search that found no plan: the facts it searched from and how it ended. */
+	/** A goal's last search that found no plan: the facts it searched from, the actions it left out and how it ended. */
 	struct FNoPlanSearch
 	{
 		/** What the creature believed when the search ran. */
 		FEcoWorldState Facts;
+
+		/** The actions left out of the search. */
+		TArray<bool> LeftOutActions;
 
 		/** NoPlan or BudgetExhausted; unset while the goal never lacked a plan. */
 		TOptional<EEcoPlanSearchStatus> Status;
@@ -127,8 +133,8 @@ enum class EEcoGoalSkip : uint8
 	/** Not skipped: it was searched, or not reached (a better goal had a plan, or it scored 0), or it is the running plan's goal, kept without a search. */
 	None,
 
-	/** Its last search found no plan from the same facts, so it was not searched again; PlanStatus repeats that result. */
-	FactsUnchanged,
+	/** Its last search found no plan from the same facts with the same actions left out, so it was not searched again; PlanStatus repeats that result. */
+	NothingChanged,
 
 	/** It failed less than one re-score interval ago. */
 	WaitingToRetry,
@@ -161,7 +167,7 @@ struct ECOSIM_API FEcoGoalScore
 	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
 	bool bIsMet = false;
 
-	/** How planning for the goal ended at this re-score, or at its last search when Skip is FactsUnchanged, for the debugger; unset otherwise. */
+	/** How planning for the goal ended at this re-score, or at its last search when Skip is NothingChanged, for the debugger; unset otherwise. */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
 
 	/** Why planning passed over the goal at this re-score without searching, for the debugger. */

@@ -28,6 +28,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Review of a3a (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): unknown kinds read `UnknownKind`; no retry for a CannotTell without a reason; the target list required; a warning for a negative Sense Range (the root Target kind means any target, with no warning: Enrique); three test gaps closed (two of the reviewer's mutations passed before, now caught); the wrong `MatchesTag` reason corrected in the comment, the note and decisions. Four new tests, two extended; six mutations in two rounds, each caught.
 - Enrique reverted the review's unknown-kind handling (overengineering: tags change only in the editor, and the engine warns on load; an unknown kind now reads NoneOfKind) and the root-kind warning (the tooltip states the rule). Every specific example removed from comments, tooltips, warnings and errors across the plugin (new coding-standard rule).
 - Deleted tags (Enrique chose option A after an audit of every tag check): no EcoSim check anywhere. The target component no longer refuses a kind the project's tags lack, and `FEcoTargetList::Add` refuses only an empty kind; the engine's load warning and `MatchesTag`'s own ensure report a deleted tag, as they already did for fact tags in exclusive groups. The component's warning for no Kind stays.
+- Targets a3b split in two (a3b1, a3b2). a3b1: actions whose kind has no chosen target are left out of the search (`FEcoPlanRequest::LeftOutActions`, folded into the search's unusable actions; flags of another size warned about and ignored); each action's kind index on the creature's planning data; the no-plan record also keeps the left-out flags, so a target found re-plans a goal whose facts did not change (skip renamed "nothing changed"; debug-view and goals guide lines updated). Four new tests, one extended; eight mutations, each caught.
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, a2b and its review, a3's details and the a3a review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -61,9 +62,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
-- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3a done; a3b actions left out of the search, the no-plan memory, the plan's targets; then a3c the debugger line and the targets guide page.
+- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3a and a3b1 done; a3b2 the plan's targets and `Context.GetTarget`; then a3c the debugger line and the targets guide page.
 
-**Numbers**: 326 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 330 tests and 5 benchmarks passing. Benchmark re-run (planner changed by a3b1): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
 
 ## 2026-12-13 (Review of Wander 3b)
 

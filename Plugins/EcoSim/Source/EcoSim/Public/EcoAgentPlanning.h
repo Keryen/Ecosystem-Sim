@@ -38,4 +38,7 @@ struct ECOSIM_API FEcoAgentPlanning
 
 	/** Every target kind the creature's actions name, once each, first mention first. */
 	TArray<FGameplayTag> TargetKinds;
+
+	/** One per action, at the same index: its kind's index in TargetKinds, or INDEX_NONE when it needs no target. */
+	TArray<int32> ActionTargetKinds;
 };

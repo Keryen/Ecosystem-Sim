@@ -179,10 +179,20 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	Open.Reserve(Budget.MaxNodes);
 	BestCostByState.Reserve(Budget.MaxNodes);
 
-	// An unusable action gets no effects, true or false, so the search never applies it. An unknown fact needed false is always false.
-	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
-	for (const FEcoPlanAction& Action : Request.Actions)
+	const bool bHasLeftOutFlags = Request.LeftOutActions.Num() == Request.Actions.Num();
+	if (!Request.LeftOutActions.IsEmpty() && !bHasLeftOutFlags)
 	{
+		const FString Message = FString::Printf(TEXT("EcoPlanner: %d left-out flags for %d actions, so none is left out."), Request.LeftOutActions.Num(), Request.Actions.Num());
+		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
+
+	// An unusable action gets no effects, true or false, so the search never applies it and the heuristic ignores it.
+	// An unknown fact needed false is always false.
+	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
+	for (int32 Index = 0; Index < Request.Actions.Num(); ++Index)
+	{
+		const FEcoPlanAction& Action = Request.Actions[Index];
 		const bool bHasValidCost = Action.Cost > 0.f;
 		if (!bHasValidCost)
 		{
@@ -190,7 +200,8 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}
-		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue);
+		const bool bIsLeftOut = bHasLeftOutFlags && Request.LeftOutActions[Index];
+		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue) && !bIsLeftOut;
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
 		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse });

@@ -889,7 +889,52 @@ bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionIsNeverUsed, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionIsNeverUsed", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> RiverLeftOut = { true, false };
+	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, RiverLeftOut });
+	TestEqual(TEXT("The cheaper river is left out, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	const TArray<bool> BothLeftOut = { true, true };
+	const FEcoPlanResult NoneLeft = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, BothLeftOut });
+	TestEqual(TEXT("With every action left out there is no plan"), NoneLeft.Status, EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutFlagsOfAnotherSizeAreIgnored", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> OneFlag = { true };
+
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
+	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
+	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, OneFlag });
+
+	TestEqual(TEXT("Flags that do not match the actions one to one are ignored, so the river is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromRiver")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions,EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& Parameters)
 {

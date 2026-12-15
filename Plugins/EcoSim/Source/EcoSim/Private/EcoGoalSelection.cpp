@@ -59,7 +59,7 @@ bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const 
 	return LastFailureTimes.IsValidIndex(Goal) && LastFailureTimes[Goal] + Settings.EvaluationSeconds > Now;
 }
 
-void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const EEcoPlanSearchStatus Status)
+void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status)
 {
 	if (Goal < 0)
 	{
@@ -71,13 +71,13 @@ void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts,
 		NoPlanSearches.SetNum(Goal + 1);
 	}
 
-	NoPlanSearches[Goal] = { .Facts = Facts, .Status = Status };
+	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Status = Status };
 }
 
-TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts) const
+TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const
 {
-	const bool bSameFacts = NoPlanSearches.IsValidIndex(Goal) && NoPlanSearches[Goal].Facts == Facts;
-	return bSameFacts ? NoPlanSearches[Goal].Status : TOptional<EEcoPlanSearchStatus>();
+	const bool bSameSearch = NoPlanSearches.IsValidIndex(Goal) && NoPlanSearches[Goal].Facts == Facts && NoPlanSearches[Goal].LeftOutActions == LeftOutActions;
+	return bSameSearch ? NoPlanSearches[Goal].Status : TOptional<EEcoPlanSearchStatus>();
 }
 
 void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,

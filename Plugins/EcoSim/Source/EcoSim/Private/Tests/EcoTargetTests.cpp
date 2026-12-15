@@ -555,6 +555,8 @@ bool FEcoTargetAgentTest_KindsComeFromTheActions::RunTest(const FString& Paramet
 
 	const TArray<FGameplayTag> Expected{ TAG_TargetTest_Water, TAG_TargetTest_Plant, TAG_TargetTest_Clover };
 	TestTrue(TEXT("Each kind the actions name, once, first mention first; a kind under another is a kind of its own"), Rabbit.Planning.TargetKinds == Expected);
+	const TArray<int32> ExpectedActionKinds{ 0, INDEX_NONE, 1, 0, 2 };
+	TestTrue(TEXT("Each action knows its kind's place in that list; an action with no kind has none"), Rabbit.Planning.ActionTargetKinds == ExpectedActionKinds);
 	return true;
 }
 

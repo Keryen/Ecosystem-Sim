@@ -58,6 +58,12 @@ struct ECOPLANNER_API FEcoPlanRequest
 
 	/** Asked before using an action flagged bHasWorldCheck; null lets every flagged action through. Must outlive the call. */
 	const IEcoWorldCheck* WorldCheck = nullptr;
+
+	/**
+	 * One flag per action, at the same index: a true flag leaves the action out of this search. Empty leaves none out;
+	 * flags that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 */
+	TConstArrayView<bool> LeftOutActions;
 };
 
 /** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */

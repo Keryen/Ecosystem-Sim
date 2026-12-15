@@ -35,7 +35,7 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   - **plan found**: the creature now follows a plan for it.
   - **following its plan**: it kept the plan it already had, without searching again.
   - **no plan**: no chain of the creature's actions reaches the goal from what it believes now. **search ran out of budget** means the search stopped before finding one.
-  - **facts unchanged, not searched again**: its last search found no plan, and nothing the creature believes has changed since, so a new search would end the same way.
+  - **nothing changed, not searched again**: its last search found no plan, and since then nothing the creature believes has changed and no action has gained or lost its target, so a new search would end the same way.
   - **failed; waits one re-score before retrying**: an action of its plan just failed.
   - **failed recently; may not interrupt the running plan**: it failed a short while ago, so it can take over a creature with nothing to do, but not interrupt what it is doing.
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
