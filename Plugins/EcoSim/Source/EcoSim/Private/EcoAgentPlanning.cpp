@@ -113,17 +113,34 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 
-		// A kind deleted from the project keeps its name; selecting it would raise MatchesTag's ensure and find nothing.
 		const FGameplayTag& Kind = Action->TargetKind;
-		if (Kind.IsValid() && UGameplayTagsManager::Get().RequestGameplayTag(Kind.GetTagName(), false).IsValid())
+		if (!Kind.IsValid())
 		{
-			TargetKinds.AddUnique(Kind);
+			continue;
 		}
-		else if (Kind.IsValid())
+
+		// A kind deleted from the project keeps its name, and no target can have it, so it would silently read
+		// NoneOfKind; it is kept as unknown, so the debugger names it. Designer data, so warnings without an ensure.
+		const bool bKnown = UGameplayTagsManager::Get().RequestGameplayTag(Kind.GetTagName(), false).IsValid();
+		if (!bKnown)
 		{
-			// Designer data rather than a code error, so a warning without an ensure.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has the Target Kind %s, which is not in the project's gameplay tags, so the creature never selects a target for it; pick a kind under Target."), *PlanAction.DebugName.ToString(), *Kind.ToString());
 		}
+		else if (Kind.GetTagName() == FName(TEXT("Target")))
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has the Target Kind Target, which every kind of target matches, so it may choose a plant to drink from; pick a kind under Target."), *PlanAction.DebugName.ToString());
+		}
+
+		if (!TargetKinds.ContainsByPredicate([&Kind](const FEcoAgentTargetKind& Known) { return Known.Tag == Kind; }))
+		{
+			TargetKinds.Add({ .Tag = Kind, .bKnown = bKnown });
+		}
+	}
+
+	// A range below 0 senses nothing, as 0 does; set from C++, it may have been meant as no limit.
+	if (Definitions.SenseRange < 0.f)
+	{
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the creature senses nothing; there is no unlimited range."), Definitions.SenseRange);
 	}
 
 	Goals.Reserve(Definitions.Goals.Num());

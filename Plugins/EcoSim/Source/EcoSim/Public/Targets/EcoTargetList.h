@@ -62,6 +62,9 @@ namespace EcoTargetFailure
 
 	/** The creature's locomotion said a target was out of reach, or that it could not test any, without saying why. */
 	ECOSIM_API extern const FName MissingReason;
+
+	/** The kind is not in the project's gameplay tags, such as one deleted after an action named it, so no target is selected for it. */
+	ECOSIM_API extern const FName UnknownKind;
 }
 
 /** How a target selection ended. */
@@ -83,7 +86,10 @@ enum class EEcoTargetSelectionOutcome : uint8
 	NoneReachable,
 
 	/** The creature's locomotion could not test any target now, such as when the creature stands off its NavMesh; worth selecting again soon. */
-	CannotTell
+	CannotTell,
+
+	/** The kind is not in the project's gameplay tags. Set by the creature's update without selecting, never by Select. */
+	UnknownKind
 };
 
 /** The target a creature chose for a kind, or why it chose none. */

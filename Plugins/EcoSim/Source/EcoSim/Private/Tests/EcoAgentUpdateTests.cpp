@@ -29,7 +29,7 @@ namespace
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
 		{
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr);
 		}
 	}
 }
@@ -219,7 +219,7 @@ namespace
 	/** Updates every creature in Store for frame Frame, as the subsystem's tick does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
-		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr); });
+		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr); });
 	}
 }
 
@@ -269,7 +269,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		{
 			Store.ForEach([&Scratch, &bFedEver, Frame](FEcoAgentState& State)
 			{
-				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
+				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr);
 				bFedEver = bFedEver || State.Planning.Facts.Get(State.Planning.Registry.Find(TAG_UpdateTest_Fed));
 			});
 		};
@@ -547,7 +547,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	Store.ForEach([&](FEcoAgentState& State)
 	{
 		Visited.Add(State.Handle);
-		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameDelta, nullptr);
+		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameDelta, nullptr, nullptr);
 	});
 
 	TestFalse(TEXT("The removal nested in the loop returns without creating the kit: holds nest, and the loop is the outermost"), bKitFoundAfterRemoval);
@@ -571,7 +571,7 @@ namespace
 		Store.ForEach([&](FEcoAgentState& State)
 		{
 			Visited.Add(State.Handle);
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr);
 		});
 
 		return Visited;

@@ -14,6 +14,7 @@ namespace EcoTargetFailure
 	const FName NoneInRange(TEXT("NoneInRange"));
 	const FName NoneReachable(TEXT("NoneReachable"));
 	const FName MissingReason(TEXT("MissingReason"));
+	const FName UnknownKind(TEXT("UnknownKind"));
 }
 
 FEcoTargetHandle FEcoTargetList::Add(const FEcoTarget& Target)
