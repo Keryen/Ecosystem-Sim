@@ -45,30 +45,64 @@ struct ECOSIM_API FEcoTarget
 	TWeakObjectPtr<AActor> Actor;
 };
 
-/** Why a creature chose no target of a kind; when its locomotion could not test any target, its own reason is used. */
+/** Why a creature chose no target of a kind, as the debugger shows it; when its locomotion could not test any target, its own reason is used. */
 namespace EcoTargetFailure
 {
 	/** The creature's locomotion cannot say where the creature stands. */
 	ECOSIM_API extern const FName NoLocation;
 
-	/** No target of the kind is closer than the creature's Sense Range. */
+	/** The world has no target of the kind: none placed, or their target components name another kind. */
+	ECOSIM_API extern const FName NoneOfKind;
+
+	/** Targets of the kind exist, but none is closer than the creature's Sense Range. */
 	ECOSIM_API extern const FName NoneInRange;
 
 	/** Targets of the kind are in range, but the creature can reach none of them. */
 	ECOSIM_API extern const FName NoneReachable;
+
+	/** The creature's locomotion said a target was out of reach, or that it could not test any, without saying why. */
+	ECOSIM_API extern const FName MissingReason;
 }
+
+/** How a target selection ended. */
+enum class EEcoTargetSelectionOutcome : uint8
+{
+	/** A target was chosen. */
+	Chosen,
+
+	/** The creature's locomotion cannot say where it stands. */
+	NoLocation,
+
+	/** The world has no target of the kind. */
+	NoneOfKind,
+
+	/** Targets of the kind exist, but none is in range. */
+	NoneInRange,
+
+	/** Targets of the kind are in range, but none is reachable. */
+	NoneReachable,
+
+	/** The creature's locomotion could not test any target now, such as when the creature stands off its NavMesh; worth selecting again soon. */
+	CannotTell
+};
 
 /** The target a creature chose for a kind, or why it chose none. */
 struct FEcoTargetSelection
 {
-	/** The chosen target; unset when none was chosen. */
+	/** How the selection ended; callers branch on this, not on the reason. */
+	EEcoTargetSelectionOutcome Outcome = EEcoTargetSelectionOutcome::NoneOfKind;
+
+	/** The chosen target; set only when Outcome is Chosen. */
 	FEcoTargetHandle Target;
 
-	/** The straight-line distance from the creature to the chosen target, in centimetres. */
+	/** The distance in 3D from the creature to the chosen target, in centimetres. */
 	double Distance = 0.0;
 
-	/** Why none was chosen: an EcoTargetFailure reason, or the locomotion's reason when it could not test any target; None when one was chosen. */
+	/** Why none was chosen, as the debugger shows it: an EcoTargetFailure reason, or the locomotion's reason with CannotTell; None when one was chosen. */
 	FName FailureReason;
+
+	/** With NoneInRange, the distance in 3D to the nearest target of the kind, so the debugger can show it against the range. */
+	double NearestOutOfRange = 0.0;
 
 	/** The nearest target the locomotion found unreachable, for the debugger; unset when none was. */
 	FEcoTargetHandle NearestUnreachable;
@@ -87,7 +121,10 @@ struct FEcoTargetSelection
  */
 struct ECOSIM_API FEcoTargetList
 {
-	/** Adds the target and returns its handle. */
+	/**
+	 * Adds the target and returns its handle. A target with no kind, or one the project's gameplay tags do not have, is
+	 * refused with a warning and an ensure and gets a default handle; components refuse such data before calling this.
+	 */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 
 	/** Removes the target; true if this call removed it. Its slot is reused by a later Add, and its handle finds nothing from now on. */
@@ -103,11 +140,13 @@ struct ECOSIM_API FEcoTargetList
 	int32 Num() const;
 
 	/**
-	 * Chooses the nearest target of Kind, or of a kind under it, closer than SenseRange in a straight line to where
-	 * Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower slot, so the same
-	 * targets give the same choice. Reachability is tested nearest first, until a target is reachable or Locomotion
-	 * cannot tell for any. An answer of Unreachable or CannotTell without a reason is refused with a warning and an
-	 * ensure, and still counts. Locomotion is not const, as its reach test can warn about its setup.
+	 * Chooses the nearest target of Kind, or of a kind under it, closer than SenseRange (measured in 3D, not flat) to
+	 * where Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower slot, so the
+	 * same state gives the same choice. Reachability is tested nearest first, until a target is reachable or Locomotion
+	 * cannot tell for any. A new target only: keeping a plan's current target is the caller's rule. An empty Kind is
+	 * refused with a warning and an ensure, as NoneOfKind. A reach answer of Unreachable or CannotTell without a reason
+	 * is refused with a warning and an ensure; the answer still counts, with MissingReason as its reason. Locomotion is
+	 * not const, as its reach test can warn about its setup.
 	 */
 	FEcoTargetSelection Select(const FGameplayTag& Kind, IEcoLocomotion& Locomotion, const float SenseRange) const;
 

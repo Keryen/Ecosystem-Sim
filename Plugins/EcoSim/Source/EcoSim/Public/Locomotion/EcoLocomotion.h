@@ -141,8 +141,9 @@ public:
 	 * Whether a path takes the creature from where it stands to Location, not how long it is. A cheap answer, so a move
 	 * to a point found reachable may still fail, such as with NoPath; see the locomotion. Unreachable comes with this
 	 * point's reason, such as NoPath; CannotTell with the reason no point can be tested now, such as a creature set up
-	 * wrong, so a caller testing several points can stop at the first. Not const, so a locomotion can warn about its
-	 * setup as MoveTo does.
+	 * wrong, so a caller testing several points can stop at the first; both need a reason, which the debugger shows.
+	 * Not const, so a locomotion can warn about its setup as MoveTo does; it must not add or remove targets, as target
+	 * selection calls it while going through them.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) = 0;
 };
