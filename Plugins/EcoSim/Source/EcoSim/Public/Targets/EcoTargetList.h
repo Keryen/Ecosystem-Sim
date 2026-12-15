@@ -122,8 +122,9 @@ struct FEcoTargetSelection
 struct ECOSIM_API FEcoTargetList
 {
 	/**
-	 * Adds the target and returns its handle. A target with no kind, or one the project's gameplay tags do not have, is
-	 * refused with a warning and an ensure and gets a default handle; components refuse such data before calling this.
+	 * Adds the target and returns its handle. A target with no kind is refused with a warning and an ensure and gets a
+	 * default handle; components refuse it before calling this. A kind the project's tags no longer have is not checked:
+	 * the engine warns when it loads one, and MatchesTag ensures on it at the first selection.
 	 */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 

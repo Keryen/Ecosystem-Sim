@@ -266,25 +266,6 @@ bool FEcoTargetComponentTest_NoKindIsNoTarget::RunTest(const FString& Parameters
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetComponentTest_UnknownKindIsNoTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Component.UnknownKindIsNoTarget", EcoSimTests::TestFlags)
-
-bool FEcoTargetComponentTest_UnknownKindIsNoTarget::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	AActor* const Bush = TestWorld.World->SpawnActor<AActor>();
-	UEcoTargetComponent* const Target = NewObject<UEcoTargetComponent>(Bush);
-
-	// What a placed target keeps after its kind was deleted from the project's tags: the old name, loaded as is.
-	Target->Kind.FromExportString(TEXT("(TagName=\"Target.Test.Deleted\")"), PPF_SerializedAsImportText);
-	TestTrue(TEXT("The deleted kind still has its name"), Target->Kind.IsValid());
-
-	AddExpectedMessagePlain(TEXT("has the Kind Target.Test.Deleted, which is not in the project's gameplay tags, so it is not a target"), ELogVerbosity::Warning);
-	Target->RegisterComponent();
-
-	TestFalse(TEXT("A component with an unknown kind gets no handle"), Target->GetTargetHandle().IsSet());
-	return true;
-}
-
 namespace
 {
 	/** A creature standing at the origin, for the selector tests. */
@@ -530,20 +511,17 @@ bool FEcoTargetSelectionTest_DistanceIsMeasuredIn3D::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_AddRefusesKindsTheProjectDoesNotHave, EcoSimTests::FTestBase, "EcoSim.Targets.List.AddRefusesKindsTheProjectDoesNotHave", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_AddRefusesAnEmptyKind, EcoSimTests::FTestBase, "EcoSim.Targets.List.AddRefusesAnEmptyKind", EcoSimTests::TestFlags)
 
-bool FEcoTargetListTest_AddRefusesKindsTheProjectDoesNotHave::RunTest(const FString& Parameters)
+bool FEcoTargetListTest_AddRefusesAnEmptyKind::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
-	FGameplayTag Deleted;
-	Deleted.FromExportString(TEXT("(TagName=\"Target.Test.Deleted\")"), PPF_SerializedAsImportText);
 
 	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
-	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("was refused: a target needs a kind")) != nullptr; });
-	AddExpectedMessagePlain(TEXT("was refused: a target needs a kind"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a target with no kind was refused")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("a target with no kind was refused"), ELogVerbosity::Warning);
 	TestFalse(TEXT("A target with no kind gets no handle"), Targets.Add({ .Location = FVector(100.0, 0.0, 0.0) }).IsSet());
-	TestFalse(TEXT("A target whose kind the project's tags no longer have gets no handle, so selection never meets it"), Targets.Add({ .Kind = Deleted }).IsSet());
-	TestEqual(TEXT("Neither was added"), Targets.Num(), 0);
+	TestEqual(TEXT("It was not added"), Targets.Num(), 0);
 	return true;
 }
 

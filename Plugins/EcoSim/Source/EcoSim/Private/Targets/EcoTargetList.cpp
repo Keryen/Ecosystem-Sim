@@ -4,7 +4,6 @@
 #include "Components/ActorComponent.h"
 #include "EcoSimLog.h"
 #include "GameFramework/Actor.h"
-#include "GameplayTagsManager.h"
 #include "Locomotion/EcoLocomotion.h"
 
 namespace EcoTargetFailure
@@ -18,10 +17,9 @@ namespace EcoTargetFailure
 
 FEcoTargetHandle FEcoTargetList::Add(const FEcoTarget& Target)
 {
-	// A kind deleted from the project keeps its name, so IsValid alone would let it in, and no selection would match it.
-	if (!UGameplayTagsManager::Get().RequestGameplayTag(Target.Kind.GetTagName(), false).IsValid())
+	if (!Target.Kind.IsValid())
 	{
-		const FString Message = FString::Printf(TEXT("EcoSim: a target with the Kind %s was refused: a target needs a kind in the project's gameplay tags, a tag under Target."), *Target.Kind.ToString());
+		const FString Message = TEXT("EcoSim: a target with no kind was refused; give it a kind under Target.");
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoTargetHandle();
