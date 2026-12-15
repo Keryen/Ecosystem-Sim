@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "Components/SceneComponent.h"
+#include "EcoFakeLocomotion.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "GameFramework/Actor.h"
@@ -8,12 +9,15 @@
 #include "NativeGameplayTags.h"
 #include "Targets/EcoTargetComponent.h"
 #include "Targets/EcoTargetList.h"
+#include "Tests/EnsureScope.h"
+#include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Plant, "Target.Test.Plant");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Clover, "Target.Test.Plant.Clover");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Water, "Target.Test.Water");
 }
 
@@ -273,6 +277,197 @@ bool FEcoTargetComponentTest_UnknownKindIsNoTarget::RunTest(const FString& Param
 	Target->RegisterComponent();
 
 	TestFalse(TEXT("A component with an unknown kind gets no handle"), Target->GetTargetHandle().IsSet());
+	return true;
+}
+
+namespace
+{
+	/** A creature standing at the origin, for the selector tests. */
+	TStrongObjectPtr<UEcoFakeLocomotion> MakeCreatureAtOrigin()
+	{
+		TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+		Legs->Location = FVector::ZeroVector;
+		return Legs;
+	}
+
+	/** The selector tests' Sense Range, in centimetres. */
+	constexpr float TestRange = 2000.f;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_ChoosesTheNearestOfTheKind, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.ChoosesTheNearestOfTheKind", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_ChoosesTheNearestOfTheKind::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(0.0, 500.0, 0.0) });
+	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-300.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestTrue(TEXT("The nearest plant is chosen, not the nearer pond of another kind"), Selection.Target == Dandelion);
+	TestEqual(TEXT("At its straight-line distance"), Selection.Distance, 300.0);
+	TestEqual(TEXT("With no reason"), Selection.FailureReason, FName());
+	TestEqual(TEXT("Only the chosen one was tested, since it was reachable"), Selection.ReachTests, 1);
+	TestTrue(TEXT("At its location"), Legs->ReachQueries == TArray<FVector>{ FVector(-300.0, 0.0, 0.0) });
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_KindsUnderTheKindCount, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.KindsUnderTheKindCount", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_KindsUnderTheKindCount::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(200.0, 0.0, 0.0) });
+	const FEcoTargetHandle Plant = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+
+	TestTrue(TEXT("Asking for clover finds only clover, not the nearer plant of the parent kind"), Targets.Select(TAG_TargetTest_Clover.GetTag(), *Legs, TestRange).Target == Clover);
+
+	Targets.Remove(Plant);
+	TestTrue(TEXT("Asking for a plant finds clover, a kind under it"), Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange).Target == Clover);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_EqualDistancesGoToTheLowerSlot, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.EqualDistancesGoToTheLowerSlot", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_EqualDistancesGoToTheLowerSlot::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(50.0, 0.0, 0.0) });
+	const FEcoTargetHandle East = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(400.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-400.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+
+	TestTrue(TEXT("Of two plants at the same distance, the one in the lower slot wins, so the same state gives the same choice"), Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange).Target == East);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_RemovedTargetsAreNotChosen, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.RemovedTargetsAreNotChosen", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_RemovedTargetsAreNotChosen::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Eaten = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const FEcoTargetHandle Farther = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(600.0, 0.0, 0.0) });
+	Targets.Remove(Eaten);
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+
+	TestTrue(TEXT("A removed target is not chosen, even where it was nearest"), Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange).Target == Farther);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_NoLocationSaysWhy, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.NoLocationSaysWhy", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_NoLocationSaysWhy::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestFalse(TEXT("A creature whose locomotion cannot say where it stands chooses nothing"), Selection.Target.IsSet());
+	TestEqual(TEXT("Saying why"), Selection.FailureReason, EcoTargetFailure::NoLocation);
+	TestEqual(TEXT("Without testing any target"), Selection.ReachTests, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.OnlyTargetsCloserThanTheRangeCount", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(1500.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector::ZeroVector });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->Location = FVector(-1000.0, 0.0, 0.0);
+
+	const FEcoTargetSelection Far = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, 1000.f);
+	TestFalse(TEXT("A plant 25 m away and one exactly at the range's edge are both out of a 10 m range"), Far.Target.IsSet());
+	TestEqual(TEXT("Saying none is in range"), Far.FailureReason, EcoTargetFailure::NoneInRange);
+	TestEqual(TEXT("Without testing any"), Far.ReachTests, 0);
+
+	Legs->Location = FVector::ZeroVector;
+	TestEqual(TEXT("A range of 0 senses nothing, not even a plant where the creature stands"), Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, 0.f).FailureReason, EcoTargetFailure::NoneInRange);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_UnreachableTargetsAreSkippedNearestFirst, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.UnreachableTargetsAreSkippedNearestFirst", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_UnreachableTargetsAreSkippedNearestFirst::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Reachable = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(200.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
+	Legs->ReachAnswers.Add(FVector(200.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable, .FailureReason = TEXT("TargetOffNavMesh") });
+
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestTrue(TEXT("The nearest reachable plant is chosen"), Selection.Target == Reachable);
+	TestTrue(TEXT("Each was tested nearest first, until one was reachable"), Legs->ReachQueries == TArray<FVector>{ FVector(100.0, 0.0, 0.0), FVector(200.0, 0.0, 0.0), FVector(300.0, 0.0, 0.0) });
+	TestEqual(TEXT("Three tests"), Selection.ReachTests, 3);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_NoneReachableKeepsTheNearest, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.NoneReachableKeepsTheNearest", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_NoneReachableKeepsTheNearest::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoTargetHandle Nearest = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable, .FailureReason = TEXT("TargetOffNavMesh") });
+	Legs->ReachAnswers.Add(FVector(300.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
+
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestFalse(TEXT("With no plant reachable, none is chosen"), Selection.Target.IsSet());
+	TestEqual(TEXT("Saying none is reachable"), Selection.FailureReason, EcoTargetFailure::NoneReachable);
+	TestTrue(TEXT("Keeping the nearest, for the debugger"), Selection.NearestUnreachable == Nearest);
+	TestEqual(TEXT("With its own reason"), Selection.NearestUnreachableReason, FName(TEXT("TargetOffNavMesh")));
+	TestEqual(TEXT("Both were tested"), Selection.ReachTests, 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_CannotTellStopsTesting, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.CannotTellStopsTesting", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_CannotTellStopsTesting::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(200.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
+
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestFalse(TEXT("When the creature cannot test any target, none is chosen"), Selection.Target.IsSet());
+	TestEqual(TEXT("With the locomotion's reason"), Selection.FailureReason, FName(TEXT("OffNavMesh")));
+	TestEqual(TEXT("After one test, not one per target"), Selection.ReachTests, 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_AnswerWithoutReasonIsRefused, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.AnswerWithoutReasonIsRefused", EcoSimTests::TestFlags)
+
+bool FEcoTargetSelectionTest_AnswerWithoutReasonIsRefused::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable });
+
+	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
+	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning);
+	const FEcoTargetSelection Selection = Targets.Select(TAG_TargetTest_Plant.GetTag(), *Legs, TestRange);
+
+	TestEqual(TEXT("The answer still counts: no plant is reachable"), Selection.FailureReason, EcoTargetFailure::NoneReachable);
 	return true;
 }
 

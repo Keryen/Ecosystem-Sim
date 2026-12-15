@@ -8,6 +8,7 @@
 #include "UObject/WeakObjectPtrTemplates.h"
 
 class AActor;
+class IEcoLocomotion;
 
 /**
  * Refers to one target in an FEcoTargetList. The generation tells a target apart from a later one that reuses its
@@ -44,6 +45,41 @@ struct ECOSIM_API FEcoTarget
 	TWeakObjectPtr<AActor> Actor;
 };
 
+/** Why a creature chose no target of a kind; when its locomotion could not test any target, its own reason is used. */
+namespace EcoTargetFailure
+{
+	/** The creature's locomotion cannot say where the creature stands. */
+	ECOSIM_API extern const FName NoLocation;
+
+	/** No target of the kind is closer than the creature's Sense Range. */
+	ECOSIM_API extern const FName NoneInRange;
+
+	/** Targets of the kind are in range, but the creature can reach none of them. */
+	ECOSIM_API extern const FName NoneReachable;
+}
+
+/** The target a creature chose for a kind, or why it chose none. */
+struct FEcoTargetSelection
+{
+	/** The chosen target; unset when none was chosen. */
+	FEcoTargetHandle Target;
+
+	/** The straight-line distance from the creature to the chosen target, in centimetres. */
+	double Distance = 0.0;
+
+	/** Why none was chosen: an EcoTargetFailure reason, or the locomotion's reason when it could not test any target; None when one was chosen. */
+	FName FailureReason;
+
+	/** The nearest target the locomotion found unreachable, for the debugger; unset when none was. */
+	FEcoTargetHandle NearestUnreachable;
+
+	/** Why the locomotion could not reach NearestUnreachable, such as NoPath. */
+	FName NearestUnreachableReason;
+
+	/** How many targets the locomotion tested for reachability. */
+	int32 ReachTests = 0;
+};
+
 /**
  * Every target in one world, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
  * Find returns a pointer valid until the next Add, or until that target is removed, which empties its slot in place:
@@ -65,6 +101,15 @@ struct ECOSIM_API FEcoTargetList
 
 	/** Number of targets in the list. */
 	int32 Num() const;
+
+	/**
+	 * Chooses the nearest target of Kind, or of a kind under it, closer than SenseRange in a straight line to where
+	 * Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower slot, so the same
+	 * targets give the same choice. Reachability is tested nearest first, until a target is reachable or Locomotion
+	 * cannot tell for any. An answer of Unreachable or CannotTell without a reason is refused with a warning and an
+	 * ensure, and still counts. Locomotion is not const, as its reach test can warn about its setup.
+	 */
+	FEcoTargetSelection Select(const FGameplayTag& Kind, IEcoLocomotion& Locomotion, const float SenseRange) const;
 
 private:
 	/** One target's place in the list. */

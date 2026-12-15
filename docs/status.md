@@ -21,6 +21,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Review of Update Location (piece-reviewer, high; no bugs; Enrique took Claude's leans, 2026-12-15): the list test also moves a later slot (a write to slot 0 passed before; now caught); the no-handle comment and the tooltip name every case. Into the targets note: a3's debugger line shows how far a target's actor is from its stored location (development builds), the guide names physics and attached actors; piece (b)'s move goes to the stored location.
 - Targets a2 split in two (Enrique took Claude's leans on its details; targets note): a2a `IEcoLocomotion::GetLocation` (the pawn's nav agent location) and `CanReach` (Reachable, Unreachable or CannotTell; the NavMesh adapter projects both ends, then the engine's hierarchical test; new reason `TargetOffNavMesh`), the fake's answers, the C++ guide's locomotion section. Eight tests; four mutations, each caught.
 - Review of a2a (piece-reviewer, max; Enrique took Claude's leans, and chose the pawn's location everywhere): the height compensation counted twice in `CanReach`'s projections (a new test raises it; red before the fix); a full search when cluster links are compiled out; the pawn's `GetNavAgentLocation` in `CanReach`, the point query and the setup check; a strip of excluded area across the test ground catches a path test that drops the controller's filter (mutation caught). Comments say a cluster test only proves connection. Into the note: a2b refuses answers with no reason; a3 reselects after CannotTell at the next update, and gets a table of reach reasons.
+- Targets a2b: `FEcoTargetList::Select` (nearest target of a kind or a kind under it, closer than the range, reachable; stops at CannotTell; keeps the nearest unreachable and counts the tests; refuses a reach answer with no reason). `Sense Range` moved to a3, where it is first read. Ten tests; six mutations, each caught, after one exposed a weak test (exact kind matching passed `KindsUnderTheKindCount`, now fixed).
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -53,9 +54,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
-- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2a done; a2b `Sense Range` and the selector; a3 `Target Kind`, the plan's targets, the debugger line.
+- Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3 `Sense Range`, `Target Kind`, the plan's targets, the debugger line.
 
-**Numbers**: 302 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
+**Numbers**: 312 tests and 5 benchmarks passing; benchmark not re-run (planner unchanged).
 
 ## 2026-12-13 (Review of Wander 3b)
 
