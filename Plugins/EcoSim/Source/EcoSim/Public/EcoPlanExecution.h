@@ -49,9 +49,11 @@ namespace EcoPlanExecution
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes the
 	 * one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept, its
 	 * action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged: it
-	 * is skipped until the creature's facts change. Every goal tried keeps how its planning ended for the debugger. If
-	 * no goal scoring above 0 has a plan, a running plan is kept unless its goal is met; otherwise the creature pursues
-	 * no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
+	 * is skipped until the creature's facts change or one of its actions gains or loses its target. An action whose kind
+	 * has no target chosen in State.TargetSelections is left out of the search, so the caller selects targets first. Every
+	 * goal tried keeps how its planning ended for the debugger. If no goal scoring above 0 has a plan, a running plan is
+	 * kept unless its goal is met; otherwise the creature pursues no goal. An empty plan means the goal has nothing left
+	 * to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
 	 * For a creature in a store, call it inside a hold, as Tick.
 	 */

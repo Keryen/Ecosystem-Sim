@@ -197,14 +197,18 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Current = State.Planning.Facts;
 	Request.Actions = State.Planning.Actions;
 
-	// An action that needs a target is left out unless its kind's last selection chose one.
+	// An action that needs a target is left out unless its kind's last selection chose one. A creature with no target
+	// kinds leaves nothing out, so its flags stay empty and allocate nothing.
 	TArray<bool> LeftOutActions;
-	LeftOutActions.Reserve(State.Planning.ActionTargetKinds.Num());
-	for (const int32 Kind : State.Planning.ActionTargetKinds)
+	if (!State.Planning.TargetKinds.IsEmpty())
 	{
-		const bool bHasTarget = Kind == INDEX_NONE
-			|| (State.TargetSelections.IsValidIndex(Kind) && State.TargetSelections[Kind].Outcome == EEcoTargetSelectionOutcome::Chosen);
-		LeftOutActions.Add(!bHasTarget);
+		LeftOutActions.Reserve(State.Planning.ActionTargetKinds.Num());
+		for (const int32 Kind : State.Planning.ActionTargetKinds)
+		{
+			const bool bHasTarget = Kind == INDEX_NONE
+				|| (State.TargetSelections.IsValidIndex(Kind) && State.TargetSelections[Kind].Outcome == EEcoTargetSelectionOutcome::Chosen);
+			LeftOutActions.Add(!bHasTarget);
+		}
 	}
 
 	Request.LeftOutActions = LeftOutActions;
@@ -265,7 +269,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
-		// Not a failure: the facts explain it, so the goal is not discouraged and comes back as soon as they change.
+		// Not a failure: the facts and the chosen targets explain it, so the goal is not discouraged and comes back once either changes.
 		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
 	}
 

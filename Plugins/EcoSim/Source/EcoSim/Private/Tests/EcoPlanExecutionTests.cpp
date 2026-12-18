@@ -536,15 +536,55 @@ bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& 
 	EcoPlanExecution::UpdatePlan(NothingSelected, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("Before any selection, the action that needs a plant is left out, so the costlier forage is planned"), NothingSelected.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
 
-	FEcoAgentState NoneInRange = MakeRabbit();
-	NoneInRange.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
-	EcoPlanExecution::UpdatePlan(NoneInRange, Scratch, 0.0, nullptr);
-	TestEqual(TEXT("A kind whose selection chose nothing leaves its action out"), NoneInRange.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+	for (const EEcoTargetSelectionOutcome Outcome : { EEcoTargetSelectionOutcome::NoLocation, EEcoTargetSelectionOutcome::NoneOfKind,
+		EEcoTargetSelectionOutcome::NoneInRange, EEcoTargetSelectionOutcome::NoneReachable, EEcoTargetSelectionOutcome::CannotTell })
+	{
+		FEcoAgentState NoneChosen = MakeRabbit();
+		NoneChosen.TargetSelections = { { .Outcome = Outcome } };
+		EcoPlanExecution::UpdatePlan(NoneChosen, Scratch, 0.0, nullptr);
+		TestEqual(FString::Printf(TEXT("Every outcome but Chosen leaves its action out (outcome %d)"), static_cast<int32>(Outcome)), NoneChosen.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+	}
 
 	FEcoAgentState PlantChosen = MakeRabbit();
 	PlantChosen.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
 	EcoPlanExecution::UpdatePlan(PlantChosen, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("Once a plant is chosen, the cheaper action that needs it is planned"), PlantChosen.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
+	return true;
+}
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Water, "Target.Test.Execution.Water");
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EachActionReadsItsOwnKind, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.EachActionReadsItsOwnKind", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_EachActionReadsItsOwnKind::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls EatClover;
+	FEcoTestActionCalls Forage;
+	TInstancedStruct<FEcoAction> ForageAction = MakeActionMaking(Forage, TAG_ExecutionTest_Fed, 1);
+	ForageAction.GetMutable().Cost = 5.f;
+	// The water action comes first, so water is kind 0 and the plant kind 1.
+	const auto MakeRabbit = [&]()
+	{
+		return MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { MakeTargetedActionMaking(Drink, TAG_ExecutionTest_Hydrated, TAG_ExecutionTest_Water),
+			MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant), ForageAction });
+	};
+	constexpr FEcoActionIndex EatCloverIndex = 1;
+	constexpr FEcoActionIndex ForageIndex = 2;
+	FEcoPlanScratch Scratch;
+
+	FEcoAgentState OnlyWater = MakeRabbit();
+	OnlyWater.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen }, { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
+	EcoPlanExecution::UpdatePlan(OnlyWater, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("A chosen pond does not count for the plant action"), OnlyWater.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+
+	FEcoAgentState OnlyPlant = MakeRabbit();
+	OnlyPlant.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange }, { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	EcoPlanExecution::UpdatePlan(OnlyPlant, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("A chosen plant counts for the plant action, whatever the water reads"), OnlyPlant.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
 	return true;
 }
 

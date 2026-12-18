@@ -924,13 +924,17 @@ bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FStri
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
 	};
 	const TArray<bool> OneFlag = { true };
+	const TArray<bool> ThreeFlags = { true, false, false };
 
 	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
 	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("3 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
 	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
-	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, OneFlag });
+	const FEcoPlanResult TooFew = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, OneFlag });
+	const FEcoPlanResult TooMany = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, ThreeFlags });
 
-	TestEqual(TEXT("Flags that do not match the actions one to one are ignored, so the river is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromRiver")));
+	TestEqual(TEXT("Fewer flags than actions are ignored, so the river is used"), EcoPlannerTests::PlanNames(TooFew, Actions), FString(TEXT("DrinkFromRiver")));
+	TestEqual(TEXT("More flags than actions are ignored too"), EcoPlannerTests::PlanNames(TooMany, Actions), FString(TEXT("DrinkFromRiver")));
 	return true;
 }
 

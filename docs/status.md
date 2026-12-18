@@ -2,7 +2,7 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-14 to 16 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
+## 2026-12-14 to 18 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 
 **Done**
 - `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
@@ -29,6 +29,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Enrique reverted the review's unknown-kind handling (overengineering: tags change only in the editor, and the engine warns on load; an unknown kind now reads NoneOfKind) and the root-kind warning (the tooltip states the rule). Every specific example removed from comments, tooltips, warnings and errors across the plugin (new coding-standard rule).
 - Deleted tags (Enrique chose option A after an audit of every tag check): no EcoSim check anywhere. The target component no longer refuses a kind the project's tags lack, and `FEcoTargetList::Add` refuses only an empty kind; the engine's load warning and `MatchesTag`'s own ensure report a deleted tag, as they already did for fact tags in exclusive groups. The component's warning for no Kind stays.
 - Targets a3b split in two (a3b1, a3b2). a3b1: actions whose kind has no chosen target are left out of the search (`FEcoPlanRequest::LeftOutActions`, folded into the search's unusable actions; flags of another size warned about and ignored); each action's kind index on the creature's planning data; the no-plan record also keeps the left-out flags, so a target found re-plans a goal whose facts did not change (skip renamed "nothing changed"; debug-view and goals guide lines updated). Four new tests, one extended; eight mutations, each caught.
+- Review of a3b1 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): four test gaps closed (each a mutation every test passed, now caught); empty left-out flags for a creature with no target kinds; the Target Kind tooltip, `UpdatePlan`'s comments and two guide lines corrected. The switching constraint for (c) and (d) recorded on context-costs point 7 (Enrique raised separate actions per kind competing).
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, a2b and its review, a3's details and the a3a review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -44,6 +45,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Targets, review of a1: no Blueprint off switch for a target (the component ignores Deactivate; adding and removing are C++ only). Settle when the graybox needs one.
 - Targets, review of Update Location: a component whose target other code removed keeps its handle, and Update Location and EndPlay ignore it silently (reachable today only through a direct C++ `RemoveTarget`). Claude's lean: no ensure, since M5's eaten plant leaving the list is normal; M5's resources task decides how the component learns its target is gone.
 - Targets, review of a3a: creatures whose CannotTell clears on the same frame (NavMesh tiles streaming in, a group landing) all re-score that frame and lose the stagger `EcoGoals::GetFirstEvaluationDelay` gives them, until their own events spread them again. Claude's lean: accept it, and use it as a test case for the budgeted update (size not measured).
+- Targets, review of a3b1 (for piece (b)): once action costs depend on the chosen target's distance, a remembered BudgetExhausted can hide a plan that would now fit, since costs change the expansion order and the depth cut. Options: key the record on the costs or the chosen targets too, or stop remembering BudgetExhausted. Claude's lean: settle it in piece (b)'s note.
 - Context-costs task: whether `IEcoWorldCheck` stays (M2 close, note point 5), one plan candidate per target as roots of one search (note point 1, until two targets of one kind need different plans), float equality in cost ties, a species-like benchmark with dominance pruning.
 - Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
 - M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
@@ -64,7 +66,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 - Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3a and a3b1 done; a3b2 the plan's targets and `Context.GetTarget`; then a3c the debugger line and the targets guide page.
 
-**Numbers**: 330 tests and 5 benchmarks passing. Benchmark re-run (planner changed by a3b1): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
+**Numbers**: 332 tests and 5 benchmarks passing. Benchmark (re-run after a3b1, planner unchanged since): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
 
 ## 2026-12-13 (Review of Wander 3b)
 

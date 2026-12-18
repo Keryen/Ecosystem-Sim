@@ -835,4 +835,40 @@ bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString&
 	return true;
 }
 
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Fed, "Fact.Test.Target.Fed");
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.PlansWithTheSelectionOfTheSameRescore", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+
+	FEcoTestActionCalls Calls;
+	FEcoTestAction EatPlant;
+	EatPlant.Calls = &Calls;
+	EatPlant.EffectsTrue.AddTag(TAG_TargetTest_Fed);
+	EatPlant.TargetKind = TAG_TargetTest_Plant;
+	FEcoTestAction Forage = EatPlant;
+	Forage.TargetKind = FGameplayTag();
+	Forage.Cost = 5.f;
+	FEcoGoalDefinition Fed;
+	Fed.RequiredFacts.AddTag(TAG_TargetTest_Fed);
+
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(EatPlant), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Forage) };
+	Rabbit.Definitions.Goals = { Fed };
+	Rabbit.Planning.Build(Rabbit.Definitions);
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Rabbit.Locomotion = Legs.Get();
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("A re-score selects before it plans, so the cheaper action that needs the plant is planned at once"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+	return true;
+}
+
 #endif
