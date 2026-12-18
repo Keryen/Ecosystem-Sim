@@ -139,11 +139,11 @@ struct ECOSIM_API FEcoAction
 	float Cost = 1.f;
 
 	/**
-	 * What kind of target this action works on, a tag under Target; empty for an action with no target.
-	 * At each goal re-score the creature chooses the nearest target of this kind, or of a kind under it, within its
-	 * Sense Range that it can reach. Target itself matches every kind. While no target is chosen, the planner leaves this
-	 * action out.
+	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
+	 * At each goal re-score the creature chooses the nearest target whose kind is one of these or under one of them,
+	 * within its Sense Range, that it can reach. Target itself matches every kind. While no target is chosen, the planner
+	 * leaves this action out.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
-	FGameplayTag TargetKind;
+	FGameplayTagContainer TargetKinds;
 };

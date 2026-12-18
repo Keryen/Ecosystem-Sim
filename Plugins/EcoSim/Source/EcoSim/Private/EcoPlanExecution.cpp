@@ -197,8 +197,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Current = State.Planning.Facts;
 	Request.Actions = State.Planning.Actions;
 
-	// An action that needs a target is left out unless its kind's last selection chose one. A creature with no target
-	// kinds leaves nothing out, so its flags stay empty and allocate nothing.
+	// An action that needs a target is left out unless the last selection for its kinds chose one. A creature with no
+	// target kinds leaves nothing out, so its flags stay empty and allocate nothing.
 	TArray<bool> LeftOutActions;
 	if (!State.Planning.TargetKinds.IsEmpty())
 	{

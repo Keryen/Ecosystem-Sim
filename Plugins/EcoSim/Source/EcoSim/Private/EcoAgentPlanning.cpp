@@ -114,9 +114,9 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 
-		if (Action->TargetKind.IsValid())
+		if (!Action->TargetKinds.IsEmpty())
 		{
-			ActionTargetKind = TargetKinds.AddUnique(Action->TargetKind);
+			ActionTargetKind = TargetKinds.AddUnique(Action->TargetKinds);
 		}
 	}
 

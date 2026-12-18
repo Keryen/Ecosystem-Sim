@@ -51,13 +51,13 @@ namespace EcoTargetFailure
 	/** The creature's locomotion cannot say where the creature stands. */
 	ECOSIM_API extern const FName NoLocation;
 
-	/** The world has no target of the kind: none placed, or their target components name another kind. */
+	/** The world has no target of the kinds asked for: none placed, or their target components name other kinds. */
 	ECOSIM_API extern const FName NoneOfKind;
 
-	/** Targets of the kind exist, but none is closer than the creature's Sense Range. */
+	/** Targets of those kinds exist, but none is closer than the creature's Sense Range. */
 	ECOSIM_API extern const FName NoneInRange;
 
-	/** Targets of the kind are in range, but the creature can reach none of them. */
+	/** Targets of those kinds are in range, but the creature can reach none of them. */
 	ECOSIM_API extern const FName NoneReachable;
 
 	/** The creature's locomotion said a target was out of reach, or that it could not test any, without saying why. */
@@ -73,13 +73,13 @@ enum class EEcoTargetSelectionOutcome : uint8
 	/** The creature's locomotion cannot say where it stands. */
 	NoLocation,
 
-	/** The world has no target of the kind. */
+	/** The world has no target of the kinds asked for. */
 	NoneOfKind,
 
-	/** Targets of the kind exist, but none is in range. */
+	/** Targets of those kinds exist, but none is in range. */
 	NoneInRange,
 
-	/** Targets of the kind are in range, but none is reachable. */
+	/** Targets of those kinds are in range, but none is reachable. */
 	NoneReachable,
 
 	/** The creature's locomotion could not test any target now; worth selecting again soon. */
@@ -124,7 +124,7 @@ struct ECOSIM_API FEcoTargetList
 	/**
 	 * Adds the target and returns its handle. A target with no kind is refused with a warning and an ensure and gets a
 	 * default handle; components refuse it before calling this. A kind the project's tags no longer have is not checked:
-	 * the engine warns when it loads one, and MatchesTag ensures on it at the first selection.
+	 * the engine warns when it loads one, and MatchesAny ensures on it at the first selection.
 	 */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 
@@ -141,15 +141,15 @@ struct ECOSIM_API FEcoTargetList
 	int32 Num() const;
 
 	/**
-	 * Chooses the nearest target of Kind, or of a kind under it, closer than SenseRange (measured in 3D, not flat) to
-	 * where Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower slot, so the
-	 * same state gives the same choice. Reachability is tested nearest first, until a target is reachable or Locomotion
-	 * cannot tell for any. A new target only: keeping a plan's current target is the caller's rule. An empty Kind is
-	 * refused with a warning and an ensure, as NoneOfKind. A reach answer of Unreachable or CannotTell without a reason
-	 * is refused with a warning and an ensure; the answer still counts, with MissingReason as its reason. Locomotion is
-	 * not const, as its reach test can warn about its setup.
+	 * Chooses the nearest target whose kind is one of Kinds or under one of them, closer than SenseRange (measured in 3D,
+	 * not flat) to where Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower
+	 * slot, so the same state gives the same choice. Reachability is tested nearest first, until a target is reachable or
+	 * Locomotion cannot tell for any. A new target only: keeping a plan's current target is the caller's rule. An empty
+	 * Kinds is refused with a warning and an ensure, as NoneOfKind. A reach answer of Unreachable or CannotTell without a
+	 * reason is refused with a warning and an ensure; the answer still counts, with MissingReason as its reason.
+	 * Locomotion is not const, as its reach test can warn about its setup.
 	 */
-	FEcoTargetSelection Select(const FGameplayTag& Kind, IEcoLocomotion& Locomotion, const float SenseRange) const;
+	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange) const;
 
 private:
 	/** One target's place in the list. */

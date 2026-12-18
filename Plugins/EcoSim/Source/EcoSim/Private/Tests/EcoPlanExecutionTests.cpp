@@ -511,7 +511,7 @@ namespace
 	TInstancedStruct<FEcoAction> MakeTargetedActionMaking(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const FGameplayTag Kind)
 	{
 		TInstancedStruct<FEcoAction> Action = MakeActionMaking(Calls, Fact, 1);
-		Action.GetMutable().TargetKind = Kind;
+		Action.GetMutable().TargetKinds = FGameplayTagContainer(Kind);
 		return Action;
 	}
 }

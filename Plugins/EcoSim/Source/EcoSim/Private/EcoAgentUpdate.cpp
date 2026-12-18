@@ -13,7 +13,7 @@ namespace
 	/** Selects a target for each of the creature's kinds; returns true if any kind's outcome differs from the last selection. */
 	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets)
 	{
-		const TArray<FGameplayTag>& Kinds = State.Planning.TargetKinds;
+		const TArray<FGameplayTagContainer>& Kinds = State.Planning.TargetKinds;
 		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 		bool bChanged = State.TargetSelections.Num() != Kinds.Num();
 		State.TargetSelections.SetNum(Kinds.Num());

@@ -65,8 +65,8 @@ public:
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
 	 * How far the creature senses targets, in a straight line in any direction. At each goal re-score it chooses, for
-	 * each Target Kind its actions name, the nearest target of that kind closer than this that it can reach. 0 senses
-	 * nothing. Read once, when the creature starts playing.
+	 * each action's Target Kinds, the nearest target of those kinds closer than this that it can reach. 0 senses nothing.
+	 * Read once, when the creature starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Centimeters"))
 	float SenseRange = 2000.f;

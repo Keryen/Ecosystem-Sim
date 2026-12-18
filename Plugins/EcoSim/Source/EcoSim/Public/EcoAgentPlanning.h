@@ -36,9 +36,9 @@ struct ECOSIM_API FEcoAgentPlanning
 	/** One per need of the definitions, at the same index: the need's satisfied fact, or INDEX_NONE when it has none or no action or goal mentions it. */
 	TArray<FEcoFactId> NeedSatisfiedFacts;
 
-	/** Every target kind the creature's actions name, once each, first mention first. */
-	TArray<FGameplayTag> TargetKinds;
+	/** Every set of target kinds the creature's actions name, once each (the same tags in any order are one set), first mention first. */
+	TArray<FGameplayTagContainer> TargetKinds;
 
-	/** One per action, at the same index: its kind's index in TargetKinds, or INDEX_NONE when it needs no target. */
+	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
 };

@@ -74,7 +74,7 @@ int32 FEcoTargetList::Num() const
 	return Slots.Num() - FreeSlots.Num();
 }
 
-FEcoTargetSelection FEcoTargetList::Select(const FGameplayTag& Kind, IEcoLocomotion& Locomotion, const float SenseRange) const
+FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange) const
 {
 	// For warnings: the actor a locomotion component is on, or the locomotion object itself.
 	const auto CreatureName = [&Locomotion]()
@@ -83,7 +83,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTag& Kind, IEcoLocomot
 		return Component && Component->GetOwner() ? Component->GetOwner()->GetActorNameOrLabel() : GetNameSafe(Cast<UObject>(&Locomotion));
 	};
 
-	if (!Kind.IsValid())
+	if (Kinds.IsEmpty())
 	{
 		const FString Message = FString::Printf(TEXT("EcoSim: %s selected targets with no kind, so none was chosen; name a kind, a tag under Target."), *CreatureName());
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
@@ -97,8 +97,8 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTag& Kind, IEcoLocomot
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
 	}
 
-	// The candidates in slot order, copied, so the reach tests below read nothing from the slots. MatchesTag finds the
-	// kinds under Kind too.
+	// The candidates in slot order, copied, so the reach tests below read nothing from the slots. MatchesAny finds the
+	// kinds under each of Kinds too.
 	struct FCandidate
 	{
 		int32 Index;
@@ -112,7 +112,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTag& Kind, IEcoLocomot
 	for (int32 Index = 0; Index < Slots.Num(); ++Index)
 	{
 		const FSlot& Slot = Slots[Index];
-		if (!Slot.bInUse || !Slot.Target.Kind.MatchesTag(Kind))
+		if (!Slot.bInUse || !Slot.Target.Kind.MatchesAny(Kinds))
 		{
 			continue;
 		}
