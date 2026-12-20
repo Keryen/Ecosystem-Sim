@@ -26,8 +26,8 @@ namespace
 		}
 	};
 
-	/** True when every id is within the registry's capacity, 0 to MaxFacts - 1; an id outside it is unknown and can never become true. */
-	bool AreAllKnown(const TConstArrayView<FEcoFactId> Facts)
+	/** True when every id fits in a world state, 0 to MaxFacts - 1. Anything else, such as INDEX_NONE for a fact past the limit, is an unknown fact and can never become true. */
+	bool AreAllWithinFactLimit(const TConstArrayView<FEcoFactId> Facts)
 	{
 		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
 	}
@@ -150,7 +150,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 	FEcoPlanResult Result;
 
-	if (!AreAllKnown(Request.Goal.RequiredTrue))
+	if (!AreAllWithinFactLimit(Request.Goal.RequiredTrue))
 	{
 		Result.Status = EEcoPlanSearchStatus::NoPlan;
 		return Result;
@@ -190,7 +190,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}
-		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue);
+		const bool bIsUsable = bHasValidCost && AreAllWithinFactLimit(Action.PreconditionsTrue);
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
 		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse });
