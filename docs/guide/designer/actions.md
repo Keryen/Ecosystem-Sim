@@ -74,13 +74,17 @@ A starting fact that none of the creature's actions or goals mention is ignored,
 
 ## Exclusive Fact Groups
 
-Some facts cannot be true together: a creature is at the water, at the food or at its burrow, never two at once. List the group's parent tag under **Exclusive Fact Groups** (on the component, under Actions), for example `Fact.Location`. Then, of all the facts under it, at most one is true at a time:
+An exclusive fact group is a set of facts of which at most one is true at a time, like an enum. Think of the group's parent tag as a question and the facts under it as its answers: `Fact.Posture` asks how the creature holds itself, and `Fact.Posture.Standing`, `Fact.Posture.Sitting` and `Fact.Posture.Lying` are the answers. No answer may be true, but never two.
 
-- An action that makes `Fact.Location.Water` true also makes every other `Fact.Location` fact false, without you listing them in its Effects False.
-- A new location fact joins the group on its own, because it sits under the same parent.
+List the parent tag under **Exclusive Fact Groups** (on the component, under Actions). Then:
+
+- An action that makes `Fact.Posture.Lying` true also makes every other `Fact.Posture` fact false, without you listing them in its Effects False.
+- A new fact under the parent joins the group on its own.
 - Two starting facts in one group are reported in the log, since only one can be true.
 
-The parent tag itself is not a fact; use the tags under it.
+The parent tag itself is not a fact; actions and goals use the tags under it.
+
+Group only facts that can never be true together. Places can overlap: if food grows in the water, a creature eating it is at the food and at the water at once. With both in one group, reaching the food would make `Fact.Location.Water` false, and a thirsty creature would plan a walk to water it is already standing in. Keep such facts out of a group, and list in each action's Effects False only the facts it really ends.
 
 ## Running actions
 
