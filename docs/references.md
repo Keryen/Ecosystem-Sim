@@ -332,6 +332,13 @@ To consider in EcoSim (from the talks above; raise each in that task's design no
 Follow-ups worth finding: Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019). (Evans's paper now has its own section below.)
 Not relevant: Chris Jurney, Motion Blobs (Double Fine, GDC 2012), about Kinect depth tracking.
 
+## Dual-Utility Reasoning (Kevin Dill, Game AI Pro 2, ch. 3)
+
+Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf. Read by Enrique before M2's goal selection (record added 2026-12-22); sections 3.2-3.3 checked by Claude on 2026-12-03.
+
+- Each option gets a rank and a weight: the highest rank with a plausible option wins, then a weight-based random pick among that rank's options. Zoo Tycoon 2's animals put needs at rank 0 and situations above them (3.3).
+- Enrique's takeaway: M2 keeps the deterministic highest score; Dill's mix of deterministic ranks with a weighted random among plausible options is the way to add variety when goal selection is revisited (M6, decisions.md 2026-12-03).
+
 ## HTN Planner (urosidoki/htn_planner on GitHub; reviewed 2026-11-24)
 https://github.com/urosidoki/htn_planner — read from the README as rendered on the repository page; the docs pages did not load, so cost, partial ordering and replanning details are not covered.
 

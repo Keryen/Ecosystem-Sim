@@ -84,7 +84,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 **Reading:**
 - Game AI Pro 360: Guide to Architecture, ch. 6 (orig. Game AI Pro, ch. 9): An Introduction to Utility Theory — David “Rez” Graham [core]
 - Game AI Pro 360: Guide to Architecture, ch. 26 (orig. Game AI Pro 3, ch. 13): Choosing Effective Utility-Based Considerations — Mike Lewis [core]
-- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf (orig. Game AI Pro 2, ch. 3): Dual-Utility Reasoning — Kevin Dill [core]
+- Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf (orig. Game AI Pro 2, ch. 3): Dual-Utility Reasoning — Kevin Dill
 - Free PDF: http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter44_A_Control-Based_Architecture_for_Animal_Behavior.pdf (orig. Game AI Pro, ch. 44): A Control-Based Architecture for Animal Behavior — Michael Ramsey [core]
 - Game AI Pro 360: Guide to Architecture, ch. 19 (orig. Game AI Pro 2, ch. 12): Separation of Concerns Architecture for AI and Animation — Bobby Anguelov [core]
 - Game AI Pro 360: Guide to Architecture, ch. 8 (orig. Game AI Pro, ch. 11): Reactivity and Deliberation in Decision-Making Systems — Carle Côté
