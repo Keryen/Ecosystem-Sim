@@ -32,6 +32,7 @@ Every action type has these:
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
 | **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
 | **Cost** | How costly the planner considers this action; it prefers the cheapest plan. The smallest value is 0.01. | 1 |
+| **Target Kinds** | The kinds of target this action works on, tags under `Target`; empty for an action with no target. While the creature has chosen no target of these kinds, the planner leaves the action out. Actions that must work on the same target name the same kinds. See [Targets](targets.md). | Empty |
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 

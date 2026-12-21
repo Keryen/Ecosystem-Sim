@@ -1,0 +1,75 @@
+# Targets
+
+A **target** is something a creature goes to and uses: a clover patch, a pond, a burrow. Any actor becomes a target with an **Eco Target** component. Actions name the **kinds** of target they work on, and each creature chooses, for each of them, the nearest target it can reach within its **Sense Range**.
+
+## Making an actor a target
+
+1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
+2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
+3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below).
+
+| Property | What it does | Default |
+|---|---|---|
+| **Kind** | What kind of target this is, a tag under `Target`. Read once, when the actor begins play. | None |
+
+A target exists from the moment its actor begins play until it ends play: destroying the actor, or streaming its level out, removes it, and creatures no longer see it.
+
+## Moving a target
+
+A target stays where its actor was when the component began play, which is before the actor's own **Event BeginPlay**. Creatures go to that stored location, not to the actor, so after moving the actor, call **Update Location** on its Eco Target component. This covers:
+
+- moving the actor in its own Event BeginPlay, or any time later from a Blueprint;
+- a physics body that falls or rolls when play starts: bind its **On Component Sleep** event and call Update Location there, once it has settled;
+- an actor attached to something that moves: call Update Location whenever the parent moves.
+
+The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more.
+
+## Actions that need a target
+
+An action that works on a target names its kinds in **Target Kinds** (see [Action properties](actions.md#action-properties)):
+
+- A target counts if its Kind is one of the action's kinds or under one of them: `Target.Plant` takes `Target.Plant.Clover`. `Target` alone takes every target.
+- With several kinds, the creature picks the nearest target of any of them. One action naming every kind a creature eats picks the nearest food; separate actions per kind each pick the nearest of their own.
+- **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
+- Leave Target Kinds empty for an action with no target, such as Wait or Wander.
+
+## How a creature chooses
+
+At each goal re-score, for each different set of kinds its actions name, the creature chooses the target:
+
+1. whose Kind matches the set,
+2. that is closer than its **Sense Range**, measured in a straight line from where it stands, height included,
+3. that it can reach, which its locomotion tests from the nearest candidate outward,
+4. and is nearest. Equal distances always go the same way, so the same situation gives the same choice.
+
+| Property (Eco Agent component) | What it does | Default |
+|---|---|---|
+| **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
+
+**A plan keeps the targets it was made with** until it ends: a nearer target that appears later does not change where the creature is going. The next plan uses the targets chosen at the re-score that made it.
+
+**While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature chooses targets before it plans.
+
+## Why no target is chosen
+
+The debug view's Targets section shows, for each set, the target chosen or the reason none was:
+
+| Reason | What happened | What to check |
+|---|---|---|
+| **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
+| **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view gives the distance to the nearest. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
+| **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |
+| **NoLocation** | The creature's locomotion cannot say where the creature stands. | That the creature has a locomotion component and a pawn (see [Making a creature move](movement.md#setting-up-a-creature)). |
+| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature tries again at each update until that changes. | The reason. |
+
+The reasons a locomotion gives, as the NavMesh locomotion does:
+
+| Reason | With | What it means |
+|---|---|---|
+| **NoPath** | NoneReachable | No path on the NavMesh connects the creature to the target: an island, a fenced field. |
+| **TargetOffNavMesh** | NoneReachable | The target's pivot lies where the NavMesh does not reach: more than about 50 cm beside it or 250 cm above or below it (the NavMesh's Default Query Extent), or on ground the creature's navigation filter forbids. Move the pivot onto walkable ground. |
+| **OffNavMesh** | CannotTell | The creature stands where its NavMesh does not reach, such as in the air after spawning. It clears once the creature lands. |
+| **NoController**, **NoMovement**, **NoNavigation**, **NoNavMesh** | CannotTell | The creature's movement setup is incomplete; see [Why a move fails](movement.md#why-a-move-fails). |
+| **MissingReason** | NoneReachable or CannotTell | The locomotion gave no reason, which is a bug in it; the output log says so. A CannotTell without a reason is tried again only at the next re-score. |
+
+A reachable target can still end in a failed move: the reach test only checks that the creature and the target are connected, not the path itself (see [Why a move fails](movement.md#why-a-move-fails)).
