@@ -85,7 +85,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 
 	if (Kinds.IsEmpty())
 	{
-		const FString Message = FString::Printf(TEXT("EcoSim: %s selected targets with no kind, so none was chosen; name a kind, a tag under Target."), *CreatureName());
+		const FString Message = FString::Printf(TEXT("EcoSim: %s selected targets with no kind, so none was chosen; name at least one kind, a tag under Target."), *CreatureName());
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind };

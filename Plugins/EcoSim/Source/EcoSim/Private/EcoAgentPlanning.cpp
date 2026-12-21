@@ -114,9 +114,17 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 
-		if (!Action->TargetKinds.IsEmpty())
+		// Copied through AddTag, which drops repeated and empty tags: the engine's set equality holds both ways only
+		// for sets without repeats.
+		FGameplayTagContainer Kinds;
+		for (const FGameplayTag& Kind : Action->TargetKinds)
 		{
-			ActionTargetKind = TargetKinds.AddUnique(Action->TargetKinds);
+			Kinds.AddTag(Kind);
+		}
+
+		if (!Kinds.IsEmpty())
+		{
+			ActionTargetKind = TargetKinds.AddUnique(Kinds);
 		}
 	}
 

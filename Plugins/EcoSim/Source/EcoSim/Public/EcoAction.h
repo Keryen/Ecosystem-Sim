@@ -142,7 +142,8 @@ struct ECOSIM_API FEcoAction
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
 	 * At each goal re-score the creature chooses the nearest target whose kind is one of these or under one of them,
 	 * within its Sense Range, that it can reach. Target itself matches every kind. While no target is chosen, the planner
-	 * leaves this action out.
+	 * leaves this action out. A target is chosen for each different set, so actions that must work on the same target
+	 * name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTagContainer TargetKinds;

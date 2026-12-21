@@ -609,6 +609,69 @@ bool FEcoTargetAgentTest_SameSetInAnyOrderIsOneSelection::RunTest(const FString&
 	TestEqual(TEXT("Two sets holding the same kinds in another order are one selection; a set inside another is its own"), Rabbit.Planning.TargetKinds.Num(), 2);
 	const TArray<int32> ExpectedActionKinds{ 0, 0, 1 };
 	TestTrue(TEXT("Both actions naming the same set share its selection"), Rabbit.Planning.ActionTargetKinds == ExpectedActionKinds);
+
+	FEcoAgentState Fox;
+	for (const FGameplayTagContainer& Kinds : { OnlyPlant, WaterThenPlant })
+	{
+		FEcoTestAction Action;
+		Action.TargetKinds = Kinds;
+		Fox.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
+	}
+
+	Fox.Planning.Build(Fox.Definitions);
+	const TArray<int32> SmallerFirst{ 0, 1 };
+	TestTrue(TEXT("A set named after one it contains is still its own selection"), Fox.Planning.ActionTargetKinds == SmallerFirst);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_RepeatedOrEmptyTagsDoNotChangeASet, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.RepeatedOrEmptyTagsDoNotChangeASet", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_RepeatedOrEmptyTagsDoNotChangeASet::RunTest(const FString& Parameters)
+{
+	FGameplayTagContainer WaterOrPlant(TAG_TargetTest_Water.GetTag());
+	WaterOrPlant.AddTag(TAG_TargetTest_Plant);
+	// Built from arrays, which keep repeated and empty tags as given.
+	const FGameplayTagContainer WaterTwice = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ TAG_TargetTest_Water, TAG_TargetTest_Water });
+	const FGameplayTagContainer OnlyEmpty = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ FGameplayTag() });
+
+	FEcoAgentState Rabbit;
+	for (const FGameplayTagContainer& Kinds : { WaterOrPlant, WaterTwice, OnlyEmpty })
+	{
+		FEcoTestAction Action;
+		Action.TargetKinds = Kinds;
+		Rabbit.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
+	}
+
+	Rabbit.Planning.Build(Rabbit.Definitions);
+
+	const TArray<int32> ExpectedActionKinds{ 0, 1, INDEX_NONE };
+	TestTrue(TEXT("A repeated tag counts once, so water twice is water alone and not water or plant; a set of empty tags needs no target"),
+		Rabbit.Planning.ActionTargetKinds == ExpectedActionKinds);
+	TestTrue(TEXT("The creature's second set is water alone"), Rabbit.Planning.TargetKinds.Num() == 2 && Rabbit.Planning.TargetKinds[1] == FGameplayTagContainer(TAG_TargetTest_Water.GetTag()));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_CreatureSelectsWithTheWholeSet, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.CreatureSelectsWithTheWholeSet", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_CreatureSelectsWithTheWholeSet::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	FGameplayTagContainer WaterOrPlant(TAG_TargetTest_Water.GetTag());
+	WaterOrPlant.AddTag(TAG_TargetTest_Plant);
+
+	FEcoAgentState Rabbit;
+	FEcoTestAction Action;
+	Action.TargetKinds = WaterOrPlant;
+	Rabbit.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action));
+	Rabbit.Planning.Build(Rabbit.Definitions);
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Rabbit.Locomotion = Legs.Get();
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("The creature selects with every kind of the set, so the clover under its second kind is chosen"),
+		Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Target == Clover);
 	return true;
 }
 

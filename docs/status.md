@@ -2,7 +2,7 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-14 to 18 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
+## 2026-12-14 to 21 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 
 **Done**
 - `MakeEngineRequest` renamed `MakeAIMoveRequest` (Enrique: no "Engine" in our names; coding standard).
@@ -31,6 +31,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Targets a3b split in two (a3b1, a3b2). a3b1: actions whose kind has no chosen target are left out of the search (`FEcoPlanRequest::LeftOutActions`, folded into the search's unusable actions; flags of another size warned about and ignored); each action's kind index on the creature's planning data; the no-plan record also keeps the left-out flags, so a target found re-plans a goal whose facts did not change (skip renamed "nothing changed"; debug-view and goals guide lines updated). Four new tests, one extended; eight mutations, each caught.
 - Review of a3b1 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): four test gaps closed (each a mutation every test passed, now caught); empty left-out flags for a creature with no target kinds; the Target Kind tooltip, `UpdatePlan`'s comments and two guide lines corrected. The switching constraint for (c) and (d) recorded on context-costs point 7 (Enrique raised separate actions per kind competing).
 - Target kinds as a set (Enrique, after asking how an action limits the kinds it selects): `Target Kinds`, a tag container, replaces `Target Kind`; `FEcoTargetList::Select` takes the set and matches any of it (`MatchesAny`); `FEcoAgentPlanning::TargetKinds` lists each distinct set once. Two new tests, the rest moved to sets; four mutations, each caught.
+- Review of the kind sets (piece-reviewer, high; no bug from editor data; Enrique took Claude's leans): sets copied through `AddTag` in `Build` (a set built in C++ with a repeated tag could merge into another); two test gaps closed (each a mutation every test passed); the `Select` warning, its C++ guide row and the note's old bullets corrected; the tooltip says actions sharing a target name the same set. Enrique: targets that give more energy should be preferred, through point 3's cost-over-worth score with M5's resource data.
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, a2b and its review, a3's details and the a3a review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -67,7 +68,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 - Context costs and targets: piece (a) in three steps (notes/m2-targets.md): a1 and a2 done (`Sense Range` moved to a3); a3a and a3b1 done; a3b2 the plan's targets and `Context.GetTarget`; then a3c the debugger line and the targets guide page.
 
-**Numbers**: 334 tests and 5 benchmarks passing. Benchmark (re-run after a3b1, planner unchanged since): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
+**Numbers**: 336 tests and 5 benchmarks passing. Benchmark (re-run after a3b1, planner unchanged since): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
 
 ## 2026-12-13 (Review of Wander 3b)
 
