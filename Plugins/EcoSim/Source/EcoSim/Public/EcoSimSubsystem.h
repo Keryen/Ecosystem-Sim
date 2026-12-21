@@ -55,8 +55,10 @@ public:
 	/** The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget, and when that target is removed: keep handles, not pointers. */
 	const FEcoTarget* FindTarget(const FEcoTargetHandle& Handle) const;
 
+#if WITH_ECOSIM_DEBUG
 	/** Every target in this world, read-only, for the debug tools. */
 	const FEcoTargetList& GetTargets() const;
+#endif
 
 	/**
 	 * The simulation's current time in seconds. For now the world's game time, which pauses with the game and follows

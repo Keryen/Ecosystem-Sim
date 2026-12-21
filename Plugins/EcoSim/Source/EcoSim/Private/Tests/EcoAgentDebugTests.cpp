@@ -15,7 +15,7 @@
 #include "Targets/EcoTargetList.h"
 #include "UObject/StrongObjectPtr.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_ECOSIM_DEBUG
 
 namespace
 {
@@ -269,10 +269,11 @@ bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Param
 {
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(420.0, 0.0, 0.0) });
+	const FEcoTargetHandle FarPond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water, .Location = FVector(2500.0, 0.0, 0.0) });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 420.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0 } };
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeTarget = FarPond } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 
@@ -287,7 +288,8 @@ bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Param
 	TestEqual(TEXT("The chosen target, here with no actor, and its distance at the selection"), Info.Targets[0].Selection, FString(TEXT("(no actor), 4.2 m")));
 	TestEqual(TEXT("A set of several kinds names them all"), Info.Targets[1].Kinds, FString(TEXT("Target.Test.AgentDebug.Water, Target.Test.AgentDebug.Puddle")));
 	TestFalse(TEXT("Its selection chose none"), Info.Targets[1].bChosen);
-	TestEqual(TEXT("Why, with the nearest distance to compare with the range"), Info.Targets[1].Selection, FString(TEXT("NoneInRange, nearest 25.0 m")));
+	TestEqual(TEXT("Why, with the nearest target and its distance to compare with the range"), Info.Targets[1].Selection, FString(TEXT("NoneInRange, nearest (no actor), 25.0 m")));
+	TestFalse(TEXT("Nothing reads CannotTell, so the selection is the last re-score's"), Info.bRetryingSelection);
 	return true;
 }
 
@@ -315,9 +317,13 @@ bool FEcoAgentDebugTest_DescribesWhyNoTargetWasChosen::RunTest(const FString& Pa
 	TestEqual(TEXT("No location"), Info.Targets[0].Selection, FString(TEXT("NoLocation")));
 	TestEqual(TEXT("None of the kinds"), Info.Targets[1].Selection, FString(TEXT("NoneOfKind")));
 	TestEqual(TEXT("None reachable names the nearest, its reason and how many were tested"), Info.Targets[2].Selection, FString(TEXT("NoneReachable, nearest (no actor): NoPath, 3 tested")));
-	TestEqual(TEXT("A locomotion that cannot tell is asked again at each update"), Info.Targets[3].Selection, FString(TEXT("CannotTell, NavDataMissing, selected again at each update")));
-	TestEqual(TEXT("Unless it gave no reason"), Info.Targets[4].Selection, FString(TEXT("CannotTell, MissingReason, selected again at the next re-score")));
+	TestEqual(TEXT("A locomotion that cannot tell, with its reason"), Info.Targets[3].Selection, FString(TEXT("CannotTell, NavDataMissing")));
+	TestEqual(TEXT("Or without one"), Info.Targets[4].Selection, FString(TEXT("CannotTell, MissingReason")));
 	TestEqual(TEXT("A set the creature has not selected for yet"), Info.Targets[5].Selection, FString(TEXT("not selected yet")));
+	TestTrue(TEXT("A CannotTell with a reason makes every set selected again at each update"), Info.bRetryingSelection);
+
+	Rabbit.TargetSelections[3].FailureReason = EcoTargetFailure::MissingReason;
+	TestFalse(TEXT("Not one without a reason, as the update does not retry it"), EcoDebug::DescribeAgent(Rabbit, 0.0, Targets).bRetryingSelection);
 	return true;
 }
 
@@ -328,8 +334,9 @@ bool FEcoAgentDebugTest_ShowsThePlansTargets::RunTest(const FString& Parameters)
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
-	const FEcoTargetHandle Puddle = Targets.Add({ .Kind = TAG_AgentDebugTest_Puddle });
 	Targets.Remove(Pond);
+	// The puddle reuses the pond's slot, so only the generation tells the two apart.
+	const FEcoTargetHandle Puddle = Targets.Add({ .Kind = TAG_AgentDebugTest_Puddle });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 100.0 },
@@ -367,13 +374,14 @@ bool FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget::RunTest(const FString& Pa
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Moved = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(100.0, 0.0, 0.0), .Actor = Clover });
 	const FEcoTargetHandle Still = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(300.0, 0.0, 0.5), .Actor = Clover });
-	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Moved, .Distance = 100.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Still, .Distance = 300.0 } };
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Still, .Distance = 300.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeTarget = Moved } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
-	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 2))
+	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 3))
 	{
 		return true;
 	}
@@ -382,6 +390,8 @@ bool FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget::RunTest(const FString& Pa
 	TestEqual(TEXT("A target is named by its actor, with how far the actor stands from where the target is stored"),
 		Info.Targets[0].Selection, FString::Printf(TEXT("%s (actor 2.00 m from its stored location), 1.0 m"), *Name));
 	TestEqual(TEXT("Under 1 cm away, the distance is left out"), Info.Targets[1].Selection, FString::Printf(TEXT("%s, 3.0 m"), *Name));
+	TestEqual(TEXT("The nearest target out of range is named too, so an actor moved next to the creature without Update Location shows"),
+		Info.Targets[2].Selection, FString::Printf(TEXT("NoneInRange, nearest %s (actor 2.00 m from its stored location), 25.0 m"), *Name));
 	return true;
 }
 
@@ -400,6 +410,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
 	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)") } };
+	Info.bRetryingSelection = true;
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("TargetGone");

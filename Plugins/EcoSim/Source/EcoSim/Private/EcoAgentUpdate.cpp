@@ -40,13 +40,9 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation);
 
-	// While a kind reads CannotTell, every kind is selected again at each update, and a changed outcome re-scores now,
-	// reusing this selection. Not for a CannotTell without a reason: the locomotion is broken, and the retry would
-	// repeat its warning every frame.
-	const bool bRetry = Targets && State.TargetSelections.ContainsByPredicate([](const FEcoTargetSelection& Selection)
-	{
-		return Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell && Selection.FailureReason != EcoTargetFailure::MissingReason;
-	});
+	// While retrying, every kind is selected again at each update, and a changed outcome re-scores now, reusing this
+	// selection.
+	const bool bRetry = Targets && IsRetryingSelection(State);
 	if (bRetry && SelectTargets(State, *Targets))
 	{
 		EcoGoals::RequestEvaluation(State, Now);
@@ -61,6 +57,14 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
 	}
+}
+
+bool EcoAgentUpdate::IsRetryingSelection(const FEcoAgentState& State)
+{
+	return State.TargetSelections.ContainsByPredicate([](const FEcoTargetSelection& Selection)
+	{
+		return Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell && Selection.FailureReason != EcoTargetFailure::MissingReason;
+	});
 }
 
 bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation)

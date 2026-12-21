@@ -368,7 +368,7 @@ bool FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount::RunTest(const F
 {
 	FEcoTargetList Targets;
 	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(1500.0, 0.0, 0.0) });
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector::ZeroVector });
+	const FEcoTargetHandle AtEdge = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector::ZeroVector });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	Legs->Location = FVector(-1000.0, 0.0, 0.0);
 
@@ -377,6 +377,7 @@ bool FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount::RunTest(const F
 	TestTrue(TEXT("Ending with NoneInRange"), Far.Outcome == EEcoTargetSelectionOutcome::NoneInRange);
 	TestEqual(TEXT("Saying none is in range"), Far.FailureReason, EcoTargetFailure::NoneInRange);
 	TestEqual(TEXT("With the nearest one's distance, to show against the range"), Far.NearestOutOfRange, 1000.0);
+	TestTrue(TEXT("And which target it is, the nearer of the two"), Far.NearestOutOfRangeTarget == AtEdge);
 	TestEqual(TEXT("Without testing any"), Far.ReachTests, 0);
 
 	const FEcoTargetHandle JustInside = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-1.0, 0.0, 0.0) });

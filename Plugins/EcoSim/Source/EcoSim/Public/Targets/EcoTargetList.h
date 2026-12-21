@@ -104,6 +104,9 @@ struct FEcoTargetSelection
 	/** With NoneInRange, the distance in 3D to the nearest target of the kind, so the debugger can show it against the range. */
 	double NearestOutOfRange = 0.0;
 
+	/** With NoneInRange, that nearest target, so the debugger can name it and show how far its actor stands from it. */
+	FEcoTargetHandle NearestOutOfRangeTarget;
+
 	/** The nearest target the locomotion found unreachable, for the debugger; unset when none was. */
 	FEcoTargetHandle NearestUnreachable;
 

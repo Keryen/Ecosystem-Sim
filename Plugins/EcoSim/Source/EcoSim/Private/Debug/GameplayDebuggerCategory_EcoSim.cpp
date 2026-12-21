@@ -101,7 +101,9 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.Targets.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; chosen at the last re-score)"), Info.SenseRange / 100.f);
+		// While retrying, every set is selected again at each update, not only at re-scores.
+		const TCHAR* const When = Info.bRetryingSelection ? TEXT("selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
+		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
 		for (const FEcoTargetDebugLine& Target : Info.Targets)
 		{
 			// Green for a chosen target, red for why none was; then the plan's target, since actions use it.

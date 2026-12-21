@@ -57,10 +57,10 @@ The debug view's Targets section shows, for each set, the target chosen or the r
 | Reason | What happened | What to check |
 |---|---|---|
 | **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
-| **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view gives the distance to the nearest. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
+| **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view names the nearest and gives its distance, and how far its actor stands from the stored location if it moved. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
 | **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |
 | **NoLocation** | The creature's locomotion cannot say where the creature stands. | That the creature has a locomotion component and a pawn (see [Making a creature move](movement.md#setting-up-a-creature)). |
-| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature tries again at each update until that changes. | The reason. |
+| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature selects every set again at each update until that changes. | The reason. |
 
 The reasons a locomotion gives, as the NavMesh locomotion does:
 

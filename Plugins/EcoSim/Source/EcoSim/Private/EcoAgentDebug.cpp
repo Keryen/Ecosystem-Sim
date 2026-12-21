@@ -2,11 +2,14 @@
 
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
+#include "EcoAgentUpdate.h"
 #include "GameFramework/Actor.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
 #include "Serialization/Archive.h"
 #include "Targets/EcoTargetList.h"
+
+#if WITH_ECOSIM_DEBUG
 
 namespace
 {
@@ -107,12 +110,11 @@ namespace
 		case EEcoTargetSelectionOutcome::Chosen:
 			return FString::Printf(TEXT("%s, %.1f m"), *DescribeTarget(Targets, Selection.Target), Selection.Distance / 100.0);
 		case EEcoTargetSelectionOutcome::NoneInRange:
-			return FString::Printf(TEXT("%s, nearest %.1f m"), *Reason, Selection.NearestOutOfRange / 100.0);
+			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeTarget), Selection.NearestOutOfRange / 100.0);
 		case EEcoTargetSelectionOutcome::NoneReachable:
 			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachable), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
 		case EEcoTargetSelectionOutcome::CannotTell:
-			// As EcoAgentUpdate::Tick retries: a locomotion that gave no reason is not asked again before the next re-score.
-			return FString::Printf(TEXT("CannotTell, %s, selected again %s"), *Reason, Selection.FailureReason == EcoTargetFailure::MissingReason ? TEXT("at the next re-score") : TEXT("at each update"));
+			return FString::Printf(TEXT("CannotTell, %s"), *Reason);
 		case EEcoTargetSelectionOutcome::NoLocation:
 		case EEcoTargetSelectionOutcome::NoneOfKind:
 			break;
@@ -170,6 +172,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	}
 
 	Info.SenseRange = State.Definitions.SenseRange;
+	Info.bRetryingSelection = EcoAgentUpdate::IsRetryingSelection(State);
 	const TArray<FGameplayTagContainer>& Sets = State.Planning.TargetKinds;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 	Info.Targets.Reserve(Sets.Num());
@@ -249,7 +252,9 @@ FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
-	Ar << Info.SenseRange << Info.Targets;
+	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.MoveId << Info.MoveStatus;
 	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 }
+
+#endif

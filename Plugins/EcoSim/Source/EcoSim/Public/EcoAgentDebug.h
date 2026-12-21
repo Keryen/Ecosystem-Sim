@@ -5,6 +5,9 @@
 #include "Containers/Array.h"
 #include "Containers/UnrealString.h"
 
+// Compiled only where something can read it (WITH_ECOSIM_DEBUG, set in EcoSim.Build.cs).
+#if WITH_ECOSIM_DEBUG
+
 class FArchive;
 struct FEcoAgentState;
 struct FEcoTargetList;
@@ -110,6 +113,9 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** One line per set of the creature's target kinds, in the order its planning data lists them; empty with none. */
 	TArray<FEcoTargetDebugLine> Targets;
 
+	/** True while the creature selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says. */
+	bool bRetryingSelection = false;
+
 	/** Id of the latest move the creature's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
@@ -137,3 +143,5 @@ namespace EcoDebug
 	/** Describes a creature at Now for the debug tools, naming its targets from Targets. Reads only; usable without a world. */
 	ECOSIM_API FEcoAgentDebugInfo DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets);
 }
+
+#endif

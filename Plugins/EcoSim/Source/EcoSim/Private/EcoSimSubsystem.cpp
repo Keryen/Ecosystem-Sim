@@ -46,10 +46,12 @@ const FEcoTarget* UEcoSimSubsystem::FindTarget(const FEcoTargetHandle& Handle) c
 	return Targets.Find(Handle);
 }
 
+#if WITH_ECOSIM_DEBUG
 const FEcoTargetList& UEcoSimSubsystem::GetTargets() const
 {
 	return Targets;
 }
+#endif
 
 double UEcoSimSubsystem::GetTimeSeconds() const
 {

@@ -25,6 +25,13 @@ namespace EcoAgentUpdate
 	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
+	 * True while Tick selects the creature's targets again at each update: a selection reads CannotTell with a reason.
+	 * Not for a CannotTell without a reason (MissingReason): the locomotion is broken, and a retry would repeat its
+	 * warning every frame.
+	 */
+	ECOSIM_API bool IsRetryingSelection(const FEcoAgentState& State);
+
+	/**
 	 * Removes the creature from Store, first ending its running action as aborted while what the action holds still
 	 * exists. Returns true if the handle named a living creature when the call began, even if a removal nested in its End
 	 * removed it first; also true when it cancels a creature whose add still waits. Store changes asked for

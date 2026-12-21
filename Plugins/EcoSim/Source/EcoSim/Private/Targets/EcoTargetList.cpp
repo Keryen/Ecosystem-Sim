@@ -109,6 +109,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 	TArray<FCandidate, TInlineAllocator<32>> Candidates;
 	int32 OfKind = 0;
 	double NearestOutOfRange = TNumericLimits<double>::Max();
+	FEcoTargetHandle NearestOutOfRangeTarget;
 	for (int32 Index = 0; Index < Slots.Num(); ++Index)
 	{
 		const FSlot& Slot = Slots[Index];
@@ -123,9 +124,10 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		{
 			Candidates.Add({ .Index = Index, .Generation = Slot.Generation, .Location = Slot.Target.Location, .Distance = Distance });
 		}
-		else
+		else if (Distance < NearestOutOfRange)
 		{
-			NearestOutOfRange = FMath::Min(NearestOutOfRange, Distance);
+			NearestOutOfRange = Distance;
+			NearestOutOfRangeTarget = { .Index = Index, .Generation = Slot.Generation };
 		}
 	}
 
@@ -135,7 +137,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 	}
 	if (Candidates.IsEmpty())
 	{
-		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange };
+		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeTarget = NearestOutOfRangeTarget };
 	}
 
 	// Nearest first; a stable sort keeps equal distances in slot order.
