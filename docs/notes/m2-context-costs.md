@@ -1,4 +1,4 @@
-# M2: context costs and targets
+# M2.5 Context costs and targets
 
 Points 1-8 settled by Enrique on 2026-12-14 (1 from Claude's evaluation, 2-8 Claude's leans, 5 with the cost renamed after distance); point 9 is Enrique's proposal, settled by him on 2026-12-14 (9a his choice of option A, the rest Claude's leans). Sources: Conway and Higley, GOAP: Ten Years of AI Programming (GDC 2015; Conway's slides 13-16, 20-22 and 25-27, Higley's slides 3, 11-12, 35-37, 44 and 49, re-read by Claude on 2026-12-14); Dill, The Simplest AI Trick in the Book (GDC 2014, modular targets, slides 8-12, read by Claude on 2026-12-14); Martin, The Simplest AI Trick in the Book (GDC 2025, resources score agents, slides 11-23, read by Claude on 2026-12-14); the UE 5.8 AI Perception source (point 9, read by Claude on 2026-12-14). Kogelnig (cheap distance estimates), Nightingale (connected components), Evans 2011 (a resource's value now) and Côté (perception filtered with hysteresis) are leads from references.md, re-read when the piece that applies them starts.
 
@@ -28,6 +28,8 @@ Points 1-8 settled by Enrique on 2026-12-14 (1 from Claude's evaluation, 2-8 Cla
    c. Settled (Claude's lean): no angle or line-of-sight filter in the selector in M2; they come with 9a's M6 question. M2 remembers nothing beyond 9b's current target, so no memory's age enters the cost; if remembered targets should later cost more, Welsh's scored awareness (Target Tracks, M5 reading) is the lead.
 
 ## Pieces
+
+IDs since 2026-12-21: piece a is M2.5.1, b M2.5.2, c M2.5.3, d M2.5.4; text written before keeps the letters.
 
 a. Targets: the target component, the subsystem's list, `Sense Range`, the selector (filters, score), the plan's targets, the debugger line. b. Distance costs in the search: the cost array, `Cost Per Distance`, the move-to-target action. c. Switching within a kind. d. Remaining cost and aborting for a better target of another kind.
 

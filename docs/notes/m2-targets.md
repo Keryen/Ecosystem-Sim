@@ -1,4 +1,6 @@
-# M2: targets and the selector (context costs, piece a)
+# M2.5.1 Targets and the selector (context costs, piece a)
+
+IDs since 2026-12-21: step a1 is M2.5.1.1, a2a M2.5.1.2, a2b M2.5.1.3, a3a M2.5.1.4, a3b1 M2.5.1.5, a3b2 M2.5.1.6, a3c M2.5.1.7; text written before keeps the old names, and piece (b) and piece (c) are M2.5.2 (costs) and M2.5.3 (switching).
 
 Settled by Enrique on 2026-12-14 (Claude's leans; point 2 after he asked about `GetActorLocation`). Builds on docs/notes/m2-context-costs.md, points 2-4 and 9. Sources: Evans 2011, re-read by Claude on 2026-12-14 (pp. 3-6: motives tied to action types at design time lose opportunism; one conditional both predicts for the planner and updates in the simulator), no longer applied here since point 4 moved to M5; Nightingale (GDC 2023), re-read on 2026-12-14 by a Claude subagent from the local deck (slides 48-77: flood-fill labels, repaired locally when geometry merges or splits regions, labels change at runtime); UE 5.8 source, read by Claude on 2026-12-14 (`UNavigationSystemV1::TestPathSync` with `EPathFindingMode::Hierarchical`, `ARecastNavMesh::TestHierarchicalPath`, `dtNavMeshQuery::testClusterPath`, `TargetRules.bCompileNavmeshClusterLinks`, true by default; `APawn::GetNavAgentLocation`, `ACharacter::GetNavAgentLocation`). Cournoyer (stable ids, never actor pointers) and Kogelnig (cheap distance estimates, re-read in piece (b)) are leads from references.md.
 
