@@ -576,7 +576,7 @@ What stood out to Enrique: a general survey of GOAP and HTN use across games wit
 
 To consider in EcoSim (suggestions; raise each in that task's design note):
 - M2 goal selection and executor: NoPlan is an expected outcome. Goal selection falls back to the next goal, and a goal that keeps failing gets a discouragement (Graham) instead of being retried every evaluation.
-- M2 executor: bind targets and prepare animations or sounds when an action starts, never for later steps (Immortals' early dialogue). This confirms the existing rule that the executor binds a target when the action starts.
+- M2 executor: bind targets and prepare animations or sounds when an action starts, never for later steps (Immortals' early dialogue). This confirms the existing rule that the executor binds a target when the action starts. Changed on 2026-12-21 (planning-chat audit of M2.5.1, Question 3): EcoSim departs from this for targets, which are bound when the plan is made (Higley's Target X), so a move and the use after it read one target and the search can cost them; the rule stays for animations and sounds.
 - M3 debugger and M7 recorder: count planner calls per sliding window, NoPlan rate per goal, distinct plans per goal, and plan length. These are cheap metrics that show load, failure and variety per species.
 - M8 benchmark: report planner calls per sliding window next to frame time, so a spike in planning can be seen against a frame drop.
 - M4 validation: Jacopin's "think the action set globally" supports using the planner as a checker (every goal reachable from typical start facts).
