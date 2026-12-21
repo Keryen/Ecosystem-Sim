@@ -20,8 +20,8 @@ struct ECOSIM_API FEcoRunningPlan
 	FEcoPlanCursor Cursor;
 
 	/**
-	 * One per set of the creature's target kinds, at the same index: for each set the plan's actions use, the target
-	 * chosen for it when the plan was made; a default handle for the other sets. Empty with no plan.
+	 * While the creature holds a plan, one per set of its target kinds, at the same index: for each set the plan's
+	 * actions use, the target chosen for it when the plan was made; a default handle for the other sets. Empty otherwise.
 	 */
 	TArray<FEcoTargetHandle> Targets;
 

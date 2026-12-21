@@ -75,19 +75,19 @@ struct ECOSIM_API FEcoActionContext
 	/** What moves the creature; null if it has none or it is gone. Valid only during this call: never keep it. */
 	IEcoLocomotion* Locomotion = nullptr;
 
+	/**
+	 * The target the action works on: the one its plan holds for the action's Target Kinds, chosen when the plan was
+	 * made; a default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget); a
+	 * handle whose target was removed finds nothing.
+	 */
+	FEcoTargetHandle Target;
+
 	/** The instance data as its type; the action must have declared that type. */
 	template <typename T>
 	T& GetInstanceData() const
 	{
 		return InstanceData.GetMutable<T>();
 	}
-
-	/**
-	 * The target the running action works on: the one its plan holds for the action's Target Kinds, chosen when the plan
-	 * was made. A default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget); a
-	 * handle whose target was removed finds nothing.
-	 */
-	FEcoTargetHandle GetTarget() const;
 };
 
 /**

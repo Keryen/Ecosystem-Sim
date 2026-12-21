@@ -67,6 +67,16 @@ namespace
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
 
+	/** The target the plan holds for the set of the running action's kinds; a default handle for an action with no set. */
+	FEcoTargetHandle FindRunningActionTarget(const FEcoAgentState& State)
+	{
+		const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
+		const TArray<int32>& ActionSets = State.Planning.ActionTargetKinds;
+		const int32 Set = ActionSets.IsValidIndex(Action) ? ActionSets[Action] : INDEX_NONE;
+		const TArray<FEcoTargetHandle>& Targets = State.RunningPlan.Targets;
+		return Targets.IsValidIndex(Set) ? Targets[Set] : FEcoTargetHandle();
+	}
+
 	/**
 	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
 	 * End; its plan is then dropped and the caller must ignore the action's result.
@@ -74,7 +84,7 @@ namespace
 	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get() };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindRunningActionTarget(State) };
 		Plan.bInActionCall = true;
 		Action.End(Context, How);
 		Plan.bInActionCall = false;
@@ -123,7 +133,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get() };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindRunningActionTarget(State) };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)

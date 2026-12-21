@@ -594,6 +594,7 @@ namespace
 	const FEcoTargetHandle TestPond{ .Index = 0, .Generation = 1 };
 	const FEcoTargetHandle TestClover{ .Index = 1, .Generation = 1 };
 	const FEcoTargetHandle TestNearerClover{ .Index = 2, .Generation = 1 };
+	const FEcoTargetHandle TestOtherPond{ .Index = 3, .Generation = 1 };
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_PlanKeepsTheTargetsItWasMadeWith, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.PlanKeepsTheTargetsItWasMadeWith", EcoSimTests::TestFlags)
@@ -640,11 +641,12 @@ bool FEcoPlanExecutionTest_ActionReadsItsOwnTarget::RunTest(const FString& Param
 	FEcoTargetHandle EatRead;
 
 	TInstancedStruct<FEcoAction> SniffAction = MakeActionMaking(Sniff, TAG_ExecutionTest_KnowsFood, 0);
-	SniffAction.GetMutable<FEcoTestAction>().OnStart = [&SniffRead](FEcoActionContext& Context) { SniffRead = Context.GetTarget(); };
+	SniffAction.GetMutable<FEcoTestAction>().OnStart = [&SniffRead](FEcoActionContext& Context) { SniffRead = Context.Target; };
 	TInstancedStruct<FEcoAction> EatAction = MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
 	EatAction.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_KnowsFood);
-	EatAction.GetMutable<FEcoTestAction>().OnStart = [&EatRead](FEcoActionContext& Context) { EatRead = Context.GetTarget(); };
-	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { SniffAction, EatAction });
+	EatAction.GetMutable<FEcoTestAction>().OnStart = [&EatRead](FEcoActionContext& Context) { EatRead = Context.Target; };
+	// Eat is named first, so the plan's steps run the actions in the other order: [1, 0].
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { EatAction, SniffAction });
 	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
 	FEcoPlanScratch Scratch;
 
@@ -667,7 +669,7 @@ bool FEcoPlanExecutionTest_AbortedActionEndsWithItsOwnTarget::RunTest(const FStr
 
 	TInstancedStruct<FEcoAction> DrinkAction = MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10);
 	DrinkAction.GetMutable().TargetKinds = FGameplayTagContainer(TAG_ExecutionTest_Water);
-	DrinkAction.GetMutable<FEcoTestAction>().OnEnd = [&DrinkEndRead](FEcoActionContext& Context) { DrinkEndRead = Context.GetTarget(); };
+	DrinkAction.GetMutable<FEcoTestAction>().OnEnd = [&DrinkEndRead](FEcoActionContext& Context) { DrinkEndRead = Context.Target; };
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
 		{ DrinkAction, MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
 	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
@@ -675,6 +677,8 @@ bool FEcoPlanExecutionTest_AbortedActionEndsWithItsOwnTarget::RunTest(const FStr
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 
+	// A later selection finds another pond; the running Drink keeps the one its plan was made with.
+	Rabbit.TargetSelections[0].Target = TestOtherPond;
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
