@@ -588,6 +588,103 @@ bool FEcoPlanExecutionTest_EachActionReadsItsOwnKind::RunTest(const FString& Par
 	return true;
 }
 
+namespace
+{
+	/** Handles standing for targets in tests that set selections by hand, without a target list. */
+	const FEcoTargetHandle TestPond{ .Index = 0, .Generation = 1 };
+	const FEcoTargetHandle TestClover{ .Index = 1, .Generation = 1 };
+	const FEcoTargetHandle TestNearerClover{ .Index = 2, .Generation = 1 };
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_PlanKeepsTheTargetsItWasMadeWith, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.PlanKeepsTheTargetsItWasMadeWith", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_PlanKeepsTheTargetsItWasMadeWith::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls EatClover;
+	// Water is set 0, which the Fed plan does not use; the plant is set 1.
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) },
+		{ MakeTargetedActionMaking(Drink, TAG_ExecutionTest_Hydrated, TAG_ExecutionTest_Water), MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) });
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	FEcoPlanScratch Scratch;
+
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	if (!TestEqual(TEXT("The plan holds one target per set"), Rabbit.RunningPlan.Targets.Num(), 2))
+	{
+		return false;
+	}
+
+	TestFalse(TEXT("The water's set is not used by the plan, so it holds no target"), Rabbit.RunningPlan.Targets[0].IsSet());
+	TestTrue(TEXT("The plan holds the clover chosen when it was made"), Rabbit.RunningPlan.Targets[1] == TestClover);
+
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+	Rabbit.TargetSelections[1].Target = TestNearerClover;
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+	TestTrue(TEXT("A later selection does not move the running plan's target"), Rabbit.RunningPlan.Targets[1] == TestClover);
+
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), true);
+	EcoGoals::UpdateIfDue(Rabbit, 2.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);
+	TestEqual(TEXT("Fed became true another way, so the plan is dropped with its targets"), Rabbit.RunningPlan.Targets.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReadsItsOwnTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionReadsItsOwnTarget", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ActionReadsItsOwnTarget::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Sniff;
+	FEcoTestActionCalls EatClover;
+	FEcoTargetHandle SniffRead = TestPond;
+	FEcoTargetHandle EatRead;
+
+	TInstancedStruct<FEcoAction> SniffAction = MakeActionMaking(Sniff, TAG_ExecutionTest_KnowsFood, 0);
+	SniffAction.GetMutable<FEcoTestAction>().OnStart = [&SniffRead](FEcoActionContext& Context) { SniffRead = Context.GetTarget(); };
+	TInstancedStruct<FEcoAction> EatAction = MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
+	EatAction.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_KnowsFood);
+	EatAction.GetMutable<FEcoTestAction>().OnStart = [&EatRead](FEcoActionContext& Context) { EatRead = Context.GetTarget(); };
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { SniffAction, EatAction });
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	FEcoPlanScratch Scratch;
+
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+
+	TestTrue(TEXT("Both actions started in one frame"), Sniff.Starts == 1 && EatClover.Starts == 1);
+	TestFalse(TEXT("An action with no target kinds reads no target"), SniffRead.IsSet());
+	TestTrue(TEXT("An action reads the target of its own set"), EatRead == TestClover);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AbortedActionEndsWithItsOwnTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AbortedActionEndsWithItsOwnTarget", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AbortedActionEndsWithItsOwnTarget::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls EatClover;
+	FEcoTargetHandle DrinkEndRead;
+
+	TInstancedStruct<FEcoAction> DrinkAction = MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10);
+	DrinkAction.GetMutable().TargetKinds = FGameplayTagContainer(TAG_ExecutionTest_Water);
+	DrinkAction.GetMutable<FEcoTestAction>().OnEnd = [&DrinkEndRead](FEcoActionContext& Context) { DrinkEndRead = Context.GetTarget(); };
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
+		{ DrinkAction, MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
+
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+
+	TestTrue(TEXT("The Fed goal's plan aborts the running Drink"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("Its End still reads the pond of the plan it belonged to"), DrinkEndRead == TestPond);
+	TestTrue(TEXT("Then the new plan holds the clover, and not the old plan's pond"), Rabbit.RunningPlan.Targets.Num() == 2 && !Rabbit.RunningPlan.Targets[0].IsSet() && Rabbit.RunningPlan.Targets[1] == TestClover);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.GoalWithoutPlanInterruptsOnceItsTargetIsChosen", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen::RunTest(const FString& Parameters)

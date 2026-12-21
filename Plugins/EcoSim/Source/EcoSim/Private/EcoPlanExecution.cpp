@@ -62,6 +62,7 @@ namespace
 		FEcoRunningPlan& Plan = State.RunningPlan;
 		Plan.Goal = INDEX_NONE;
 		Plan.Cursor = FEcoPlanCursor();
+		Plan.Targets.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
@@ -265,6 +266,19 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 			Plan.Goal = Score.Goal;
 			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
+
+			// Each set the plan's actions use keeps the target chosen for it now; a later selection does not change it.
+			// The plan holds no left-out action, so every set it uses has a chosen target.
+			Plan.Targets.Init(FEcoTargetHandle(), State.Planning.TargetKinds.Num());
+			for (const FEcoActionIndex Action : Result.ActionIndices)
+			{
+				const int32 Set = State.Planning.ActionTargetKinds[Action];
+				if (Set != INDEX_NONE)
+				{
+					Plan.Targets[Set] = State.TargetSelections[Set].Target;
+				}
+			}
+
 			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
 		}

@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAction.h"
+#include "EcoAgentState.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction)
 
@@ -37,4 +38,13 @@ FEcoActionResult FEcoAction::Tick(FEcoActionContext& Context, const float DeltaS
 
 void FEcoAction::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
+}
+
+FEcoTargetHandle FEcoActionContext::GetTarget() const
+{
+	const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
+	const TArray<int32>& ActionSets = State.Planning.ActionTargetKinds;
+	const int32 Set = ActionSets.IsValidIndex(Action) ? ActionSets[Action] : INDEX_NONE;
+	const TArray<FEcoTargetHandle>& Targets = State.RunningPlan.Targets;
+	return Targets.IsValidIndex(Set) ? Targets[Set] : FEcoTargetHandle();
 }

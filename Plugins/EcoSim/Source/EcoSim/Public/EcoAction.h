@@ -4,6 +4,7 @@
 
 #include "GameplayTagContainer.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/NameTypes.h"
 #include "EcoAction.generated.h"
 
@@ -80,6 +81,13 @@ struct ECOSIM_API FEcoActionContext
 	{
 		return InstanceData.GetMutable<T>();
 	}
+
+	/**
+	 * The target the running action works on: the one its plan holds for the action's Target Kinds, chosen when the plan
+	 * was made. A default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget); a
+	 * handle whose target was removed finds nothing.
+	 */
+	FEcoTargetHandle GetTarget() const;
 };
 
 /**
