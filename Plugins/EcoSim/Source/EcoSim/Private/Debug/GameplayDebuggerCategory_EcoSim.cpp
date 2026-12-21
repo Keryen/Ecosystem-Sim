@@ -41,7 +41,7 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 	if (State)
 	{
 		DataPack.bIsCreature = true;
-		DataPack.Info = EcoDebug::DescribeAgent(*State, Simulation->GetTimeSeconds());
+		DataPack.Info = EcoDebug::DescribeAgent(*State, Simulation->GetTimeSeconds(), Simulation->GetTargets());
 	}
 }
 
@@ -96,6 +96,18 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			// Green for the running step, grey for finished ones, white for those still to come.
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
 			CanvasContext.Printf(TEXT("%s%s"), StepMarker, *Info.PlanSteps[Step]);
+		}
+	}
+
+	if (!Info.Targets.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; chosen at the last re-score)"), Info.SenseRange / 100.f);
+		for (const FEcoTargetDebugLine& Target : Info.Targets)
+		{
+			// Green for a chosen target, red for why none was; then the plan's target, since actions use it.
+			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
+				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
+			CanvasContext.Printf(TEXT("  {white}%s  %s%s%s"), *Target.Kinds, Target.bChosen ? TEXT("{green}") : TEXT("{red}"), *Target.Selection, *PlanPart);
 		}
 	}
 

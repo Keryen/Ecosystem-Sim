@@ -1,15 +1,18 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "Components/SceneComponent.h"
 #include "Curves/RichCurve.h"
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
 #include "EcoFakeLocomotion.h"
 #include "EcoGoalSelection.h"
 #include "EcoSimTests.h"
+#include "GameFramework/Actor.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -19,6 +22,9 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Thirst, "Need.Test.AgentDebug.Thirst");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Drink, "Goal.Test.AgentDebug.Drink");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Explore, "Goal.Test.AgentDebug.Explore");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Plant, "Target.Test.AgentDebug.Plant");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Water, "Target.Test.AgentDebug.Water");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Puddle, "Target.Test.AgentDebug.Puddle");
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesNeedsByName, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesNeedsByName", EcoSimTests::TestFlags)
@@ -35,7 +41,7 @@ bool FEcoAgentDebugTest_DescribesNeedsByName::RunTest(const FString& Parameters)
 	Curve->AddKey(1.f, 0.5f);
 	Rabbit.Needs.Add({ Rabbit.Definitions.Needs[0].Tag, Rabbit.Definitions.Needs[0].MakeState(0.0) });
 
-	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	if (!TestEqual(TEXT("One line per need"), Info.Needs.Num(), 1))
 	{
@@ -66,7 +72,7 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	Rabbit.GoalMemory.CurrentGoal = 1;
 	Rabbit.NextEvaluationTime = 10.25;
 
-	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 10.0);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 10.0, FEcoTargetList());
 
 	if (!TestEqual(TEXT("One line per scored goal"), Info.Goals.Num(), 3))
 	{
@@ -94,7 +100,7 @@ bool FEcoAgentDebugTest_OverdueRescoreShowsZero::RunTest(const FString& Paramete
 	FEcoAgentState Rabbit;
 	Rabbit.NextEvaluationTime = 5.0;
 
-	TestNearlyEqual(TEXT("A re-score that is due shows 0 seconds, never a negative time"), EcoDebug::DescribeAgent(Rabbit, 6.0).SecondsToNextEvaluation, 0.0);
+	TestNearlyEqual(TEXT("A re-score that is due shows 0 seconds, never a negative time"), EcoDebug::DescribeAgent(Rabbit, 6.0, FEcoTargetList()).SecondsToNextEvaluation, 0.0);
 	return true;
 }
 
@@ -124,7 +130,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
 	Rabbit.RunningPlan.Cursor.Advance();
 
-	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	TestEqual(TEXT("The plan names the goal it serves"), Info.PlanGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
 	TestTrue(TEXT("Its steps are listed by action name, the finished one included"), Info.PlanSteps == TArray<FString>({ TEXT("GoToWater"), TEXT("Drink") }));
@@ -137,16 +143,16 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_NoPlanSaysWhy, EcoSim
 
 bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 {
-	const FEcoAgentDebugInfo NoGoals = EcoDebug::DescribeAgent(FEcoAgentState(), 0.0);
+	const FEcoAgentDebugInfo NoGoals = EcoDebug::DescribeAgent(FEcoAgentState(), 0.0, FEcoTargetList());
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
-	const FEcoAgentDebugInfo NotScored = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo NotScored = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 0 }, { .Goal = 1 } };
-	const FEcoAgentDebugInfo Calm = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Calm = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	Rabbit.LastEvaluation.Ranked[0].Score = 2.f;
 	Rabbit.LastEvaluation.Ranked[0].PlanStatus = EEcoPlanSearchStatus::NoPlan;
-	const FEcoAgentDebugInfo Stuck = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Stuck = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	TestTrue(TEXT("With no plan, no steps are listed"), Calm.PlanSteps.IsEmpty() && Calm.CurrentStep == INDEX_NONE && Calm.PlanGoal.IsEmpty());
 	TestEqual(TEXT("When no goal scores above 0, it says so"), Calm.NoPlanReason, FString(TEXT("no goal scores above 0")));
@@ -176,7 +182,7 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 		{ .Goal = 7 },
 		{ .Goal = 8, .PlanStatus = EEcoPlanSearchStatus::BudgetExhausted, .Skip = EEcoGoalSkip::NothingChanged } };
 
-	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 9))
 	{
@@ -200,10 +206,10 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastFailure,
 bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
-	const FEcoAgentDebugInfo NeverFailed = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo NeverFailed = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	Rabbit.GoalMemory.LastPlanFailure = { .Goal = 0, .Action = 1, .Reason = TEXT("NeedNotRelieved"), .Time = 2.0 };
 
-	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
 
 	TestTrue(TEXT("A creature that never failed shows no failure"), NeverFailed.FailedGoal.IsEmpty());
 	TestEqual(TEXT("The failure names its goal"), Info.FailedGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
@@ -219,26 +225,163 @@ bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
 	FEcoAgentState Rabbit;
-	const FEcoAgentDebugInfo Rooted = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Rooted = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	TestEqual(TEXT("A creature with no locomotion says so"), Rooted.MoveStatus, FString(TEXT("no locomotion")));
 	TestEqual(TEXT("With no move id"), Rooted.MoveId, 0u);
 
 	Rabbit.Locomotion = Legs.Get();
-	TestEqual(TEXT("Before its first move, it has none"), EcoDebug::DescribeAgent(Rabbit, 0.0).MoveStatus, FString(TEXT("none yet")));
+	TestEqual(TEXT("Before its first move, it has none"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).MoveStatus, FString(TEXT("none yet")));
 
 	const FEcoMoveId First = Legs->MoveTo(FEcoMoveRequest());
-	const FEcoAgentDebugInfo Walking = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo Walking = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	TestEqual(TEXT("A move shows its id"), Walking.MoveId, First.Value);
 	TestEqual(TEXT("And that it is under way"), Walking.MoveStatus, FString(TEXT("Moving")));
 
 	Legs->Fail(First, EcoMoveFailure::Stuck);
-	TestEqual(TEXT("A failed move shows its reason"), EcoDebug::DescribeAgent(Rabbit, 0.0).MoveStatus, FString(TEXT("Failed, Stuck")));
+	TestEqual(TEXT("A failed move shows its reason"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).MoveStatus, FString(TEXT("Failed, Stuck")));
 
 	const FEcoMoveId Second = Legs->MoveTo(FEcoMoveRequest());
 	Legs->Arrive(Second);
-	const FEcoAgentDebugInfo There = EcoDebug::DescribeAgent(Rabbit, 0.0);
+	const FEcoAgentDebugInfo There = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	TestEqual(TEXT("The latest order is the one shown, so an id climbing fast shows orders replacing each other"), There.MoveId, Second.Value);
 	TestEqual(TEXT("An arrival shows as such"), There.MoveStatus, FString(TEXT("Arrived")));
+	return true;
+}
+
+namespace
+{
+	/** A creature sensing 20 m whose actions name NumSets sets of kinds: the plant first, then water and puddles. */
+	FEcoAgentState MakeCreatureWithTargetKinds(const int32 NumSets)
+	{
+		FEcoAgentState Rabbit;
+		Rabbit.Definitions.SenseRange = 2000.f;
+		FGameplayTagContainer WaterOrPuddle(TAG_AgentDebugTest_Water);
+		WaterOrPuddle.AddTag(TAG_AgentDebugTest_Puddle);
+		Rabbit.Planning.TargetKinds.Init(WaterOrPuddle, NumSets);
+		Rabbit.Planning.TargetKinds[0] = FGameplayTagContainer(TAG_AgentDebugTest_Plant);
+		return Rabbit;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesEachSetsSelection, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesEachSetsSelection", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(420.0, 0.0, 0.0) });
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	Rabbit.TargetSelections = {
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 420.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0 } };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+
+	TestEqual(TEXT("The Sense Range is shown"), Info.SenseRange, 2000.f);
+	if (!TestEqual(TEXT("One line per set of kinds"), Info.Targets.Num(), 2))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("A set is named by its kinds"), Info.Targets[0].Kinds, FString(TEXT("Target.Test.AgentDebug.Plant")));
+	TestTrue(TEXT("Its selection chose a target"), Info.Targets[0].bChosen);
+	TestEqual(TEXT("The chosen target, here with no actor, and its distance at the selection"), Info.Targets[0].Selection, FString(TEXT("(no actor), 4.2 m")));
+	TestEqual(TEXT("A set of several kinds names them all"), Info.Targets[1].Kinds, FString(TEXT("Target.Test.AgentDebug.Water, Target.Test.AgentDebug.Puddle")));
+	TestFalse(TEXT("Its selection chose none"), Info.Targets[1].bChosen);
+	TestEqual(TEXT("Why, with the nearest distance to compare with the range"), Info.Targets[1].Selection, FString(TEXT("NoneInRange, nearest 25.0 m")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesWhyNoTargetWasChosen, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesWhyNoTargetWasChosen", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesWhyNoTargetWasChosen::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(6);
+	Rabbit.TargetSelections = {
+		{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneReachable, .FailureReason = EcoTargetFailure::NoneReachable, .NearestUnreachable = Clover, .NearestUnreachableReason = TEXT("NoPath"), .ReachTests = 3 },
+		{ .Outcome = EEcoTargetSelectionOutcome::CannotTell, .FailureReason = TEXT("NavDataMissing") },
+		{ .Outcome = EEcoTargetSelectionOutcome::CannotTell, .FailureReason = EcoTargetFailure::MissingReason } };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+
+	if (!TestEqual(TEXT("One line per set, selected or not"), Info.Targets.Num(), 6))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("No location"), Info.Targets[0].Selection, FString(TEXT("NoLocation")));
+	TestEqual(TEXT("None of the kinds"), Info.Targets[1].Selection, FString(TEXT("NoneOfKind")));
+	TestEqual(TEXT("None reachable names the nearest, its reason and how many were tested"), Info.Targets[2].Selection, FString(TEXT("NoneReachable, nearest (no actor): NoPath, 3 tested")));
+	TestEqual(TEXT("A locomotion that cannot tell is asked again at each update"), Info.Targets[3].Selection, FString(TEXT("CannotTell, NavDataMissing, selected again at each update")));
+	TestEqual(TEXT("Unless it gave no reason"), Info.Targets[4].Selection, FString(TEXT("CannotTell, MissingReason, selected again at the next re-score")));
+	TestEqual(TEXT("A set the creature has not selected for yet"), Info.Targets[5].Selection, FString(TEXT("not selected yet")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsThePlansTargets, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsThePlansTargets", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ShowsThePlansTargets::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
+	const FEcoTargetHandle Puddle = Targets.Add({ .Kind = TAG_AgentDebugTest_Puddle });
+	Targets.Remove(Pond);
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	Rabbit.TargetSelections = {
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 100.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Puddle, .Distance = 200.0 } };
+	Rabbit.RunningPlan.Cursor = FEcoPlanCursor({ 0 });
+	Rabbit.RunningPlan.Targets = { Clover, Pond };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 2))
+	{
+		return true;
+	}
+
+	TestTrue(TEXT("The plan holds the target its set chose"), Info.Targets[0].bPlanHoldsSelection && Info.Targets[0].PlanTarget.IsEmpty());
+	TestFalse(TEXT("The plan holds another target than the set chose"), Info.Targets[1].bPlanHoldsSelection);
+	TestEqual(TEXT("So it is named, here one removed since the plan was made"), Info.Targets[1].PlanTarget, FString(TEXT("(removed)")));
+
+	Rabbit.RunningPlan.Cursor.Advance();
+	const FEcoAgentDebugInfo Done = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	TestTrue(TEXT("A plan no longer running holds no target the debugger shows"), !Done.Targets[0].bPlanHoldsSelection && Done.Targets[1].PlanTarget.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsAnActorAwayFromItsTarget", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	AActor* const Clover = TestWorld.World->SpawnActor<AActor>();
+	USceneComponent* const Root = NewObject<USceneComponent>(Clover);
+	Clover->SetRootComponent(Root);
+	Root->RegisterComponent();
+	Clover->SetActorLocation(FVector(300.0, 0.0, 0.0));
+
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Moved = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(100.0, 0.0, 0.0), .Actor = Clover });
+	const FEcoTargetHandle Still = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(300.0, 0.0, 0.5), .Actor = Clover });
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	Rabbit.TargetSelections = {
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Moved, .Distance = 100.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Still, .Distance = 300.0 } };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 2))
+	{
+		return true;
+	}
+
+	const FString Name = Clover->GetActorNameOrLabel();
+	TestEqual(TEXT("A target is named by its actor, with how far the actor stands from where the target is stored"),
+		Info.Targets[0].Selection, FString::Printf(TEXT("%s (actor 2.00 m from its stored location), 1.0 m"), *Name));
+	TestEqual(TEXT("Under 1 cm away, the distance is left out"), Info.Targets[1].Selection, FString::Printf(TEXT("%s, 3.0 m"), *Name));
 	return true;
 }
 
@@ -255,6 +398,8 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.PlanSteps = { TEXT("GoToWater"), TEXT("Drink") };
 	Info.CurrentStep = 1;
 	Info.NoPlanReason = TEXT("no goal scores above 0");
+	Info.SenseRange = 1500.f;
+	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)") } };
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("TargetGone");

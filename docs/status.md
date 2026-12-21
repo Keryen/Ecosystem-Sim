@@ -35,6 +35,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Targets a3b2: a plan keeps one target per set of kinds, chosen when it is made (`FEcoRunningPlan::Targets`), and an action reads its own (`FEcoActionContext::GetTarget`, a field since its review); a later selection does not move them, and an aborted action's End still reads its own. Three tests; six mutations, each caught (one only after the abort test also checked that the new plan holds none of the old plan's targets).
 - Review of a3b2 (piece-reviewer, max; no bugs; Enrique took Claude's leans): the target is a context field the executor fills (`FEcoActionContext::Target`) instead of `GetTarget()`, so hand-built contexts in action tests can carry one; two test gaps closed (each a mutation every test passed); the `Targets` comment and the note's "while the target exists" corrected. For the costs piece: a lost target re-plans without discouraging its goal, and `Build` warns about an action that needs a target but names no kinds.
 - Fixed IDs for tasks, pieces and steps (Enrique's suggestion, Claude's lean on the details): M2's tasks numbered M2.1 to M2.12 in plan.md; context costs and targets is M2.5, its pieces M2.5.1 to M2.5.4, the targets steps M2.5.1.1 to M2.5.1.7 (both notes map the old names); options are numbered, review findings are Bug, Gap, Question and Text n. Replaces "tasks by name, never by number" (decisions, superseded); CLAUDE.md says how to use them.
+- M2.5.1.7 Targets: debugger section: a Targets section in the debug view, one line per set of kinds (the target chosen at the last re-score and its distance, or why none was with its numbers; the plan's target when it differs; an actor away from its stored location); the debug-view page explains it. Four new tests and the serialization test extended; seven mutations, each caught. a3c split in two: M2.5.1.7 and M2.5.1.8.
 
 **Decisions**: the 3c review's two change lines, the 3d review's (test code uses engine nav areas only), the audit's (`SuppressLogErrors`), where the locomotion task's unbuilt steps went, and targets (context-costs note, points 1-8, then point 9 as change lines), and targets piece (a) (targets note), removing the target's Value, Update Location and its review, a2's details and their review, a2b and its review, a3's details and the a3a review, and clamping every edited number to its meaning, in decisions.md.
 
@@ -69,9 +70,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
-- M2.5 Context costs and targets: M2.5.1 Targets (notes/m2-targets.md) has M2.5.1.1 to M2.5.1.6 done; next M2.5.1.7 Targets: debugger line and guides (the debugger's targets line, the designer targets page, the C++ guide).
+- M2.5 Context costs and targets: M2.5.1 Targets (notes/m2-targets.md) has M2.5.1.1 to M2.5.1.7 done; next M2.5.1.8 Targets: guides (the designer targets page, the C++ guide).
 
-**Numbers**: 339 tests and 5 benchmarks passing. Benchmark (re-run after a3b1, planner unchanged since): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
+**Numbers**: 343 tests and 5 benchmarks passing. Benchmark (re-run after a3b1, planner unchanged since): 20 actions 1.16e+06 plans per second, 50 actions 7.42e+05, 100 actions 5.52e+05, within a few percent of the last run.
 
 ## 2026-12-13 (Review of Wander 3b)
 

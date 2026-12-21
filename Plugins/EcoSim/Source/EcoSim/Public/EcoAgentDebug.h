@@ -7,6 +7,7 @@
 
 class FArchive;
 struct FEcoAgentState;
+struct FEcoTargetList;
 
 /** One need of a creature, as the debugger shows it. */
 struct ECOSIM_API FEcoNeedDebugLine
@@ -53,8 +54,30 @@ struct ECOSIM_API FEcoGoalDebugLine
 	bool operator==(const FEcoGoalDebugLine& Other) const = default;
 };
 
+/** One set of a creature's target kinds, as the debugger shows it. */
+struct ECOSIM_API FEcoTargetDebugLine
+{
+	/** The set's kind tag names, separated by commas. */
+	FString Kinds;
+
+	/** True if the selection at the last re-score chose a target. */
+	bool bChosen = false;
+
+	/** That selection in words: the target and its distance then, or why none was chosen, with its numbers. */
+	FString Selection;
+
+	/** True when the running plan holds the target that selection chose. */
+	bool bPlanHoldsSelection = false;
+
+	/** The target the running plan holds for the set when it is not the one chosen; empty otherwise. */
+	FString PlanTarget;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoTargetDebugLine& Other) const = default;
+};
+
 /**
- * A creature's needs, goals, plan and last failure in readable form: tag names and numbers, never raw ids. A new field
+ * A creature's needs, goals, plan, targets and last failure in readable form: tag names and numbers, never raw ids. A new field
  * here or in the line structs must also go in its operator<< below, and be set in the SurvivesSerialization test,
  * or networked viewers get it empty.
  */
@@ -81,6 +104,12 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** Why the creature has no running plan, in words; empty while it has one. */
 	FString NoPlanReason;
 
+	/** How far the creature senses targets, in centimetres. */
+	float SenseRange = 0.f;
+
+	/** One line per set of the creature's target kinds, in the order its planning data lists them; empty with none. */
+	TArray<FEcoTargetDebugLine> Targets;
+
 	/** Id of the latest move the creature's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
@@ -100,10 +129,11 @@ struct ECOSIM_API FEcoAgentDebugInfo
 /** Read or write the debug data, for replication to a viewer. */
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
 namespace EcoDebug
 {
-	/** Describes a creature at Now for the debug tools. Reads only; usable without a world. */
-	ECOSIM_API FEcoAgentDebugInfo DescribeAgent(const FEcoAgentState& State, const double Now);
+	/** Describes a creature at Now for the debug tools, naming its targets from Targets. Reads only; usable without a world. */
+	ECOSIM_API FEcoAgentDebugInfo DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets);
 }

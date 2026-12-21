@@ -2,9 +2,11 @@
 
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
+#include "GameFramework/Actor.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
 #include "Serialization/Archive.h"
+#include "Targets/EcoTargetList.h"
 
 namespace
 {
@@ -72,9 +74,55 @@ namespace
 		const bool bAnyGoalScores = Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
 	}
+
+	/**
+	 * A target by its actor's name, "(no actor)" or "(removed)"; with an actor 1 cm or more from where the target is
+	 * stored, that distance too, since creatures go to the stored location.
+	 */
+	FString DescribeTarget(const FEcoTargetList& Targets, const FEcoTargetHandle& Handle)
+	{
+		const FEcoTarget* const Target = Targets.Find(Handle);
+		if (!Target)
+		{
+			return TEXT("(removed)");
+		}
+
+		const AActor* const Actor = Target->Actor.Get();
+		if (!Actor)
+		{
+			return TEXT("(no actor)");
+		}
+
+		// Below 1 cm the distance would print as 0.00 m.
+		const double Drift = FVector::Dist(Actor->GetActorLocation(), Target->Location);
+		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
+	}
+
+	/** A selection in words: the target chosen and its distance then, or why none was, with the numbers behind it. */
+	FString DescribeSelection(const FEcoTargetList& Targets, const FEcoTargetSelection& Selection)
+	{
+		const FString Reason = Selection.FailureReason.ToString();
+		switch (Selection.Outcome)
+		{
+		case EEcoTargetSelectionOutcome::Chosen:
+			return FString::Printf(TEXT("%s, %.1f m"), *DescribeTarget(Targets, Selection.Target), Selection.Distance / 100.0);
+		case EEcoTargetSelectionOutcome::NoneInRange:
+			return FString::Printf(TEXT("%s, nearest %.1f m"), *Reason, Selection.NearestOutOfRange / 100.0);
+		case EEcoTargetSelectionOutcome::NoneReachable:
+			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachable), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
+		case EEcoTargetSelectionOutcome::CannotTell:
+			// As EcoAgentUpdate::Tick retries: a locomotion that gave no reason is not asked again before the next re-score.
+			return FString::Printf(TEXT("CannotTell, %s, selected again %s"), *Reason, Selection.FailureReason == EcoTargetFailure::MissingReason ? TEXT("at the next re-score") : TEXT("at each update"));
+		case EEcoTargetSelectionOutcome::NoLocation:
+		case EEcoTargetSelectionOutcome::NoneOfKind:
+			break;
+		}
+
+		return Reason;
+	}
 }
 
-FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now)
+FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets)
 {
 	FEcoAgentDebugInfo Info;
 
@@ -119,6 +167,27 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	else
 	{
 		Info.NoPlanReason = DescribeNoPlan(State);
+	}
+
+	Info.SenseRange = State.Definitions.SenseRange;
+	const TArray<FGameplayTagContainer>& Sets = State.Planning.TargetKinds;
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+	Info.Targets.Reserve(Sets.Num());
+	for (int32 Set = 0; Set < Sets.Num(); ++Set)
+	{
+		FEcoTargetDebugLine& Line = Info.Targets.AddDefaulted_GetRef();
+		Line.Kinds = Sets[Set].ToStringSimple();
+		const FEcoTargetSelection* const Selection = State.TargetSelections.IsValidIndex(Set) ? &State.TargetSelections[Set] : nullptr;
+		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
+		Line.Selection = Selection ? DescribeSelection(Targets, *Selection) : FString(TEXT("not selected yet"));
+
+		// Actions use the running plan's target, which a later selection does not change, so it is shown when it differs.
+		const FEcoTargetHandle Held = bPlanRunning && Plan.Targets.IsValidIndex(Set) ? Plan.Targets[Set] : FEcoTargetHandle();
+		Line.bPlanHoldsSelection = Held.IsSet() && Line.bChosen && Held == Selection->Target;
+		if (Held.IsSet() && !Line.bPlanHoldsSelection)
+		{
+			Line.PlanTarget = DescribeTarget(Targets, Held);
+		}
 	}
 
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
@@ -171,10 +240,16 @@ FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet << Line.Planning;
 }
 
+FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
+{
+	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget;
+}
+
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	Ar << Info.SenseRange << Info.Targets;
 	Ar << Info.MoveId << Info.MoveStatus;
 	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 }

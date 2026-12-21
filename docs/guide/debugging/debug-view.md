@@ -1,6 +1,6 @@
 # The debug view
 
-The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following, its latest move and its last failure, by name.
+The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following, the targets it chose, its latest move and its last failure, by name.
 
 ## Opening it
 
@@ -25,6 +25,9 @@ Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.
 Plan for Goal.Drink
   GoToWater
 > Drink
+Targets  (sense range 20.0 m; chosen at the last re-score)
+  Target.Water  BP_Pond_2, 6.3 m  (plan)
+  Target.Plant.Clover, Target.Plant.Grass  NoneReachable, nearest BP_Clover_4: NoPath, 2 tested
 Move 12  Moving
 Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
 ```
@@ -41,6 +44,15 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
 - **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
+- **Targets**: one line per set of target kinds the creature's actions name, with the creature's Sense Range in the heading. A line shows, in green, the target the creature chose for that set at its last re-score: its actor's name and how far it was then, **(no actor)** for a target without one, or **(removed)** for one that no longer exists. When the actor stands 1 cm or more from where the target is stored, the line says how far: creatures go to the stored location, so a target component whose actor moves must call Update Location. **(plan)** marks the target the running plan holds. A plan keeps the targets it was made with until it ends, so when it holds another one, the line names it after **plan holds**: that is the one its actions use. When no target was chosen, the line says why, in red:
+  - **NoLocation**: the creature's locomotion cannot say where the creature stands.
+  - **NoneOfKind**: no target of these kinds exists.
+  - **NoneInRange**: targets of these kinds exist, but none is within the Sense Range; the distance to the nearest follows.
+  - **NoneReachable**: targets are in range, but the creature can reach none; the nearest follows, with the reason its locomotion gave and how many targets it tested.
+  - **CannotTell**: the locomotion could not test any target, for the reason shown. The creature selects again at each update until that changes; a locomotion that gave no reason (**MissingReason**) is asked again only at the next re-score.
+  - **not selected yet**: the creature has not weighed its goals yet.
+
+  While no target is chosen for a set, the actions naming it are left out of planning, so their goals may read **no plan**.
 - **Move**: the latest move order the creature's locomotion took and how it stands: **Moving**, **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 
@@ -56,4 +68,6 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A goal keeps failing**: the Last failure line names the action and its reason.
 - **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.
 - **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed.
+- **A creature ignores food or water you can see**: read its Targets line. **NoneInRange** means it is beyond the Sense Range (or stored elsewhere than its actor stands), **NoneReachable** means the NavMesh does not connect the creature to it, and **NoneOfKind** means no target component names a kind the action asks for.
+- **A creature heads for a spot where nothing is**: if its Targets line says the target's actor stands away from its stored location, the actor moved without its target component calling Update Location.
 - **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure. A history view comes later.
