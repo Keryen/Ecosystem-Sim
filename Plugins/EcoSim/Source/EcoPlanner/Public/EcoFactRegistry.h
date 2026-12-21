@@ -37,7 +37,10 @@ struct ECOPLANNER_API FEcoFactRegistry
 	 */
 	void AddExclusiveGroup(TConstArrayView<FEcoFactId> Members);
 
-	/** The other members of every group an effect belongs to, in id order, never the effects themselves. Add them to the action's EffectsFalse. */
+	/**
+	 * The other members of every group an effect belongs to, in id order,
+	 * never the effects themselves. Add them to the action's EffectsFalse.
+	 */
 	TArray<FEcoFactId> GetExclusiveEffectsFalse(TConstArrayView<FEcoFactId> EffectsTrue) const;
 
 private:

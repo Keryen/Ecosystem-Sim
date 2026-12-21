@@ -11,14 +11,18 @@
 
 struct FEcoAgentDefinitions;
 
-// TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4) adds the shared asset; only Facts stays per creature.
+// TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4)
+// adds the shared asset; only Facts stays per creature.
 /**
  * A creature's actions and goals as the planner reads them, and the facts the creature believes. Built from its
  * definitions when it is added: every tag its actions and goals mention becomes a fact.
  */
 struct ECOSIM_API FEcoAgentPlanning
 {
-	/** Rebuilds everything from Definitions. Facts start false, except the starting facts and the satisfied facts of needs that start below their threshold. */
+	/**
+	 * Rebuilds everything from Definitions. Facts start false,
+	 * except the starting facts and the satisfied facts of needs that start below their threshold.
+	 */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
 	/** Every fact the creature's actions and goals mention, in the order they are first mentioned. */
@@ -27,16 +31,25 @@ struct ECOSIM_API FEcoAgentPlanning
 	/** What the creature believes now, one bit per fact of Registry. */
 	FEcoWorldState Facts;
 
-	/** One per action of the definitions, at the same index. An empty action slot becomes an action that makes nothing true, so it is never planned. */
+	/**
+	 * One per action of the definitions, at the same index.
+	 * An empty action slot becomes an action that makes nothing true, so it is never planned.
+	 */
 	TArray<FEcoPlanAction> Actions;
 
 	/** One per goal of the definitions, at the same index. */
 	TArray<FEcoPlanGoal> Goals;
 
-	/** One per need of the definitions, at the same index: the need's satisfied fact, or INDEX_NONE when it has none or no action or goal mentions it. */
+	/**
+	 * One per need of the definitions, at the same index: the need's satisfied fact,
+	 * or INDEX_NONE when it has none or no action or goal mentions it.
+	 */
 	TArray<FEcoFactId> NeedSatisfiedFacts;
 
-	/** Every set of target kinds the creature's actions name, once each (the same tags in any order are one set), first mention first. */
+	/**
+	 * Every set of target kinds the creature's actions name,
+	 * once each (the same tags in any order are one set), first mention first.
+	 */
 	TArray<FGameplayTagContainer> TargetKinds;
 
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */

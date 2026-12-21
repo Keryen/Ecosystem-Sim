@@ -462,7 +462,8 @@ bool FEcoTargetSelectionTest_AnswerWithoutReasonIsRefused::RunTest(const FString
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable });
 
-	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
+	// Handles only this ensure, so any other still fails the test;
+	// it fires once per session, so its count is not checked.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEcoTargetSelection Unreachable = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
@@ -491,7 +492,8 @@ bool FEcoTargetSelectionTest_NoneOfTheKindSaysSo::RunTest(const FString& Paramet
 	TestTrue(TEXT("With no plant in the world, the selection says so, apart from none in range"), Selection.Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	TestEqual(TEXT("Saying why"), Selection.FailureReason, EcoTargetFailure::NoneOfKind);
 
-	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
+	// Handles only this ensure, so any other still fails the test;
+	// it fires once per session, so its count is not checked.
 	const FEnsureScope EmptyKind([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("selected targets with no kind")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("selected targets with no kind"), ELogVerbosity::Warning);
 	TestTrue(TEXT("Selecting with no kind is refused, and finds none of it"), Targets.Select(FGameplayTagContainer(), *Legs, TestRange).Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
@@ -543,7 +545,8 @@ bool FEcoTargetListTest_AddRefusesAnEmptyKind::RunTest(const FString& Parameters
 {
 	FEcoTargetList Targets;
 
-	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
+	// Handles only this ensure, so any other still fails the test;
+	// it fires once per session, so its count is not checked.
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a target with no kind was refused")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("a target with no kind was refused"), ELogVerbosity::Warning);
 	TestFalse(TEXT("A target with no kind gets no handle"), Targets.Add({ .Location = FVector(100.0, 0.0, 0.0) }).IsSet());
@@ -691,8 +694,8 @@ bool FEcoTargetAgentTest_UnknownKindReadsNoneOfKind::RunTest(const FString& Para
 	Rabbit.Locomotion = Legs.Get();
 	FEcoPlanScratch Scratch;
 
-	// No warning or ensure: an unexpected one fails the test. MatchesTag is called on each target's own kind, which the list
-	// holds only when the project has it, and an unknown kind passed to it matches nothing.
+	// No warning or ensure: an unexpected one fails the test. MatchesTag is called on each target's own kind,
+	// which the list holds only when the project has it, and an unknown kind passed to it matches nothing.
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("A kind the project no longer has finds no target, as a kind with none placed"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	return true;
@@ -883,7 +886,8 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	Rabbit.Locomotion = Legs.Get();
 	FEcoPlanScratch Scratch;
 
-	// Handles only this ensure, so any other still fails the test; it fires once per session, so its count is not checked.
+	// Handles only this ensure, so any other still fails the test;
+	// it fires once per session, so its count is not checked.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);

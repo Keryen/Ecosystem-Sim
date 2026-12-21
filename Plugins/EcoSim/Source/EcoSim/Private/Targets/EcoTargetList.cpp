@@ -97,8 +97,8 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
 	}
 
-	// The candidates in slot order, copied, so the reach tests below read nothing from the slots. MatchesAny finds the
-	// kinds under each of Kinds too.
+	// The candidates in slot order, copied, so the reach tests below read nothing from the slots.
+	// MatchesAny finds the kinds under each of Kinds too.
 	struct FCandidate
 	{
 		int32 Index;

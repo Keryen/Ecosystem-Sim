@@ -22,16 +22,17 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	GENERATED_BODY()
 
 	/**
-	 * How much the goal a creature is already pursuing is favoured: its score is multiplied by this, so a rival must
-	 * beat it clearly before the creature switches. 1 means no favour; higher values make creatures stick to what they do.
+	 * How much the goal a creature is already pursuing is favoured:
+	 * its score is multiplied by this, so a rival must beat it clearly before the creature switches.
+	 * 1 means no favour; higher values make creatures stick to what they do.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "1"))
 	float CurrentGoalInertia = 1.25f;
 
 	/**
-	 * How much a goal is held back right after an action of its plan failed: its score is multiplied by this, then
-	 * recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back. A goal the planner found
-	 * no way to reach is not a failure and is not held back.
+	 * How much a goal is held back right after an action of its plan failed: its score is multiplied by this,
+	 * then recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back.
+	 * A goal the planner found no way to reach is not a failure and is not held back.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
 	float FailureDiscouragement = 0.1f;
@@ -43,7 +44,9 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
 
-	/** How often the creature re-scores its goals, in seconds of simulation time. Shorter reacts faster but costs more. */
+	/**
+	 * How often the creature re-scores its goals, in seconds of simulation time. Shorter reacts faster but costs more.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0.05", Units = "Seconds"))
 	float EvaluationSeconds = 0.5f;
 };
@@ -70,12 +73,15 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Notes that Goal (an index into the species' goals) failed at Now; a later failure replaces an earlier one. */
 	void RecordFailure(const int32 Goal, const double Now);
 
-	/** Goal's discouragement at Now: Settings.FailureDiscouragement right after a failure, rising in a straight line back to 1. */
+	/**
+	 * Goal's discouragement at Now: Settings.FailureDiscouragement
+	 * right after a failure, rising in a straight line back to 1.
+	 */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds before Now, unless
-	 * Settings.FailureDiscouragement is 1.
+	 * True while Goal's discouragement is below 1: it failed less
+	 * than Settings.DiscouragementSeconds before Now, unless Settings.FailureDiscouragement is 1.
 	 */
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
@@ -86,14 +92,15 @@ struct ECOSIM_API FEcoGoalMemory
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature believed Facts,
-	 * with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
+	 * Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature
+	 * believed Facts, with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
 	 */
 	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status);
 
 	/**
-	 * How Goal's last search without a plan ended, if the creature believed the same Facts then and the same actions were
-	 * left out; unset otherwise. The planner is deterministic given facts and actions, so a new search would end the same way.
+	 * How Goal's last search without a plan ended, if the creature believed
+	 * the same Facts then and the same actions were left out; unset otherwise.
+	 * The planner is deterministic given facts and actions, so a new search would end the same way.
 	 */
 	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const;
 
@@ -110,7 +117,9 @@ private:
 	/** Simulation time of each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
 	TArray<double> LastFailureTimes;
 
-	/** A goal's last search that found no plan: the facts it searched from, the actions it left out and how it ended. */
+	/**
+	 * A goal's last search that found no plan: the facts it searched from, the actions it left out and how it ended.
+	 */
 	struct FNoPlanSearch
 	{
 		/** What the creature believed when the search ran. */
@@ -130,10 +139,16 @@ private:
 /** Why planning passed over a goal at a re-score without searching for it, for the debugger. */
 enum class EEcoGoalSkip : uint8
 {
-	/** Not skipped: it was searched, or not reached (a better goal had a plan, or it scored 0), or it is the running plan's goal, kept without a search. */
+	/**
+	 * Not skipped: it was searched, or not reached (a better goal had a plan,
+	 * or it scored 0), or it is the running plan's goal, kept without a search.
+	 */
 	None,
 
-	/** Its last search found no plan from the same facts with the same actions left out, so it was not searched again; PlanStatus repeats that result. */
+	/**
+	 * Its last search found no plan from the same facts with the same actions left out,
+	 * so it was not searched again; PlanStatus repeats that result.
+	 */
 	NothingChanged,
 
 	/** It failed less than one re-score interval ago. */
@@ -164,10 +179,15 @@ struct ECOSIM_API FEcoGoalScore
 	/** Urgency × Weight × Inertia × Discouragement, or 0 when the goal is met. */
 	float Score = 0.f;
 
-	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
+	/**
+	 * True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0.
+	 */
 	bool bIsMet = false;
 
-	/** How planning for the goal ended at this re-score, or at its last search when Skip is NothingChanged, for the debugger; unset otherwise. */
+	/**
+	 * How planning for the goal ended at this re-score,
+	 * or at its last search when Skip is NothingChanged, for the debugger; unset otherwise.
+	 */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
 
 	/** Why planning passed over the goal at this re-score without searching, for the debugger. */

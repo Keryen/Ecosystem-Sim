@@ -7,7 +7,8 @@
 
 void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// A need's urgency curve may point to a curve asset (its ExternalCurve); goals and settings hold only tags and numbers.
+	// A need's urgency curve may point to a curve asset (its ExternalCurve);
+	// goals and settings hold only tags and numbers.
 	for (FEcoNeedDefinition& Need : Needs)
 	{
 		Collector.AddPropertyReferencesWithStructARO(FEcoNeedDefinition::StaticStruct(), &Need);

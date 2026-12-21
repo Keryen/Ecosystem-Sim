@@ -13,8 +13,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// These run in worlds without a NavMesh, so every move fails before the creature takes a step; moves that succeed are
-// tested in a world with a NavMesh.
+// These run in worlds without a NavMesh, so every move fails before the creature takes a step;
+// moves that succeed are tested in a world with a NavMesh.
 
 namespace
 {

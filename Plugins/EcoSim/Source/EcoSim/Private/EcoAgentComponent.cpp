@@ -28,9 +28,9 @@ void UEcoAgentComponent::BeginPlay()
 
 void UEcoAgentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// The world ends play for every actor before it deinitializes its subsystems, so the subsystem is normally here. Only a
-	// late EndPlay, from the component's own destruction after the world was cleaned up without ending play (a world that
-	// never fully began play), finds no world or no subsystem; the creature's action then gets no End.
+	// The world ends play for every actor before it deinitializes its subsystems, so the subsystem is normally here.
+	// Only a late EndPlay, from the component's own destruction after the world was cleaned up without ending play
+	// (a world that never fully began play), finds no world or no subsystem; the creature's action then gets no End.
 	UWorld* const World = GetWorld();
 	if (UEcoSimSubsystem* const Simulation = World ? World->GetSubsystem<UEcoSimSubsystem>() : nullptr)
 	{

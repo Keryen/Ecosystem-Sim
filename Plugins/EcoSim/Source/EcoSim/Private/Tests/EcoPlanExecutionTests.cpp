@@ -26,7 +26,8 @@ namespace
 		Action.TicksToFinish = TicksToFinish;
 		Action.bFails = bFails;
 		Action.Calls = &Calls;
-		// The type must be named: with a non-const argument, Make(Action) picks the forwarding overload and slices it to FEcoAction.
+		// The type must be named: with a non-const argument, Make(Action)
+		// picks the forwarding overload and slices it to FEcoAction.
 		return TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action);
 	}
 
@@ -236,8 +237,8 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Thirst, "Need.Test.Execution.Thirst");
 
 	/**
-	 * A creature whose thirst sits near Thirst, with Hydrated as its satisfied fact (threshold 0.5) and false, following
-	 * a plan of one Drink that succeeds on its first tick and makes Hydrated true.
+	 * A creature whose thirst sits near Thirst, with Hydrated as its satisfied fact (threshold 0.5)
+	 * and false, following a plan of one Drink that succeeds on its first tick and makes Hydrated true.
 	 */
 	FEcoAgentState MakeCreatureDrinking(FEcoTestActionCalls& Calls, const float Thirst)
 	{
@@ -760,7 +761,8 @@ bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(con
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 0.5, 0.1f, nullptr);
 
-	// The Drink lowers thirst while it runs and reaches 0 two ticks before it ends, as one ending on an animation would.
+	// The Drink lowers thirst while it runs and reaches 0 two ticks before it ends,
+	// as one ending on an animation would.
 	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
@@ -836,7 +838,10 @@ namespace
 		EcoPlanExecution::Abort(Context.State, Context.Now, nullptr);
 	}
 
-	/** A test action taking TicksToFinish ticks and making Hydrated true, with OnCall run inside the call that Which names. */
+	/**
+	 * A test action taking TicksToFinish ticks and making Hydrated true,
+	 * with OnCall run inside the call that Which names.
+	 */
 	TInstancedStruct<FEcoAction> MakeDrinkCalling(FEcoTestActionCalls& Calls, const int32 TicksToFinish, TFunction<void(FEcoActionContext&)> FEcoTestAction::* Which)
 	{
 		TInstancedStruct<FEcoAction> Drink = MakeActionMaking(Calls, TAG_ExecutionTest_Hydrated, TicksToFinish);
@@ -966,7 +971,8 @@ bool FEcoPlanExecutionTest_AbortFromInsideEndOfFailedAction::RunTest(const FStri
 		FEcoAgentState Rabbit;
 		if (bNeedNotRelieved)
 		{
-			// The Drink succeeds but leaves thirst above its threshold, so the executor turns its success into a failure.
+			// The Drink succeeds but leaves thirst above its threshold,
+			// so the executor turns its success into a failure.
 			Rabbit = MakeCreatureDrinking(Drink, 0.8f);
 			Rabbit.Definitions.Actions[0].GetMutable<FEcoTestAction>().OnEnd = AbortOwnCreature;
 			AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
@@ -1001,7 +1007,8 @@ bool FEcoPlanExecutionTest_FailureWithoutReasonNamesAction::RunTest(const FStrin
 	Drink.GetMutable<FEcoTestAction>().FailureReason = NAME_None;
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Drink });
 
-	// The warning names the action every time; FEcoActionResult::Failed's ensure fires once per session, so it is only swallowed.
+	// The warning names the action every time;
+	// FEcoActionResult::Failed's ensure fires once per session, so it is only swallowed.
 	AddExpectedMessagePlain(TEXT("Drink failed without a reason"), ELogVerbosity::Warning);
 	const FEnsureScope NoReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("an action failed without a reason")) != nullptr; });
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
@@ -1039,7 +1046,9 @@ bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameter
 
 namespace
 {
-	/** A creature following a one-action plan that finishes in Start, noting the locomotion Start and End were given. */
+	/**
+	 * A creature following a one-action plan that finishes in Start, noting the locomotion Start and End were given.
+	 */
 	FEcoAgentState MakeCreatureNotingLocomotion(FEcoTestActionCalls& Calls, IEcoLocomotion*& AtStart, IEcoLocomotion*& AtEnd)
 	{
 		TInstancedStruct<FEcoAction> Walk = MakeTestAction(Calls, 0);

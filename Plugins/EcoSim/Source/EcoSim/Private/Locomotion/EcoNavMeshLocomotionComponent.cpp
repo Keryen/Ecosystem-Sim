@@ -53,8 +53,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		return Id;
 	}
 
-	// The engine reports the old move's abort inside MoveTo, before returning the new id; with no id stored, that
-	// report is not taken for the new move.
+	// The engine reports the old move's abort inside MoveTo, before returning the new id;
+	// with no id stored, that report is not taken for the new move.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
 	CurrentMovePath.Reset();
 	UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
@@ -83,8 +83,9 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		// segment, so its result was reported before this locomotion knew the id.
 		if (PathFollowing->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
-			// The path the path-following component runs: set only when a move starts (RequestMove) and refilled on each
-			// repath. Read from it, not from MoveTo, which a project's controller can override without handing it back.
+			// The path the path-following component runs: set only when a move starts (RequestMove)
+			// and refilled on each repath. Read from it, not from MoveTo,
+			// which a project's controller can override without handing it back.
 			CurrentMove = Id;
 			CurrentRequestId = Result.MoveId;
 			CurrentMoveRequest = MoveRequest;
@@ -159,9 +160,9 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		return FEcoReachablePoint{ .FailureReason = Problem };
 	}
 
-	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery), so a point found
-	// here is one its MoveTo reaches; the engine searches outwards from the creature's polygon, so the point is connected.
-	// CheckSetup has found the NavMesh.
+	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery),
+	// so a point found here is one its MoveTo reaches; the engine searches outwards
+	// from the creature's polygon, so the point is connected. CheckSetup has found the NavMesh.
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Pawn->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
@@ -189,8 +190,9 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else
 	{
-		// Pathfinding finds the creature's polygon only within the NavMesh's default query extent (InitPathfinding), but the
-		// random point search looks any distance above or below it, so it starts from the creature's projected position.
+		// Pathfinding finds the creature's polygon only within the NavMesh's default query extent (InitPathfinding),
+		// but the random point search looks any distance above or below it,
+		// so it starts from the creature's projected position.
 		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
 		FNavLocation Start;
 		if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
@@ -198,10 +200,10 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 			return FEcoReachablePoint{ .FailureReason = EcoNavMeshFailure::OffNavMesh };
 		}
 
-		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle), so on large flat polygons
-		// a small circle is often missed: on open ground one query misses 300 cm about half the time, 1000 cm 1 in 100.
-		// A point the creature already stands at, as the engine's already-at-goal check on a default move says, would end
-		// that move without a step, so it is skipped too.
+		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle),
+		// so on large flat polygons a small circle is often missed: on open ground one query misses 300 cm
+		// about half the time, 1000 cm 1 in 100. A point the creature already stands at, as the engine's
+		// already-at-goal check on a default move says, would end that move without a step, so it is skipped too.
 		constexpr int32 Attempts = 8;
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
@@ -225,8 +227,8 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 TOptional<FVector> UEcoNavMeshLocomotionComponent::GetLocation() const
 {
-	// The pawn's own, as everywhere in this locomotion: the controller's reads (0,0,0) without a pawn, and while it possesses
-	// one, until it sets it (AController::OnPossess calls PossessedBy before SetPawn).
+	// The pawn's own, as everywhere in this locomotion: the controller's reads (0,0,0) without a pawn,
+	// and while it possesses one, until it sets it (AController::OnPossess calls PossessedBy before SetPawn).
 	const APawn* const Pawn = Cast<APawn>(GetOwner());
 	return Pawn ? Pawn->GetNavAgentLocation() : TOptional<FVector>();
 }
@@ -247,9 +249,9 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
 	const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
 
-	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would, so both ends are
-	// looked for first. Pathfinding looks in the default extent raised by the NavMesh's height compensation
-	// (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
+	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would,
+	// so both ends are looked for first. Pathfinding looks in the default extent raised by the NavMesh's height
+	// compensation (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
 	FNavLocation OnNavMesh;
 	if (!NavData->ProjectPoint(Origin, OnNavMesh, NavData->GetDefaultQueryExtent(), Filter, Controller))
 	{
@@ -261,10 +263,10 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoNavMeshFailure::TargetOffNavMesh };
 	}
 
-	// Hierarchical tests whether both ends are connected through NavMesh clusters, with no node budget, when the filter is
-	// the NavMesh's default one, which the query gets when the controller has no filter class; with another filter it
-	// searches a full path (ARecastNavMesh::TestHierarchicalPath). Compiled without cluster links, hierarchical fails every
-	// test, so a full search is used. A partial path counts as none.
+	// Hierarchical tests whether both ends are connected through NavMesh clusters, with no node budget,
+	// when the filter is the NavMesh's default one, which the query gets when the controller has no filter class;
+	// with another filter it searches a full path (ARecastNavMesh::TestHierarchicalPath). Compiled without
+	// cluster links, hierarchical fails every test, so a full search is used. A partial path counts as none.
 #if WITH_NAVMESH_CLUSTER_LINKS
 	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Hierarchical;
 #else
@@ -338,11 +340,11 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	MovingController.Reset();
 	UnbindMoveEvents();
 
-	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed target
-	// walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. Its own rule, success on
-	// a path that is not partial (UPathFollowingComponent::OnPathFinished), is read from this move's path: the component's
-	// copy may already describe a move another listener of this result started. Within the radius it still counts as
-	// arrived, as the next order's already-at-goal check would say.
+	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
+	// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. Its own rule,
+	// success on a path that is not partial (UPathFollowingComponent::OnPathFinished), is read from this move's path:
+	// the component's copy may already describe a move another listener of this result started.
+	// Within the radius it still counts as arrived, as the next order's already-at-goal check would say.
 	FEcoMoveStatus Final = ToMoveStatus(Result);
 	const UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get();
 	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && MovePath.IsValid() && MovePath->IsPartial();
@@ -448,16 +450,17 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	}
 	else if (!GetWorld()->GetNavigationSystem())
 	{
-		// Without one, the engine's MoveTo replaces the destination with the world origin: a creature standing there reads
-		// as arrived, and anywhere else the move fails with no reason given.
+		// Without one, the engine's MoveTo replaces the destination with the world origin:
+		// a creature standing there reads as arrived, and anywhere else the move fails with no reason given.
 		Reason = EcoNavMeshFailure::NoNavigation;
 		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}
 	else if (const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Pawn->GetNavAgentLocation()))
 	{
-		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing. The engine falls
-		// back to the best-fitting or main NavMesh, even one built for a smaller agent, so only a world with none gets here.
+		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing.
+		// The engine falls back to the best-fitting or main NavMesh,
+		// even one built for a smaller agent, so only a world with none gets here.
 		Reason = EcoNavMeshFailure::NoNavMesh;
 		Problem = TEXT("its world has no NavMesh, or the streamed level that holds it has not loaded yet. Place a Nav Mesh Bounds Volume over the ground it walks on.");
 	}

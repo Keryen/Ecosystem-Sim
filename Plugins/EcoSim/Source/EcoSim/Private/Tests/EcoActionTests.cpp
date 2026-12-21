@@ -15,7 +15,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FailureWithoutReasonIsRep
 
 bool FEcoActionTest_FailureWithoutReasonIsReported::RunTest(const FString& Parameters)
 {
-	// Handles only the missing-reason ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// Handles only the missing-reason ensure, so any other still fails the test.
+	// It fires once per session, so its count is not checked.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("without a reason")) != nullptr; });
 	const FEcoActionResult Silent = FEcoActionResult::Failed(NAME_None);
 

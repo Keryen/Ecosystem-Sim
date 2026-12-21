@@ -67,7 +67,8 @@ namespace
 			return TEXT("the creature has no goals");
 		}
 
-		// Every re-score ranks every goal, so an empty ranking means the first re-score, staggered after creation, has not come yet.
+		// Every re-score ranks every goal, so an empty ranking means the first re-score,
+		// staggered after creation, has not come yet.
 		const TArray<FEcoGoalScore>& Ranked = State.LastEvaluation.Ranked;
 		if (Ranked.IsEmpty())
 		{
@@ -184,7 +185,8 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
 		Line.Selection = Selection ? DescribeSelection(Targets, *Selection) : FString(TEXT("not selected yet"));
 
-		// Actions use the running plan's target, which a later selection does not change, so it is shown when it differs.
+		// Actions use the running plan's target,
+		// which a later selection does not change, so it is shown when it differs.
 		const FEcoTargetHandle Held = bPlanRunning && Plan.Targets.IsValidIndex(Set) ? Plan.Targets[Set] : FEcoTargetHandle();
 		Line.bPlanHoldsSelection = Held.IsSet() && Line.bChosen && Held == Selection->Target;
 		if (Held.IsSet() && !Line.bPlanHoldsSelection)

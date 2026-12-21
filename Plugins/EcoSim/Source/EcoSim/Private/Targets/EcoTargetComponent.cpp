@@ -20,9 +20,9 @@ const FEcoTargetHandle& UEcoTargetComponent::GetTargetHandle() const
 
 void UEcoTargetComponent::UpdateLocation()
 {
-	// Without a handle there is nothing to move: BeginPlay added no target (it warned for a missing kind; a
-	// world without the EcoSim subsystem adds none, silently), has not run yet and will copy the location itself, or
-	// EndPlay removed the target.
+	// Without a handle there is nothing to move: BeginPlay added no target (it warned for a missing kind;
+	// a world without the EcoSim subsystem adds none, silently),
+	// has not run yet and will copy the location itself, or EndPlay removed the target.
 	if (!TargetHandle.IsSet())
 	{
 		return;
@@ -53,7 +53,8 @@ void UEcoTargetComponent::BeginPlay()
 
 void UEcoTargetComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// As for the agent component: a late EndPlay, after the world was cleaned up without ending play, finds no subsystem.
+	// As for the agent component: a late EndPlay,
+	// after the world was cleaned up without ending play, finds no subsystem.
 	UWorld* const World = GetWorld();
 	if (UEcoSimSubsystem* const Simulation = World ? World->GetSubsystem<UEcoSimSubsystem>() : nullptr)
 	{

@@ -154,7 +154,8 @@ bool FEcoAgentStore::MustWaitForActionCall(const int32 Index) const
 
 void FEcoAgentStore::ApplyPending()
 {
-	// A creature still inside one of its action calls stays listed, and is freed by the first apply that finds it out of the call.
+	// A creature still inside one of its action calls stays listed,
+	// and is freed by the first apply that finds it out of the call.
 	TArray<FEcoAgentHandle> StillInCall;
 	for (const FEcoAgentHandle& Handle : PendingRemovals)
 	{
@@ -169,7 +170,8 @@ void FEcoAgentStore::ApplyPending()
 
 	PendingRemovals = MoveTemp(StillInCall);
 
-	// Creating a creature can grow the array and move every slot, so adds wait while a kept creature's call may still run.
+	// Creating a creature can grow the array and move every slot,
+	// so adds wait while a kept creature's call may still run.
 	if (MustAddWait())
 	{
 		return;
@@ -192,8 +194,8 @@ void FEcoAgentStore::ApplyPending()
 
 void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// Slots removed during a hold stay in use until it returns, or until a later hold for a creature that was inside an
-	// action call then.
+	// Slots removed during a hold stay in use until it returns,
+	// or until a later hold for a creature that was inside an action call then.
 	for (FSlot& Slot : Slots)
 	{
 		if (Slot.bInUse)

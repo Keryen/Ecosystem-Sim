@@ -10,7 +10,10 @@
 
 namespace
 {
-	/** Selects a target for each of the creature's kinds; returns true if any kind's outcome differs from the last selection. */
+	/**
+	 * Selects a target for each of the creature's kinds;
+	 * returns true if any kind's outcome differs from the last selection.
+	 */
 	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets)
 	{
 		const TArray<FGameplayTagContainer>& Kinds = State.Planning.TargetKinds;
@@ -40,8 +43,8 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation);
 
-	// While retrying, every kind is selected again at each update, and a changed outcome re-scores now, reusing this
-	// selection.
+	// While retrying, every kind is selected again at each update,
+	// and a changed outcome re-scores now, reusing this selection.
 	const bool bRetry = Targets && IsRetryingSelection(State);
 	if (bRetry && SelectTargets(State, *Targets))
 	{
@@ -72,10 +75,12 @@ bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle
 	bool bWasFound = false;
 	bool bRemoved = false;
 
-	// Changes the creature's End asks for wait until the outermost removal or loop returns, so its slot never moves under it.
+	// Changes the creature's End asks for wait until the outermost
+	// removal or loop returns, so its slot never moves under it.
 	Store.HoldChanges([&]
 	{
-		// A creature added during this hold is not found yet, so it has no action to end, but Store.Remove still cancels it.
+		// A creature added during this hold is not found yet,
+		// so it has no action to end, but Store.Remove still cancels it.
 		FEcoAgentState* const State = Store.Find(Handle);
 		bWasFound = State != nullptr;
 		if (State)

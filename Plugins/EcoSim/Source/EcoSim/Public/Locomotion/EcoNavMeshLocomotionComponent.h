@@ -31,13 +31,23 @@ namespace EcoNavMeshFailure
 	/** The world has no navigation system, so the engine cannot find paths in it. */
 	ECOSIM_API extern const FName NoNavigation;
 
-	/** The world has no NavMesh: none was placed, or the streamed level that holds it has not loaded yet. With one built for another agent size, the engine uses that one instead. */
+	/**
+	 * The world has no NavMesh: none was placed, or the streamed level that holds it has not loaded yet.
+	 * With one built for another agent size, the engine uses that one instead.
+	 */
 	ECOSIM_API extern const FName NoNavMesh;
 
-	/** The creature stands where its NavMesh does not reach (too far above, below or beside it, or on ground its controller's filter forbids), so no path can start from there. */
+	/**
+	 * The creature stands where its NavMesh does not reach (too far above, below or beside it,
+	 * or on ground its controller's filter forbids), so no path can start from there.
+	 */
 	ECOSIM_API extern const FName OffNavMesh;
 
-	/** The point to reach lies where the creature's NavMesh does not reach (beyond the NavMesh's Default Query Extent, by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids), so no path can end there. Put the target's pivot on walkable ground. */
+	/**
+	 * The point to reach lies where the creature's NavMesh does not reach (beyond the NavMesh's Default Query Extent,
+	 * by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids),
+	 * so no path can end there. Put the target's pivot on walkable ground.
+	 */
 	ECOSIM_API extern const FName TargetOffNavMesh;
 }
 
@@ -60,24 +70,49 @@ public:
 	virtual void Stop(const FEcoMoveId Id) override;
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 
-	/** The pawn's own nav agent location: a Character's feet, another pawn's pivot lowered by its Base Eye Height; unset on an actor that is not a pawn. */
+	/**
+	 * The pawn's own nav agent location: a Character's feet,
+	 * another pawn's pivot lowered by its Base Eye Height; unset on an actor that is not a pawn.
+	 */
 	virtual TOptional<FVector> GetLocation() const override;
 
-	/** Tests a path on the NavMesh and with the filter the controller's moves use. With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters, which is cheaper but skips the node budget a move's search has, so a move may still fail NoPath; with a filter of the controller's own, it searches a full path. */
+	/**
+	 * Tests a path on the NavMesh and with the filter the controller's moves use.
+	 * With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters,
+	 * which is cheaper but skips the node budget a move's search has, so a move may still fail NoPath;
+	 * with a filter of the controller's own, it searches a full path.
+	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
 
-	/** How this locomotion reads the result the engine's path following ends a move with: Arrived, or Failed with the reason the debugger shows. */
+	/**
+	 * How this locomotion reads the result the engine's path following ends a move with:
+	 * Arrived, or Failed with the reason the debugger shows.
+	 */
 	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);
 
-	/** The gait of the move in progress, for the animation to pick how the creature moves; empty when it is not moving or the move gave none. */
+	/**
+	 * The gait of the move in progress, for the animation to pick how the creature moves;
+	 * empty when it is not moving or the move gave none.
+	 */
 	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
 	FGameplayTag GetCurrentGait() const;
 
-	/** How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet, another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot; that point must be within about the moving creature's half-height above or below its feet. Bumping into a target also counts as arrived, unless the target has moved where no path reaches it. For an actor whose pivot is off walkable ground, move to a chosen point on the ground. */
+	/**
+	 * How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body
+	 * (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet,
+	 * another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot;
+	 * that point must be within about the moving creature's half-height above or below its feet.
+	 * Bumping into a target also counts as arrived, unless the target has moved where no path reaches it.
+	 * For an actor whose pivot is off walkable ground, move to a chosen point on the ground.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
 	float DefaultAcceptanceRadius = 50.f;
 
-	/** Whether arrival counts the creature's size: on, the acceptance radius is measured from the edge of its body (its capsule's radius); off, from its centre, so it walks closer by its radius. Only arrival: how far paths keep from walls is the NavMesh's agent radius, in Project Settings > Navigation System > Supported Agents. */
+	/**
+	 * Whether arrival counts the creature's size: on, the acceptance radius is measured from the edge of its body
+	 * (its capsule's radius); off, from its centre, so it walks closer by its radius. Only arrival: how far paths
+	 * keep from walls is the NavMesh's agent radius, in Project Settings > Navigation System > Supported Agents.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Locomotion")
 	bool bUseAgentRadius = true;
 
@@ -109,10 +144,16 @@ private:
 	/** Stops the AI controller's move this locomotion started, if it is still the current one, and forgets it. */
 	void StopControllerMove();
 
-	/** Why the creature cannot move or find points, warned once per reason; None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller. */
+	/**
+	 * Why the creature cannot move or find points, warned once per reason;
+	 * None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller.
+	 */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
 
-	/** The AI move request this locomotion sends for a move to Goal: arrival within AcceptanceRadius, the controller's default filter, no partial paths. */
+	/**
+	 * The AI move request this locomotion sends for a move to Goal:
+	 * arrival within AcceptanceRadius, the controller's default filter, no partial paths.
+	 */
 	FAIMoveRequest MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
 
 	/** The id rules every locomotion shares. */
@@ -127,7 +168,10 @@ private:
 	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
 	FAIMoveRequest CurrentMoveRequest;
 
-	/** The path of the move in progress, which the engine refills on each repath, to tell when it ends whether it was partial. */
+	/**
+	 * The path of the move in progress, which the engine refills on each repath,
+	 * to tell when it ends whether it was partial.
+	 */
 	FNavPathSharedPtr CurrentMovePath;
 
 	/** The controller running the move in progress. */

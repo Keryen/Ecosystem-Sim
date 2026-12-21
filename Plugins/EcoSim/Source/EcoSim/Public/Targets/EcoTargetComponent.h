@@ -20,7 +20,9 @@ class ECOSIM_API UEcoTargetComponent : public UActorComponent
 public:
 	UEcoTargetComponent();
 
-	/** This target's handle in the world's EcoSim subsystem; unset before BeginPlay, after EndPlay, and with no Kind. */
+	/**
+	 * This target's handle in the world's EcoSim subsystem; unset before BeginPlay, after EndPlay, and with no Kind.
+	 */
 	const FEcoTargetHandle& GetTargetHandle() const;
 
 	/**
@@ -32,9 +34,9 @@ public:
 	void UpdateLocation();
 
 	/**
-	 * What kind of target this is. Creatures go to targets of the kind their actions name. Add your own kinds under
-	 * Target in the project's gameplay tags. Without a kind, the actor is not a target. Read once, when the actor
-	 * begins play.
+	 * What kind of target this is. Creatures go to targets of the kind their actions name.
+	 * Add your own kinds under Target in the project's gameplay tags.
+	 * Without a kind, the actor is not a target. Read once, when the actor begins play.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTag Kind;

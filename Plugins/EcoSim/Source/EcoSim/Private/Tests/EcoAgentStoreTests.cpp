@@ -361,7 +361,8 @@ bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Pa
 	bool bStrangerRemoved = true;
 	Store.ForEach([&](FEcoAgentState&)
 	{
-		// A handle the store never gave out, with the egg's slot but another generation, as one from another world's store could be.
+		// A handle the store never gave out, with the egg's slot but another generation,
+		// as one from another world's store could be.
 		Egg = Store.Add({}, 0.0);
 		bStrangerRemoved = Store.Remove({ Egg.Index, Egg.Generation + 1 });
 	});

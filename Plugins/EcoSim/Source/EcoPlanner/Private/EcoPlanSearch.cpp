@@ -26,7 +26,10 @@ namespace
 		}
 	};
 
-	/** True when every id is within the registry's capacity, 0 to MaxFacts - 1; an id outside it is unknown and can never become true. */
+	/**
+	 * True when every id is within the registry's capacity, 0 to MaxFacts - 1;
+	 * an id outside it is unknown and can never become true.
+	 */
 	bool AreAllKnown(const TConstArrayView<FEcoFactId> Facts)
 	{
 		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
@@ -52,8 +55,8 @@ namespace
 	};
 
 	/**
-	 * Lowest possible cost of the facts still wrong now: each part counts the facts one kind of change must fix, times the
-	 * cheapest cost per fact of that change. Neither part overestimates, so neither does the larger.
+	 * Lowest possible cost of the facts still wrong now: each part counts the facts one kind of change must fix,
+	 * times the cheapest cost per fact of that change. Neither part overestimates, so neither does the larger.
 	 */
 	float Heuristic(const uint64 NeededTrue, const uint64 NeededFalse, const uint64 Current, const FCostPerFact& CostPerFact)
 	{
@@ -80,7 +83,10 @@ namespace
 		return MakesANeededFactRight(Masks, NeededTrue, NeededFalse) && !MakesANeededFactWrong(Masks, NeededTrue, NeededFalse);
 	}
 
-	/** Facts needed true before the action, so that NeededTrue holds after it. Facts true now stay needed: an earlier action could still make them false. */
+	/**
+	 * Facts needed true before the action, so that NeededTrue holds after it.
+	 * Facts true now stay needed: an earlier action could still make them false.
+	 */
 	uint64 RegressNeededTrue(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue)
 	{
 		return (NeededTrue & ~Masks.EffectsTrue) | Masks.PreconditionsTrue;

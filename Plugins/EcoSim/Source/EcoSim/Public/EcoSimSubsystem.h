@@ -20,25 +20,26 @@ class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
 
 public:
 	/**
-	 * Adds a creature of the given kind, its needs starting now and its first goal re-score staggered, and returns its
-	 * handle. Added during the subsystem's tick or a removal, the creature exists only once that ends. While a creature
-	 * removed during its own action call waits to be freed, an add outside the tick waits too, until the next tick or
-	 * RemoveAgent after that call returns; its handle finds nothing until then. Locomotion is what moves the creature, a
-	 * component on its actor; a creature that never moves has none.
+	 * Adds a creature of the given kind, its needs starting now and its first goal re-score staggered,
+	 * and returns its handle. Added during the subsystem's tick or a removal, the creature exists only once that ends.
+	 * While a creature removed during its own action call waits to be freed, an add outside the tick waits too,
+	 * until the next tick or RemoveAgent after that call returns; its handle finds nothing until then.
+	 * Locomotion is what moves the creature, a component on its actor; a creature that never moves has none.
 	 */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr);
 
 	/**
-	 * Removes the creature, first ending its running action as aborted so the action can release what it holds. Returns
-	 * true if the handle named a living creature when the call began, or a creature whose add still waits (added during
-	 * the current tick or removal, or while a removed creature waits to be freed), which it cancels; false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
+	 * Removes the creature, first ending its running action as aborted so the action can release what it holds.
+	 * Returns true if the handle named a living creature when the call began, or a creature whose add still waits
+	 * (added during the current tick or removal, or while a removed creature waits to be freed), which it cancels;
+	 * false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
 	 */
 	bool RemoveAgent(const FEcoAgentHandle& Handle);
 
 	/**
-	 * The creature's state, or nullptr if the handle finds nothing. The pointer can die at the next AddAgent outside the
-	 * subsystem's tick, and when the tick or an outermost RemoveAgent returns, as creatures added meanwhile join then.
-	 * Keep handles, not pointers.
+	 * The creature's state, or nullptr if the handle finds nothing. The pointer can die at the next
+	 * AddAgent outside the subsystem's tick, and when the tick or an outermost RemoveAgent returns,
+	 * as creatures added meanwhile join then. Keep handles, not pointers.
 	 */
 	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
@@ -52,7 +53,10 @@ public:
 	/** Moves the target to Location; true if the handle named one. Targets never follow their actors on their own. */
 	bool SetTargetLocation(const FEcoTargetHandle& Handle, const FVector& Location);
 
-	/** The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget, and when that target is removed: keep handles, not pointers. */
+	/**
+	 * The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget,
+	 * and when that target is removed: keep handles, not pointers.
+	 */
 	const FEcoTarget* FindTarget(const FEcoTargetHandle& Handle) const;
 
 #if WITH_ECOSIM_DEBUG

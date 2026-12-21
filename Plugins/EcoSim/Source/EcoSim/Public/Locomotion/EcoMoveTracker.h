@@ -17,9 +17,10 @@ struct ECOSIM_API FEcoMoveTracker
 	FEcoMoveId Begin();
 
 	/**
-	 * Ends the move with this id as arrived if it is the current move and still moving, and returns true; otherwise does
-	 * nothing and returns false, so the first result stands and a result for an older move cannot end a newer one. A
-	 * default id or an id past the latest is refused with a warning and an ensure: the locomotion has lost its move's id.
+	 * Ends the move with this id as arrived if it is the current move and still moving, and returns true;
+	 * otherwise does nothing and returns false, so the first result stands and a result
+	 * for an older move cannot end a newer one. A default id or an id past the latest
+	 * is refused with a warning and an ensure: the locomotion has lost its move's id.
 	 */
 	bool Arrive(const FEcoMoveId Id);
 
@@ -27,9 +28,9 @@ struct ECOSIM_API FEcoMoveTracker
 	bool Fail(const FEcoMoveId Id, const FName Reason);
 
 	/**
-	 * If Id is the current move and still moving, ends it as stopped and returns true, so the caller halts the creature;
-	 * otherwise does nothing and returns false. A default id names no move and is ignored, since an action that never
-	 * ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
+	 * If Id is the current move and still moving, ends it as stopped and returns true, so the caller halts the
+	 * creature; otherwise does nothing and returns false. A default id names no move and is ignored, since an action
+	 * that never ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
 	 */
 	bool Stop(const FEcoMoveId Id);
 

@@ -5,7 +5,10 @@
 #include "Containers/Array.h"
 #include "EcoPlanAction.h"
 
-/** Whether Plan records traces; off in Shipping builds. To change it, define it for every module in a Build.cs: Plan is compiled once, so setting it in one file has no effect on it. */
+/**
+ * Whether Plan records traces; off in Shipping builds. To change it, define it for every module in a Build.cs:
+ * Plan is compiled once, so setting it in one file has no effect on it.
+ */
 #ifndef ECOPLANNER_WITH_TRACE
 #define ECOPLANNER_WITH_TRACE !UE_BUILD_SHIPPING
 #endif
@@ -25,10 +28,16 @@ enum class EEcoTraceEvent : uint8
 	/** An action failed FEcoPlanRequest::WorldCheck; the entry holds the node it was tried on. */
 	FailedWorldCheck,
 
-	/** An action makes a needed fact right but another needed fact wrong, so it was not applied; the entry holds the node it was tried on. */
+	/**
+	 * An action makes a needed fact right but another needed fact wrong,
+	 * so it was not applied; the entry holds the node it was tried on.
+	 */
 	UndoesNeededFact,
 
-	/** A child was not added: it would need a fact both true and false. The entry holds the child; the fact is set in both masks. */
+	/**
+	 * A child was not added: it would need a fact both true and false.
+	 * The entry holds the child; the fact is set in both masks.
+	 */
 	NeedsFactBothWays,
 };
 

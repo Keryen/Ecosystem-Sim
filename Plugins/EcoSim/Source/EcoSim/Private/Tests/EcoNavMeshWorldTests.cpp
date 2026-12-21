@@ -23,9 +23,9 @@ namespace
 	constexpr double StoppedDrift = 20.0;
 
 	/**
-	 * The creature's radius as the engine's reach test counts it: a character's capsule radius of 34, times 1.1. A
-	 * creature arrives within the acceptance radius plus this, and walks at most 20 cm a tick, so it stops in the last
-	 * 20 cm before that limit.
+	 * The creature's radius as the engine's reach test counts it: a character's capsule radius of 34,
+	 * times 1.1. A creature arrives within the acceptance radius plus this,
+	 * and walks at most 20 cm a tick, so it stops in the last 20 cm before that limit.
 	 */
 	constexpr double ReachRadius = 34.0 * 1.1;
 
@@ -299,7 +299,8 @@ bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parame
 
 	const FEcoMoveId Id = Legs->MoveTo(ToFriend);
 
-	// With radius 0 the reach test needs the centres 37.4 cm apart, but the two capsules touch at 68: only the bump ends it.
+	// With radius 0 the reach test needs the centres 37.4 cm apart,
+	// but the two capsules touch at 68: only the bump ends it.
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("Bumping into the target counts as arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	return true;
@@ -312,8 +313,8 @@ bool FEcoNavMeshWorldTest_TargetRadiusIsNotAdded::RunTest(const FString& Paramet
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// 105 cm apart: outside the default radius plus the mover's reach (87.4), inside it plus the target's capsule radius
-	// too (121.4). The engine adds a target's radius only when it checks whether a move starts at its goal.
+	// 105 cm apart: outside the default radius plus the mover's reach (87.4), inside it plus the target's capsule
+	// radius too (121.4). The engine adds a target's radius only when it checks whether a move starts at its goal.
 	const ACharacter* const Friend = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(105.0, 0.0), FRotator::ZeroRotator);
 	FEcoMoveRequest ToFriend;
 	ToFriend.SetTargetActor(Friend);
@@ -481,8 +482,8 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	for (int32 Query = 0; Query < 20; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
-		// One engine query misses 500 cm about 1 time in 6 on this ground, so twenty in a row show the query is retried,
-		// though not how often.
+		// One engine query misses 500 cm about 1 time in 6 on this ground,
+		// so twenty in a row show the query is retried, though not how often.
 		if (!TestTrue(TEXT("Open ground always has a point"), Point.Location.IsSet()))
 		{
 			return true;
@@ -508,7 +509,8 @@ bool FEcoNavMeshWorldTest_RandomPointsAreReachable::RunTest(const FString& Param
 	const FVector Island = EcoSimTests::FNavMeshTestWorld::IslandCentre();
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(Island.X, Island.Y));
 
-	// The circle covers far more of the main ground than of the island, so points merely on NavMesh would mostly land there.
+	// The circle covers far more of the main ground than of the island,
+	// so points merely on NavMesh would mostly land there.
 	for (int32 Query = 0; Query < 10; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(2000.f);
@@ -532,8 +534,8 @@ bool FEcoNavMeshWorldTest_RandomPointUsesControllerFilter::RunTest(const FString
 
 	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
 
-	// The filter forbids even the polygon under the creature, so it stands off the NavMesh it may use, as pathfinding
-	// would find too.
+	// The filter forbids even the polygon under the creature,
+	// so it stands off the NavMesh it may use, as pathfinding would find too.
 	TestFalse(TEXT("The controller's filter forbids all ordinary NavMesh, so no point is found"), Point.Location.IsSet());
 	TestEqual(TEXT("With OffNavMesh, since the filter forbids where it stands"), Point.FailureReason, EcoNavMeshFailure::OffNavMesh);
 	return true;
@@ -697,8 +699,8 @@ bool FEcoNavMeshWorldTest_RadiusWithinArrivalSaysWhy::RunTest(const FString& Par
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// Every point within this radius is within the default arrival: 50 cm plus the creature's reach. A designer's radius,
-	// so a warning, once per creature.
+	// Every point within this radius is within the default arrival:
+	// 50 cm plus the creature's reach. A designer's radius, so a warning, once per creature.
 	const float Radius = Legs->DefaultAcceptanceRadius + ReachRadius - 5.0;
 	AddExpectedMessagePlain(TEXT("lies where it already counts as arrived"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	for (int32 Query = 0; Query < 20; ++Query)

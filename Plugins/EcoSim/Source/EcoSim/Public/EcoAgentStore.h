@@ -20,28 +20,30 @@ class FReferenceCollector;
 struct ECOSIM_API FEcoAgentStore
 {
 	/**
-	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot, and
-	 * returns its handle. While changes are held (during ForEach or a removal) the handle is returned at once but the
-	 * creature is created when the outermost hold returns, so the handle finds nothing until then. Adds also wait while a
-	 * creature removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it.
-	 * Locomotion is what moves the creature, kept in its state (a creature that never moves has none), also when the add waits.
+	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot,
+	 * and returns its handle. While changes are held (during ForEach or a removal)
+	 * the handle is returned at once but the creature is created when the outermost hold returns,
+	 * so the handle finds nothing until then. Adds also wait while a creature removed inside one of its own
+	 * action calls waits to be freed (see Remove), until a hold frees it. Locomotion is what moves the creature,
+	 * kept in its state (a creature that never moves has none), also when the add waits.
 	 */
 	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr);
 
 	/**
-	 * Removes the creature; true if this call removed it. While changes are held it is no longer found, counted or
-	 * visited from then on, but its state stays in place until the outermost hold returns, so an action still running on
-	 * it is safe; removing one whose add still waits cancels it. Its slot is reused by a later Add. A creature
-	 * inside one of its action calls is never freed or moved: removed outside a hold, it raises an ensure and waits for
-	 * the next hold to free it, and every add waits with it, as action calls belong inside a hold. Removing it again
-	 * meanwhile returns false. Use EcoAgentUpdate::Remove, which also ends the creature's
-	 * running action; this never does.
+	 * Removes the creature; true if this call removed it. While changes are held it is no longer found,
+	 * counted or visited from then on, but its state stays in place until the outermost hold returns,
+	 * so an action still running on it is safe; removing one whose add still waits cancels it.
+	 * Its slot is reused by a later Add. A creature inside one of its action calls is never freed or moved:
+	 * removed outside a hold, it raises an ensure and waits for the next hold to free it,
+	 * and every add waits with it, as action calls belong inside a hold. Removing it again meanwhile returns false.
+	 * Use EcoAgentUpdate::Remove, which also ends the creature's running action; this never does.
 	 */
 	bool Remove(const FEcoAgentHandle& Handle);
 
 	/**
-	 * The creature's state, or nullptr if the handle is default, out of range or from a removed creature. Valid until the
-	 * next Add outside a hold, or until the outermost hold returns; keep the handle, not the pointer, between calls.
+	 * The creature's state, or nullptr if the handle is default,
+	 * out of range or from a removed creature. Valid until the next Add outside a hold,
+	 * or until the outermost hold returns; keep the handle, not the pointer, between calls.
 	 */
 	FEcoAgentState* Find(const FEcoAgentHandle& Handle);
 	const FEcoAgentState* Find(const FEcoAgentHandle& Handle) const;
@@ -56,14 +58,16 @@ struct ECOSIM_API FEcoAgentStore
 	void HoldChanges(const TFunctionRef<void()> Body);
 
 	/**
-	 * Calls Visit on every creature in the store, in slot order, then applies the additions and removals Visit asked for.
-	 * Must not run while changes are held (inside another ForEach or a removal); it then logs a warning, raises an ensure and does nothing.
+	 * Calls Visit on every creature in the store, in slot order, then applies the additions and removals
+	 * Visit asked for. Must not run while changes are held (inside another ForEach or a removal);
+	 * it then logs a warning, raises an ensure and does nothing.
 	 */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 
 	/**
-	 * Reports the objects every creature refers to, so the garbage collector keeps them. This includes creatures removed
-	 * but not freed yet (their action may still run) and creatures whose add waits (created from their definitions later).
+	 * Reports the objects every creature refers to, so the garbage collector keeps them.
+	 * This includes creatures removed but not freed yet (their action may still run)
+	 * and creatures whose add waits (created from their definitions later).
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
 
@@ -80,7 +84,10 @@ private:
 		/** True while a creature occupies the slot, so iteration skips free slots. */
 		bool bInUse = false;
 
-		/** True once its creature is removed but not freed yet (changes held, or inside its own action call): no longer found or visited. */
+		/**
+		 * True once its creature is removed but not freed yet (changes held,
+		 * or inside its own action call): no longer found or visited.
+		 */
 		bool bRemoving = false;
 	};
 
@@ -109,7 +116,10 @@ private:
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);
 
-	/** Applies the additions and removals asked for while changes were held; a creature still inside an action call stays listed, and adds wait with it. */
+	/**
+	 * Applies the additions and removals asked for while changes were held;
+	 * a creature still inside an action call stays listed, and adds wait with it.
+	 */
 	void ApplyPending();
 
 	/**
@@ -143,7 +153,10 @@ private:
 	/** Creatures added while adds must wait (MustAddWait), in the order of the slots they will occupy. */
 	TArray<FPendingAdd> PendingAdds;
 
-	/** Creatures removed while changes are held, and ones removed inside their own action call, which wait for the next hold. */
+	/**
+	 * Creatures removed while changes are held,
+	 * and ones removed inside their own action call, which wait for the next hold.
+	 */
 	TArray<FEcoAgentHandle> PendingRemovals;
 
 	/** Holds running now, nested ones included; changes are applied when it falls back to 0. */

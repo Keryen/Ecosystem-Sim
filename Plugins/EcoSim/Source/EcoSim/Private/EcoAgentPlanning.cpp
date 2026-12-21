@@ -9,10 +9,10 @@
 namespace
 {
 	/**
-	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept as INDEX_NONE,
-	 * an unknown fact: the planner can never make it true, so an action or goal needing it is unusable, where dropping it
-	 * would make that action or goal easier. It is reported unless Reported already holds it, then added to Reported, so
-	 * a tag named in several lists is reported once per build.
+	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept
+	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
+	 * where dropping it would make that action or goal easier. It is reported unless Reported already holds it,
+	 * then added to Reported, so a tag named in several lists is reported once per build.
 	 */
 	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags, FGameplayTagContainer& Reported)
 	{
@@ -104,7 +104,8 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
 		if (Action->Cost <= 0.f)
 		{
-			// The planner also warns at every search it skips the action in; this one gives the cost, when the creature is set up.
+			// The planner also warns at every search it skips the action in;
+			// this one gives the cost, when the creature is set up.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 
@@ -114,8 +115,8 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 
-		// Copied through AddTag, which drops repeated and empty tags: the engine's set equality holds both ways only
-		// for sets without repeats.
+		// Copied through AddTag, which drops repeated and empty tags:
+		// the engine's set equality holds both ways only for sets without repeats.
 		FGameplayTagContainer Kinds;
 		for (const FGameplayTag& Kind : Action->TargetKinds)
 		{

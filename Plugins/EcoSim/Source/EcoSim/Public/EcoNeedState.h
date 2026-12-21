@@ -17,7 +17,10 @@ struct ECOSIM_API FEcoNeedState
 	/** The deficit at Now: the stored value moved by the rate since the last change, clamped to 0-1. */
 	float GetValue(const double Now) const;
 
-	/** Lowers the deficit by Amount at Now (a negative Amount raises it); the result stays in 0-1 and the rate is unchanged. */
+	/**
+	 * Lowers the deficit by Amount at Now (a negative Amount raises it);
+	 * the result stays in 0-1 and the rate is unchanged.
+	 */
 	void Reduce(const float Amount, const double Now);
 
 	/** Changes the rate from Now on; the value at Now is unchanged. */

@@ -48,7 +48,10 @@ struct FEcoTestActionInstanceData
 	TObjectPtr<UObject> Held;
 };
 
-/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. Exists only in builds with tests, hidden from the editor's struct pickers. */
+/**
+ * Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call.
+ * Exists only in builds with tests, hidden from the editor's struct pickers.
+ */
 USTRUCT(meta = (Hidden))
 struct FEcoTestAction : public FEcoAction
 {
@@ -105,7 +108,9 @@ struct FEcoTestAction : public FEcoAction
 	/** Where the calls are counted; owned by the test, never null. */
 	FEcoTestActionCalls* Calls = nullptr;
 
-	/** An asset the action refers to, as a real one refers to its montage or sound; for the garbage collection tests. */
+	/**
+	 * An asset the action refers to, as a real one refers to its montage or sound; for the garbage collection tests.
+	 */
 	UPROPERTY()
 	TObjectPtr<UObject> Asset;
 

@@ -32,7 +32,10 @@ struct ECOSIM_API FEcoNeedDefinition
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Need"))
 	FGameplayTag Tag;
 
-	/** Seconds of simulation time for this need to go from satisfied to desperate when nothing satisfies it. Smaller values make it grow faster. */
+	/**
+	 * Seconds of simulation time for this need to go from satisfied to desperate
+	 * when nothing satisfies it. Smaller values make it grow faster.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "1", Units = "Seconds"))
 	float SecondsToDesperate = 180.f;
 

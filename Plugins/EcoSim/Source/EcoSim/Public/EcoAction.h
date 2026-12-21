@@ -66,7 +66,10 @@ struct ECOSIM_API FEcoActionContext
 	/** The action's data for this creature, of the type its GetInstanceDataType returns; empty if it needs none. */
 	FInstancedStruct& InstanceData;
 
-	/** The subsystem running the creature, to find or remove creatures (State.Handle names this one); null in world-free tests. */
+	/**
+	 * The subsystem running the creature, to find or remove creatures
+	 * (State.Handle names this one); null in world-free tests.
+	 */
 	UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
@@ -114,8 +117,9 @@ struct ECOSIM_API FEcoAction
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const;
 
 	/**
-	 * Called once when the action ends, however it ends while the world runs: release anything it claimed here. Not
-	 * guaranteed when the world ends, nor called after a direct FEcoAgentStore::Remove (EcoAgentUpdate::Remove calls it).
+	 * Called once when the action ends, however it ends while the world runs:
+	 * release anything it claimed here. Not guaranteed when the world ends,
+	 * nor called after a direct FEcoAgentStore::Remove (EcoAgentUpdate::Remove calls it).
 	 */
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 
@@ -148,10 +152,10 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
-	 * At each goal re-score the creature chooses the nearest target whose kind is one of these or under one of them,
-	 * within its Sense Range, that it can reach. Target itself matches every kind. While no target is chosen, the planner
-	 * leaves this action out. A target is chosen for each different set, so actions that must work on the same target
-	 * name the same set.
+	 * At each goal re-score the creature chooses the nearest target whose kind
+	 * is one of these or under one of them, within its Sense Range, that it can reach.
+	 * Target itself matches every kind. While no target is chosen, the planner leaves this action out.
+	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTagContainer TargetKinds;

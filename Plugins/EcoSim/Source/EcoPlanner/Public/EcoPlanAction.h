@@ -6,10 +6,14 @@
 #include "EcoFactRegistry.h"
 #include "UObject/NameTypes.h"
 
-/** Position of an action in the array handed to the planner. Not interchangeable with FEcoFactId, though both are int32. */
+/**
+ * Position of an action in the array handed to the planner. Not interchangeable with FEcoFactId, though both are int32.
+ */
 using FEcoActionIndex = int32;
 
-/** An action as the planner sees it: the facts it needs true or false, the facts it makes true or false, and its cost. */
+/**
+ * An action as the planner sees it: the facts it needs true or false, the facts it makes true or false, and its cost.
+ */
 struct ECOPLANNER_API FEcoPlanAction
 {
 	/** Name for test messages and debugging; not used by the search. */

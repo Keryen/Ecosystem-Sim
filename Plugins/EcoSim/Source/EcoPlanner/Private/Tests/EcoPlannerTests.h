@@ -21,10 +21,10 @@ namespace EcoPlannerTests
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	/**
-	 * Every planner test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
-	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Every
-	 * planner ensure comes with a warning each time its check fails, so a test still sees the failure after the ensure
-	 * has reported once.
+	 * Every planner test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST:
+	 * a warning the test did not expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't,
+	 * or too often, is caught. Every planner ensure comes with a warning each time its check fails,
+	 * so a test still sees the failure after the ensure has reported once.
 	 */
 	class FTestBase : public FAutomationTestBase
 	{
@@ -43,8 +43,8 @@ namespace EcoPlannerTests
 		}
 
 		/**
-		 * A project setting (Suppress Log Errors) would otherwise drop every error, the warnings elevated above included
-		 * (AutomationTest.cpp, GetAutomationLogLevel).
+		 * A project setting (Suppress Log Errors) would otherwise drop every error,
+		 * the warnings elevated above included (AutomationTest.cpp, GetAutomationLogLevel).
 		 */
 		virtual bool SuppressLogErrors() override
 		{

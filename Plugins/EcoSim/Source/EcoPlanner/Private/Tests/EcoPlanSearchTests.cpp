@@ -1095,7 +1095,8 @@ namespace
 		constexpr int32 NumFacts = 6;
 		constexpr int32 NumActions = 7;
 		constexpr int32 MaxDepth = 4;
-		constexpr float CostTolerance = 1.e-4f; // Sums of the same costs in a different order may differ in the last bits.
+		// Sums of the same costs in a different order may differ in the last bits.
+		constexpr float CostTolerance = 1.e-4f;
 
 		for (int32 Seed = 1; Seed <= NumDomains; ++Seed)
 		{
@@ -1156,7 +1157,8 @@ namespace
 				GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
 			}
 
-			// A node needs each of 6 facts true, false or neither, at depths 0-4: at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
+			// A node needs each of 6 facts true, false or neither, at depths 0-4:
+			// at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
 			FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoPlanGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
 			Request.Budget.MaxDepth = MaxDepth;
 			Request.Budget.MaxNodes = 5000;

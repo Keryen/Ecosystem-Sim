@@ -27,12 +27,18 @@ public:
 	const FEcoAgentHandle& GetAgentHandle() const;
 
 	// TODO(Enrique) - moves to the species asset when the species-as-data task (M4) adds it.
-	/** The creature's needs: what each is called, how fast it grows and how urgent it feels. Read once, when the creature starts playing. */
+	/**
+	 * The creature's needs: what each is called, how fast it grows and how urgent it feels.
+	 * Read once, when the creature starts playing.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Needs")
 	TArray<FEcoNeedDefinition> Needs;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
-	/** The creature's goals: what each wants, which need drives it and how much it matters. Read once, when the creature starts playing. */
+	/**
+	 * The creature's goals: what each wants, which need drives it and how much it matters.
+	 * Read once, when the creature starts playing.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Goals")
 	TArray<FEcoGoalDefinition> Goals;
 
@@ -42,31 +48,36 @@ public:
 	FEcoGoalSelectionSettings GoalSelection;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
-	/** What the creature can do. Each action's facts tell the planner when it can run and what it achieves. Read once, when the creature starts playing. */
+	/**
+	 * What the creature can do. Each action's facts tell the planner when it can
+	 * run and what it achieves. Read once, when the creature starts playing.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Actions")
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Facts that cannot be true together. Each tag here names a group: of the facts under it, at most one is true at a
-	 * time: an action that makes one of them true also makes the others false, without listing them. Read once, when the creature starts playing.
+	 * Facts that cannot be true together. Each tag here names a group: of the facts under it,
+	 * at most one is true at a time: an action that makes one of them true also makes the others false,
+	 * without listing them. Read once, when the creature starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Facts that are true when the creature starts playing; every other fact starts false. A fact that none of the creature's actions or goals mentions is ignored. A need's satisfied fact starts
-	 * true on its own when the need starts below its threshold.
+	 * Facts that are true when the creature starts playing; every other fact starts false.
+	 * A fact that none of the creature's actions or goals mentions is ignored.
+	 * A need's satisfied fact starts true on its own when the need starts below its threshold.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer StartingFacts;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * How far the creature senses targets, in a straight line in any direction. At each goal re-score it chooses, for
-	 * each action's Target Kinds, the nearest target of those kinds closer than this that it can reach. 0 senses nothing.
-	 * Read once, when the creature starts playing.
+	 * How far the creature senses targets, in a straight line in any direction. At each goal re-score it chooses,
+	 * for each action's Target Kinds, the nearest target of those kinds closer than this that it can reach.
+	 * 0 senses nothing. Read once, when the creature starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Centimeters"))
 	float SenseRange = 2000.f;

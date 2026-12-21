@@ -80,9 +80,9 @@ struct ECOSIM_API FEcoTargetDebugLine
 };
 
 /**
- * A creature's needs, goals, plan, targets and last failure in readable form: tag names and numbers, never raw ids. A new field
- * here or in the line structs must also go in its operator<< below, and be set in the SurvivesSerialization test,
- * or networked viewers get it empty.
+ * A creature's needs, goals, plan, targets and last failure in readable form: tag names and numbers,
+ * never raw ids. A new field here or in the line structs must also go in its operator<< below,
+ * and be set in the SurvivesSerialization test, or networked viewers get it empty.
  */
 struct ECOSIM_API FEcoAgentDebugInfo
 {
@@ -113,16 +113,24 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** One line per set of the creature's target kinds, in the order its planning data lists them; empty with none. */
 	TArray<FEcoTargetDebugLine> Targets;
 
-	/** True while the creature selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says. */
+	/**
+	 * True while the creature selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says.
+	 */
 	bool bRetryingSelection = false;
 
 	/** Id of the latest move the creature's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
-	/** How that move stands, in words: Moving, Arrived, or Failed with its reason; "none yet" or "no locomotion" without one. */
+	/**
+	 * How that move stands, in words: Moving, Arrived, or Failed with its reason;
+	 * "none yet" or "no locomotion" without one.
+	 */
 	FString MoveStatus;
 
-	/** The creature's last failed plan: its goal and action by name, the reason, and how long ago; FailedGoal is empty if none failed. */
+	/**
+	 * The creature's last failed plan: its goal and action by name,
+	 * the reason, and how long ago; FailedGoal is empty if none failed.
+	 */
 	FString FailedGoal;
 	FString FailedAction;
 	FString FailureReason;
@@ -140,7 +148,10 @@ ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
 namespace EcoDebug
 {
-	/** Describes a creature at Now for the debug tools, naming its targets from Targets. Reads only; usable without a world. */
+	/**
+	 * Describes a creature at Now for the debug tools,
+	 * naming its targets from Targets. Reads only; usable without a world.
+	 */
 	ECOSIM_API FEcoAgentDebugInfo DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets);
 }
 

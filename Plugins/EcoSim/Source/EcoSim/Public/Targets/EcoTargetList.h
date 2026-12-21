@@ -45,7 +45,10 @@ struct ECOSIM_API FEcoTarget
 	TWeakObjectPtr<AActor> Actor;
 };
 
-/** Why a creature chose no target of a kind, as the debugger shows it; when its locomotion could not test any target, its own reason is used. */
+/**
+ * Why a creature chose no target of a kind, as the debugger shows it;
+ * when its locomotion could not test any target, its own reason is used.
+ */
 namespace EcoTargetFailure
 {
 	/** The creature's locomotion cannot say where the creature stands. */
@@ -98,10 +101,16 @@ struct FEcoTargetSelection
 	/** The distance in 3D from the creature to the chosen target, in centimetres. */
 	double Distance = 0.0;
 
-	/** Why none was chosen, as the debugger shows it: an EcoTargetFailure reason, or the locomotion's reason with CannotTell; None when one was chosen. */
+	/**
+	 * Why none was chosen, as the debugger shows it: an EcoTargetFailure reason,
+	 * or the locomotion's reason with CannotTell; None when one was chosen.
+	 */
 	FName FailureReason;
 
-	/** With NoneInRange, the distance in 3D to the nearest target of the kind, so the debugger can show it against the range. */
+	/**
+	 * With NoneInRange, the distance in 3D to the nearest target of the kind,
+	 * so the debugger can show it against the range.
+	 */
 	double NearestOutOfRange = 0.0;
 
 	/** With NoneInRange, that nearest target, so the debugger can name it and show how far its actor stands from it. */
@@ -125,13 +134,16 @@ struct FEcoTargetSelection
 struct ECOSIM_API FEcoTargetList
 {
 	/**
-	 * Adds the target and returns its handle. A target with no kind is refused with a warning and an ensure and gets a
-	 * default handle; components refuse it before calling this. A kind the project's tags no longer have is not checked:
-	 * the engine warns when it loads one, and MatchesAny ensures on it at the first selection.
+	 * Adds the target and returns its handle. A target with no kind is refused with a warning and an ensure
+	 * and gets a default handle; components refuse it before calling this. A kind the project's tags no longer have
+	 * is not checked: the engine warns when it loads one, and MatchesAny ensures on it at the first selection.
 	 */
 	FEcoTargetHandle Add(const FEcoTarget& Target);
 
-	/** Removes the target; true if this call removed it. Its slot is reused by a later Add, and its handle finds nothing from now on. */
+	/**
+	 * Removes the target; true if this call removed it.
+	 * Its slot is reused by a later Add, and its handle finds nothing from now on.
+	 */
 	bool Remove(const FEcoTargetHandle& Handle);
 
 	/** Moves the target to Location; true if the handle found it, false (and nothing changed) otherwise. */
@@ -144,13 +156,13 @@ struct ECOSIM_API FEcoTargetList
 	int32 Num() const;
 
 	/**
-	 * Chooses the nearest target whose kind is one of Kinds or under one of them, closer than SenseRange (measured in 3D,
-	 * not flat) to where Locomotion says the creature stands, that Locomotion can reach; equal distances go to the lower
-	 * slot, so the same state gives the same choice. Reachability is tested nearest first, until a target is reachable or
-	 * Locomotion cannot tell for any. A new target only: keeping a plan's current target is the caller's rule. An empty
-	 * Kinds is refused with a warning and an ensure, as NoneOfKind. A reach answer of Unreachable or CannotTell without a
-	 * reason is refused with a warning and an ensure; the answer still counts, with MissingReason as its reason.
-	 * Locomotion is not const, as its reach test can warn about its setup.
+	 * Chooses the nearest target whose kind is one of Kinds or under one of them, closer than SenseRange (measured
+	 * in 3D, not flat) to where Locomotion says the creature stands, that Locomotion can reach; equal distances
+	 * go to the lower slot, so the same state gives the same choice. Reachability is tested nearest first,
+	 * until a target is reachable or Locomotion cannot tell for any. A new target only: keeping a plan's current target
+	 * is the caller's rule. An empty Kinds is refused with a warning and an ensure, as NoneOfKind. A reach answer
+	 * of Unreachable or CannotTell without a reason is refused with a warning and an ensure; the answer still counts,
+	 * with MissingReason as its reason. Locomotion is not const, as its reach test can warn about its setup.
 	 */
 	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange) const;
 

@@ -173,7 +173,8 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 	Fox.Planning.Build(Fox.Definitions);
 	FEcoPlanScratch Scratch;
 
-	// Hunt's Chase fails as it starts. Even held back (20 x 0.1 = 2), Hunt outranks Quench at every re-score while the 2-second Drink runs.
+	// Hunt's Chase fails as it starts. Even held back (20 x 0.1 = 2),
+	// Hunt outranks Quench at every re-score while the 2-second Drink runs.
 	RunFrames(Fox, Scratch, 0, 30);
 
 	TestEqual(TEXT("The held-back Hunt never interrupts the Drink, so it starts once"), DrinkCalls.Starts, 1);
@@ -184,7 +185,10 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 
 namespace
 {
-	/** Adds a creature to Store that follows a plan of one test action taking TicksToFinish ticks and making Fed true; it never re-scores. */
+	/**
+	 * Adds a creature to Store that follows a plan of one test action
+	 * taking TicksToFinish ticks and making Fed true; it never re-scores.
+	 */
 	FEcoAgentHandle AddCreatureRunningAction(FEcoAgentStore& Store, FEcoTestActionCalls& Calls, const int32 TicksToFinish)
 	{
 		FEcoTestAction Action;
@@ -444,7 +448,8 @@ bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Para
 
 	// Updating the store from the rabbit's End would apply the removal's held changes when the loop ended.
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Scratch](FEcoActionContext& Context) { TickStore(Store, Scratch, 1); };
-	// Only swallowed, not counted: an ensure fires once per session, so a count would fail on a second run in the same editor.
+	// Only swallowed, not counted: an ensure fires once per session,
+	// so a count would fail on a second run in the same editor.
 	AddExpectedMessagePlain(TEXT("inside another loop or a removal; it was skipped"), ELogVerbosity::Warning);
 	const FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
 	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
@@ -558,7 +563,10 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 
 namespace
 {
-	/** Swallows the ensure a removal raises when it cannot free a creature inside one of its action calls; not counted, as an ensure fires once per session. */
+	/**
+	 * Swallows the ensure a removal raises when it cannot free a creature inside
+	 * one of its action calls; not counted, as an ensure fires once per session.
+	 */
 	bool IsWaitingRemoval(const FEnsureHandlerArgs& Args)
 	{
 		return FCString::Strstr(Args.Message, TEXT("waits for the next hold to free it")) != nullptr;
@@ -652,7 +660,8 @@ bool FEcoAgentUpdateTest_AddWaitsWhileRemovedCreatureIsInCall::RunTest(const FSt
 	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
 	TickStore(Store, Scratch, 0);
 
-	// The fox's Tick removes the rabbit; the rabbit's aborted End lays an egg and removes the fox, still inside its Tick.
+	// The fox's Tick removes the rabbit;
+	// the rabbit's aborted End lays an egg and removes the fox, still inside its Tick.
 	FEcoAgentHandle Egg;
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Egg, Fox](FEcoActionContext& Context)
 	{
@@ -696,7 +705,8 @@ bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Pa
 	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
 	TickStore(Store, Scratch, 0);
 
-	// Breaks the rule on purpose: the rabbit's Tick runs outside any hold and removes the rabbit, which waits to be freed.
+	// Breaks the rule on purpose: the rabbit's Tick runs outside
+	// any hold and removes the rabbit, which waits to be freed.
 	GetTestAction(Store, Rabbit).OnTick = MakeRemoval(Store, Rabbit);
 	AddExpectedMessagePlain(TEXT("waits for the next hold to free it"), ELogVerbosity::Warning);
 	const FEnsureScope Waiting(IsWaitingRemoval);
@@ -706,8 +716,9 @@ bool FEcoAgentUpdateTest_WaitingCreatureIsRemovedOnce::RunTest(const FString& Pa
 	TestFalse(TEXT("So does removing it through the update, which finds no action to end"), EcoAgentUpdate::Remove(Store, Rabbit, 1 * FrameSeconds, nullptr));
 	TestEqual(TEXT("Its action ended once, after its Tick returned"), Calls.Ends, 1);
 
-	// The rabbit is free here only because the EcoAgentUpdate::Remove above opened a hold, whose apply freed it once out
-	// of its call. Without that call it would still wait, so this Add would wait too (MustAddWait) and get a new index.
+	// The rabbit is free here only because the EcoAgentUpdate::Remove above opened a hold,
+	// whose apply freed it once out of its call. Without that call it would still wait,
+	// so this Add would wait too (MustAddWait) and get a new index.
 	TestEqual(TEXT("Freed once: the next creature takes its slot"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index);
 	TestEqual(TEXT("And the one after takes a new slot, not the same one again"), Store.Add(FEcoAgentDefinitions(), 0.2).Index, Rabbit.Index + 1);
 	return true;

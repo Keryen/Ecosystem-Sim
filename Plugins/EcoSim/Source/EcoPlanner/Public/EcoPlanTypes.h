@@ -56,7 +56,10 @@ struct ECOPLANNER_API FEcoPlanRequest
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
 
-	/** Asked before using an action flagged bHasWorldCheck; null lets every flagged action through. Must outlive the call. */
+	/**
+	 * Asked before using an action flagged bHasWorldCheck;
+	 * null lets every flagged action through. Must outlive the call.
+	 */
 	const IEcoWorldCheck* WorldCheck = nullptr;
 
 	/**
@@ -129,7 +132,10 @@ struct ECOPLANNER_API FEcoOpenEntry
 	int32 NodeIndex = INDEX_NONE;
 };
 
-/** A node's needed facts at a depth. Keying on depth too keeps a cheaper but deeper path from hiding one that fits MaxDepth. */
+/**
+ * A node's needed facts at a depth. Keying on depth too keeps
+ * a cheaper but deeper path from hiding one that fits MaxDepth.
+ */
 struct ECOPLANNER_API FEcoStateKey
 {
 	uint64 NeededTrue = 0;

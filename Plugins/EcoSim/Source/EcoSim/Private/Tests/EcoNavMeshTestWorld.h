@@ -32,15 +32,18 @@ namespace EcoSimTests
 		/** Also a patch of the engine's obstacle area beside the ground's centre, which a filter can exclude. */
 		WithPatch,
 
-		/** Also a strip of the engine's obstacle area across the whole ground, past where creatures start, which a creature whose filter excludes the area cannot cross. */
+		/**
+		 * Also a strip of the engine's obstacle area across the whole ground,
+		 * past where creatures start, which a creature whose filter excludes the area cannot cross.
+		 */
 		WithStrip,
 	};
 
 	/**
-	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap no creature
-	 * crosses, and a NavMesh built over both. It gives the navigation system what a level gives it: ground, a NavMesh of
-	 * the project's class and generation, static or dynamic, and a bounds volume (sized by a collision box, since it has
-	 * no editor brush); then it builds.
+	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap
+	 * no creature crosses, and a NavMesh built over both. It gives the navigation system what a level gives it:
+	 * ground, a NavMesh of the project's class and generation, static or dynamic,
+	 * and a bounds volume (sized by a collision box, since it has no editor brush); then it builds.
 	 * Assumes the engine's default navigation settings in what matters here: NavMeshes created automatically, built
 	 * everywhere rather than only around invokers, one supported agent, and the default crowd manager. Settings that
 	 * leave the ground without NavMesh fail the test with an error that says so.
@@ -101,8 +104,9 @@ namespace EcoSimTests
 			Brush->UpdateBounds();
 			Navigation->OnNavigationBoundsAdded(Bounds);
 
-			// The NavMesh a level would have saved, of the project's class and generation. A static one builds in a game
-			// world only when flagged for an initial build, as UNavigationSystemV1::SpawnMissingNavigationData flags it.
+			// The NavMesh a level would have saved, of the project's class and generation.
+			// A static one builds in a game world only when flagged for an initial build,
+			// as UNavigationSystemV1::SpawnMissingNavigationData flags it.
 			const FNavDataConfig& Agent = Navigation->GetDefaultSupportedAgentConfig();
 			ANavigationData* const NavMesh = World.SpawnActorDeferred<ANavigationData>(Agent.GetNavDataClass<ANavigationData>(), FTransform::Identity);
 			NavMesh->SetConfig(Agent);
@@ -122,7 +126,8 @@ namespace EcoSimTests
 				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
 			}
 
-			// An area the NavMesh left unmarked would let a test of a filter that excludes it pass without showing anything.
+			// An area the NavMesh left unmarked would let a test
+			// of a filter that excludes it pass without showing anything.
 			if (Ground != ENavMeshTestGround::Plain)
 			{
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
@@ -137,7 +142,9 @@ namespace EcoSimTests
 			}
 		}
 
-		/** Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends. */
+		/**
+		 * Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends.
+		 */
 		~FNavMeshTestWorld()
 		{
 			GFrameCounter = CachedFrameCounter;
@@ -185,10 +192,10 @@ namespace EcoSimTests
 		}
 
 		/**
-		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one, so
-		 * this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does. Garbage collection,
-		 * also once per frame at the end of UWorld::Tick, can then run between two ticks: never use an object destroyed
-		 * before a tick after it.
+		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one,
+		 * so this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does.
+		 * Garbage collection, also once per frame at the end of UWorld::Tick,
+		 * can then run between two ticks: never use an object destroyed before a tick after it.
 		 */
 		void Tick() const
 		{
@@ -217,7 +224,11 @@ namespace EcoSimTests
 			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
 		}
 
-		/** A rectangle of the obstacle area centred on Centre: a nav modifier sized by its failsafe box, since its actor has no collision. Test code adds no area class of its own: the navigation system registers every area class and NavMeshes save the list. */
+		/**
+		 * A rectangle of the obstacle area centred on Centre: a nav modifier sized by its failsafe box,
+		 * since its actor has no collision. Test code adds no area class of its own:
+		 * the navigation system registers every area class and NavMeshes save the list.
+		 */
 		static void SpawnObstacleArea(UWorld& World, const FVector& Centre, const FVector2D& HalfSize)
 		{
 			AActor* const Area = World.SpawnActor<AActor>();

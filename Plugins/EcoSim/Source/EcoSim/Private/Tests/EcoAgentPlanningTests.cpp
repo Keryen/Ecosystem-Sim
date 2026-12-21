@@ -138,7 +138,8 @@ bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& 
 
 	// The warning, unlike the ensure, comes every time, so it is the one checked.
 	AddExpectedMessagePlain(TEXT("fact Fact.Test.Planning.Bulk.64 kept as an unknown fact"), ELogVerbosity::Warning);
-	// Handles only the overflow ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// Handles only the overflow ensure, so any other still fails the test.
+	// It fires once per session, so its count is not checked.
 	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -389,7 +390,8 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtFood);
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtBurrow);
 
-	// Each of the two facts is reported, every run. The ensure fires once per session, so it is only swallowed, not counted.
+	// Each of the two facts is reported, every run.
+	// The ensure fires once per session, so it is only swallowed, not counted.
 	AddExpectedMessagePlain(TEXT("start true in one exclusive group"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Conflict([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("start true in one exclusive group")) != nullptr; });
 	FEcoAgentPlanning Planning;
@@ -400,7 +402,10 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 
 namespace
 {
-	/** A rabbit whose thirst starts at 0.4 and grows 0.1 a second, so it reaches Hydrated's threshold of 0.5 after 1 second. */
+	/**
+	 * A rabbit whose thirst starts at 0.4 and grows 0.1 a second,
+	 * so it reaches Hydrated's threshold of 0.5 after 1 second.
+	 */
 	FEcoAgentState MakeThirstyRabbit()
 	{
 		FEcoAgentState Rabbit;
@@ -528,8 +533,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNee
 
 bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString& Parameters)
 {
-	// A rabbit with hunger only: Drink names thirst, Eat names hunger, the fallback names no need, and a goal with no
-	// tag names thirst.
+	// A rabbit with hunger only: Drink names thirst, Eat names hunger,
+	// the fallback names no need, and a goal with no tag names thirst.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Needs.AddDefaulted_GetRef().Tag = TAG_PlanningTest_Hunger;
 	FEcoGoalDefinition& Drink = Rabbit.Goals.Add_GetRef(MakeStayHydrated());

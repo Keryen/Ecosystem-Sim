@@ -9,7 +9,10 @@
 
 namespace
 {
-	/** True when goal Goal requires at least one fact and the creature believes all of them; false for a goal planning does not know. */
+	/**
+	 * True when goal Goal requires at least one fact and the creature believes all of them;
+	 * false for a goal planning does not know.
+	 */
 	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
 	{
 		if (!Planning.Goals.IsValidIndex(Goal))

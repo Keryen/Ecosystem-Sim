@@ -19,10 +19,11 @@
 
 class FReferenceCollector;
 
-// TODO(Enrique) - replace these per-creature copies with a pointer to the shared species asset when the species-as-data task (M4) adds it.
+// TODO(Enrique) - replace these per-creature copies with a pointer
+// to the shared species asset when the species-as-data task (M4) adds it.
 /**
- * What kind of creature this is: copies of its need, goal and action definitions, taken when it is added, so editing a playing
- * creature's component cannot leave the simulation reading freed memory.
+ * What kind of creature this is: copies of its need, goal and action definitions, taken when it is added,
+ * so editing a playing creature's component cannot leave the simulation reading freed memory.
  */
 struct ECOSIM_API FEcoAgentDefinitions
 {
@@ -77,7 +78,9 @@ struct ECOSIM_API FEcoAgentState
 	 */
 	bool UpdateSatisfiedFacts(const double Now);
 
-	/** Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them. */
+	/**
+	 * Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them.
+	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
 
 	/** This creature's handle in the store that holds it, so its actions can name it to the subsystem. */
@@ -104,7 +107,10 @@ struct ECOSIM_API FEcoAgentState
 	/** Simulation time of the next goal re-score. */
 	double NextEvaluationTime = 0.0;
 
-	/** What moves the creature, a component on its actor; unset if it has none. Weak, since actors are views onto this state. */
+	/**
+	 * What moves the creature, a component on its actor;
+	 * unset if it has none. Weak, since actors are views onto this state.
+	 */
 	TWeakInterfacePtr<IEcoLocomotion> Locomotion;
 
 	/** The last selection for each of Planning.TargetKinds, at the same index; empty before the first. */

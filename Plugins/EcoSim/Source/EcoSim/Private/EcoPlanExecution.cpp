@@ -67,7 +67,9 @@ namespace
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
 
-	/** The target the plan holds for the set of the running action's kinds; a default handle for an action with no set. */
+	/**
+	 * The target the plan holds for the set of the running action's kinds; a default handle for an action with no set.
+	 */
 	FEcoTargetHandle FindRunningActionTarget(const FEcoAgentState& State)
 	{
 		const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
@@ -172,7 +174,8 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			Result = FEcoActionResult::Failed(TEXT("NeedNotRelieved"));
 		}
 
-		// FEcoActionResult::Failed raises an ensure once per session and cannot name the action; this names it every time.
+		// FEcoActionResult::Failed raises an ensure once per session
+		// and cannot name the action; this names it every time.
 		if (Result.Status == EEcoActionStatus::Failed && Result.Reason.IsNone())
 		{
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s failed without a reason, so the debugger shows none; give Failed a reason."), *PlanAction.DebugName.ToString());
@@ -246,15 +249,16 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// A goal that failed recently may take over a free creature but not interrupt its plan, so a goal that keeps failing cannot restart another forever.
+		// A goal that failed recently may take over a free creature but not interrupt its plan,
+		// so a goal that keeps failing cannot restart another forever.
 		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
 			continue;
 		}
 
-		// Not searched again while its facts and left-out actions are those it had no plan with; once either changes it is,
-		// and a plan found may interrupt.
+		// Not searched again while its facts and left-out actions are those it had no plan with;
+		// once either changes it is, and a plan found may interrupt.
 		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current, LeftOutActions);
 		if (NoPlan.IsSet())
 		{
@@ -293,7 +297,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
-		// Not a failure: the facts and the chosen targets explain it, so the goal is not discouraged and comes back once either changes.
+		// Not a failure: the facts and the chosen targets explain it,
+		// so the goal is not discouraged and comes back once either changes.
 		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
 	}
 
@@ -312,7 +317,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 {
-	// Ending the action now would run End inside its own Start, Tick or End; Tick carries the abort out when the call returns.
+	// Ending the action now would run End inside its own Start, Tick or End;
+	// Tick carries the abort out when the call returns.
 	if (State.RunningPlan.bInActionCall)
 	{
 		State.RunningPlan.bAbortDeferred = true;

@@ -12,33 +12,33 @@ struct FEcoTargetList;
 namespace EcoAgentUpdate
 {
 	/**
-	 * Runs one creature for one frame, in order: turns false the satisfied facts of needs that reached their threshold
-	 * (re-scoring now if any did), runs its plan, then, if its re-score is due, re-scores its goals, selects a target for
-	 * each of its target kinds from Targets, and updates its plan. While a kind reads CannotTell with a reason, every
-	 * kind is selected again at each update, and a changed outcome makes the re-score due now.
-	 * Running the plan first lets a plan that ends this frame be replaced in the same frame; the new plan's first action
-	 * starts on the next frame, while the actions inside one plan chain in the same frame. Scratch is the planner's
-	 * reusable memory, shared by every creature. Simulation is the subsystem running the creature, passed to its
-	 * actions; null in world-free tests. Targets is the world's target list, the subsystem's own; null only in tests
-	 * that select nothing.
+	 * Runs one creature for one frame, in order: turns false the satisfied facts of needs that reached
+	 * their threshold (re-scoring now if any did), runs its plan, then, if its re-score is due, re-scores its goals,
+	 * selects a target for each of its target kinds from Targets, and updates its plan. While a kind reads CannotTell
+	 * with a reason, every kind is selected again at each update, and a changed outcome makes the re-score due now.
+	 * Running the plan first lets a plan that ends this frame be replaced in the same frame;
+	 * the new plan's first action starts on the next frame, while the actions inside one plan chain in the same frame.
+	 * Scratch is the planner's reusable memory, shared by every creature.
+	 * Simulation is the subsystem running the creature, passed to its actions; null in world-free tests.
+	 * Targets is the world's target list, the subsystem's own; null only in tests that select nothing.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
-	 * True while Tick selects the creature's targets again at each update: a selection reads CannotTell with a reason.
-	 * Not for a CannotTell without a reason (MissingReason): the locomotion is broken, and a retry would repeat its
-	 * warning every frame.
+	 * True while Tick selects the creature's targets again at each update:
+	 * a selection reads CannotTell with a reason. Not for a CannotTell without a reason (MissingReason):
+	 * the locomotion is broken, and a retry would repeat its warning every frame.
 	 */
 	ECOSIM_API bool IsRetryingSelection(const FEcoAgentState& State);
 
 	/**
-	 * Removes the creature from Store, first ending its running action as aborted while what the action holds still
-	 * exists. Returns true if the handle named a living creature when the call began, even if a removal nested in its End
-	 * removed it first; also true when it cancels a creature whose add still waits. Store changes asked for
-	 * during the End wait until the outermost removal or loop returns, so the slots never move under a running action.
-	 * Safe from inside any action, including the creature's own: there the abort waits until the action's call returns
-	 * (EcoPlanExecution::Abort), and the creature is no longer updated. Simulation is passed to the action's End; null in
-	 * world-free tests.
+	 * Removes the creature from Store, first ending its running action as aborted while what the action
+	 * holds still exists. Returns true if the handle named a living creature when the call began,
+	 * even if a removal nested in its End removed it first; also true when it cancels a creature whose add still waits.
+	 * Store changes asked for during the End wait until the outermost removal or loop returns,
+	 * so the slots never move under a running action. Safe from inside any action, including the creature's own:
+	 * there the abort waits until the action's call returns (EcoPlanExecution::Abort),
+	 * and the creature is no longer updated. Simulation is passed to the action's End; null in world-free tests.
 	 */
 	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation);
 }

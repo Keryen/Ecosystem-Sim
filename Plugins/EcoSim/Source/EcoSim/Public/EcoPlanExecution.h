@@ -20,8 +20,9 @@ struct ECOSIM_API FEcoRunningPlan
 	FEcoPlanCursor Cursor;
 
 	/**
-	 * While the creature holds a plan, one per set of its target kinds, at the same index: for each set the plan's
-	 * actions use, the target chosen for it when the plan was made; a default handle for the other sets. Empty otherwise.
+	 * While the creature holds a plan, one per set of its target kinds, at the same index:
+	 * for each set the plan's actions use, the target chosen for it when the plan was made;
+	 * a default handle for the other sets. Empty otherwise.
 	 */
 	TArray<FEcoTargetHandle> Targets;
 
@@ -31,7 +32,9 @@ struct ECOSIM_API FEcoRunningPlan
 	/** The running action's data, of the type the action declares; empty while no action runs or if it needs none. */
 	FInstancedStruct InstanceData;
 
-	/** True while the running action's Start, Tick or End is being called, so an abort asked for meanwhile waits for it. */
+	/**
+	 * True while the running action's Start, Tick or End is being called, so an abort asked for meanwhile waits for it.
+	 */
 	bool bInActionCall = false;
 
 	/** True when an abort was asked for during an action call; carried out as soon as the call returns. */
@@ -45,23 +48,24 @@ namespace EcoPlanExecution
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
 	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now. Simulation is
 	 * the subsystem running the creature, passed to its actions; null in world-free tests.
-	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges, EcoAgentUpdate::Remove):
-	 * its actions may add or remove creatures, and only a hold keeps the store from changing under the call. Outside
-	 * one, the store protects the creature only once its own action removes it: that raises an ensure, and the creature
-	 * is neither freed nor moved until the next hold. Any other add made outside a hold can move it under the call.
+	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges,
+	 * EcoAgentUpdate::Remove): its actions may add or remove creatures, and only a hold keeps the store from changing
+	 * under the call. Outside one, the store protects the creature only once its own action removes it:
+	 * that raises an ensure, and the creature is neither freed nor moved until the next hold.
+	 * Any other add made outside a hold can move it under the call.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
 
 	/**
-	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes the
-	 * one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept, its
-	 * action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged: it
-	 * is skipped until the creature's facts change or one of its actions gains or loses its target. An action whose set
-	 * of target kinds has no target chosen in State.TargetSelections is left out of the search, so the caller selects
-	 * targets first; a new plan keeps, for each set its actions use, the target chosen then. Every goal tried keeps how
-	 * its planning ended for the debugger. If no goal scoring above 0 has a plan, a running plan is kept unless its goal
-	 * is met; otherwise the creature pursues no goal. An empty plan means the goal has nothing left to do: it
-	 * completes at once and asks for no re-score.
+	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
+	 * the one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept,
+	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
+	 * it is skipped until the creature's facts change or one of its actions gains or loses its target.
+	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
+	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
+	 * Every goal tried keeps how its planning ended for the debugger. If no goal scoring above 0 has a plan,
+	 * a running plan is kept unless its goal is met; otherwise the creature pursues no goal.
+	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
 	 * For a creature in a store, call it inside a hold, as Tick.
 	 */
