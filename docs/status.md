@@ -6,7 +6,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Done**
 - The audit found no bugs and no gaps, one design question and eight text fixes; each checked against the code or the 5.9 source, and the text fixes applied. The Move Effect warning names the actor its Ability System Component acts for, not the component's owner; the missing-component warning says the creature had none when it began play.
-- Open questions: two settled ones and two corrected in decisions.md removed; Question 1 (blocked on the way to a moving target) added; no line numbers.
+- Open questions: two settled ones and two corrected in decisions.md removed; no line numbers.
+- Question 1, a blocked creature never reads Stuck while its target's stored location keeps changing: settled in the Targets guide (Enrique chose Option 1; decisions.md).
+- The two walking actions keep a `MoveId` and a `MoveEffectHandle` (Enrique's renames).
 - Guide pages are tested by a fresh agent once per big task (new `guide-reader` agent; Enrique).
 
 **Next task**

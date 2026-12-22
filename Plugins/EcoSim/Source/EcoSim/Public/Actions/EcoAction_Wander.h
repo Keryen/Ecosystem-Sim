@@ -17,10 +17,10 @@ struct ECOSIM_API FEcoWanderInstanceData
 	GENERATED_BODY()
 
 	/** The latest move it ordered; default before the first. */
-	FEcoMoveId Move;
+	FEcoMoveId MoveId;
 
 	/** The Move Effect applied to the creature; names no effect while it stands still. */
-	FActiveGameplayEffectHandle MoveEffect;
+	FActiveGameplayEffectHandle MoveEffectHandle;
 
 	/** True while it rests between moves, until PauseEndTime. */
 	bool bPausing = false;

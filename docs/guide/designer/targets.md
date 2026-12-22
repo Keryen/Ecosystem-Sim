@@ -20,9 +20,9 @@ A target stays where its actor was when the component began play, which is befor
 
 - moving the actor in its own Event BeginPlay, or any time later from a Blueprint;
 - a physics body that falls or rolls when play starts: bind its **On Component Sleep** event and call Update Location there, once it has settled;
-- an actor attached to something that moves: call Update Location whenever the parent moves.
+- an actor attached to something that moves: call Update Location once the parent has settled. If it rarely settles, leave at least 10 seconds between calls.
 
-A creature already walking there with **Move To Target** turns to the new place. Each change finds its path again, so call Update Location when the actor has moved, not every frame.
+A creature already walking there with **Move To Target** turns to the new place. Until the next call, creatures go to the last stored place. Each change finds the path again and restarts the check for a blocked creature, which takes about 5 seconds: with calls closer together than that, a blocked creature never fails as **Stuck** and keeps trying.
 
 The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more.
 

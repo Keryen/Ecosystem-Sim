@@ -33,7 +33,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) cons
 	// Only once it walks: not when the creature is already there or the move was refused.
 	if (Result.Status == EEcoActionStatus::Running)
 	{
-		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffect = EcoMoveEffect::Apply(Context, MoveEffect);
+		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
 	}
 
 	return Result;
@@ -61,16 +61,16 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 	// Ordered only when the destination changes, by a new target or by one that was moved:
 	// every order replaces the running move and finds its path again.
 	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
-	if (!Data.Move.IsValid() || Data.Destination != Target->Location)
+	if (!Data.MoveId.IsValid() || Data.Destination != Target->Location)
 	{
 		Data.Destination = Target->Location;
 		FEcoMoveRequest Request;
 		Request.Location = Data.Destination;
-		Data.Move = Context.Locomotion->MoveTo(Request);
+		Data.MoveId = Context.Locomotion->MoveTo(Request);
 	}
 
 	// Read right after an order too: a creature already there has arrived, and a refused move has failed.
-	const FEcoMoveStatus Status = Context.Locomotion->GetStatus(Data.Move);
+	const FEcoMoveStatus Status = Context.Locomotion->GetStatus(Data.MoveId);
 	switch (Status.State)
 	{
 	case EEcoMoveState::Moving:
@@ -87,11 +87,11 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 void FEcoAction_MoveToTarget::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
 	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
-	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
+	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 
 	// Stop ignores a move that has already ended, and the default id of one never ordered.
 	if (Context.Locomotion)
 	{
-		Context.Locomotion->Stop(Data.Move);
+		Context.Locomotion->Stop(Data.MoveId);
 	}
 }

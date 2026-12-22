@@ -51,13 +51,13 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		{
 			FEcoMoveRequest Request;
 			Request.Location = Point.Location.GetValue();
-			Data.Move = Locomotion->MoveTo(Request);
+			Data.MoveId = Locomotion->MoveTo(Request);
 			Data.bPausing = false;
 
 			// Not for a refused move, which the next tick reads as failed: the creature never walks.
-			if (Locomotion->GetStatus(Data.Move).State == EEcoMoveState::Moving)
+			if (Locomotion->GetStatus(Data.MoveId).State == EEcoMoveState::Moving)
 			{
-				Data.MoveEffect = EcoMoveEffect::Apply(Context, MoveEffect);
+				Data.MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
 			}
 
 			return FEcoActionResult::Running();
@@ -67,14 +67,14 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 	}
 	else
 	{
-		const FEcoMoveStatus Status = Locomotion->GetStatus(Data.Move);
+		const FEcoMoveStatus Status = Locomotion->GetStatus(Data.MoveId);
 		if (Status.State == EEcoMoveState::Moving)
 		{
 			return FEcoActionResult::Running();
 		}
 
 		// The move ended, however it did, so the creature no longer walks.
-		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
+		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 		if (Status.State == EEcoMoveState::Arrived)
 		{
 			Data.FailuresInRow = 0;
@@ -102,11 +102,11 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 void FEcoAction_Wander::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
 	FEcoWanderInstanceData& Data = Context.GetInstanceData<FEcoWanderInstanceData>();
-	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
+	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 
 	// Stop ignores a move that has already ended, so this is safe while pausing too.
 	if (Context.Locomotion)
 	{
-		Context.Locomotion->Stop(Data.Move);
+		Context.Locomotion->Stop(Data.MoveId);
 	}
 }
