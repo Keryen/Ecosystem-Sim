@@ -22,6 +22,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Location, "Fact.Test.Planning.Location");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtBurrow, "Fact.Test.Planning.Location.Burrow");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtFood, "Fact.Test.Planning.Location.Food");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
 
 	/** Drink: needs AtWater and not Asleep, makes Hydrated true and Thirsty false. */
 	TInstancedStruct<FEcoAction> MakeDrink()
@@ -550,6 +551,111 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_DistanceAddsToTheCostPerMetre, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.DistanceAddsToTheCostPerMetre", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_DistanceAddsToTheCostPerMetre::RunTest(const FString& Parameters)
+{
+	FEcoAction GoToWater;
+	GoToWater.Label = TEXT("GoToWater");
+	GoToWater.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	GoToWater.CostPerDistance = 0.1f;
+	FEcoAction DrinkThere = GoToWater;
+	DrinkThere.Label = TEXT("DrinkThere");
+	DrinkThere.Cost = 2.f;
+	DrinkThere.CostPerDistance = 0.f;
+	// The empty slot takes index 0, so a cost read from the wrong action shows.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>(), TInstancedStruct<FEcoAction>::Make(GoToWater), TInstancedStruct<FEcoAction>::Make(DrinkThere) };
+
+	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestTrue(TEXT("An action with target kinds has a rate, so distances count"), Planning.bHasDistanceCosts);
+	TestEqual(TEXT("630 cm at 0.1 per metre add 0.63 to the walk's cost of 1"), Planning.GetActionCost(1, 630.0), 1.63f);
+	TestEqual(TEXT("At its target the walk costs its Cost alone"), Planning.GetActionCost(1, 0.0), 1.f);
+	TestEqual(TEXT("The drink works on the same target but has no rate, so its cost is the same at any distance"), Planning.GetActionCost(2, 630.0), 2.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NoRateMeansNoDistanceCosts, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.NoRateMeansNoDistanceCosts", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_NoRateMeansNoDistanceCosts::RunTest(const FString& Parameters)
+{
+	FEcoAction DrinkThere;
+	DrinkThere.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(DrinkThere));
+
+	// No warning: an action done at its target needs no rate, and an unexpected warning fails the test.
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	TestFalse(TEXT("Target kinds alone make no distance count"), Planning.bHasDistanceCosts);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_DistanceNeverMakesAnActionUsable, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.DistanceNeverMakesAnActionUsable", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_DistanceNeverMakesAnActionUsable::RunTest(const FString& Parameters)
+{
+	FEcoAction Free;
+	Free.Label = TEXT("Free");
+	Free.Cost = 0.f;
+	Free.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	Free.CostPerDistance = 1.f;
+	FEcoAction Negative = Free;
+	Negative.Label = TEXT("Negative");
+	Negative.Cost = -1.f;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make(Free), TInstancedStruct<FEcoAction>::Make(Negative) };
+
+	AddExpectedMessagePlain(TEXT("action Free costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Negative costs -1.00, so the planner never uses it"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A cost of 0 stays 0, however far the target"), Planning.GetActionCost(0, 1000.0), 0.f);
+	TestEqual(TEXT("A cost below 0 stays as it is, where the distance would have brought it above 0"), Planning.GetActionCost(1, 1000.0), -1.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NegativeCostPerDistanceIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.NegativeCostPerDistanceIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_NegativeCostPerDistanceIsReported::RunTest(const FString& Parameters)
+{
+	FEcoAction GoToWater;
+	GoToWater.Label = TEXT("GoToWater");
+	GoToWater.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	GoToWater.CostPerDistance = -0.5f;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(GoToWater));
+
+	AddExpectedMessagePlain(TEXT("action GoToWater has a Cost Per Distance of -0.50, below 0, so it counts as 0"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestEqual(TEXT("A farther target never makes an action cheaper"), Planning.GetActionCost(0, 1000.0), 1.f);
+	TestFalse(TEXT("And no distance counts"), Planning.bHasDistanceCosts);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_CostPerDistanceWithoutKindsIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.CostPerDistanceWithoutKindsIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_CostPerDistanceWithoutKindsIsReported::RunTest(const FString& Parameters)
+{
+	FEcoAction Wander;
+	Wander.Label = TEXT("Wander");
+	Wander.CostPerDistance = 0.5f;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Wander));
+
+	AddExpectedMessagePlain(TEXT("action Wander has a Cost Per Distance but no Target Kinds, so it has no distance to measure"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	TestFalse(TEXT("With no target there is no distance to count"), Planning.bHasDistanceCosts);
 	return true;
 }
 

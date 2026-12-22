@@ -159,4 +159,12 @@ struct ECOSIM_API FEcoAction
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTagContainer TargetKinds;
+
+	/**
+	 * Cost added per metre between the creature and its chosen target, in a straight line. For an action that travels
+	 * to its target, so the planner prefers a nearer one; leave it at 0 for an action performed at its target, where
+	 * the creature already stands. It chooses between plans for one goal, never between goals. Needs Target Kinds.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Target", meta = (ClampMin = "0"))
+	float CostPerDistance = 0.f;
 };

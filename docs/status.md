@@ -8,6 +8,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.2 Costs: design note (notes/m2-costs.md), seven steps.
 - M2.5.2.1 Costs in the planner: `FEcoPlanRequest::Costs`, one cost per action, used by the check, the heuristic and the path cost. Reviewed (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): a left-out action's cost is not checked; the cost warning gives the cost and where it came from; three test gaps closed.
 - M2.5.2.2 Search pruning and endings: a state already reached with no more actions at no higher cost is skipped; `NodeLimit` and `DepthLimit` replace `BudgetExhausted`. A species-like benchmark: three needs went from no plan at 256 nodes to a plan at 153. Reviewed (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): a depth cut counts only when it hides a new state; four test gaps closed.
+- M2.5.2.3.1 Costs in the plan update: `Cost Per Distance` on `FEcoAction`, for the action that travels to a target; `FEcoAgentPlanning::GetActionCost`; the plan update gives the search one cost per action when distances count, and then does not remember a search that hit the node limit.
 - Enrique's audit of all plugin code at 7d5ceb9, made with Opus 5.6. Bug 1: an action that lowers its need as it runs was cut short by any rival, the fallback included, so no drink or meal finished in 30 simulated minutes; a running plan now holds its goal's urgency, which can rise but not fall. Gap 1: creature handles and the store's definitions passed by value. Questions 1 and 2 recorded.
 
 **Decisions** (also in decisions.md): the M2.5.2 note's; the held urgency, replacing executor point 33's rule; handles by value; what a failed search with distance costs remembers, and dominance pruning in M2.5.2.2.
@@ -42,10 +43,10 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
 
 **Next task**
-- M2.5.2.3.1 Costs in the plan update, the first step of M2.5.2.3 Distance costs on the creature (settled in notes/m2-costs.md).
+- M2.5.2.3.2 Costs in the debug view (settled in notes/m2-costs.md).
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 
-**Numbers**: 364 tests and 6 benchmarks passing. Benchmark: 20 actions 1.17e+06 plans per second, 50 actions 7.55e+05, 100 actions 5.38e+05; species-like, three needs 4.72e+04 (2.3e+04 and no plan before pruning).
+**Numbers**: 375 tests and 6 benchmarks passing. Benchmark: 20 actions 1.17e+06 plans per second, 50 actions 7.35e+05, 100 actions 5.35e+05; species-like, three needs 4.70e+04 (2.3e+04 and no plan before pruning).
 
 ## 2026-12-14 to 21 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 

@@ -37,6 +37,7 @@ Review of M2.5.2.2 (piece-reviewer, extra-high; no bugs; Enrique took Claude's l
 
 What and why:
 - An action's cost in a search is its `Cost` plus `Cost Per Distance` times the metres to its set's chosen target, both read at the re-score that plans. The planner then prefers the plan whose targets are nearer.
+- The rate belongs to the action that travels: `GoToWater` has one, `Drink` keeps its `Cost` alone though it names the same target, as the creature already stands there (Enrique, 2026-12-22). Hence the default of 0. Anything else that should change a cost later joins distance in the one function that computes it.
 - Distance chooses between plans for one goal, never between goals: needs choose the goal, cost chooses how to reach it. A goal with a single plan behaves as before. Other: the plan's cost lowering the goal's score, which searches every goal at each re-score and makes scores harder to tune; revisit if creatures look wrong walking past one need's target to another's.
 - Each distance is measured from where the creature stands, also for a plan's second target, so a plan with two targets can be overestimated. Other: measuring from the previous target, which makes a cost depend on earlier steps and breaks the pruning (the rule in decisions.md).
 - `Build` warns once about a `Cost Per Distance` above 0 on an action with no Target Kinds, naming the action: it has no distance to measure. Other: the tooltip alone; greying the field out, which misses values set from C++.

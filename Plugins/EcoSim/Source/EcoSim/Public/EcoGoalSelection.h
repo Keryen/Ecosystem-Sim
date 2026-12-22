@@ -94,13 +94,14 @@ struct ECOSIM_API FEcoGoalMemory
 	/**
 	 * Notes that the search for Goal found no plan (Status: any but Found) while the creature
 	 * believed Facts, with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
+	 * The costs are not kept, so while costs can change, note only an ending that no cost changes (any but NodeLimit).
 	 */
 	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status);
 
 	/**
 	 * How Goal's last search without a plan ended, if the creature believed
 	 * the same Facts then and the same actions were left out; unset otherwise.
-	 * The planner is deterministic given facts and actions, so a new search would end the same way.
+	 * The planner is deterministic, so a new search would end the same way.
 	 */
 	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const;
 

@@ -958,6 +958,7 @@ bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString&
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Fed, "Fact.Test.Target.Fed");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Hidden, "Fact.Test.Target.Hidden");
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.PlansWithTheSelectionOfTheSameRescore", EcoSimTests::TestFlags)
@@ -988,6 +989,42 @@ bool FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore::RunTest(const FS
 
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	TestEqual(TEXT("A re-score selects before it plans, so the cheaper action that needs the plant is planned at once"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SelectedDistancesReachThePlanner, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SelectedDistancesReachThePlanner", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_SelectedDistancesReachThePlanner::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	FEcoTestAction HideInPlants;
+	HideInPlants.Calls = &Calls;
+	HideInPlants.EffectsTrue.AddTag(TAG_TargetTest_Hidden);
+	HideInPlants.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
+	HideInPlants.CostPerDistance = 0.1f;
+	FEcoTestAction HideBehindStone = HideInPlants;
+	HideBehindStone.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Stone.GetTag());
+	FEcoGoalDefinition Hide;
+	Hide.RequiredFacts.AddTag(TAG_TargetTest_Hidden);
+
+	const auto PlanWith = [&](const double PlantAt, const double StoneAt)
+	{
+		FEcoTargetList Targets;
+		Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(PlantAt, 0.0, 0.0) });
+		Targets.Add({ .Kind = TAG_TargetTest_Stone.GetTag(), .Location = FVector(0.0, StoneAt, 0.0) });
+		FEcoAgentState Rabbit;
+		Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(HideInPlants), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(HideBehindStone) };
+		Rabbit.Definitions.Goals = { Hide };
+		Rabbit.Planning.Build(Rabbit.Definitions);
+		const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+		Rabbit.Locomotion = Legs.Get();
+		FEcoPlanScratch Scratch;
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
+	};
+
+	TestEqual(TEXT("The plants are nearer, so the creature hides in them"), PlanWith(300.0, 500.0), 0);
+	TestEqual(TEXT("The stone is nearer, so it hides behind it"), PlanWith(500.0, 300.0), 1);
 	return true;
 }
 

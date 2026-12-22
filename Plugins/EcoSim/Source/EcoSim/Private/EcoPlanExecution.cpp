@@ -213,20 +213,28 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Actions = State.Planning.Actions;
 
 	// An action that needs a target is left out unless the last selection for its kinds chose one. A creature with no
-	// target kinds leaves nothing out, so its flags stay empty and allocate nothing.
+	// target kinds leaves nothing out, so its flags stay empty and allocate nothing. The costs stay empty too unless
+	// distances change them, and the search then uses the actions' own.
+	const bool bHasDistanceCosts = State.Planning.bHasDistanceCosts;
 	TArray<bool> LeftOutActions;
+	TArray<float, TInlineAllocator<32>> Costs;
 	if (!State.Planning.TargetKinds.IsEmpty())
 	{
 		LeftOutActions.Reserve(State.Planning.ActionTargetKinds.Num());
-		for (const int32 Kind : State.Planning.ActionTargetKinds)
+		for (FEcoActionIndex Action = 0; Action < State.Planning.ActionTargetKinds.Num(); ++Action)
 		{
-			const bool bHasTarget = Kind == INDEX_NONE
-				|| (State.TargetSelections.IsValidIndex(Kind) && State.TargetSelections[Kind].Outcome == EEcoTargetSelectionOutcome::Chosen);
-			LeftOutActions.Add(!bHasTarget);
+			const int32 Set = State.Planning.ActionTargetKinds[Action];
+			const bool bIsChosen = State.TargetSelections.IsValidIndex(Set) && State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::Chosen;
+			LeftOutActions.Add(Set != INDEX_NONE && !bIsChosen);
+			if (bHasDistanceCosts)
+			{
+				Costs.Add(State.Planning.GetActionCost(Action, bIsChosen ? State.TargetSelections[Set].Distance : 0.0));
+			}
 		}
 	}
 
 	Request.LeftOutActions = LeftOutActions;
+	Request.Costs = Costs;
 
 	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
@@ -303,7 +311,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 		// Not a failure: the facts and the chosen targets explain it,
 		// so the goal is not discouraged and comes back once either changes.
-		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
+		// The memory does not hold the distances, and other ones might let a search that ran out of nodes find a plan,
+		// so with distance costs that ending is not remembered. The others are the same whatever the costs.
+		if (!bHasDistanceCosts || Result.Status != EEcoPlanSearchStatus::NodeLimit)
+		{
+			State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
+		}
 	}
 
 	// No goal above 0 had a plan. A running plan's goal scores 0 only when it is met, as the plan holds its urgency,
