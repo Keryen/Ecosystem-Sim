@@ -69,6 +69,7 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	Rabbit.LastEvaluation.Ranked[0] = { 1, 0.5f, 10.f, 1.25f, 1.f, 6.25f };
 	Rabbit.LastEvaluation.Ranked[1] = { 0, 1.f, 0.2f, 1.f, 1.f, 0.2f };
 	Rabbit.LastEvaluation.Ranked[2] = { 2, 1.f, 1.f, 1.f, 1.f, 0.f, true };
+	Rabbit.LastEvaluation.Ranked[0].bIsUrgencyHeld = true;
 	Rabbit.GoalMemory.CurrentGoal = 1;
 	Rabbit.NextEvaluationTime = 10.25;
 
@@ -84,6 +85,8 @@ bool FEcoAgentDebugTest_DescribesGoalsInRankOrder::RunTest(const FString& Parame
 	TestEqual(TEXT("Its driving need is named"), Info.Goals[0].NeedName, FString(TEXT("Need.Test.AgentDebug.Thirst")));
 	TestNearlyEqual(TEXT("Every factor behind the score is kept"), Info.Goals[0].Inertia, 1.25f);
 	TestNearlyEqual(TEXT("And the score itself"), Info.Goals[0].Score, 6.25f);
+	TestTrue(TEXT("An urgency held by the running plan says so"), Info.Goals[0].bIsUrgencyHeld);
+	TestFalse(TEXT("One read from its need does not"), Info.Goals[1].bIsUrgencyHeld);
 	TestFalse(TEXT("Other goals are not marked"), Info.Goals[1].bIsCurrent);
 	TestEqual(TEXT("A goal with no need says it is a fallback"), Info.Goals[1].NeedName, FString(TEXT("(fallback)")));
 	TestEqual(TEXT("A goal with no tag still gets a readable name"), Info.Goals[2].Name, FString(TEXT("(goal 2, no tag)")));
@@ -402,7 +405,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	// Every field set away from its default, so one the serializer misses comes back different.
 	FEcoAgentDebugInfo Info;
 	Info.Needs = { { .Name = TEXT("Need.Thirst"), .Value = 0.4f, .Urgency = 0.6f } };
-	Info.Goals = { { .Name = TEXT("Goal.Drink"), .NeedName = TEXT("Need.Thirst"), .Urgency = 0.6f, .Weight = 10.f, .Inertia = 1.25f, .Discouragement = 0.5f, .Score = 3.75f, .bIsCurrent = true, .bIsMet = true, .Planning = TEXT("plan found") } };
+	Info.Goals = { { .Name = TEXT("Goal.Drink"), .NeedName = TEXT("Need.Thirst"), .Urgency = 0.6f, .Weight = 10.f, .Inertia = 1.25f, .Discouragement = 0.5f, .Score = 3.75f, .bIsUrgencyHeld = true, .bIsCurrent = true, .bIsMet = true, .Planning = TEXT("plan found") } };
 	Info.SecondsToNextEvaluation = 0.3;
 	Info.PlanGoal = TEXT("Goal.Drink");
 	Info.PlanSteps = { TEXT("GoToWater"), TEXT("Drink") };

@@ -44,6 +44,9 @@ struct ECOSIM_API FEcoGoalDebugLine
 	float Discouragement = 1.f;
 	float Score = 0.f;
 
+	/** True when the urgency is held by the running plan and the need's own is lower, as in FEcoGoalScore. */
+	bool bIsUrgencyHeld = false;
+
 	/** True for the goal the creature is pursuing. */
 	bool bIsCurrent = false;
 

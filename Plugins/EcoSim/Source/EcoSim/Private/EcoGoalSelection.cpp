@@ -87,6 +87,9 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 	const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
 	FEcoGoalEvaluation& OutEvaluation)
 {
+	const FEcoRunningPlan& Plan = State.RunningPlan;
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+
 	// Reset keeps the capacity, so a creature's evaluation stops allocating once it has held all its goals.
 	TArray<FEcoGoalScore>& Ranked = OutEvaluation.Ranked;
 	Ranked.Reset(Goals.Num());
@@ -94,7 +97,13 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 	{
 		FEcoGoalScore& Entry = Ranked.AddDefaulted_GetRef();
 		Entry.Goal = Index;
-		Entry.Urgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
+
+		// An action that relieves its goal's need as it runs lowers
+		// its own goal's urgency, so the running plan holds it.
+		const float NeedUrgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
+		const float HeldUrgency = bPlanRunning && Index == Plan.Goal ? Plan.HeldUrgency : 0.f;
+		Entry.Urgency = FMath::Max(NeedUrgency, HeldUrgency);
+		Entry.bIsUrgencyHeld = HeldUrgency > NeedUrgency;
 		Entry.Weight = Goals[Index].Weight;
 		Entry.Inertia = Index == Memory.CurrentGoal ? Settings.CurrentGoalInertia : 1.f;
 		Entry.Discouragement = Memory.GetDiscouragement(Index, Now, Settings);

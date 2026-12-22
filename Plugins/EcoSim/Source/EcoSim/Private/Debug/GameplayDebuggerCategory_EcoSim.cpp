@@ -81,8 +81,9 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			continue;
 		}
 
-		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f x %.2f x %.2f x %.2f = {yellow}%.2f%s"),
-			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score, *Planning);
+		const TCHAR* const Held = Goal.bIsUrgencyHeld ? TEXT(" (held)") : TEXT("");
+		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f%s x %.2f x %.2f x %.2f = {yellow}%.2f%s"),
+			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Held, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score, *Planning);
 	}
 
 	if (Info.PlanSteps.IsEmpty())

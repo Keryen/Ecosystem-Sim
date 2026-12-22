@@ -61,6 +61,7 @@ namespace
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
 		Plan.Goal = INDEX_NONE;
+		Plan.HeldUrgency = 0.f;
 		Plan.Cursor = FEcoPlanCursor();
 		Plan.Targets.Reset();
 		Plan.bAbortDeferred = false;
@@ -279,6 +280,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			}
 
 			Plan.Goal = Score.Goal;
+			Plan.HeldUrgency = Score.Urgency;
 			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
 
 			// Each set the plan's actions use keeps the target chosen for it now; a later selection does not change it.
@@ -302,15 +304,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
 	}
 
-	// No goal above 0 had a plan, so a running plan's goal scores 0. Only a met goal drops its plan, so an action that
-	// relieves its need before it ends still finishes and applies its effects.
-	const FEcoGoalScore* const RunningScore = State.LastEvaluation.Ranked.FindByPredicate([&Plan](const FEcoGoalScore& Entry) { return Entry.Goal == Plan.Goal; });
-	if (bPlanRunning && RunningScore && !RunningScore->bIsMet)
-	{
-		State.GoalMemory.CurrentGoal = Plan.Goal;
-		return;
-	}
-
+	// No goal above 0 had a plan. A running plan's goal scores 0 only when it is met, as the plan holds its urgency,
+	// so a plan still running here has nothing left to reach.
 	AbortRunningAction(State, Now, Simulation);
 	DropPlan(State);
 }

@@ -164,7 +164,10 @@ struct ECOSIM_API FEcoGoalScore
 	/** Index into the species' goals. */
 	int32 Goal = INDEX_NONE;
 
-	/** The goal's urgency from its driving need, 0 to 1 (1 for a goal with no need). */
+	/**
+	 * The goal's urgency from its driving need, 0 to 1 (1 for a goal with no need);
+	 * for the running plan's goal, at least FEcoRunningPlan::HeldUrgency.
+	 */
 	float Urgency = 0.f;
 
 	/** The goal's weight. */
@@ -183,6 +186,9 @@ struct ECOSIM_API FEcoGoalScore
 	 * True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0.
 	 */
 	bool bIsMet = false;
+
+	/** True when Urgency is the running plan's held urgency because the need's own has fallen below it. */
+	bool bIsUrgencyHeld = false;
 
 	/**
 	 * How planning for the goal ended at this re-score,

@@ -739,40 +739,154 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 	return true;
 }
 
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Explored, "Fact.Test.Execution.Explored");
+
+	/** Gives the creature a need at Value and a goal of weight 1 driven by it, requiring the need's satisfied fact. */
+	void AddNeedWithGoal(FEcoAgentState& State, const FGameplayTag Need, const FGameplayTag SatisfiedFact, const float Value)
+	{
+		FEcoNeedDefinition& Definition = State.Definitions.Needs.AddDefaulted_GetRef();
+		Definition.Tag = Need;
+		Definition.StartingValue = Value;
+		Definition.SatisfiedFact = SatisfiedFact;
+		Definition.SatisfiedThreshold = 0.4f;
+		State.Needs.Add({ Need, Definition.MakeState(0.0) });
+		State.Definitions.Goals.Add_GetRef(MakeGoal(SatisfiedFact, 1.f)).Need = Need;
+	}
+
+	/**
+	 * A creature whose goal 0 is driven by thirst at Thirst,
+	 * with a Drink of three ticks that makes Hydrated true. Its planning data is not built yet.
+	 */
+	FEcoAgentState MakeThirstyCreature(FEcoTestActionCalls& Drink, const float Thirst)
+	{
+		FEcoAgentState Rabbit;
+		Rabbit.Definitions.Actions.Add(MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 3));
+		AddNeedWithGoal(Rabbit, TAG_ExecutionTest_Thirst, TAG_ExecutionTest_Hydrated, Thirst);
+		return Rabbit;
+	}
+
+	/**
+	 * Builds the creature's planning data, chooses its goal at time 0 and runs its plan's first action for one tick.
+	 */
+	void StartFirstPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch)
+	{
+		State.Planning.Build(State.Definitions);
+		EcoGoals::UpdateIfDue(State, 0.0);
+		EcoPlanExecution::UpdatePlan(State, Scratch, 0.0, nullptr);
+		EcoPlanExecution::Tick(State, 0.0, 0.1f, nullptr);
+		EcoPlanExecution::Tick(State, 0.5, 0.1f, nullptr);
+	}
+
+	/** Re-scores the creature's goals at Now and updates its plan. */
+	void Rescore(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
+	{
+		EcoGoals::RequestEvaluation(State, Now);
+		EcoGoals::UpdateIfDue(State, Now);
+		EcoPlanExecution::UpdatePlan(State, Scratch, Now, nullptr);
+	}
+
+	/** Goal's entry in the creature's last evaluation. */
+	const FEcoGoalScore& GetScore(const FEcoAgentState& State, const int32 Goal)
+	{
+		return *State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Score) { return Score.Goal == Goal; });
+	}
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionRelievingItsNeedEarlyStillFinishes", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Drink;
-	FEcoAgentState Rabbit;
-	Rabbit.Definitions.Actions = { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 3) };
-	FEcoNeedDefinition& Thirst = Rabbit.Definitions.Needs.AddDefaulted_GetRef();
-	Thirst.Tag = TAG_ExecutionTest_Thirst;
-	Thirst.StartingValue = 0.8f;
-	Thirst.SatisfiedFact = TAG_ExecutionTest_Hydrated;
-	Thirst.SatisfiedThreshold = 0.5f;
-	Rabbit.Needs.Add({ Thirst.Tag, Thirst.MakeState(0.0) });
-	FEcoGoalDefinition& Quench = Rabbit.Definitions.Goals.Add_GetRef(MakeGoal(TAG_ExecutionTest_Hydrated, 1.f));
-	Quench.Need = TAG_ExecutionTest_Thirst;
-	Rabbit.Planning.Build(Rabbit.Definitions);
+	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.8f);
 	FEcoPlanScratch Scratch;
-	EcoGoals::UpdateIfDue(Rabbit, 0.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 0.5, 0.1f, nullptr);
+	StartFirstPlan(Rabbit, Scratch);
 
 	// The Drink lowers thirst while it runs and reaches 0 two ticks before it ends,
 	// as one ending on an animation would.
 	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
-	EcoGoals::UpdateIfDue(Rabbit, 1.0);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
-	TestTrue(TEXT("Thirst is 0, so the goal scores 0 but is not met yet"), Rabbit.LastEvaluation.Ranked[0].Score == 0.f && !Rabbit.LastEvaluation.Ranked[0].bIsMet);
+	Rescore(Rabbit, Scratch, 1.0);
+	TestTrue(TEXT("Thirst is 0 but the goal is not met yet, so its urgency is held where it was when the plan was made"),
+		GetScore(Rabbit, 0).Urgency == 0.8f && GetScore(Rabbit, 0).bIsUrgencyHeld && !GetScore(Rabbit, 0).bIsMet);
 	TestEqual(TEXT("So the running Drink is not aborted"), Drink.Ends, 0);
 
 	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr);
 	TestTrue(TEXT("It finishes and succeeds"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("And Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FallbackDoesNotInterruptRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FallbackDoesNotInterruptRelief", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_FallbackDoesNotInterruptRelief::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Explore;
+	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.8f);
+	Rabbit.Definitions.Goals.Add(MakeGoal(TAG_ExecutionTest_Explored, 0.2f));
+	Rabbit.Definitions.Actions.Add(MakeActionMaking(Explore, TAG_ExecutionTest_Explored, 10));
+	FEcoPlanScratch Scratch;
+	StartFirstPlan(Rabbit, Scratch);
+
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
+	Rescore(Rabbit, Scratch, 1.0);
+	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr);
+
+	TestTrue(TEXT("The Drink that brought thirst to 0 still finishes, although the fallback always scores above 0"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
+	TestTrue(TEXT("So Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+
+	Rescore(Rabbit, Scratch, 1.2);
+	TestEqual(TEXT("And with its goal met, the creature turns to the fallback"), Rabbit.RunningPlan.Goal, 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_LessUrgentNeedDoesNotInterruptRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.LessUrgentNeedDoesNotInterruptRelief", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_LessUrgentNeedDoesNotInterruptRelief::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.8f);
+	AddNeedWithGoal(Rabbit, TAG_ExecutionTest_Hunger, TAG_ExecutionTest_Fed, 0.7f);
+	Rabbit.Definitions.Actions.Add(MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 3));
+	FEcoPlanScratch Scratch;
+	StartFirstPlan(Rabbit, Scratch);
+
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(0.5f, 1.0);
+	Rescore(Rabbit, Scratch, 1.0);
+	TestTrue(TEXT("Hunger was less urgent when the Drink was planned, so it does not interrupt it once thirst falls below it"), Drink.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
+
+	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr);
+	Rescore(Rabbit, Scratch, 1.2);
+	TestTrue(TEXT("The Drink finishes first"), Drink.LastEnd == EEcoActionEnd::Succeeded);
+	TestEqual(TEXT("Then the creature turns to hunger"), Rabbit.RunningPlan.Goal, 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_MoreUrgentNeedInterruptsRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.MoreUrgentNeedInterruptsRelief", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_MoreUrgentNeedInterruptsRelief::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.6f);
+	AddNeedWithGoal(Rabbit, TAG_ExecutionTest_Hunger, TAG_ExecutionTest_Fed, 0.5f);
+	Rabbit.Definitions.Actions.Add(MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 3));
+	FEcoPlanScratch Scratch;
+	StartFirstPlan(Rabbit, Scratch);
+
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(0.5f, 1.0);
+	Rabbit.FindNeed(TAG_ExecutionTest_Hunger)->Reduce(-0.5f, 1.0);
+	Rescore(Rabbit, Scratch, 1.0);
+	TestTrue(TEXT("Hunger at 1 beats thirst held at 0.6 with its inertia, so it interrupts the Drink"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted && Rabbit.RunningPlan.Goal == 1);
+
+	Rescore(Rabbit, Scratch, 1.5);
+	TestTrue(TEXT("Its plan gone, the thirst goal is scored by its need again"), GetScore(Rabbit, 0).Urgency < 0.2f && !GetScore(Rabbit, 0).bIsUrgencyHeld);
 	return true;
 }
 

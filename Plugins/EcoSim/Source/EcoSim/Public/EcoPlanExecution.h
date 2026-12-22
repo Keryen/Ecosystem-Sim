@@ -16,6 +16,12 @@ struct ECOSIM_API FEcoRunningPlan
 	/** The goal the plan serves, as an index into the creature's goal definitions; INDEX_NONE with no plan. */
 	int32 Goal = INDEX_NONE;
 
+	/**
+	 * The goal's urgency when the plan was made. While the plan runs its goal is scored with at least this,
+	 * so an action that relieves the goal's need as it runs does not lose to a rival before it finishes.
+	 */
+	float HeldUrgency = 0.f;
+
 	/** Where the creature is in the plan. A default cursor has completed, so a creature with no plan runs nothing. */
 	FEcoPlanCursor Cursor;
 
@@ -63,8 +69,9 @@ namespace EcoPlanExecution
 	 * it is skipped until the creature's facts change or one of its actions gains or loses its target.
 	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
 	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
-	 * Every goal tried keeps how its planning ended for the debugger. If no goal scoring above 0 has a plan,
-	 * a running plan is kept unless its goal is met; otherwise the creature pursues no goal.
+	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
+	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
+	 * If no goal scoring above 0 has a plan, the creature pursues no goal.
 	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
 	 * For a creature in a store, call it inside a hold, as Tick.

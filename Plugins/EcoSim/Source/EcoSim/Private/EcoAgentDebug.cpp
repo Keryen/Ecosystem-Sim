@@ -149,6 +149,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.Inertia = Score.Inertia;
 		Line.Discouragement = Score.Discouragement;
 		Line.Score = Score.Score;
+		Line.bIsUrgencyHeld = Score.bIsUrgencyHeld;
 		Line.bIsCurrent = Score.Goal == State.GoalMemory.CurrentGoal;
 		Line.bIsMet = Score.bIsMet;
 		Line.Planning = DescribePlanning(Score, State.RunningPlan);
@@ -242,7 +243,7 @@ FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 {
-	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet << Line.Planning;
+	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsUrgencyHeld << Line.bIsCurrent << Line.bIsMet << Line.Planning;
 }
 
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)

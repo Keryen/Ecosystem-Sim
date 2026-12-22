@@ -316,6 +316,38 @@ bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Para
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_RunningPlanHoldsItsGoalsUrgency, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.RunningPlanHoldsItsGoalsUrgency", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_RunningPlanHoldsItsGoalsUrgency::RunTest(const FString& Parameters)
+{
+	TArray<FEcoGoalDefinition> Goals;
+	Goals.AddDefaulted(2);
+	Goals[0].Need = TAG_GoalSelectionTest_Thirst.GetTag();
+	Goals[1].Need = TAG_GoalSelectionTest_Thirst.GetTag();
+	Goals[1].Weight = 0.5f;
+	FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
+	Rabbit.RunningPlan = { .Goal = 0, .HeldUrgency = 0.9f, .Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 0 }) };
+	const FEcoGoalSelectionSettings Settings;
+
+	FEcoGoalEvaluation Relieved;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, Relieved);
+	TestTrue(TEXT("Thirst at 0.8 is below the 0.9 the running plan holds, so its goal is scored with 0.9"), Relieved.Ranked[0].Goal == 0 && Relieved.Ranked[0].Score == 0.9f);
+	TestTrue(TEXT("And the debugger can tell the urgency is held"), Relieved.Ranked[0].bIsUrgencyHeld);
+	TestTrue(TEXT("Another goal driven by the same need is scored by the need"), Relieved.Ranked[1].Urgency == 0.8f && !Relieved.Ranked[1].bIsUrgencyHeld);
+
+	Rabbit.RunningPlan.HeldUrgency = 0.5f;
+	FEcoGoalEvaluation MoreUrgent;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, MoreUrgent);
+	TestTrue(TEXT("A need that has grown past what the plan holds counts in full"), MoreUrgent.Ranked[0].Urgency == 0.8f && !MoreUrgent.Ranked[0].bIsUrgencyHeld);
+
+	Rabbit.RunningPlan.HeldUrgency = 0.9f;
+	Rabbit.RunningPlan.Cursor.Fail();
+	FEcoGoalEvaluation Ended;
+	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, Ended);
+	TestTrue(TEXT("A plan that has ended holds nothing"), Ended.Ranked[0].Urgency == 0.8f && !Ended.Ranked[0].bIsUrgencyHeld);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.FallbackWithoutFactsIsNeverMet", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString& Parameters)
