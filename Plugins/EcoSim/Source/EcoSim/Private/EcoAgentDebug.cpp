@@ -29,9 +29,14 @@ namespace
 	/** The name and cost of the running plan's step Step, which runs Action. */
 	FEcoPlanStepDebugLine DescribeStep(const FEcoAgentState& State, const int32 Step, const FEcoActionIndex Action)
 	{
-		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
 		const TArray<float, TInlineAllocator<8>>& StepCosts = State.RunningPlan.StepCosts;
-		const float Cost = StepCosts.IsValidIndex(Step) ? StepCosts[Step] : OwnCost;
+		if (!StepCosts.IsValidIndex(Step))
+		{
+			return { GetActionName(State, Action), TEXT("(missing cost)") };
+		}
+
+		const float Cost = StepCosts[Step];
+		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
 
 		// Its parts only when it added something, so the actions that never do stay short.
 		const FString Parts = Cost != OwnCost ? FString::Printf(TEXT(" (%.2f + %.2f)"), OwnCost, Cost - OwnCost) : FString();

@@ -129,9 +129,11 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
 	FEcoPlanActionIndices Plan;
-	Plan.Append({ 0, 1 });
+	// The list holds the actions the other way round from the plan, so a step's index is never its action's.
+	Rabbit.Planning.Actions.Swap(0, 1);
+	Plan.Append({ 1, 0 });
 	// The walk added 0.63 to its Cost of 1 when the plan was made; the drink added nothing to its 2.
-	Rabbit.Planning.Actions[1].Cost = 2.f;
+	Rabbit.Planning.Actions[0].Cost = 2.f;
 	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .StepCosts = { 1.63f, 2.f } };
 	Rabbit.RunningPlan.Cursor.Advance();
 
@@ -149,6 +151,14 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("The running step is the second"), Info.CurrentStep, 1);
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
+
+	Rabbit.RunningPlan.StepCosts.Pop();
+	const FEcoAgentDebugInfo WithoutCost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
+	if (TestEqual(TEXT("A step whose cost was not kept is still listed"), WithoutCost.PlanSteps.Num(), 2))
+	{
+		TestEqual(TEXT("And says so, instead of showing a cost the total leaves out"), WithoutCost.PlanSteps[1].Cost, FString(TEXT("(missing cost)")));
+	}
+
 	return true;
 }
 
