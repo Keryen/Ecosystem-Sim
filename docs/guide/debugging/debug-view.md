@@ -33,7 +33,7 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
 ```
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
-- **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. **(held)** after the urgency means the need itself is less urgent now, but the running plan keeps the urgency its goal had when the plan was made, so the creature finishes what it started. The goal the creature is pursuing is marked with **>**. Goal names are coloured: green for the goal being pursued, orange for goals that scored but were not chosen, red for goals that scored 0. See [Goals](../designer/goals.md).
+- **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. **(held)** after the urgency means the need itself is less urgent now, but the running plan keeps the highest urgency its goal has had since the plan was made, so the creature finishes what it started. The goal the creature is pursuing is marked with **>**. Goal names are coloured: green for the goal being pursued, orange for goals that scored but were not chosen, red for goals that scored 0. See [Goals](../designer/goals.md).
 - **Planning**, in brackets after a goal's score: how planning went for that goal at the last decision.
   - **plan found**: the creature now follows a plan for it.
   - **following its plan**: it kept the plan it already had, without searching again.

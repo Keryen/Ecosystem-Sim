@@ -239,6 +239,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		// No better goal had a plan, so the plan already followed stays, without re-planning or restarting its action.
 		if (bPlanRunning && Score.Goal == Plan.Goal)
 		{
+			// Never below what the plan held already, so the hold only rises.
+			Plan.HeldUrgency = Score.Urgency;
 			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
 		}

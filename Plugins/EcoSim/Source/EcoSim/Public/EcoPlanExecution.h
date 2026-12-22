@@ -17,7 +17,8 @@ struct ECOSIM_API FEcoRunningPlan
 	int32 Goal = INDEX_NONE;
 
 	/**
-	 * The goal's urgency when the plan was made. While the plan runs its goal is scored with at least this,
+	 * The highest urgency the goal has had at a re-score since the plan was made.
+	 * While the plan runs its goal is scored with at least this,
 	 * so an action that relieves the goal's need as it runs does not lose to a rival before it finishes.
 	 */
 	float HeldUrgency = 0.f;

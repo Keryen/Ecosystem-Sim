@@ -868,6 +868,30 @@ bool FEcoPlanExecutionTest_LessUrgentNeedDoesNotInterruptRelief::RunTest(const F
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_HeldUrgencyRisesWithItsNeed, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.HeldUrgencyRisesWithItsNeed", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_HeldUrgencyRisesWithItsNeed::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	FEcoTestActionCalls Eat;
+	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.5f);
+	AddNeedWithGoal(Rabbit, TAG_ExecutionTest_Hunger, TAG_ExecutionTest_Fed, 0.4f);
+	Rabbit.Definitions.Actions.Add(MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 3));
+	FEcoPlanScratch Scratch;
+	StartFirstPlan(Rabbit, Scratch);
+
+	// Both needs grow while the plan runs, as on a long walk to the water; then the Drink lowers thirst.
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(-0.3f, 1.0);
+	Rabbit.FindNeed(TAG_ExecutionTest_Hunger)->Reduce(-0.3f, 1.0);
+	Rescore(Rabbit, Scratch, 1.0);
+	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(0.7f, 2.0);
+	Rescore(Rabbit, Scratch, 2.0);
+
+	TestTrue(TEXT("The urgency held is the highest since the plan was made, not the one it was made with"), GetScore(Rabbit, 0).bIsUrgencyHeld && GetScore(Rabbit, 0).Urgency >= 0.8f);
+	TestTrue(TEXT("So hunger, which grew as much but was never more urgent, does not interrupt the Drink"), Drink.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_MoreUrgentNeedInterruptsRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.MoreUrgentNeedInterruptsRelief", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_MoreUrgentNeedInterruptsRelief::RunTest(const FString& Parameters)
