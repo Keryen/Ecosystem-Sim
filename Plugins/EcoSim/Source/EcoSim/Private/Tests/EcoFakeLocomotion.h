@@ -26,6 +26,11 @@ public:
 		Requests.Add(Request);
 		const FEcoMoveId Id = Tracker.Begin();
 		Moves.Add(Id);
+		if (!Refusal.IsNone())
+		{
+			Tracker.Fail(Id, Refusal);
+		}
+
 		return Id;
 	}
 
@@ -87,6 +92,9 @@ public:
 
 	/** Every order received, oldest first. */
 	TArray<FEcoMoveRequest> Requests;
+
+	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
+	FName Refusal;
 
 	/** The id each order received, in the same order as Requests. */
 	TArray<FEcoMoveId> Moves;

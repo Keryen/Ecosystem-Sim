@@ -40,22 +40,23 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		return FEcoActionResult::Failed(EcoMoveFailure::NoTarget);
 	}
 
-	// Ordered once per target: every order replaces the running move and finds its path again.
-	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
-	if (Data.Target != Context.Target)
+	// The executor never calls it with a target that is gone; code calling it by hand can.
+	const FEcoTarget* const Target = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
+	if (!Target)
 	{
-		// The executor never calls it with a target that is gone; code calling it by hand can.
-		const FEcoTarget* const Target = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
-		if (!Target)
-		{
-			return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
-		}
+		return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
+	}
 
+	// Ordered only when the destination changes, by a new target or by one that was moved:
+	// every order replaces the running move and finds its path again.
+	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
+	if (!Data.Move.IsValid() || Data.Destination != Target->Location)
+	{
+		Data.Destination = Target->Location;
 		FEcoMoveRequest Request;
-		Request.Location = Target->Location;
+		Request.Location = Data.Destination;
 		Request.Gait = Gait;
 		Data.Move = Context.Locomotion->MoveTo(Request);
-		Data.Target = Context.Target;
 	}
 
 	// Read right after an order too: a creature already there has arrived, and a refused move has failed.

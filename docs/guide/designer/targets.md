@@ -22,6 +22,8 @@ A target stays where its actor was when the component began play, which is befor
 - a physics body that falls or rolls when play starts: bind its **On Component Sleep** event and call Update Location there, once it has settled;
 - an actor attached to something that moves: call Update Location whenever the parent moves.
 
+A creature already walking there with **Move To Target** turns to the new place. Each change finds its path again, so call Update Location when the actor has moved, not every frame.
+
 The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more.
 
 ## Actions that need a target

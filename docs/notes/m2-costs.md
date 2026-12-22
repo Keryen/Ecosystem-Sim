@@ -94,11 +94,11 @@ Review of M2.5.2.4 (piece-reviewer, max; no bugs; Enrique took Claude's leans, 2
 
 What and why (settled in point 4 above and decisions.md, 2026-12-21 and 12-22; re-read by Claude: Orkin's Goto state, whose destination the action sets, and Higley's slides 36-46, movement and target selection outside the planner):
 - `Move To Target` walks to the stored location of the target its plan holds, through `IEcoLocomotion`, and succeeds when the move arrives. It adds `Cost Per Distance` times the target's distance to its cost, so the planner prefers plans with nearer targets.
-- It keeps the handle it walks to and orders a new move when `Context.Target` differs, ready for M2.5.3 Switching; until then a plan's target never changes.
-- A move that fails toward an existing target fails the action with the move's reason, at once: no retry, as nothing about the target or the path has changed.
+- It keeps the location it walks to and orders a new move when its target's stored location differs: the target was moved (`Update Location`), or it is another one, ready for M2.5.3 Switching (changed by the review of M2.5.2.5.1, Bug 1: it kept the handle, which a moved target does not change).
+- A move that fails toward an existing target fails the action with the move's reason, at once: no retry.
 
 How (Claude's proposal):
-- `Start` runs `Tick`, which orders a move only when the target is not the one it walks to, then reads the move's status in the same call. A creature already there succeeds at once, and a refused move fails at once.
+- `Start` runs `Tick`, which orders a move only when the destination changed, then reads the move's status in the same call. A creature already there succeeds at once, and a refused move fails at once.
 - No arrival distance of its own: it uses the locomotion's default, which M2.5.2.6's arrival fact will read too, so the move and the fact cannot disagree. Other: an `Acceptance Radius` on the action, which the fact would then have to know.
 - `Cost Per Distance` starts at 0.001: 10 m cost as much as one action of the default `Cost`, so distance counts without setting anything. Other: 0, where every new move ignores distance until a designer finds the property.
 - `FEcoAction::NeedsTarget` (false unless overridden) says an action type cannot work without a target. `Build` warns once, naming the action, when such an action has no Target Kinds. The action itself then fails as `NoTarget`, a new standard reason, apart from `TargetGone`, which says a target existed.
@@ -106,6 +106,8 @@ How (Claude's proposal):
 Steps, each with tests first:
 - M2.5.2.5.1 The action: `FEcoAction_MoveToTarget`, `NeedsTarget` and `Build`'s warning.
 - M2.5.2.5.2 Costs of the other actions: the running plan keeps what every action cost at the re-score that made it, and the debug view lists those not in the plan.
+
+Review of M2.5.2.5.1 (piece-reviewer, extra-high; one bug; Enrique took Claude's leans, 2026-12-22): Bug 1, a target moved during the walk was not followed (others: a tolerance on the change; accepting it for M2). The engine's move to an actor stays for creatures (M6): off-screen targets have no actor, and it would hide a forgotten Update Location. Question 1, a failure is remembered for the goal and not the target, so a creature stuck on its way can choose the same target forever: designed in M2.5.3 (open question in status.md). Question 2, the action's comment says it needs the subsystem. Question 3, a move with no Target Kinds has no distance cost and can win over a correct one, then fails as `NoTarget`: kept, as the log and the reason name the mistake. Three test gaps closed.
 
 Each later step's own details (the arrival distance's exact test) go in this note when the step starts.
 

@@ -109,6 +109,43 @@ bool FEcoMoveToTargetTest_ANewTargetGetsANewMove::RunTest(const FString& Paramet
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_AMovedTargetGetsANewMove, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.AMovedTargetGetsANewMove", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_AMovedTargetGetsANewMove::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// Stored at the world's origin first, which must get its order like any other place.
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector::ZeroVector });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FEcoAction_MoveToTarget GoToFood;
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
+	GoToFood.Start(Context);
+
+	// As when its actor moves and calls Update Location: the handle stays the same.
+	Simulation->SetTargetLocation(Clover, FVector(300.0, 900.0, 0.0));
+	TestTrue(TEXT("When its target is moved on its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
+	if (!TestEqual(TEXT("And orders a second move"), Legs->Requests.Num(), 2))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("To where the target is stored now"), Legs->Requests[1].Location, FVector(300.0, 900.0, 0.0));
+	GoToFood.Tick(Context, 0.1f);
+	TestEqual(TEXT("Once only"), Legs->Requests.Num(), 2);
+	Legs->Arrive(Legs->Moves[1]);
+	TestTrue(TEXT("It succeeds when the second move arrives"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_FailsWithTheReason, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.FailsWithTheReason", EcoSimTests::TestFlags)
 
 bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
@@ -138,6 +175,8 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 
 	FEcoActionContext TooLate{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Eaten };
 	TestEqual(TEXT("A target that no longer exists fails it too, if it is ever called with one"), GoToFood.Start(TooLate).Reason, EcoMoveFailure::TargetGone);
+	FEcoActionContext NoWorld{ Rabbit, Data, nullptr, 0.0, Legs.Get(), Clover };
+	TestEqual(TEXT("With no subsystem to find its target in, it fails the same way"), GoToFood.Start(NoWorld).Reason, EcoMoveFailure::TargetGone);
 	TestEqual(TEXT("None of these orders a move"), Legs->Requests.Num(), 0);
 
 	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
@@ -152,6 +191,12 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A move that fails fails the action"), Blocked.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the move's reason"), Blocked.Reason, EcoMoveFailure::Stuck);
 	TestEqual(TEXT("And no second try"), Legs->Requests.Num(), 1);
+
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	Legs->Refusal = EcoMoveFailure::NoPath;
+	const FEcoActionResult Refused = GoToFood.Start(Context);
+	TestTrue(TEXT("A move refused as it is ordered fails the action in the same call"), Refused.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the refusal's reason"), Refused.Reason, EcoMoveFailure::NoPath);
 	return true;
 }
 
@@ -223,7 +268,14 @@ bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parame
 	FEcoAction_MoveToTarget GoNowhere;
 	GoNowhere.Label = TEXT("GoNowhere");
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoNowhere));
+
+	// An empty tag names no kind, so a set of only empty tags is no set.
+	FEcoAction_MoveToTarget GoAstray;
+	GoAstray.Label = TEXT("GoAstray");
+	GoAstray.TargetKinds.AddTagFast(FGameplayTag());
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoAstray));
 	AddExpectedMessagePlain(TEXT("action GoNowhere needs a target but has no Target Kinds"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action GoAstray needs a target but has no Target Kinds"), ELogVerbosity::Warning);
 	Planning.Build(Rabbit);
 	return true;
 }

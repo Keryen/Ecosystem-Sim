@@ -6,7 +6,7 @@
 #include "GameplayTagContainer.h"
 #include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
-#include "Targets/EcoTargetList.h"
+#include "Math/Vector.h"
 #include "EcoAction_MoveToTarget.generated.h"
 
 /** What one creature's Move To Target remembers while it runs. */
@@ -15,8 +15,8 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 {
 	GENERATED_BODY()
 
-	/** The target Move goes to; default before the first order. */
-	FEcoTargetHandle Target;
+	/** Where Move goes; unused before the first order. */
+	FVector Destination = FVector::ZeroVector;
 
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId Move;
@@ -24,7 +24,8 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 
 /**
  * Walks to its target and succeeds when it arrives, at the locomotion's own arrival distance. Goes to where the target
- * is stored, not to its actor. Fails at once when the move fails, with the move's reason.
+ * is stored, not to its actor, and turns to the new place when that changes on the way. Fails at once when the move
+ * fails, with the move's reason. Finds its target through the subsystem, so without one it fails with TargetGone.
  */
 USTRUCT(meta = (DisplayName = "Move To Target"))
 struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
@@ -40,8 +41,8 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 
 	/**
 	 * How much each centimetre between the creature and its target adds to Cost, so the planner prefers plans whose
-	 * targets are nearer. 0 or more; 0 ignores distance. It changes neither which target is chosen,
-	 * always the nearest of the action's Target Kinds, nor which goal the creature pursues.
+	 * targets are nearer. 0 or more; 0 ignores distance. It changes neither which goal the creature pursues nor which
+	 * target is chosen: always the nearest of the action's Target Kinds within Sense Range that the creature can reach.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
