@@ -240,7 +240,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 		return true;
 	}
 
-	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
 	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
 	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
@@ -249,6 +249,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	FInstancedStruct Data;
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	FEcoAgentState Rabbit;
+	Rabbit.Abilities = &Abilities;
 	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs, Clover };
 
 	Legs->Refusal = EcoMoveFailure::NoPath;
@@ -257,6 +258,13 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	GoToFood.End(Context, EEcoActionEnd::Failed);
 
 	Legs->Refusal = NAME_None;
+	Legs->bArrivesAtOnce = true;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	GoToFood.Start(Context);
+	TestEqual(TEXT("Nor does a creature already at its target"), CountEffects(), 0);
+	GoToFood.End(Context, EEcoActionEnd::Succeeded);
+
+	Legs->bArrivesAtOnce = false;
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	GoToFood.Start(Context);
 	TestEqual(TEXT("Setting off applies the effect"), CountEffects(), 1);
@@ -265,11 +273,31 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	GoToFood.Tick(Context, 0.1f);
 	TestEqual(TEXT("Turning to a new destination does not apply it again"), CountEffects(), 1);
 
+	Legs->Arrive(Legs->GetLatestMove());
+	TestTrue(TEXT("It arrives"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
+	GoToFood.End(Context, EEcoActionEnd::Succeeded);
+	TestEqual(TEXT("Arriving takes the effect away"), CountEffects(), 0);
+	TestFalse(TEXT("And its tag with it"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+
 	// As when the creature's locomotion is destroyed while it walks.
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	GoToFood.Start(Context);
+	TestEqual(TEXT("Another walk applies it again"), CountEffects(), 1);
 	Context.Locomotion = nullptr;
 	GoToFood.End(Context, EEcoActionEnd::Aborted);
-	TestEqual(TEXT("However the action ends, the effect goes"), CountEffects(), 0);
-	TestFalse(TEXT("And its tag with it"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	TestEqual(TEXT("An interrupted walk takes it away too"), CountEffects(), 0);
+
+	Context.Locomotion = Legs;
+	GoToFood.MoveEffect = UEcoTestTimedEffect::StaticClass();
+	AddExpectedMessagePlain(TEXT("Move Effect EcoTestTimedEffect is not Infinite"), ELogVerbosity::Warning);
+	for (int32 Walk = 0; Walk < 2; ++Walk)
+	{
+		Data.InitializeAs(GoToFood.GetInstanceDataType());
+		GoToFood.Start(Context);
+		TestEqual(TEXT("An effect that ends by itself is applied, and the log warns once per creature"), Abilities.GetGameplayEffectCount(UEcoTestTimedEffect::StaticClass(), nullptr), 1);
+		GoToFood.End(Context, EEcoActionEnd::Aborted);
+	}
+
 	return true;
 }
 
@@ -341,6 +369,7 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	FEcoAction_MoveToTarget GoToFood;
 	GoToFood.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
 	GoToFood.EffectsTrue.AddTag(TAG_MoveToTargetTest_AtFood);
+	GoToFood.MoveEffect = UEcoTestMoveEffect::StaticClass();
 	FEcoAgentDefinitions Definitions;
 	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
 	FEcoGoalDefinition& Eat = Definitions.Goals.AddDefaulted_GetRef();
@@ -348,14 +377,18 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	Eat.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
 
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
-	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs);
+	UAbilitySystemComponent& Abilities = EcoSimTests::AddAbilitySystem(*this, *Legs->GetOwner());
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, &Abilities);
+	const auto IsWalking = [&Abilities] { return Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking); };
 	const auto IsAtFood = [Simulation, Rabbit]
 	{
 		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
 		return State && State->Planning.Facts.Get(State->Planning.Registry.Find(TAG_MoveToTargetTest_AtFood));
 	};
 
-	TestTrue(TEXT("The creature plans, walks and arrives, which makes its fact true"), NavWorld.TickUntil(IsAtFood, 10.0));
+	TestTrue(TEXT("The creature plans and sets off, which applies its Move Effect"), NavWorld.TickUntil(IsWalking, 5.0));
+	TestTrue(TEXT("It arrives, which makes its fact true"), NavWorld.TickUntil(IsAtFood, 10.0));
+	TestFalse(TEXT("And ends the effect"), IsWalking());
 	const FVector Stands = Legs->GetLocation().Get(FVector::ZeroVector);
 	TestTrue(TEXT("It stands at the nearer plant, not the farther one nor the nearer water"), FVector::Dist2D(Stands, Near) < 150.0);
 	TestEqual(TEXT("After a single move order"), Legs->GetLatestMove().Value, 1u);

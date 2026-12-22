@@ -1,0 +1,24 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "EcoMoveEffect.h"
+
+#include "AbilitySystemComponent.h"
+#include "EcoAbilitySystem.h"
+#include "EcoAction.h"
+#include "EcoAgentState.h"
+#include "EcoSimLog.h"
+#include "GameFramework/Actor.h"
+#include "GameplayEffect.h"
+
+FActiveGameplayEffectHandle EcoMoveEffect::Apply(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect)
+{
+	const UAbilitySystemComponent* const Abilities = EcoAbilitySystem::Find(Context);
+	const bool bEndsByItself = Effect && Effect->GetDefaultObject<UGameplayEffect>()->DurationPolicy != EGameplayEffectDurationType::Infinite;
+	if (Abilities && bEndsByItself && !Context.State.bWarnedMoveEffect)
+	{
+		Context.State.bWarnedMoveEffect = true;
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's Move Effect %s is not Infinite, so its tags do not last as long as the walk; set its Duration Policy to Infinite."), *Abilities->GetOwner()->GetActorNameOrLabel(), *Effect->GetName());
+	}
+
+	return EcoAbilitySystem::ApplyEffect(Context, Effect);
+}

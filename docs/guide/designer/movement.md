@@ -31,14 +31,14 @@ An action can send the creature to an actor, such as a carrot or another rabbit,
 
 **Wander** and **Move To Target** have a **Move Effect**: a Gameplay Effect the creature has while it walks. EcoSim applies it when the creature sets off and removes it when the creature stops, whether it arrived, got stuck or was interrupted. The tags the effect grants are yours, and anything that reads the creature's tags can use them: its animation, its sounds, other abilities. Leave it empty if nothing needs to know.
 
-1. **The component.** Add an **Ability System Component** to the creature's Blueprint. Without one the effect is not applied, and the log warns.
-2. **The effect.** Create a Blueprint with **Gameplay Effect** as its parent class. Set its **Duration Policy** to **Infinite**: EcoSim removes it, and an **Instant** effect grants no tags. Under **Components**, add **Grant Tags to Target Actor**, and put your tag, such as `Movement.Walk`, in **Add to Inherited**.
+1. **The component.** Add an **Ability System Component** to the creature's Blueprint. EcoSim looks for it once, when the creature begins play, so don't add or remove it later. Without one the effect is not applied, and the log warns.
+2. **The effect.** Create a Blueprint with **Gameplay Effect** as its parent class. Set its **Duration Policy** to **Infinite**: EcoSim removes it, an effect with a duration can end before the walk does, and an **Instant** one grants no tags; the log warns about both. If something else applies the same effect to your creatures, give it no stack limit: once at the limit, a walk adds no stack but still removes one when it ends. Under **Components**, add **Grant Tags to Target Actor**, and put your tag, such as `Movement.Walk`, in **Add to Inherited**.
 3. **The action.** Pick the effect as the action's **Move Effect**. A calm wander and a hurried walk can use different effects.
 4. **The animation.** In the Animation Blueprint's **Event Blueprint Update Animation**, get the pawn's component with **Get Ability System Component**, call **Has Matching Gameplay Tag** with your tag, and keep the answer in a variable that your states read. A programmer's own animation class can fill such variables from tags by itself, with the engine's `FGameplayTagBlueprintPropertyMap`.
 
 The effect does not set the creature's speed, which stays on its movement component.
 
-The first effect applied may log `No GameplayCueNotifyPaths were specified`. It comes from the engine, not EcoSim: in **Project Settings > Gameplay Abilities Settings**, add the folder that holds your gameplay cues, or `/Game`, to **Gameplay Cue Notify Paths**.
+The first Ability System Component in a level may log `No GameplayCueNotifyPaths were specified`. It comes from the engine, not EcoSim: in **Project Settings > Gameplay Abilities Settings**, add the folder that holds your gameplay cues, or `/Game`, to **Gameplay Cue Notify Paths**.
 
 ## Why a move fails
 
@@ -66,7 +66,8 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 | Message | What it means | What to do |
 |---|---|---|
 | `EcoSim: <creature> cannot move: …` | The move fails as NoController, NoMovement, NoNavigation or NoNavMesh; the message says which setup step is missing. It appears once per creature and reason. | Follow the message, or the table above. |
-| `EcoSim: <creature> has no Ability System Component, so <effect> is not applied; …` | The running action has an effect to apply, such as its **Move Effect**, but the creature's actor has no Ability System Component. The action runs without it. It appears each time an effect is not applied. | Add the component, or clear the effect on the action. |
+| `EcoSim: <creature> has no Ability System Component, so <effect> is not applied; …` | The running action has an effect to apply, such as its **Move Effect**, but the creature's actor has no Ability System Component. The action runs without it. It appears once per creature. | Add the component to the creature's Blueprint, or clear the effect on the action. |
+| `EcoSim: <creature>'s Move Effect <effect> is not Infinite, …` | The effect can end while the creature still walks, or, if Instant, grants no tags at all. It is applied as it is. It appears once per creature. | Set the effect's **Duration Policy** to **Infinite**. |
 | `EcoSim: <creature>'s move was interrupted by something else using its AI controller (…)` | Another system (a Behavior Tree, a State Tree, your own Blueprint) moved the creature through the same AI controller. | Let EcoSim alone move its creatures. |
 | `EcoSim: <creature>'s move ended as it started, on a path update or a custom nav link of its AI controller.` | The engine ended the move inside the call that started it, so EcoSim never knew its id. The move fails as Interrupted. | Rare; if it repeats, check custom nav links or code that updates the controller's path. |
 | `EcoSim: <creature> was given an acceptance radius of …` (*ensure*) | An action asked for a negative radius. The creature moves with 0. | Fix the action's radius: 0 or more. |

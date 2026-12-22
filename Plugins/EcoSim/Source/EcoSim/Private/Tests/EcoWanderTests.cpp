@@ -296,7 +296,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_MoveEffectOnlyWhileItWalk
 bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
 	Legs->Points.Init(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) }, 3);
 	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
@@ -307,6 +307,7 @@ bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameter
 	FInstancedStruct Data;
 	Data.InitializeAs(Wander.GetInstanceDataType());
 	FEcoAgentState Rabbit;
+	Rabbit.Abilities = &Abilities;
 	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs };
 
 	Wander.Start(Context);
@@ -338,6 +339,21 @@ bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameter
 	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
 	Wander.Start(Context);
 	TestEqual(TEXT("A refused move applies nothing: the creature never walks"), CountEffects(), 0);
+
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	Legs->Refusal = NAME_None;
+	Legs->bArrivesAtOnce = true;
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	Wander.Start(Context);
+	TestEqual(TEXT("Nor does one that arrives at once"), CountEffects(), 0);
+
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	Legs->bArrivesAtOnce = false;
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	Wander.MoveEffect = UEcoTestTimedEffect::StaticClass();
+	AddExpectedMessagePlain(TEXT("Move Effect EcoTestTimedEffect is not Infinite"), ELogVerbosity::Warning);
+	Wander.Start(Context);
+	Wander.End(Context, EEcoActionEnd::Aborted);
 	return true;
 }
 

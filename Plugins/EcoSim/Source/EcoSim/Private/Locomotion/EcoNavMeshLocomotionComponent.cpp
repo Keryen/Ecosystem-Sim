@@ -430,6 +430,9 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 
 FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const AAIController* const Controller)
 {
+	// Looked for only until found, as finding a component is too slow for every move.
+	bHasMovement = bHasMovement || (Pawn && Pawn->FindComponentByInterface<INavMovementInterface>());
+
 	FName Reason;
 	const TCHAR* Problem = nullptr;
 	if (!Controller)
@@ -437,7 +440,7 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 		Reason = EcoNavMeshFailure::NoController;
 		Problem = TEXT("it is not a pawn possessed by an AI controller. Set its Auto Possess AI to Placed in World or Spawned.");
 	}
-	else if (!Pawn->FindComponentByInterface<INavMovementInterface>())
+	else if (!bHasMovement)
 	{
 		Reason = EcoNavMeshFailure::NoMovement;
 		Problem = TEXT("its pawn has no movement component its AI controller can drive.");

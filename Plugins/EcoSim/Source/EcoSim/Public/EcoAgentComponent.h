@@ -13,7 +13,8 @@
 
 /**
  * Makes an actor a creature in the ecosystem. Its state lives in the world's EcoSim subsystem, not here, so it
- * outlives the actor; the component only holds the handle. Does not tick.
+ * outlives the actor; the component only holds the handle. Does not tick. The actor's locomotion and Ability System
+ * Component are found when it begins play, so add them before that and keep them while the creature plays.
  */
 UCLASS(ClassGroup = "EcoSim", meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoAgentComponent : public UActorComponent

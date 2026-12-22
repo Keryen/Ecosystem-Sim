@@ -3,6 +3,7 @@
 #include "Actions/EcoAction_Wander.h"
 
 #include "EcoAbilitySystem.h"
+#include "EcoMoveEffect.h"
 #include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
@@ -56,7 +57,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 			// Not for a refused move, which the next tick reads as failed: the creature never walks.
 			if (Locomotion->GetStatus(Data.Move).State == EEcoMoveState::Moving)
 			{
-				Data.MoveEffect = EcoAbilitySystem::ApplyEffect(Context, MoveEffect);
+				Data.MoveEffect = EcoMoveEffect::Apply(Context, MoveEffect);
 			}
 
 			return FEcoActionResult::Running();
@@ -73,7 +74,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		}
 
 		// The move ended, however it did, so the creature no longer walks.
-		EcoAbilitySystem::RemoveEffect(Data.MoveEffect);
+		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
 		if (Status.State == EEcoMoveState::Arrived)
 		{
 			Data.FailuresInRow = 0;
@@ -101,7 +102,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 void FEcoAction_Wander::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
 	FEcoWanderInstanceData& Data = Context.GetInstanceData<FEcoWanderInstanceData>();
-	EcoAbilitySystem::RemoveEffect(Data.MoveEffect);
+	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
 
 	// Stop ignores a move that has already ended, so this is safe while pausing too.
 	if (Context.Locomotion)

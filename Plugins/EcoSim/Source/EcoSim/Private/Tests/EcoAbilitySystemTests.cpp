@@ -19,21 +19,21 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_EffectLastsUntilRe
 bool FEcoAbilitySystemTest_EffectLastsUntilRemoved::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
-	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
+	Rabbit.Abilities = &Abilities;
 	FInstancedStruct Data;
-	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs };
+	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 
-	TestTrue(TEXT("An action finds the Ability System Component of its creature's actor"), EcoAbilitySystem::Find(Context) == &Abilities);
+	TestTrue(TEXT("An action finds its creature's Ability System Component"), EcoAbilitySystem::Find(Context) == &Abilities);
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("Applying an effect returns its handle"), Effect.IsValid());
 	TestTrue(TEXT("The creature has the tag the effect grants"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 
-	EcoAbilitySystem::RemoveEffect(Effect);
+	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestFalse(TEXT("Removing it takes the tag back"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 	TestFalse(TEXT("And resets the handle"), Effect.IsValid());
-	EcoAbilitySystem::RemoveEffect(Effect);
+	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	return true;
 }
 
@@ -48,15 +48,14 @@ bool FEcoAbilitySystemTest_NothingToApplyOrToApplyItTo::RunTest(const FString& P
 
 	// These three log nothing: an unexpected warning fails the test.
 	const FEcoActionContext NoLegs{ Rabbit, Data, nullptr, 0.0 };
-	TestNull(TEXT("A creature with no locomotion has no component to find"), EcoAbilitySystem::Find(NoLegs));
-	TestFalse(TEXT("So nothing is applied"), EcoAbilitySystem::ApplyEffect(NoLegs, UEcoTestMoveEffect::StaticClass()).IsValid());
-	const FEcoActionContext NoActor{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>() };
-	TestFalse(TEXT("Nor to a creature with no actor"), EcoAbilitySystem::ApplyEffect(NoActor, UEcoTestMoveEffect::StaticClass()).IsValid());
+	TestNull(TEXT("A creature with no Ability System Component has none to find"), EcoAbilitySystem::Find(NoLegs));
+	TestFalse(TEXT("One with no actor either gets no effect, and nothing is wrong"), EcoAbilitySystem::ApplyEffect(NoLegs, UEcoTestMoveEffect::StaticClass()).IsValid());
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>(Plain) };
 	TestFalse(TEXT("With no effect set there is nothing to apply"), EcoAbilitySystem::ApplyEffect(Context, nullptr).IsValid());
 
 	AddExpectedMessagePlain(TEXT("has no Ability System Component, so EcoTestMoveEffect is not applied"), ELogVerbosity::Warning);
 	TestFalse(TEXT("An actor with no Ability System Component gets no effect, and the log says so"), EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass()).IsValid());
+	TestFalse(TEXT("The next time too, but the log says it once per creature"), EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass()).IsValid());
 	return true;
 }
 
@@ -65,16 +64,17 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_RemovingAfterTheAc
 bool FEcoAbilitySystemTest_RemovingAfterTheActorIsGone::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
+	Rabbit.Abilities = &Abilities;
 	FInstancedStruct Data;
-	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>(Abilities.GetOwner()) };
+	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("The effect is applied"), Effect.IsValid());
 
 	// As when a creature is destroyed while it walks, before its action ends.
 	Abilities.GetOwner()->Destroy();
-	EcoAbilitySystem::RemoveEffect(Effect);
+	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestFalse(TEXT("Removing its effect is safe and resets the handle"), Effect.IsValid());
 	return true;
 }
@@ -84,17 +84,18 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_RemovesOnlyItsOwnS
 bool FEcoAbilitySystemTest_RemovesOnlyItsOwnStack::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
+	Rabbit.Abilities = &Abilities;
 	FInstancedStruct Data;
-	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>(Abilities.GetOwner()) };
+	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 
 	// Another system applies the same effect, which stacks.
 	Abilities.BP_ApplyGameplayEffectToSelf(UEcoTestStackingEffect::StaticClass(), 1.f, FGameplayEffectContextHandle());
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestStackingEffect::StaticClass());
 	TestEqual(TEXT("Both stacks count"), Abilities.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 2);
 
-	EcoAbilitySystem::RemoveEffect(Effect);
+	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestEqual(TEXT("The action takes back its own and leaves the other"), Abilities.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 1);
 	return true;
 }

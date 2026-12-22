@@ -53,9 +53,11 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	float CostPerDistance = 0.001f;
 
 	/**
-	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted tags
-	 * tell other systems, such as the animation, that the creature is walking and how. Its Duration Policy must not
-	 * be Instant, which grants no tags. The creature needs an Ability System Component; without one the log warns.
+	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted
+	 * tags tell other systems, such as the animation, that the creature is walking and how. Set its Duration Policy
+	 * to Infinite, so that it lasts as long as the walk; the log warns otherwise. If other systems apply the same
+	 * effect, give it no stack limit: at the limit this walk adds no stack, but still removes one when it ends.
+	 * The creature needs an Ability System Component when it begins play; without one the log warns.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target")
 	TSubclassOf<UGameplayEffect> MoveEffect;

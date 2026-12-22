@@ -25,8 +25,9 @@ public:
 	 * While a creature removed during its own action call waits to be freed, an add outside the tick waits too,
 	 * until the next tick or RemoveAgent after that call returns; its handle finds nothing until then.
 	 * Locomotion is what moves the creature, a component on its actor; a creature that never moves has none.
+	 * Abilities is its actor's Ability System Component, which its actions apply effects to; none if it uses no GAS.
 	 */
-	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr);
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const Abilities = nullptr);
 
 	/**
 	 * Removes the creature, first ending its running action as aborted so the action can release what it holds.

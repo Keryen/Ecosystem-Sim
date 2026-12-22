@@ -16,8 +16,10 @@
 #include "StructUtils/InstancedStruct.h"
 #include "Targets/EcoTargetList.h"
 #include "UObject/WeakInterfacePtr.h"
+#include "UObject/WeakObjectPtrTemplates.h"
 
 class FReferenceCollector;
+class UAbilitySystemComponent;
 
 // TODO(Enrique) - replace these per-creature copies with a pointer
 // to the shared species asset when the species-as-data task (M4) adds it.
@@ -112,6 +114,18 @@ struct ECOSIM_API FEcoAgentState
 	 * unset if it has none. Weak, since actors are views onto this state.
 	 */
 	TWeakInterfacePtr<IEcoLocomotion> Locomotion;
+
+	/**
+	 * The Ability System Component of the creature's actor, found once when the creature is added;
+	 * unset if it had none then. Weak, like Locomotion.
+	 */
+	TWeakObjectPtr<UAbilitySystemComponent> Abilities;
+
+	/** True once the log said that an effect was not applied for want of an Ability System Component. */
+	bool bWarnedNoAbilitySystem = false;
+
+	/** True once the log said that a Move Effect is not Infinite. */
+	bool bWarnedMoveEffect = false;
 
 	/** The last selection for each of Planning.TargetKinds, at the same index; empty before the first. */
 	TArray<FEcoTargetSelection> TargetSelections;

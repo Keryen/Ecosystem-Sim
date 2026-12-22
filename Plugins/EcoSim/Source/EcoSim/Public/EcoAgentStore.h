@@ -8,6 +8,7 @@
 #include "Templates/Function.h"
 
 class FReferenceCollector;
+class UAbilitySystemComponent;
 
 
 /**
@@ -25,9 +26,10 @@ struct ECOSIM_API FEcoAgentStore
 	 * While changes are held (during ForEach or a removal) the handle is returned at once but the creature is created
 	 * when the outermost hold returns, so the handle finds nothing until then. Adds also wait while a creature
 	 * removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it. Locomotion
-	 * is what moves the creature, kept in its state (a creature that never moves has none), also when the add waits.
+	 * is what moves the creature and Abilities its actor's Ability System Component, both kept in its state,
+	 * also when the add waits; a creature that never moves has no Locomotion, and one that uses no GAS no Abilities.
 	 */
-	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr);
+	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const Abilities = nullptr);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found,
@@ -106,12 +108,15 @@ private:
 		/** What moves it, if anything. */
 		TWeakInterfacePtr<IEcoLocomotion> Locomotion;
 
+		/** Its actor's Ability System Component, if any. */
+		TWeakObjectPtr<UAbilitySystemComponent> Abilities;
+
 		/** True if it was removed while its add waited, so it is never created. */
 		bool bCancelled = false;
 	};
 
 	/** Puts a creature in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
-	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion);
+	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& Abilities);
 
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);

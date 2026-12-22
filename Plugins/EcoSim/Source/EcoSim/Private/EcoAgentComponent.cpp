@@ -1,6 +1,8 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentComponent.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 #include "EcoSimSubsystem.h"
 #include "Engine/World.h"
 
@@ -22,7 +24,9 @@ void UEcoAgentComponent::BeginPlay()
 
 	if (UEcoSimSubsystem* const Simulation = GetWorld()->GetSubsystem<UEcoSimSubsystem>())
 	{
-		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups, StartingFacts, SenseRange }, GetOwner()->FindComponentByInterface<IEcoLocomotion>());
+		// Both looked for only here, as finding a component is too slow for every use of it.
+		const AActor* const Owner = GetOwner();
+		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups, StartingFacts, SenseRange }, Owner->FindComponentByInterface<IEcoLocomotion>(), UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Owner));
 	}
 }
 

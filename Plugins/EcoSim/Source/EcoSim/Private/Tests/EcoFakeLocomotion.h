@@ -30,6 +30,10 @@ public:
 		{
 			Tracker.Fail(Id, Refusal);
 		}
+		else if (bArrivesAtOnce)
+		{
+			Tracker.Arrive(Id);
+		}
 
 		return Id;
 	}
@@ -95,6 +99,9 @@ public:
 
 	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
 	FName Refusal;
+
+	/** True to end every accepted order as arrived as soon as it is given, as when the creature is already there. */
+	bool bArrivesAtOnce = false;
 
 	/** The id each order received, in the same order as Requests. */
 	TArray<FEcoMoveId> Moves;

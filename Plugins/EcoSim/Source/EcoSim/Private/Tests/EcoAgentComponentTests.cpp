@@ -3,6 +3,7 @@
 #include "EcoAgentComponent.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
+#include "EcoTestEffect.h"
 #include "GameFramework/Actor.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
@@ -48,6 +49,25 @@ bool FEcoAgentComponentTest_AddsCreatureOnBeginPlay::RunTest(const FString& Para
 		TestNearlyEqual(TEXT("The need starts at the component's starting value"), Thirst->GetValue(Simulation->GetTimeSeconds()), 0.4f);
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_FindsItsAbilitySystem, EcoSimTests::FTestBase, "EcoSim.Agents.Component.FindsItsAbilitySystem", EcoSimTests::TestFlags)
+
+bool FEcoAgentComponentTest_FindsItsAbilitySystem::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UEcoAgentComponent* const Agent = NewObject<UEcoAgentComponent>(Abilities.GetOwner());
+	Agent->RegisterComponent();
+	const FEcoAgentState* const State = Simulation->FindAgent(Agent->GetAgentHandle());
+	TestTrue(TEXT("The creature keeps the Ability System Component of its actor"), State && State->Abilities.Get() == &Abilities);
 	return true;
 }
 

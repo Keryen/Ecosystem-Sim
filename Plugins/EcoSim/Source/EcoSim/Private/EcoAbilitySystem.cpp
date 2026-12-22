@@ -3,8 +3,8 @@
 #include "EcoAbilitySystem.h"
 
 #include "AbilitySystemComponent.h"
-#include "AbilitySystemGlobals.h"
 #include "EcoAction.h"
+#include "EcoAgentState.h"
 #include "EcoSimLog.h"
 #include "GameFramework/Actor.h"
 #include "GameplayEffect.h"
@@ -22,13 +22,12 @@ namespace
 
 UAbilitySystemComponent* EcoAbilitySystem::Find(const FEcoActionContext& Context)
 {
-	return UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(FindActor(Context));
+	return Context.State.Abilities.Get();
 }
 
 FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect)
 {
-	const AActor* const Actor = FindActor(Context);
-	if (!Effect || !Actor)
+	if (!Effect)
 	{
 		return FActiveGameplayEffectHandle();
 	}
@@ -37,21 +36,29 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 	if (!Abilities)
 	{
 		// Designer data rather than a code error, so a warning without an ensure.
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s has no Ability System Component, so %s is not applied; add the component, or clear the effect on the action."), *Actor->GetActorNameOrLabel(), *Effect->GetName());
+		const AActor* const Actor = Context.State.bWarnedNoAbilitySystem ? nullptr : FindActor(Context);
+		if (Actor)
+		{
+			Context.State.bWarnedNoAbilitySystem = true;
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s has no Ability System Component, so %s is not applied; add the component, or clear the effect on the action."), *Actor->GetActorNameOrLabel(), *Effect->GetName());
+		}
+
 		return FActiveGameplayEffectHandle();
 	}
 
 	return Abilities->BP_ApplyGameplayEffectToSelf(Effect, 1.f, Abilities->MakeEffectContext());
 }
 
-void EcoAbilitySystem::RemoveEffect(FActiveGameplayEffectHandle& Handle)
+void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGameplayEffectHandle& Handle)
 {
 	// Reset first: removing it runs other systems' code, which must not find it still held here.
 	const FActiveGameplayEffectHandle Removed = Handle;
 	Handle = FActiveGameplayEffectHandle();
 
-	// Finds no component once the effect ended or its actor is gone.
-	if (UAbilitySystemComponent* const Abilities = Removed.GetOwningAbilitySystemComponent())
+	// Through the creature's component, not the handle's:
+	// the engine raises an ensure for a handle whose component is gone.
+	UAbilitySystemComponent* const Abilities = Find(Context);
+	if (Abilities && Removed.IsValid())
 	{
 		Abilities->RemoveActiveGameplayEffect(Removed, 1);
 	}

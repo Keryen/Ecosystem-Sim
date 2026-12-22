@@ -183,4 +183,7 @@ private:
 
 	/** Problems already warned about, so a creature set up wrong warns once instead of at every move. */
 	TSet<FName> WarnedProblems;
+
+	/** True once the pawn was found to have a movement component, which it is assumed to keep. */
+	bool bHasMovement = false;
 };

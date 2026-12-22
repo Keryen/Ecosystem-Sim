@@ -3,6 +3,7 @@
 #include "Actions/EcoAction_MoveToTarget.h"
 
 #include "EcoAbilitySystem.h"
+#include "EcoMoveEffect.h"
 #include "EcoSimSubsystem.h"
 #include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
@@ -32,7 +33,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) cons
 	// Only once it walks: not when the creature is already there or the move was refused.
 	if (Result.Status == EEcoActionStatus::Running)
 	{
-		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffect = EcoAbilitySystem::ApplyEffect(Context, MoveEffect);
+		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffect = EcoMoveEffect::Apply(Context, MoveEffect);
 	}
 
 	return Result;
@@ -86,7 +87,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 void FEcoAction_MoveToTarget::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
 	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
-	EcoAbilitySystem::RemoveEffect(Data.MoveEffect);
+	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffect);
 
 	// Stop ignores a move that has already ended, and the default id of one never ordered.
 	if (Context.Locomotion)
