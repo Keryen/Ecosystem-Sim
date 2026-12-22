@@ -480,6 +480,55 @@ bool FEcoPlanSearchTest_GoingInCirclesIsNoPlan::RunTest(const FString& Parameter
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthCutIgnoresStatesAlreadyReached", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId Outside = 2;
+	constexpr FEcoFactId Inside = 3;
+
+	// Nothing makes AtWater. At MaxDepth, the only way on is to go in again,
+	// back to a state reached one action earlier.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
+	};
+	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Budget.MaxDepth = 2;
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("The cut hides no new state, so a longer plan cannot exist either"), Result.Status == EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeLimitWinsOverADepthCut, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeLimitWinsOverADepthCut", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NodeLimitWinsOverADepthCut::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId AtPuddle = 2;
+
+	// The river's node is cheaper, so it is expanded and cut at MaxDepth first; the puddle's then meets the node limit.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { AtPuddle }, .EffectsTrue = { Hydrated }, .Cost = 5.f },
+		{ .EffectsTrue = { AtWater }, .Cost = 1.f },
+	};
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Budget.MaxDepth = 1;
+	Request.Budget.MaxNodes = 2;
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("Some states within the depth limit were never tried, so the search says it hit the node limit"), Result.Status == EEcoPlanSearchStatus::NodeLimit);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.StateReachedBetterIsNotExpandedTwice", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice::RunTest(const FString& Parameters)
@@ -543,10 +592,12 @@ bool FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne::RunTest(const FStr
 	constexpr FEcoFactId B = 2;
 	constexpr FEcoFactId C = 3;
 	constexpr FEcoFactId D = 4;
-	constexpr FEcoFactId Shared = 5;
+	constexpr FEcoFactId E = 5;
+	constexpr FEcoFactId Shared = 6;
 
-	// Nothing makes Shared. The search reaches it three times, in this order: 3 actions costing 3 (through A and B),
-	// 2 actions costing 7.5 (through C), 3 actions costing 4 (through A and D). Only the first is better than the third.
+	// Nothing makes Shared. The search reaches it first with 3 actions costing 3 (through A and B), then with 2 actions
+	// costing 7.5 (through C). Later come 3 actions costing 4 (through A and D), which only the first path beats,
+	// and 2 actions costing 8 (through E), which only the second beats.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
@@ -555,12 +606,47 @@ bool FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne::RunTest(const FStr
 		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 5.f },
 		{ .PreconditionsTrue = { D }, .EffectsTrue = { A }, .Cost = 2.f },
 		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { D }, .Cost = 1.f },
+		{ .PreconditionsTrue = { E }, .EffectsTrue = { Goal }, .Cost = 3.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { E }, .Cost = 5.f },
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestEqual(TEXT("The goal, A, B, C, D and the first two paths to Shared; the third is skipped"), Result.NodesExpanded, 7);
+	TestEqual(TEXT("The goal, A, B, C, D, E and the first two paths to Shared; the later two are skipped"), Result.NodesExpanded, 8);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NewPathDropsEveryOneItMatches, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NewPathDropsEveryOneItMatches", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NewPathDropsEveryOneItMatches::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId A = 1;
+	constexpr FEcoFactId B = 2;
+	constexpr FEcoFactId C = 3;
+	constexpr FEcoFactId D = 4;
+	constexpr FEcoFactId E = 5;
+	constexpr FEcoFactId Shared = 6;
+
+	// Nothing makes Shared. The search reaches it three times, in this order: 3 actions costing 5 (through A and D),
+	// 4 actions costing 4 (through A, B and C), 2 actions costing 5 (through E). The third drops the first, which costs
+	// the same with more actions, but not the cheaper second.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .PreconditionsTrue = { C }, .EffectsTrue = { B }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 1.f },
+		{ .PreconditionsTrue = { D }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { D }, .Cost = 3.f },
+		{ .PreconditionsTrue = { E }, .EffectsTrue = { Goal }, .Cost = 4.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { E }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The goal, A, B, C, D, E and the last two paths to Shared; the first is dropped"), Result.NodesExpanded, 8);
 	return true;
 }
 
@@ -994,6 +1080,38 @@ bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameter
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("The cheaper river fails its check, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FailedWorldCheckDropsNothing, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FailedWorldCheckDropsNothing", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_FailedWorldCheckDropsNothing::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Fed = 0;
+	constexpr FEcoActionIndex HuntIndex = 1;
+	static const FName Graze(TEXT("Graze"));
+	static const FName Hunt(TEXT("Hunt"));
+
+	/** No prey is in reach. */
+	struct FNoPrey final : IEcoWorldCheck
+	{
+		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
+		{
+			return Action != HuntIndex;
+		}
+	};
+	const FNoPrey Check;
+
+	// Both lead to the same state, and Graze is already queued when the cheaper Hunt is tried.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = Graze, .EffectsTrue = { Fed }, .Cost = 4.f },
+		{ .DebugName = Hunt, .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("Hunt fails its check, so it does not drop the dearer Graze"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Graze")));
 	return true;
 }
 

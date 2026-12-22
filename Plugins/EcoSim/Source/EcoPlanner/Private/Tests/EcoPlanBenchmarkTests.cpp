@@ -241,24 +241,28 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 		AddInfo(FString::Printf(TEXT("EcoBenchmark %s: status %d, %d actions in the plan, %d nodes expanded"), Label, static_cast<int32>(Result.Status), Result.ActionIndices.Num(), Result.NodesExpanded));
 		MeasurePlan(*this, Label, Request);
-		return Result.Status == EEcoPlanSearchStatus::Found;
+		return Result.Status;
 	};
 
 	const FEcoPlanRequest OneNeed{ InBurrow, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	TestTrue(TEXT("One need has a plan"), Measure(TEXT("SpeciesOneNeed"), OneNeed));
+	TestTrue(TEXT("One need has a plan"), Measure(TEXT("SpeciesOneNeed"), OneNeed) == EEcoPlanSearchStatus::Found);
 
 	FEcoPlanRequest NoWater = OneNeed;
 	TArray<bool> LeftOut;
 	LeftOut.Init(false, Actions.Num());
 	LeftOut[GoToWaterIndex] = true;
 	NoWater.LeftOutActions = LeftOut;
-	TestFalse(TEXT("With no water to go to, it has none"), Measure(TEXT("SpeciesNoWater"), NoWater));
+	TestTrue(TEXT("With no water to go to, it has none"), Measure(TEXT("SpeciesNoWater"), NoWater) == EEcoPlanSearchStatus::NoPlan);
 
 	const FEcoPlanRequest TwoNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed } }, Actions, FEcoPlanBudget() };
-	TestTrue(TEXT("Two needs at once have a plan"), Measure(TEXT("SpeciesTwoNeeds"), TwoNeeds));
+	TestTrue(TEXT("Two needs at once have a plan"), Measure(TEXT("SpeciesTwoNeeds"), TwoNeeds) == EEcoPlanSearchStatus::Found);
 
 	const FEcoPlanRequest ThreeNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed, Rested } }, Actions, FEcoPlanBudget() };
-	TestTrue(TEXT("Three needs at once have a plan"), Measure(TEXT("SpeciesThreeNeeds"), ThreeNeeds));
+	TestTrue(TEXT("Three needs at once have a plan"), Measure(TEXT("SpeciesThreeNeeds"), ThreeNeeds) == EEcoPlanSearchStatus::Found);
+
+	FEcoPlanRequest ThreeNeedsNoWater = ThreeNeeds;
+	ThreeNeedsNoWater.LeftOutActions = LeftOut;
+	TestTrue(TEXT("Three needs with no water to go to have none, however long"), Measure(TEXT("SpeciesThreeNeedsNoWater"), ThreeNeedsNoWater) == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 

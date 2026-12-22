@@ -170,7 +170,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesHowEachGoalW
 bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
-	Rabbit.Definitions.Goals.AddDefaulted(8);
+	Rabbit.Definitions.Goals.AddDefaulted(9);
 	FEcoPlanActionIndices Plan;
 	Plan.Add(1);
 	Rabbit.RunningPlan = { .Goal = 7, .Cursor = FEcoPlanCursor(Plan) };
@@ -184,11 +184,12 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 		{ .Goal = 6 },
 		{ .Goal = 7 },
 		{ .Goal = 8, .PlanStatus = EEcoPlanSearchStatus::NodeLimit, .Skip = EEcoGoalSkip::NothingChanged },
-		{ .Goal = 9, .PlanStatus = EEcoPlanSearchStatus::DepthLimit } };
+		{ .Goal = 9, .PlanStatus = EEcoPlanSearchStatus::DepthLimit },
+		{ .Goal = 10, .PlanStatus = EEcoPlanSearchStatus::DepthLimit, .Skip = EEcoGoalSkip::NothingChanged } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
-	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 10))
+	if (!TestEqual(TEXT("One line per goal"), Info.Goals.Num(), 11))
 	{
 		return true;
 	}
@@ -202,7 +203,8 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
 	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
 	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
-	TestEqual(TEXT("Not searched again after running out of budget with nothing changed"), Info.Goals[8].Planning, FString(TEXT("search hit its node limit; nothing changed, not searched again")));
+	TestEqual(TEXT("Not searched again after hitting the node limit with nothing changed"), Info.Goals[8].Planning, FString(TEXT("search hit its node limit; nothing changed, not searched again")));
+	TestEqual(TEXT("Not searched again when every plan was too long, with nothing changed"), Info.Goals[10].Planning, FString(TEXT("no plan short enough; nothing changed, not searched again")));
 	return true;
 }
 

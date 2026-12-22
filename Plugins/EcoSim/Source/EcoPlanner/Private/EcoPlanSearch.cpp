@@ -98,12 +98,21 @@ namespace
 		return (NeededFalse & ~Masks.EffectsFalse) | Masks.PreconditionsFalse;
 	}
 
-	/** True when at least one action is relevant and would give a child needing no fact both true and false. */
-	bool AnyActionGivesAChild(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	/**
+	 * True when at least one action is relevant and would give a child that needs
+	 * no fact both true and false, in a state no node has reached yet.
+	 */
+	bool AnyActionReachesANewState(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const TMap<FEcoStateKey, int32>& LastNodeByState, const uint64 NeededTrue, const uint64 NeededFalse)
 	{
-		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
+		return ActionMasks.ContainsByPredicate([&LastNodeByState, NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
 		{
-			return IsRelevant(Masks, NeededTrue, NeededFalse) && (RegressNeededTrue(Masks, NeededTrue) & RegressNeededFalse(Masks, NeededFalse)) == 0;
+			if (!IsRelevant(Masks, NeededTrue, NeededFalse))
+			{
+				return false;
+			}
+
+			const FEcoStateKey ChildKey{ RegressNeededTrue(Masks, NeededTrue), RegressNeededFalse(Masks, NeededFalse) };
+			return (ChildKey.NeededTrue & ChildKey.NeededFalse) == 0 && !LastNodeByState.Contains(ChildKey);
 		});
 	}
 
@@ -311,11 +320,12 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		++Result.NodesExpanded;
 		Record(OutTrace, EEcoTraceEvent::Expanded, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 
-		// At MaxDepth, children are cut; it only counts as a cut if some action would have given a child.
+		// At MaxDepth, children are cut. It counts as a cut only if a child's state is new:
+		// one already reached has a node of its own, whose children are added or cut there.
 		const int32 ChildDepth = Node.Depth + 1;
 		if (ChildDepth > Budget.MaxDepth)
 		{
-			if (AnyActionGivesAChild(ActionMasks, Node.NeededTrue, Node.NeededFalse))
+			if (AnyActionReachesANewState(ActionMasks, LastNodeByState, Node.NeededTrue, Node.NeededFalse))
 			{
 				bDepthCut = true;
 				Record(OutTrace, EEcoTraceEvent::DepthCut, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);

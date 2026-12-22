@@ -22,7 +22,7 @@ enum class EEcoTraceEvent : uint8
 	/** A child was not added: a path to the same state with no more actions, costing no more, already exists. */
 	SkippedDominated,
 
-	/** A node at MaxDepth had children that could apply, and they were cut. */
+	/** A node at MaxDepth had at least one child in a new state, and its children were cut. */
 	DepthCut,
 
 	/** An action failed FEcoPlanRequest::WorldCheck; the entry holds the node it was tried on. */
