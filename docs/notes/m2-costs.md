@@ -33,6 +33,25 @@ M2.5.2.2 as built (2026-12-22): `FEcoPlanScratch::LastNodeByState` gives, for ea
 
 Review of M2.5.2.2 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans, 2026-12-22): a depth cut counts only when a cut child's state is new, so three needs with no water end as NoPlan, not `DepthLimit`; a state reached later in the search can still be over-reported. Failed searches measured in the species benchmark: 38 nodes for two needs, 140 for three (limit 256). Four test gaps closed.
 
-Each step's own details (how the debug view shows costs and a lost target, the arrival distance's exact test) go in this note when the step starts.
+## M2.5.2.3 Distance costs on the creature (settled 2026-12-22; Enrique took Claude's leans)
+
+What and why:
+- An action's cost in a search is its `Cost` plus `Cost Per Distance` times the metres to its set's chosen target, both read at the re-score that plans. The planner then prefers the plan whose targets are nearer.
+- Distance chooses between plans for one goal, never between goals: needs choose the goal, cost chooses how to reach it. A goal with a single plan behaves as before. Other: the plan's cost lowering the goal's score, which searches every goal at each re-score and makes scores harder to tune; revisit if creatures look wrong walking past one need's target to another's.
+- Each distance is measured from where the creature stands, also for a plan's second target, so a plan with two targets can be overestimated. Other: measuring from the previous target, which makes a cost depend on earlier steps and breaks the pruning (the rule in decisions.md).
+- `Build` warns once about a `Cost Per Distance` above 0 on an action with no Target Kinds, naming the action: it has no distance to measure. Other: the tooltip alone; greying the field out, which misses values set from C++.
+- The debug view shows the plan's total and each step's cost; a step with a distance cost also shows its parts: `GoToWater 1.63 (1.00 + 6.3 m x 0.10)`.
+
+How (Claude's proposal):
+- `FEcoAgentPlanning` keeps each action's rate as `Build` read it (a negative one is 0, warned about) and `bHasDistanceCosts`, true when an action with Target Kinds has a rate above 0. One function gives an action's cost at a distance, for both the search and the debug view; a base cost of 0 or less is returned as it is, so a distance never makes the action usable.
+- `UpdatePlan` fills one cost per action only when `bHasDistanceCosts`; otherwise the request's costs stay empty and nothing changes. The costs sit in a local array with inline room for 32 actions, instead of the reused buffer planned above: no allocation for usual creatures and no state shared between them.
+- With `bHasDistanceCosts`, a search that ends as `NodeLimit` is not recorded, so the goal is searched again at the next re-score; every other ending is.
+- The running plan keeps the total cost and, beside each set's target, the distance it was planned with. Each step's cost follows from those, so it shows what the search used, not the distance now.
+
+Steps, each with tests first:
+- M2.5.2.3.1 Costs in the plan update: the property, `Build`, `UpdatePlan`, the memory rule.
+- M2.5.2.3.2 Costs in the debug view: what the running plan keeps, the view and its guide page.
+
+Each later step's own details (how the debug view shows a lost target, the arrival distance's exact test) go in this note when the step starts.
 
 **Done when:** a creature with two targets of one set plans with the nearer one, walks to it with the move-to-target action and knows when it stands there; a target removed mid-plan re-plans without holding the goal back; tooltips on `Cost Per Distance`, `Arrival Fact` and the move action; the designer, C++ and debug-view guide pages updated; the debug view shows plan costs and why a plan ended.

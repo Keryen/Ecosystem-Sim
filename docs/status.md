@@ -42,7 +42,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
 
 **Next task**
-- M2.5.2.3 Distance costs on the creature (notes/m2-costs.md, with the three points from M2.5.2.1's review and what a failed search remembers).
+- M2.5.2.3.1 Costs in the plan update, the first step of M2.5.2.3 Distance costs on the creature (settled in notes/m2-costs.md).
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 
 **Numbers**: 364 tests and 6 benchmarks passing. Benchmark: 20 actions 1.17e+06 plans per second, 50 actions 7.55e+05, 100 actions 5.38e+05; species-like, three needs 4.72e+04 (2.3e+04 and no plan before pruning).
