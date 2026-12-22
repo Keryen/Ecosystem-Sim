@@ -19,3 +19,5 @@ Settled by Enrique on 2026-12-09: Claude's leans on all six choices, with the mo
 7. **Tests.** World-free action tests use a fake locomotion (a test double reporting the status the test sets). The adapter gets one world test on a small map with a NavMesh, which pulls the graybox task's test map forward as the first world scenario. Other: the adapter checked only by hand in PIE.
 
 **Done when:** the interface, the NavMesh adapter, Wander, tests for Wander and the fake, one world test of the adapter; tooltips on the component, the gait and Wander; the designer Actions page and the C++ actions page updated; the debug view shows the running move's status.
+
+Changed on 2026-12-22 (Enrique, M2.13 Action effects, m2-action-effects.md): the gait is gone; a Gameplay Effect on the action says how the creature moves.

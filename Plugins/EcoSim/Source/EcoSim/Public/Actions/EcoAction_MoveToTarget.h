@@ -2,12 +2,14 @@
 
 #pragma once
 
+#include "ActiveGameplayEffectHandle.h"
 #include "EcoAction.h"
-#include "GameplayTagContainer.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
+#include "Templates/SubclassOf.h"
 #include "EcoAction_MoveToTarget.generated.h"
+
+class UGameplayEffect;
 
 /** What one creature's Move To Target remembers while it runs. */
 USTRUCT()
@@ -20,6 +22,9 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId Move;
+
+	/** The Move Effect applied to the creature; names no effect while it stands still. */
+	FActiveGameplayEffectHandle MoveEffect;
 };
 
 /**
@@ -47,7 +52,11 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
 
-	/** How the creature moves; its animation reads it. */
-	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (Categories = "Gait"))
-	FGameplayTag Gait = TAG_Gait_Walk;
+	/**
+	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted tags
+	 * tell other systems, such as the animation, that the creature is walking and how. Its Duration Policy must not
+	 * be Instant, which grants no tags. The creature needs an Ability System Component; without one the log warns.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Move To Target")
+	TSubclassOf<UGameplayEffect> MoveEffect;
 };

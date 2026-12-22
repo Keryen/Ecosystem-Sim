@@ -13,7 +13,7 @@
 | Module | Type | Holds |
 |---|---|---|
 | EcoPlanner | Runtime; Core, CoreUObject, GameplayTags (no Engine) | Fact registry, world state, action definitions, regressive A* search over caller-owned reusable scratch memory, a development-only search trace, and a plan cursor that steps through a plan. Unit-tested without a world |
-| EcoSim | Runtime | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
+| EcoSim | Runtime; EcoPlanner, the engine's GameplayAbilities plugin | Agent component, world subsystem, data assets, base actions, Gameplay Debugger category |
 | EcoSimEditor | Editor | Asset validators, asset actions, population graphs |
 | EcoSample | Sample content | Plants, rabbits, foxes and their specific actions |
 
@@ -30,7 +30,8 @@
 - The search is regressive A* from the goal's facts back to the current state, with a node and depth budget. Equal-cost ties go to the plan with fewer actions, then to the node created first, so the same request always gives the same plan. The heuristic is scaled by the cheapest cost per effect, so any positive costs keep plans cheapest, and a goal or precondition naming an unknown fact can never be met. No plan cache: about 1 µs per plan today; revisit in M8.
 - Actions are stateless: const methods, per-agent data in instance data. Blueprint actions are stateless by default too (one shared object per species asset); opt-in per-agent instancing is reconsidered in M4.
 - Ecological state in subsystem-owned structs; actors are views.
-- Movement only through IEcoLocomotion: a component on the actor, given move orders (destination, acceptance radius, gait tag) and polled for their status. Design note: docs/notes/m2-locomotion.md.
+- Movement only through IEcoLocomotion: a component on the actor, given move orders (destination, acceptance radius) and polled for their status. Design note: docs/notes/m2-locomotion.md.
+- An action tells other layers (animation, sound) what the creature does by triggering Gameplay Effects or abilities on it, picked as data; those layers never read EcoSim's own state or tags. Design note: docs/notes/m2-action-effects.md.
 - Agents updated by the subsystem on a budget, not per-actor Tick; engine components that show a creature (path following, CharacterMovement) still tick per actor.
 - Every decision explainable in the debugger.
 - Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no third-party plugins.

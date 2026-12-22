@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "GameplayTagContainer.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
 #include "Misc/Optional.h"
@@ -12,7 +11,7 @@
 
 class AActor;
 
-/** Where a creature should go, how close counts as there, and how it should move. */
+/** Where a creature should go and how close counts as there. */
 struct FEcoMoveRequest
 {
 	/**
@@ -43,9 +42,6 @@ struct FEcoMoveRequest
 
 	/** How close counts as arrived, in centimetres, 0 or more; unset uses the locomotion's default. */
 	TOptional<float> AcceptanceRadius;
-
-	/** How the creature moves, a tag under Gait that the animation reads; empty states none. */
-	FGameplayTag Gait;
 
 private:
 	/** The actor to reach; see SetTargetActor. */

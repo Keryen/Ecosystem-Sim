@@ -58,7 +58,7 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 | Property | What it does | Default |
 |---|---|---|
 | **Radius** | How far from where the creature stands each point may be, in centimetres, measured flat. A radius inside the creature's arrival distance (its **Default Acceptance Radius**, plus 1.1 times its capsule radius with **Use Agent Radius** on) finds no point, and the log says so; one just above it almost never finds one. Below about 300 cm the search often misses on open ground. | 1000 |
-| **Gait** | How the creature moves between points. Its animation reads it. | `Gait.Walk` |
+| **Move Effect** | A Gameplay Effect the creature has while it walks, and not while it rests; its tags tell the animation and other systems. See [Telling the animation how it moves](movement.md#telling-the-animation-how-it-moves). | None |
 | **Min Pause**, **Max Pause** | The rest after each point, in simulation seconds, random between the two. Keep Min at or below Max. | 1 and 3 |
 
 - Every point is one the creature can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.

@@ -24,11 +24,10 @@ namespace EcoSimTests
 	}
 
 	/** Orders a move to Location. */
-	inline FEcoMoveId MoveToPoint(IEcoLocomotion& Locomotion, const FVector& Location, const FGameplayTag Gait = FGameplayTag())
+	inline FEcoMoveId MoveToPoint(IEcoLocomotion& Locomotion, const FVector& Location)
 	{
 		FEcoMoveRequest Request;
 		Request.Location = Location;
-		Request.Gait = Gait;
 		return Locomotion.MoveTo(Request);
 	}
 }

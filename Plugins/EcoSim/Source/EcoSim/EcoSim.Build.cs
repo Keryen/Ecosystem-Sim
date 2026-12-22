@@ -16,6 +16,7 @@ public class EcoSim : ModuleRules
 				"CoreUObject",
 				"EcoPlanner",
 				"Engine",
+				"GameplayAbilities",
 				"GameplayTags",
 			}
 			);

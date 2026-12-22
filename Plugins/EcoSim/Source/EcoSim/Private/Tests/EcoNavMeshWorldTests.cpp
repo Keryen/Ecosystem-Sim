@@ -4,7 +4,6 @@
 #include "EcoTestLocomotion.h"
 #include "EcoTestNavigation.h"
 #include "GameFramework/Character.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -57,17 +56,14 @@ bool FEcoNavMeshWorldTest_MoveArrives::RunTest(const FString& Parameters)
 	Legs->DefaultAcceptanceRadius = 150.f;
 	const FVector Burrow(800.0, 300.0, 0.0);
 
-	const FEcoMoveId Home = MoveToPoint(*Legs, Burrow, TAG_Gait_Run);
+	const FEcoMoveId Home = MoveToPoint(*Legs, Burrow);
 
 	TestTrue(TEXT("A reachable point starts a move"), Legs->GetStatus(Home).State == EEcoMoveState::Moving);
-	NavWorld.TickFor(0.3);
-	TestTrue(TEXT("While it moves, the animation reads the gait it asked for"), Legs->GetCurrentGait() == TAG_Gait_Run);
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Home), 10.0));
 	TestTrue(TEXT("As arrived"), Legs->GetStatus(Home).State == EEcoMoveState::Arrived);
 	const double Distance = FVector::Dist2D(Where(*Legs->GetOwner()), Burrow);
 	TestTrue(TEXT("Within the default acceptance radius of the point, counted from the creature's body"), Distance <= 150.0 + ReachRadius);
 	TestTrue(TEXT("Stopping as soon as its body is that close, not its centre"), Distance > 150.0);
-	TestFalse(TEXT("Once it arrived, the animation reads no gait"), Legs->GetCurrentGait().IsValid());
 	return true;
 }
 
@@ -331,13 +327,12 @@ bool FEcoNavMeshWorldTest_UnpossessingFailsTheMove::RunTest(const FString& Param
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0), TAG_Gait_Trot);
+	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
 	NavWorld.TickFor(0.5);
 
 	CastChecked<APawn>(Legs->GetOwner())->GetController()->UnPossess();
 
 	TestEqual(TEXT("Losing the AI controller fails the move, which would otherwise read Moving forever"), Legs->GetStatus(Id).FailureReason, EcoNavMeshFailure::NoController);
-	TestFalse(TEXT("So the animation stops reading a gait"), Legs->GetCurrentGait().IsValid());
 	return true;
 }
 

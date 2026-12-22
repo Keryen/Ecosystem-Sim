@@ -131,7 +131,7 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 
 An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (`Locomotion/EcoLocomotion.h`), never through the AI controller or the movement component directly. It is null when the creature has no locomotion component, and becomes null once the component is destroyed (it is held weakly), so check it in every call and fail with `EcoMoveFailure::NoLocomotion`.
 
-- **`MoveTo(Request)`** orders a move and returns its id. The request is a point (`Location`) or an actor to follow (`SetTargetActor`), an optional `AcceptanceRadius` (unset uses the locomotion's default), and a `Gait` tag the animation reads. Keep the id in instance data.
+- **`MoveTo(Request)`** orders a move and returns its id. The request is a point (`Location`) or an actor to follow (`SetTargetActor`), with an optional `AcceptanceRadius` (unset uses the locomotion's default). Keep the id in instance data.
 - **`GetStatus(Id)`** says where the move stands: Moving, Arrived, or Failed with a reason. Poll it in `Tick`; an ended move keeps its status until a newer order replaces it.
 - **`Stop(Id)`** stops the move if it is still the running one. Call it in `End`, however the action ended: it ignores a move that has already ended, and a default id from an action that never ordered one.
 - **`FindRandomReachablePoint(Radius)`** returns a point the creature can walk to, or the reason there is none.
@@ -148,7 +148,6 @@ FEcoActionResult FMyAction_GoHome::Start(FEcoActionContext& Context) const
 
 	FEcoMoveRequest Request;
 	Request.Location = Burrow;
-	Request.Gait = TAG_Gait_Walk;
 	Context.GetInstanceData<FMyGoHomeInstanceData>().Move = Context.Locomotion->MoveTo(Request);
 	return FEcoActionResult::Running();
 }
@@ -186,6 +185,20 @@ void FMyAction_GoHome::End(FEcoActionContext& Context, const EEcoActionEnd How) 
 - **Ids belong to one locomotion.** Ask the locomotion that issued an id. `GetStatus` refuses a default id (asked before any order) and an id past the locomotion's latest (see [Log messages](#log-messages)), but an id from another locomotion below that is not detected: it reads one of this locomotion's moves.
 
 **Wander** (`Actions/EcoAction_Wander.h`) is the full example: it queries points, retries some failures, and pauses on the simulation clock.
+
+## Triggering effects and abilities
+
+An action never drives the animation, sounds or other systems directly. It triggers a Gameplay Effect or an ability on its creature, picked by the designer, and those systems react to the tags it grants. Nothing in `FEcoAction` does this for you: each action decides what it triggers and when. The helpers are in `EcoAbilitySystem.h`:
+
+- **`EcoAbilitySystem::ApplyEffect(Context, Effect)`** applies an effect and returns its handle. Keep the handle in instance data (an `FActiveGameplayEffectHandle`). It applies nothing when the effect is None or the creature has no actor, and warns when its actor has no Ability System Component.
+- **`EcoAbilitySystem::RemoveEffect(Handle)`** takes that effect back and resets the handle. If the effect stacks, it removes one stack. Call it in `End`, outside any check on the locomotion, so an aborted action leaves nothing behind. It ignores a handle already reset, an effect that has expired and an actor that is gone.
+- **`EcoAbilitySystem::Find(Context)`** returns the creature's Ability System Component, or null, for anything else: activating an ability, sending a gameplay event. Whatever the action starts this way, it ends in `End`.
+
+The creature's actor is the one that owns its locomotion, so a creature with no locomotion gets no effects. An action that lasts a while should apply its effect when the behaviour really starts, as Move To Target does once its move is accepted, and Wander at each walk.
+
+The planner knows nothing of effects and tags on the actor: what an action changes for planning stays in its **Effects True** and **Effects False**.
+
+If your module uses the ability system's own types, add `GameplayAbilities` to its `Build.cs`.
 
 ## Working on a target
 
@@ -261,6 +274,7 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 | `EcoSim: a creature removed during its own action <action> outside a hold` (*ensure*) | Code ran an action on a store's creature outside a hold, and the action removed its own creature. The creature is kept until the next hold so the action's data stays valid. | Wrap the call in `HoldChanges`, and never run plans on the subsystem's creatures yourself (see [Running plans from your own code](#running-plans-from-your-own-code)). |
 | `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called on a store that was already looping or removing a creature. That loop was skipped, so it visited no creature. Only code that owns a store can cause this; the subsystem's own update never does. | Don't start a loop on a store from inside its own loop or removal. |
 | `EcoSim: GetStatus was given move <n>, which <creature>'s locomotion never issued` (*ensure*; also `Stop`, and `Arrive` or `Fail` from a locomotion) | An action asked about a move before ordering one (a default id, `0`), or kept an id from another locomotion. `GetStatus` then reads Failed, `UnknownMove`. From `Arrive` or `Fail`, a locomotion lost its own move's id. | Order the move before polling it, and ask the locomotion that issued the id. |
+| `EcoSim: <creature> has no Ability System Component, so <effect> is not applied` (warning) | An action applied an effect to a creature whose actor has no Ability System Component. The action goes on without it. | Add the component to the creature, or clear the effect on the action. |
 | `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
 | `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
 | `EcoSim: the locomotion of <creature> answered a reach test without a reason` (warning, with an *ensure*) | A locomotion returned `Unreachable` or `CannotTell` from `CanReach` with no reason. The answer still counts, and the debug view shows `MissingReason`. | Return a reason with every answer that is not `Reachable`, such as `NoPath` (see [Writing a locomotion](#writing-a-locomotion)). |

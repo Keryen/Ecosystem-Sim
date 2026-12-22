@@ -23,3 +23,5 @@ Settled by Enrique on 2026-12-09: Claude's leans on all eight points, with the f
 **Tests (red first):** the tracker's rules (current id, final status kept, older id reads Replaced, unknown id refused, Stop only on the current id); the context gives an action the creature's locomotion, and null when it has none or the object is gone (through `FEcoTestAction`).
 
 **Done when:** the types, the tracker, the fake and the context field exist with their tests; comments written for programmers; the C++ actions guide page gains a short "moving a creature" section once Wander exists (piece 3), not before.
+
+Changed on 2026-12-22 (Enrique, M2.13 Action effects, m2-action-effects.md): the gait is gone; a Gameplay Effect on the action says how the creature moves.

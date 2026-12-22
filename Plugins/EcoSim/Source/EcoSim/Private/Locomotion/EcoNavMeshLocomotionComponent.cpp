@@ -30,7 +30,6 @@ UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request)
 {
 	const FEcoMoveId Id = Tracker.Begin();
-	CurrentGait = Request.Gait;
 	UnbindMoveEvents();
 	APawn* const Pawn = Cast<APawn>(GetOwner());
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
@@ -125,11 +124,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		}
 	}
 	return Id;
-}
-
-FGameplayTag UEcoNavMeshLocomotionComponent::GetCurrentGait() const
-{
-	return Tracker.IsMoving() ? CurrentGait : FGameplayTag();
 }
 
 FEcoMoveStatus UEcoNavMeshLocomotionComponent::GetStatus(const FEcoMoveId Id) const

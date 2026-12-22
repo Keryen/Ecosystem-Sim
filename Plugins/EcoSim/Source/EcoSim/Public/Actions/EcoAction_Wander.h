@@ -2,11 +2,13 @@
 
 #pragma once
 
+#include "ActiveGameplayEffectHandle.h"
 #include "EcoAction.h"
-#include "GameplayTagContainer.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
+#include "Templates/SubclassOf.h"
 #include "EcoAction_Wander.generated.h"
+
+class UGameplayEffect;
 
 /** What one creature's Wander remembers while it runs. */
 USTRUCT()
@@ -16,6 +18,9 @@ struct ECOSIM_API FEcoWanderInstanceData
 
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId Move;
+
+	/** The Move Effect applied to the creature; names no effect while it stands still. */
+	FActiveGameplayEffectHandle MoveEffect;
 
 	/** True while it rests between moves, until PauseEndTime. */
 	bool bPausing = false;
@@ -56,9 +61,13 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Centimeters"))
 	float Radius = 1000.f;
 
-	/** How the creature moves between points; its animation reads it. */
-	UPROPERTY(EditAnywhere, Category = "Wander", meta = (Categories = "Gait"))
-	FGameplayTag Gait = TAG_Gait_Walk;
+	/**
+	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted tags
+	 * tell other systems, such as the animation, that the creature is walking and how. Its Duration Policy must not
+	 * be Instant, which grants no tags. The creature needs an Ability System Component; without one the log warns.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Wander")
+	TSubclassOf<UGameplayEffect> MoveEffect;
 
 	/**
 	 * Shortest rest, in simulation seconds, after each point and before each new try when a point could not be found or

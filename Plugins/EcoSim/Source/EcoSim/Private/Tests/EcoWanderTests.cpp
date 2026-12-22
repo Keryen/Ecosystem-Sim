@@ -6,8 +6,8 @@
 #include "EcoFakeLocomotion.h"
 #include "EcoNavMeshTestWorld.h"
 #include "EcoSimTests.h"
+#include "EcoTestEffect.h"
 #include "EcoTestLocomotion.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
@@ -43,9 +43,9 @@ bool FEcoWanderTest_FailsWithoutALocomotion::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_FirstMoveGoesToThePointInItsGait, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.FirstMoveGoesToThePointInItsGait", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_FirstMoveGoesToThePoint, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.FirstMoveGoesToThePoint", EcoSimTests::TestFlags)
 
-bool FEcoWanderTest_FirstMoveGoesToThePointInItsGait::RunTest(const FString& Parameters)
+bool FEcoWanderTest_FirstMoveGoesToThePoint::RunTest(const FString& Parameters)
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
 	const FVector Clearing(300.0, 200.0, 0.0);
@@ -67,7 +67,6 @@ bool FEcoWanderTest_FirstMoveGoesToThePointInItsGait::RunTest(const FString& Par
 	const FEcoMoveRequest& Order = Legs->Requests[0];
 	TestEqual(TEXT("The point is asked for within the action's radius"), Legs->PointRadii, TArray<float>{ 700.f });
 	TestEqual(TEXT("The move goes to the point found"), Order.Location, Clearing);
-	TestEqual(TEXT("In the action's gait, a walk by default"), Order.Gait, FGameplayTag(TAG_Gait_Walk));
 	TestFalse(TEXT("Arrival uses the locomotion's default radius"), Order.AcceptanceRadius.IsSet());
 	return true;
 }
@@ -289,6 +288,56 @@ bool FEcoWanderTest_EndStopsItsMove::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("Ending the action stops the move it ordered"), Legs->Stops, Legs->Moves);
 	TestEqual(TEXT("So the creature stands still"), Legs->GetStatus(Legs->Moves[0]).FailureReason, EcoMoveFailure::Stopped);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_MoveEffectOnlyWhileItWalks, EcoSimTests::FTestBase, "EcoSim.Actions.Wander.MoveEffectOnlyWhileItWalks", EcoSimTests::TestFlags)
+
+bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
+	Legs->Points.Init(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) }, 3);
+	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
+	FEcoAction_Wander Wander;
+	Wander.MoveEffect = UEcoTestMoveEffect::StaticClass();
+	Wander.MinPause = 2.f;
+	Wander.MaxPause = 2.f;
+	FInstancedStruct Data;
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs };
+
+	Wander.Start(Context);
+	TestEqual(TEXT("Setting off applies the effect"), CountEffects(), 1);
+	Context.Now = 1.0;
+	Wander.Tick(Context, 1.f);
+	TestEqual(TEXT("It stays on the way"), CountEffects(), 1);
+	Legs->Arrive(Legs->GetLatestMove());
+	Wander.Tick(Context, 0.1f);
+	TestEqual(TEXT("Arriving removes it: the creature rests"), CountEffects(), 0);
+
+	Context.Now = 3.0;
+	Wander.Tick(Context, 2.f);
+	TestEqual(TEXT("The next walk applies it again"), CountEffects(), 1);
+	Legs->Fail(Legs->GetLatestMove(), EcoMoveFailure::Stuck);
+	Wander.Tick(Context, 0.1f);
+	TestEqual(TEXT("Getting stuck removes it too"), CountEffects(), 0);
+
+	Context.Now = 5.0;
+	Wander.Tick(Context, 2.f);
+	TestEqual(TEXT("And the third walk applies it"), CountEffects(), 1);
+	Context.Locomotion = nullptr;
+	Wander.End(Context, EEcoActionEnd::Aborted);
+	TestEqual(TEXT("Ending mid-walk removes it, even once the locomotion is gone"), CountEffects(), 0);
+
+	Data.InitializeAs(Wander.GetInstanceDataType());
+	Context.Locomotion = Legs;
+	Legs->Refusal = EcoMoveFailure::NoPath;
+	Legs->Points.Add(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) });
+	Wander.Start(Context);
+	TestEqual(TEXT("A refused move applies nothing: the creature never walks"), CountEffects(), 0);
 	return true;
 }
 

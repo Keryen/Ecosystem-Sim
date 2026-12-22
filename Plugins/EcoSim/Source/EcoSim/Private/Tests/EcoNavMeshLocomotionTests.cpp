@@ -6,7 +6,6 @@
 #include "EcoTestLocomotion.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -96,24 +95,6 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem::RunTest(const FStri
 
 	TestTrue(TEXT("In a world with no navigation system, a move fails at once instead of reading as arrived"), Status.State == EEcoMoveState::Failed);
 	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoNavigation);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.GaitIsEmptyWhenNotMoving", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_GaitIsEmptyWhenNotMoving::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-
-	TestFalse(TEXT("Before any move, the creature has no gait"), Legs->GetCurrentGait().IsValid());
-
-	// With no NavMesh in this world, any move ends at once.
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoMoveId Flee = MoveToPoint(*Legs, FarAway, TAG_Gait_Run);
-
-	TestTrue(TEXT("The move asking to run ended at once"), Legs->GetStatus(Flee).State == EEcoMoveState::Failed);
-	TestFalse(TEXT("So the animation sees no gait, even though the move asked for one"), Legs->GetCurrentGait().IsValid());
 	return true;
 }
 

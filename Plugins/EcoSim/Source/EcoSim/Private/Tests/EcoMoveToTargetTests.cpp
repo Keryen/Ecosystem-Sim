@@ -9,9 +9,9 @@
 #include "EcoNavMeshTestWorld.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
+#include "EcoTestEffect.h"
 #include "EcoTestLocomotion.h"
 #include "GameFramework/Actor.h"
-#include "Locomotion/EcoGaitTags.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
@@ -60,7 +60,6 @@ bool FEcoMoveToTargetTest_WalksToTheStoredLocation::RunTest(const FString& Param
 	const FEcoMoveRequest& Order = Legs->Requests[0];
 	TestEqual(TEXT("To where the target is stored"), Order.Location, Stored);
 	TestFalse(TEXT("Not to its actor"), Order.HasTargetActor());
-	TestEqual(TEXT("In the action's gait, a walk by default"), Order.Gait, FGameplayTag(TAG_Gait_Walk));
 	TestFalse(TEXT("Arrival uses the locomotion's default radius"), Order.AcceptanceRadius.IsSet());
 
 	TestTrue(TEXT("On its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
@@ -85,8 +84,7 @@ bool FEcoMoveToTargetTest_ANewTargetGetsANewMove::RunTest(const FString& Paramet
 	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
 	const FEcoTargetHandle Dandelion = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(0.0, 500.0, 0.0) });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
-	FEcoAction_MoveToTarget GoToFood;
-	GoToFood.Gait = TAG_Gait_Run;
+	const FEcoAction_MoveToTarget GoToFood;
 	FInstancedStruct Data;
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	FEcoAgentState Rabbit;
@@ -101,7 +99,6 @@ bool FEcoMoveToTargetTest_ANewTargetGetsANewMove::RunTest(const FString& Paramet
 	}
 
 	TestEqual(TEXT("To the new target"), Legs->Requests[1].Location, FVector(0.0, 500.0, 0.0));
-	TestEqual(TEXT("In the gait set on the action"), Legs->Requests[1].Gait, FGameplayTag(TAG_Gait_Run));
 	GoToFood.Tick(Context, 0.1f);
 	TestEqual(TEXT("Once only"), Legs->Requests.Num(), 2);
 	Legs->Arrive(Legs->Moves[1]);
@@ -229,6 +226,50 @@ bool FEcoMoveToTargetTest_EndStopsItsMove::RunTest(const FString& Parameters)
 	GoToFood.End(Context, EEcoActionEnd::Aborted);
 
 	TestEqual(TEXT("Ending the action stops the move it ordered, though its target is gone"), Legs->Stops, Legs->Moves);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_MoveEffectLastsTheWalk, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.MoveEffectLastsTheWalk", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*TestWorld.World);
+	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
+	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	FEcoAction_MoveToTarget GoToFood;
+	GoToFood.MoveEffect = UEcoTestMoveEffect::StaticClass();
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs, Clover };
+
+	Legs->Refusal = EcoMoveFailure::NoPath;
+	GoToFood.Start(Context);
+	TestEqual(TEXT("A refused move applies no effect: the creature never walks"), CountEffects(), 0);
+	GoToFood.End(Context, EEcoActionEnd::Failed);
+
+	Legs->Refusal = NAME_None;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	GoToFood.Start(Context);
+	TestEqual(TEXT("Setting off applies the effect"), CountEffects(), 1);
+	TestTrue(TEXT("So the creature has the tag it grants"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	Simulation->SetTargetLocation(Clover, FVector(300.0, 900.0, 0.0));
+	GoToFood.Tick(Context, 0.1f);
+	TestEqual(TEXT("Turning to a new destination does not apply it again"), CountEffects(), 1);
+
+	// As when the creature's locomotion is destroyed while it walks.
+	Context.Locomotion = nullptr;
+	GoToFood.End(Context, EEcoActionEnd::Aborted);
+	TestEqual(TEXT("However the action ends, the effect goes"), CountEffects(), 0);
+	TestFalse(TEXT("And its tag with it"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 	return true;
 }
 

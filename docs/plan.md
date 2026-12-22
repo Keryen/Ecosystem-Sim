@@ -74,6 +74,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - [x] **M2.10** Minimal live debug view: a Gameplay Debugger category showing each creature's needs, current goal, plan and running action, in tag and action names (never raw ids). Generated, not hand-written; M3 grows it into the full debugger (2026-12-09)
 - [ ] **M2.11** Graybox test: one rabbit cycles between exploring, drinking, eating and resting, and its drinks and meals finish (needs can stay low while every drink is cut short). Written as CQTest scenario tests on a small test map; RunTests.bat gains a fast set (planner, no world) and a slow set (world scenarios), as in Sea of Thieves
 - [ ] **M2.12** User guide skeleton in docs/guide/: designer guide (species, needs, goals, actions), programmer guide (C++ and Blueprint actions) and debugging guide, each with the pages for what M2 built. From here on, every feature a designer or programmer touches updates its page when it lands
+- [x] **M2.13** Action effects (docs/notes/m2-action-effects.md): actions trigger Gameplay Effects or abilities on their creature, so the animation and other layers read tags without knowing EcoSim; replaces the gait (2026-12-22)
 
 **Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
 

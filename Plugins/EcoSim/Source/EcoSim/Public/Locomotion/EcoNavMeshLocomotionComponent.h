@@ -7,7 +7,6 @@
 #include "Components/ActorComponent.h"
 #include "Containers/Set.h"
 #include "Delegates/IDelegateInstance.h"
-#include "GameplayTagContainer.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Locomotion/EcoMoveTracker.h"
 #include "UObject/WeakObjectPtrTemplates.h"
@@ -54,7 +53,7 @@ namespace EcoNavMeshFailure
 /**
  * Moves a ground creature on the NavMesh through its AI controller. Add it to the creature's pawn, which needs an AI
  * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component the controller can drive.
- * The pawn sets its own speed; the move's gait only states intent, which the animation reads from Get Current Gait.
+ * The pawn sets its own speed.
  */
 UCLASS(ClassGroup = (EcoSim), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoNavMeshLocomotionComponent : public UActorComponent, public IEcoLocomotion
@@ -89,13 +88,6 @@ public:
 	 * Arrived, or Failed with the reason the debugger shows.
 	 */
 	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);
-
-	/**
-	 * The gait of the move in progress, for the animation to pick how the creature moves;
-	 * empty when it is not moving or the move gave none.
-	 */
-	UFUNCTION(BlueprintPure, Category = "EcoSim|Locomotion")
-	FGameplayTag GetCurrentGait() const;
 
 	/**
 	 * How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body
@@ -188,9 +180,6 @@ private:
 
 	/** The pawn listened to for changing controller while a move is in progress. */
 	TWeakObjectPtr<APawn> BoundPawn;
-
-	/** The gait the latest move asked for. */
-	FGameplayTag CurrentGait;
 
 	/** Problems already warned about, so a creature set up wrong warns once instead of at every move. */
 	TSet<FName> WarnedProblems;

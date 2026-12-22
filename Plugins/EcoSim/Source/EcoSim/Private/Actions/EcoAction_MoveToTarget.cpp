@@ -2,7 +2,9 @@
 
 #include "Actions/EcoAction_MoveToTarget.h"
 
+#include "EcoAbilitySystem.h"
 #include "EcoSimSubsystem.h"
+#include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction_MoveToTarget)
@@ -25,7 +27,15 @@ float FEcoAction_MoveToTarget::GetExtraCost(const FEcoActionCostContext& Context
 FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) const
 {
 	// No move ordered yet, so the tick below orders the first.
-	return Tick(Context, 0.f);
+	const FEcoActionResult Result = Tick(Context, 0.f);
+
+	// Only once it walks: not when the creature is already there or the move was refused.
+	if (Result.Status == EEcoActionStatus::Running)
+	{
+		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffect = EcoAbilitySystem::ApplyEffect(Context, MoveEffect);
+	}
+
+	return Result;
 }
 
 FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const float DeltaSeconds) const
@@ -55,7 +65,6 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		Data.Destination = Target->Location;
 		FEcoMoveRequest Request;
 		Request.Location = Data.Destination;
-		Request.Gait = Gait;
 		Data.Move = Context.Locomotion->MoveTo(Request);
 	}
 
@@ -76,9 +85,12 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 
 void FEcoAction_MoveToTarget::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
+	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
+	EcoAbilitySystem::RemoveEffect(Data.MoveEffect);
+
 	// Stop ignores a move that has already ended, and the default id of one never ordered.
 	if (Context.Locomotion)
 	{
-		Context.Locomotion->Stop(Context.GetInstanceData<FEcoMoveToTargetInstanceData>().Move);
+		Context.Locomotion->Stop(Data.Move);
 	}
 }
