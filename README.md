@@ -1,6 +1,6 @@
 # EcoSim
 
-> **In development.** The features below describe the finished plugin.
+> **In development.** The action planner works; the features below describe the finished plugin.
 
 EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
