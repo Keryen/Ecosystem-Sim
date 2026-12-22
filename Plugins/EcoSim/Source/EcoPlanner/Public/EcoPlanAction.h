@@ -31,7 +31,7 @@ struct ECOPLANNER_API FEcoPlanAction
 	/** Facts that are false after the action has run. A fact in both EffectsTrue and EffectsFalse ends up true. */
 	TArray<FEcoFactId> EffectsFalse;
 
-	/** Planning cost; must be greater than zero. The search sums the costs of a plan's actions. */
+	/** Planning cost, above 0; a request may give another. The search sums the costs of a plan's actions. */
 	float Cost = 1.f;
 
 	/** True if the search must also ask FEcoPlanRequest::WorldCheck before using the action. */

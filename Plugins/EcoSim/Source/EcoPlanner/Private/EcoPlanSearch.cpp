@@ -193,13 +193,23 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		ensureMsgf(false, TEXT("%s"), *Message);
 	}
 
+	const bool bHasCosts = Request.Costs.Num() == Request.Actions.Num();
+	if (!Request.Costs.IsEmpty() && !bHasCosts)
+	{
+		const FString Message = FString::Printf(TEXT("EcoPlanner: %d costs for %d actions, so each action's own cost is used."), Request.Costs.Num(), Request.Actions.Num());
+		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
+
 	// An unusable action gets no effects, true or false, so the search never applies it and the heuristic ignores it.
 	// An unknown fact needed false is always false.
 	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
 	for (int32 Index = 0; Index < Request.Actions.Num(); ++Index)
 	{
 		const FEcoPlanAction& Action = Request.Actions[Index];
-		const bool bHasValidCost = Action.Cost > 0.f;
+		// The request's cost when it gives one per action, otherwise the action's own.
+		const float Cost = bHasCosts ? Request.Costs[Index] : Action.Cost;
+		const bool bHasValidCost = Cost > 0.f;
 		if (!bHasValidCost)
 		{
 			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
@@ -210,18 +220,18 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue) && !bIsLeftOut;
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
-		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse });
+		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse, Cost });
 
 		const int32 NumEffectsTrue = FMath::CountBits64(EffectsTrue);
 		if (NumEffectsTrue > 0)
 		{
-			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Action.Cost / NumEffectsTrue);
+			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Cost / NumEffectsTrue);
 		}
 
 		const int32 NumEffectsFalse = FMath::CountBits64(EffectsFalse);
 		if (NumEffectsFalse > 0)
 		{
-			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Action.Cost / NumEffectsFalse);
+			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Cost / NumEffectsFalse);
 		}
 	}
 
@@ -301,7 +311,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 			const uint64 ChildNeededTrue = RegressNeededTrue(Masks, Node.NeededTrue);
 			const uint64 ChildNeededFalse = RegressNeededFalse(Masks, Node.NeededFalse);
-			const float ChildG = Node.G + Request.Actions[ActionIndex].Cost;
+			const float ChildG = Node.G + Masks.Cost;
 			const bool bIsContradictory = (ChildNeededTrue & ChildNeededFalse) != 0;
 			if (bIsContradictory)
 			{

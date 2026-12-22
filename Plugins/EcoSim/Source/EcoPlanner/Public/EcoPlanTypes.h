@@ -67,6 +67,13 @@ struct ECOPLANNER_API FEcoPlanRequest
 	 * flags that do not match the actions one to one are warned about and ignored. Must outlive the call.
 	 */
 	TConstArrayView<bool> LeftOutActions;
+
+	/**
+	 * One cost per action, at the same index, used everywhere in this search instead of the action's own;
+	 * each must be above 0. Empty uses the actions' own costs;
+	 * costs that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 */
+	TConstArrayView<float> Costs;
 };
 
 /** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */
@@ -88,13 +95,14 @@ struct ECOPLANNER_API FEcoPlanResult
 	int32 NodesExpanded = 0;
 };
 
-/** An action's facts as bit masks, as the search uses them. */
+/** An action's facts as bit masks, and its cost in this search, as the search uses them. */
 struct ECOPLANNER_API FEcoPlanActionMasks
 {
 	uint64 PreconditionsTrue = 0;
 	uint64 PreconditionsFalse = 0;
 	uint64 EffectsTrue = 0;
 	uint64 EffectsFalse = 0;
+	float Cost = 0.f;
 };
 
 /** One state reached by the search; the parent links form the plan. */
