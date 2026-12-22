@@ -119,7 +119,7 @@ struct ECOSIM_API FEcoAgentState
 	 * The Ability System Component of the creature's actor, found once when the creature is added;
 	 * unset if it had none then. Weak, like Locomotion.
 	 */
-	TWeakObjectPtr<UAbilitySystemComponent> Abilities;
+	TWeakObjectPtr<UAbilitySystemComponent> ASC;
 
 	/** True once the log said that an effect was not applied for want of an Ability System Component. */
 	bool bWarnedNoAbilitySystem = false;

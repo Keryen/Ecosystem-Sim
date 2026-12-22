@@ -22,7 +22,7 @@ namespace
 
 UAbilitySystemComponent* EcoAbilitySystem::Find(const FEcoActionContext& Context)
 {
-	return Context.State.Abilities.Get();
+	return Context.State.ASC.Get();
 }
 
 FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect)
@@ -32,8 +32,8 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 		return FActiveGameplayEffectHandle();
 	}
 
-	UAbilitySystemComponent* const Abilities = Find(Context);
-	if (!Abilities)
+	UAbilitySystemComponent* const ASC = Find(Context);
+	if (!ASC)
 	{
 		// Designer data rather than a code error, so a warning without an ensure.
 		const AActor* const Actor = Context.State.bWarnedNoAbilitySystem ? nullptr : FindActor(Context);
@@ -46,7 +46,7 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 		return FActiveGameplayEffectHandle();
 	}
 
-	return Abilities->BP_ApplyGameplayEffectToSelf(Effect, 1.f, Abilities->MakeEffectContext());
+	return ASC->BP_ApplyGameplayEffectToSelf(Effect, 1.f, ASC->MakeEffectContext());
 }
 
 void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGameplayEffectHandle& Handle)
@@ -57,9 +57,9 @@ void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGam
 
 	// Through the creature's component, not the handle's:
 	// the engine raises an ensure for a handle whose component is gone.
-	UAbilitySystemComponent* const Abilities = Find(Context);
-	if (Abilities && Removed.IsValid())
+	UAbilitySystemComponent* const ASC = Find(Context);
+	if (ASC && Removed.IsValid())
 	{
-		Abilities->RemoveActiveGameplayEffect(Removed, 1);
+		ASC->RemoveActiveGameplayEffect(Removed, 1);
 	}
 }

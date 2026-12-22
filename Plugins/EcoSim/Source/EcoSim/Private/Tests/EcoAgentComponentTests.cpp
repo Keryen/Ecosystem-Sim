@@ -63,11 +63,11 @@ bool FEcoAgentComponentTest_FindsItsAbilitySystem::RunTest(const FString& Parame
 		return true;
 	}
 
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
-	UEcoAgentComponent* const Agent = NewObject<UEcoAgentComponent>(Abilities.GetOwner());
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UEcoAgentComponent* const Agent = NewObject<UEcoAgentComponent>(ASC.GetOwner());
 	Agent->RegisterComponent();
 	const FEcoAgentState* const State = Simulation->FindAgent(Agent->GetAgentHandle());
-	TestTrue(TEXT("The creature keeps the Ability System Component of its actor"), State && State->Abilities.Get() == &Abilities);
+	TestTrue(TEXT("The creature keeps the Ability System Component of its actor"), State && State->ASC.Get() == &ASC);
 	return true;
 }
 

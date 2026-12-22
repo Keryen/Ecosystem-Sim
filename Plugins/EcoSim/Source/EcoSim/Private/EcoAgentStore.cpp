@@ -6,18 +6,18 @@
 #include "EcoNeedDefinition.h"
 #include "EcoSimLog.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion, UAbilitySystemComponent* const Abilities)
+FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion, UAbilitySystemComponent* const ASC)
 {
 	if (MustAddWait())
 	{
 		// The creature takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
-		PendingAdds.Add({ Index, MoveTemp(Definitions), Now, Locomotion, Abilities });
+		PendingAdds.Add({ Index, MoveTemp(Definitions), Now, Locomotion, ASC });
 		return { Index, 1 };
 	}
 
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
-	Occupy(Index, MoveTemp(Definitions), Now, Locomotion, Abilities);
+	Occupy(Index, MoveTemp(Definitions), Now, Locomotion, ASC);
 	return { Index, Slots[Index].Generation };
 }
 
@@ -107,7 +107,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	});
 }
 
-void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& Abilities)
+void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC)
 {
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
@@ -115,7 +115,7 @@ void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinition
 	Slot.State.Definitions = MoveTemp(InDefinitions);
 	const FEcoAgentDefinitions& Definitions = Slot.State.Definitions;
 	Slot.State.Locomotion = Locomotion;
-	Slot.State.Abilities = Abilities;
+	Slot.State.ASC = ASC;
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Definition : Definitions.Needs)
 	{
@@ -185,7 +185,7 @@ void FEcoAgentStore::ApplyPending()
 	{
 		const int32 Index = Slots.AddDefaulted();
 		check(Index == Pending.Index);
-		Occupy(Index, Pending.Definitions, Pending.Now, Pending.Locomotion, Pending.Abilities);
+		Occupy(Index, Pending.Definitions, Pending.Now, Pending.Locomotion, Pending.ASC);
 		if (Pending.bCancelled)
 		{
 			Vacate(Index);

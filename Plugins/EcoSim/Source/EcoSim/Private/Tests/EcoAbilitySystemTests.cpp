@@ -19,19 +19,19 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_EffectLastsUntilRe
 bool FEcoAbilitySystemTest_EffectLastsUntilRemoved::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
-	Rabbit.Abilities = &Abilities;
+	Rabbit.ASC = &ASC;
 	FInstancedStruct Data;
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 
-	TestTrue(TEXT("An action finds its creature's Ability System Component"), EcoAbilitySystem::Find(Context) == &Abilities);
+	TestTrue(TEXT("An action finds its creature's Ability System Component"), EcoAbilitySystem::Find(Context) == &ASC);
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("Applying an effect returns its handle"), Effect.IsValid());
-	TestTrue(TEXT("The creature has the tag the effect grants"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	TestTrue(TEXT("The creature has the tag the effect grants"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
-	TestFalse(TEXT("Removing it takes the tag back"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	TestFalse(TEXT("Removing it takes the tag back"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 	TestFalse(TEXT("And resets the handle"), Effect.IsValid());
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	return true;
@@ -64,16 +64,16 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_RemovingAfterTheAc
 bool FEcoAbilitySystemTest_RemovingAfterTheActorIsGone::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
-	Rabbit.Abilities = &Abilities;
+	Rabbit.ASC = &ASC;
 	FInstancedStruct Data;
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("The effect is applied"), Effect.IsValid());
 
 	// As when a creature is destroyed while it walks, before its action ends.
-	Abilities.GetOwner()->Destroy();
+	ASC.GetOwner()->Destroy();
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestFalse(TEXT("Removing its effect is safe and resets the handle"), Effect.IsValid());
 	return true;
@@ -84,19 +84,19 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAbilitySystemTest_RemovesOnlyItsOwnS
 bool FEcoAbilitySystemTest_RemovesOnlyItsOwnStack::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
 	FEcoAgentState Rabbit;
-	Rabbit.Abilities = &Abilities;
+	Rabbit.ASC = &ASC;
 	FInstancedStruct Data;
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 
 	// Another system applies the same effect, which stacks.
-	Abilities.BP_ApplyGameplayEffectToSelf(UEcoTestStackingEffect::StaticClass(), 1.f, FGameplayEffectContextHandle());
+	ASC.BP_ApplyGameplayEffectToSelf(UEcoTestStackingEffect::StaticClass(), 1.f, FGameplayEffectContextHandle());
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestStackingEffect::StaticClass());
-	TestEqual(TEXT("Both stacks count"), Abilities.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 2);
+	TestEqual(TEXT("Both stacks count"), ASC.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 2);
 
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
-	TestEqual(TEXT("The action takes back its own and leaves the other"), Abilities.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 1);
+	TestEqual(TEXT("The action takes back its own and leaves the other"), ASC.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 1);
 	return true;
 }
 

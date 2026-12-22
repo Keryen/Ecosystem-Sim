@@ -13,7 +13,7 @@ Settled by Enrique on 2026-12-22: a Gameplay Ability System (GAS) effect carries
 ## How (Claude's proposal)
 
 - `EcoAbilitySystem` (`EcoAbilitySystem.h`) is what any action uses: `Find` gives the creature's Ability System Component, to trigger an ability or anything else; `ApplyEffect` applies an effect and returns its handle, which the action keeps in its instance data; `RemoveEffect` takes that one back.
-- The component is found once, when the creature begins play, and kept in its state (`FEcoAgentState::Abilities`), so it must exist by then. With no actor nothing is applied, without a warning (M8's off-screen creatures). An actor with no Ability System Component gets one warning per creature.
+- The component is found once, when the creature begins play, and kept in its state (`FEcoAgentState::ASC`), so it must exist by then. With no actor nothing is applied, without a warning (M8's off-screen creatures). An actor with no Ability System Component gets one warning per creature.
 - `RemoveEffect` removes one stack, so it leaves the stacks something else applied. With a stack limit it can't: at the limit applying adds no stack, and removing still takes one. So an effect other systems also apply must have no stack limit.
 - The Move Effect must be Infinite: the two walking actions warn once per creature when it isn't (`EcoMoveEffect::Apply`). Other actions can use timed effects.
 - `Move To Target` applies the effect once, when its first order starts a walk: not when the creature is already there or the move is refused, and not again when the destination changes. `Wander` does the same at each order, and removes it when that move ends, so a resting creature has none.

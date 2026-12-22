@@ -296,10 +296,10 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_MoveEffectOnlyWhileItWalk
 bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
-	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(ASC.GetOwner());
 	Legs->Points.Init(FEcoReachablePoint{ .Location = FVector(300.0, 0.0, 0.0) }, 3);
-	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
+	const auto CountEffects = [&ASC] { return ASC.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
 	FEcoAction_Wander Wander;
 	Wander.MoveEffect = UEcoTestMoveEffect::StaticClass();
 	Wander.MinPause = 2.f;
@@ -307,7 +307,7 @@ bool FEcoWanderTest_MoveEffectOnlyWhileItWalks::RunTest(const FString& Parameter
 	FInstancedStruct Data;
 	Data.InitializeAs(Wander.GetInstanceDataType());
 	FEcoAgentState Rabbit;
-	Rabbit.Abilities = &Abilities;
+	Rabbit.ASC = &ASC;
 	FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, Legs };
 
 	Wander.Start(Context);

@@ -240,16 +240,16 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 		return true;
 	}
 
-	UAbilitySystemComponent& Abilities = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
-	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(Abilities.GetOwner());
-	const auto CountEffects = [&Abilities] { return Abilities.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
+	UAbilitySystemComponent& ASC = EcoSimTests::SpawnWithAbilitySystem(*this, *TestWorld.World);
+	UEcoFakeLocomotion* const Legs = NewObject<UEcoFakeLocomotion>(ASC.GetOwner());
+	const auto CountEffects = [&ASC] { return ASC.GetGameplayEffectCount(UEcoTestMoveEffect::StaticClass(), nullptr); };
 	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
 	FEcoAction_MoveToTarget GoToFood;
 	GoToFood.MoveEffect = UEcoTestMoveEffect::StaticClass();
 	FInstancedStruct Data;
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	FEcoAgentState Rabbit;
-	Rabbit.Abilities = &Abilities;
+	Rabbit.ASC = &ASC;
 	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs, Clover };
 
 	Legs->Refusal = EcoMoveFailure::NoPath;
@@ -268,7 +268,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	GoToFood.Start(Context);
 	TestEqual(TEXT("Setting off applies the effect"), CountEffects(), 1);
-	TestTrue(TEXT("So the creature has the tag it grants"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	TestTrue(TEXT("So the creature has the tag it grants"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 	Simulation->SetTargetLocation(Clover, FVector(300.0, 900.0, 0.0));
 	GoToFood.Tick(Context, 0.1f);
 	TestEqual(TEXT("Turning to a new destination does not apply it again"), CountEffects(), 1);
@@ -277,7 +277,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	TestTrue(TEXT("It arrives"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
 	GoToFood.End(Context, EEcoActionEnd::Succeeded);
 	TestEqual(TEXT("Arriving takes the effect away"), CountEffects(), 0);
-	TestFalse(TEXT("And its tag with it"), Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking));
+	TestFalse(TEXT("And its tag with it"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 
 	// As when the creature's locomotion is destroyed while it walks.
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
@@ -294,7 +294,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	{
 		Data.InitializeAs(GoToFood.GetInstanceDataType());
 		GoToFood.Start(Context);
-		TestEqual(TEXT("An effect that ends by itself is applied, and the log warns once per creature"), Abilities.GetGameplayEffectCount(UEcoTestTimedEffect::StaticClass(), nullptr), 1);
+		TestEqual(TEXT("An effect that ends by itself is applied, and the log warns once per creature"), ASC.GetGameplayEffectCount(UEcoTestTimedEffect::StaticClass(), nullptr), 1);
 		GoToFood.End(Context, EEcoActionEnd::Aborted);
 	}
 
@@ -377,9 +377,9 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	Eat.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
 
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
-	UAbilitySystemComponent& Abilities = EcoSimTests::AddAbilitySystem(*this, *Legs->GetOwner());
-	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, &Abilities);
-	const auto IsWalking = [&Abilities] { return Abilities.HasMatchingGameplayTag(TAG_EffectTest_Walking); };
+	UAbilitySystemComponent& ASC = EcoSimTests::AddAbilitySystem(*this, *Legs->GetOwner());
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, &ASC);
+	const auto IsWalking = [&ASC] { return ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking); };
 	const auto IsAtFood = [Simulation, Rabbit]
 	{
 		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);

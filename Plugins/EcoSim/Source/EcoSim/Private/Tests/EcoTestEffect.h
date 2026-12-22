@@ -56,9 +56,9 @@ namespace EcoSimTests
 		// The first component of the session makes the engine look for gameplay cues, and warn in a project that sets
 		// no path for them, whichever test comes first; so any number is expected, none included.
 		Test.AddExpectedMessagePlain(TEXT("No GameplayCueNotifyPaths were specified"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, -1);
-		UAbilitySystemComponent* const Abilities = NewObject<UAbilitySystemComponent>(&Actor);
-		Abilities->RegisterComponent();
-		return *Abilities;
+		UAbilitySystemComponent* const ASC = NewObject<UAbilitySystemComponent>(&Actor);
+		ASC->RegisterComponent();
+		return *ASC;
 	}
 
 	/** The Ability System Component of a new actor, which it is the only component of. */

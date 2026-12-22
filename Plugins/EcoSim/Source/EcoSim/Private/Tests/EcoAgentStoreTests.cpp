@@ -441,22 +441,22 @@ bool FEcoAgentStoreTest_CreatureKeepsItsComponents::RunTest(const FString& Param
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> RabbitLegs(NewObject<UEcoFakeLocomotion>());
 	const TStrongObjectPtr<UEcoFakeLocomotion> FoxLegs(NewObject<UEcoFakeLocomotion>());
-	const TStrongObjectPtr<UAbilitySystemComponent> RabbitAbilities(NewObject<UAbilitySystemComponent>());
-	const TStrongObjectPtr<UAbilitySystemComponent> FoxAbilities(NewObject<UAbilitySystemComponent>());
+	const TStrongObjectPtr<UAbilitySystemComponent> RabbitASC(NewObject<UAbilitySystemComponent>());
+	const TStrongObjectPtr<UAbilitySystemComponent> FoxASC(NewObject<UAbilitySystemComponent>());
 	FEcoAgentStore Store;
-	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0, RabbitLegs.Get(), RabbitAbilities.Get());
+	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0, RabbitLegs.Get(), RabbitASC.Get());
 	const FEcoAgentHandle Plant = Store.Add({}, 0.0);
 	FEcoAgentHandle Fox;
-	Store.HoldChanges([&Store, &Fox, &FoxLegs, &FoxAbilities] { Fox = Store.Add({}, 0.0, FoxLegs.Get(), FoxAbilities.Get()); });
+	Store.HoldChanges([&Store, &Fox, &FoxLegs, &FoxASC] { Fox = Store.Add({}, 0.0, FoxLegs.Get(), FoxASC.Get()); });
 
 	TestTrue(TEXT("A creature added with a locomotion keeps it"), Store.Find(Rabbit)->Locomotion.Get() == RabbitLegs.Get());
-	TestTrue(TEXT("And its Ability System Component"), Store.Find(Rabbit)->Abilities.Get() == RabbitAbilities.Get());
+	TestTrue(TEXT("And its Ability System Component"), Store.Find(Rabbit)->ASC.Get() == RabbitASC.Get());
 	TestNull(TEXT("One added without has none"), Store.Find(Plant)->Locomotion.Get());
-	TestNull(TEXT("Of either"), Store.Find(Plant)->Abilities.Get());
+	TestNull(TEXT("Of either"), Store.Find(Plant)->ASC.Get());
 	if (TestNotNull(TEXT("A creature whose add waited exists once the hold ends"), Store.Find(Fox)))
 	{
 		TestTrue(TEXT("And keeps its locomotion too, as one added during the subsystem's tick must"), Store.Find(Fox)->Locomotion.Get() == FoxLegs.Get());
-		TestTrue(TEXT("And its Ability System Component"), Store.Find(Fox)->Abilities.Get() == FoxAbilities.Get());
+		TestTrue(TEXT("And its Ability System Component"), Store.Find(Fox)->ASC.Get() == FoxASC.Get());
 	}
 	return true;
 }
