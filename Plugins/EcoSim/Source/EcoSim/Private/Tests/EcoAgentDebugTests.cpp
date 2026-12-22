@@ -165,6 +165,14 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
+	// As for a creature none of whose actions has Target Kinds.
+	Rabbit.RunningPlan.LeftOutActions.Reset();
+	const FEcoAgentDebugInfo NoneLeftOut = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
+	if (TestEqual(TEXT("With none left out, the same actions are listed"), NoneLeftOut.OtherActions.Num(), 2))
+	{
+		TestEqual(TEXT("Each with its cost"), NoneLeftOut.OtherActions[1].Cost, FString(TEXT("1.00")));
+	}
+
 	Rabbit.RunningPlan.ActionCosts.SetNum(1);
 	const FEcoAgentDebugInfo WithoutCost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	if (TestEqual(TEXT("A step whose cost was not kept is still listed"), WithoutCost.PlanSteps.Num(), 2))

@@ -25,14 +25,15 @@ Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.
 Plan for Goal.Drink  (cost 2.63 when made)
   GoToWater  1.63 (1.00 + 0.63)
 > Drink  1.00
-Other actions  (cost when the plan was made)
-  GoToFood  1.42 (1.00 + 0.42)  Eat  1.00  GoHome  no target  Wander  1.00
 Targets  (sense range 20.0 m; chosen at the last re-score)
   Target.Water  BP_Pond_2, 6.3 m  (plan)
   Target.Plant.Clover, Target.Plant.Grass  NoneReachable, nearest BP_Clover_4: NoPath, 2 tested
+  Target.Burrow  NoneOfKind
 Move 12  Moving
 Last failure  Goal.Eat, GoToFood, Stuck, 12.4 s ago
 Last lost target  Goal.Eat, GoToFood, 3.1 s ago
+Other actions  (cost when the plan was made)
+  GoToFood  1.42 (1.00 + 0.42)  Eat  1.00  GoHome  no target  Wander  1.00
 ```
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
@@ -47,7 +48,6 @@ Last lost target  Goal.Eat, GoToFood, 3.1 s ago
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
 - **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. The heading gives what the whole plan cost when it was made, and each action its own part. That total was then the lowest among the plans that reach the goal within the longest plan allowed; the plan is not compared again while it runs, and its costs do not change. An action that added to its **Cost** when the plan was made shows both parts in brackets, its Cost and then what it added. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
-- **Other actions**: the creature's actions the running plan does not use, with what each cost when the plan was made, shown as the plan's own actions are. **no target** means none was chosen for the action's **Target Kinds** then, so no plan could use it. Empty entries of the Actions list are not shown.
 - **Targets**: one line per set of target kinds the creature's actions name, with the creature's Sense Range in the heading, and when the targets were chosen: at the last re-score, or at each update while the creature's locomotion cannot tell (see **CannotTell** below). A line shows, in green, the target the creature chose for that set: its actor's name and how far it was then, **(no actor)** for a target without one, or **(removed)** for one that no longer exists. When a target the line names has an actor standing 1 cm or more from where the target is stored, the line says how far: creatures go to the stored location, so a target component whose actor moves must call Update Location. **(plan)** marks the target the running plan holds. A plan keeps the targets it was made with until it ends, so when it holds another one, the line names it after **plan holds**: that is the one its actions use. **plan holds (removed)** is normal while only a later action of the plan needs that target: the creature finishes its current action first. When no target was chosen, the line says why, in red:
   - **NoLocation**: the creature has no locomotion component, or its locomotion cannot say where the creature stands.
   - **NoneOfKind**: no target of these kinds exists.
@@ -60,6 +60,9 @@ Last lost target  Goal.Eat, GoToFood, 3.1 s ago
 - **Move**: the latest move order the creature's locomotion took and how it stands: **Moving**, **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 - **Last lost target**: the last plan that ended because the target its action was working on no longer existed: its goal, the action, and how long ago. This is not a failure: the goal is not held back, and the creature weighs its goals and chooses its targets again at once.
+- **Other actions**: the creature's actions the running plan does not use, with what each cost when the plan was made, shown as the plan's own actions are. **no target** means none was chosen for the action's **Target Kinds** then, so no plan could use it. Empty entries of the Actions list are not shown.
+
+The effects and tags of a creature's Ability System Component are not here: turn on the engine's own **Abilities** category.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.
 

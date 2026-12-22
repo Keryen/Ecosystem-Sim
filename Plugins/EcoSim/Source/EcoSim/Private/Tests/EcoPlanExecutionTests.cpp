@@ -807,11 +807,14 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 	TestTrue(TEXT("The plan holds what each action cost in the search, those it does not use included"), Rabbit.RunningPlan.ActionCosts == Expected);
 	TestTrue(TEXT("And that none was left out"), Rabbit.RunningPlan.LeftOutActions == TArray<bool>({ false, false, false, false }));
 
+	// The clover is nearer now, and the bush gone from its choices, so its two actions have no target.
 	Rabbit.TargetSelections[0].Distance = 200.0;
+	Rabbit.TargetSelections[1] = FEcoTargetSelection();
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 	TestTrue(TEXT("A later re-score that keeps the plan keeps them, though the walk would cost less now"), Rabbit.RunningPlan.ActionCosts == Expected);
+	TestTrue(TEXT("And which had a target then, not which have one now"), Rabbit.RunningPlan.LeftOutActions == TArray<bool>({ false, false, false, false }));
 
 	// The first frame starts the walk, the second ends it and starts the meal, the third ends the meal and the plan.
 	for (int32 Frame = 0; Frame < 3; ++Frame)
@@ -819,8 +822,6 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
 	}
 
-	// The bush is gone from its choices, so its two actions have no target.
-	Rabbit.TargetSelections[1] = FEcoTargetSelection();
 	Rabbit.Planning.Facts = FEcoWorldState();
 	EcoGoals::UpdateIfDue(Rabbit, 2.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);

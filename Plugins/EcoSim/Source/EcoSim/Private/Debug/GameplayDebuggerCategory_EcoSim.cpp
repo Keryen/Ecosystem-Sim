@@ -6,10 +6,36 @@
 
 #include "EcoAgentComponent.h"
 #include "EcoSimSubsystem.h"
+#include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameplayDebuggerTypes.h"
-#include "Math/UnrealMathUtility.h"
+
+namespace
+{
+	/** Prints Actions with their costs, as many to a line as fit the screen's width, since Print never wraps. */
+	void PrintActionCosts(FGameplayDebuggerCanvasContext& CanvasContext, const TArray<FEcoActionCostDebugLine>& Actions)
+	{
+		const float LineWidth = CanvasContext.Canvas.IsValid() ? CanvasContext.Canvas->ClipX - CanvasContext.CursorX : 0.f;
+		FString Line;
+		for (const FEcoActionCostDebugLine& Action : Actions)
+		{
+			const FString Entry = FString::Printf(TEXT("  {white}%s  {grey}%s"), *Action.Name, *Action.Cost);
+			float Width = 0.f;
+			float Height = 0.f;
+			CanvasContext.MeasureString(Line + Entry, Width, Height);
+			if (!Line.IsEmpty() && Width > LineWidth)
+			{
+				CanvasContext.Print(Line);
+				Line.Reset();
+			}
+
+			Line += Entry;
+		}
+
+		CanvasContext.Print(Line);
+	}
+}
 
 FGameplayDebuggerCategory_EcoSim::FGameplayDebuggerCategory_EcoSim()
 {
@@ -100,24 +126,6 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
 			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
 		}
-
-		if (!Info.OtherActions.IsEmpty())
-		{
-			CanvasContext.Print(TEXT("{white}Other actions  {grey}(cost when the plan was made)"));
-		}
-
-		// Several to a line, as a creature can have many more actions than its plan uses.
-		constexpr int32 ActionsPerLine = 4;
-		for (int32 First = 0; First < Info.OtherActions.Num(); First += ActionsPerLine)
-		{
-			FString Line;
-			for (int32 Index = First; Index < FMath::Min(First + ActionsPerLine, Info.OtherActions.Num()); ++Index)
-			{
-				Line += FString::Printf(TEXT("  {white}%s  {grey}%s"), *Info.OtherActions[Index].Name, *Info.OtherActions[Index].Cost);
-			}
-
-			CanvasContext.Print(Line);
-		}
 	}
 
 	if (!Info.Targets.IsEmpty())
@@ -152,6 +160,13 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	if (!Info.LostTargetGoal.IsEmpty())
 	{
 		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
+	}
+
+	// Last, as it is the longest list and the least often needed: what runs off the screen is this.
+	if (!Info.OtherActions.IsEmpty())
+	{
+		CanvasContext.Print(TEXT("{white}Other actions  {grey}(cost when the plan was made)"));
+		PrintActionCosts(CanvasContext, Info.OtherActions);
 	}
 }
 

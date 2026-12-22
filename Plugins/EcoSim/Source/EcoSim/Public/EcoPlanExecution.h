@@ -35,7 +35,7 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/**
 	 * True at the index of each action that search left out for want of a target.
-	 * Kept for the debugger. Empty with no plan, or when no action of the creature needs a target.
+	 * Kept for the debugger. Empty with no plan, or when no action of the creature has Target Kinds.
 	 */
 	TArray<bool> LeftOutActions;
 
