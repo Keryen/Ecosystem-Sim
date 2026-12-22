@@ -158,6 +158,14 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString FailureReason;
 	double SecondsSinceFailure = 0.0;
 
+	/**
+	 * The last plan that ended because its action's target no longer existed: its goal and action by name,
+	 * and how long ago; LostTargetGoal is empty if none did.
+	 */
+	FString LostTargetGoal;
+	FString LostTargetAction;
+	double SecondsSinceLostTarget = 0.0;
+
 	/** True if every field matches. */
 	bool operator==(const FEcoAgentDebugInfo& Other) const = default;
 };

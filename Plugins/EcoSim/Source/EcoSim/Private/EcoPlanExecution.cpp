@@ -152,9 +152,31 @@ namespace
 		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
 		return EndAction(State, Action, EEcoActionEnd::Aborted, Now, Simulation);
 	}
+
+	/**
+	 * Ends the creature's plan because its current action's target no longer exists: ends the action as aborted if it
+	 * had started, and asks for a re-score now. Not a failure: nothing is discouraged, and the creature keeps its goal.
+	 */
+	void EndPlanForLostTarget(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
+	{
+		const FEcoLostTarget Lost{ .Goal = State.RunningPlan.Goal, .Action = State.RunningPlan.Cursor.GetCurrentAction(), .Time = Now };
+
+		// An action that aborts its creature while ending has already dropped the plan and the goal.
+		if (AbortRunningAction(State, Now, Simulation))
+		{
+			return;
+		}
+
+		State.GoalMemory.LastLostTarget = Lost;
+		DropPlan(State);
+
+		// Kept through the re-score, so the goal competes with its inertia for another target.
+		State.GoalMemory.CurrentGoal = Lost.Goal;
+		EcoGoals::RequestEvaluation(State, Now);
+	}
 }
 
-void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation)
+void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
@@ -173,7 +195,14 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindRunningActionTarget(State) };
+		const FEcoTargetHandle Target = FindRunningActionTarget(State);
+		if (Targets && Target.IsSet() && !Targets->Find(Target))
+		{
+			EndPlanForLostTarget(State, Now, Simulation);
+			return;
+		}
+
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), Target };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)

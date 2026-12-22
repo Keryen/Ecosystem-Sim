@@ -80,8 +80,9 @@ struct ECOSIM_API FEcoActionContext
 
 	/**
 	 * The target the action works on: the one its plan holds for the action's Target Kinds, chosen when the plan was
-	 * made; a default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget); a
-	 * handle whose target was removed finds nothing.
+	 * made; a default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget).
+	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
+	 * An action that removes its own target must finish in that same call, or it is aborted before its next one.
 	 */
 	FEcoTargetHandle Target;
 

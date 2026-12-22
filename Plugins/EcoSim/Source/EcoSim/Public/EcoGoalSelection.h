@@ -67,6 +67,19 @@ struct ECOSIM_API FEcoPlanFailure
 	double Time = 0.0;
 };
 
+/** The last time a creature's plan ended because its action's target no longer existed, kept for the debugger. */
+struct ECOSIM_API FEcoLostTarget
+{
+	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a target is lost. */
+	int32 Goal = INDEX_NONE;
+
+	/** The action working on it, as an index into the species' actions; INDEX_NONE until a target is lost. */
+	FEcoActionIndex Action = INDEX_NONE;
+
+	/** Simulation time when the plan ended. */
+	double Time = 0.0;
+};
+
 /** What one creature remembers about its goals between evaluations. */
 struct ECOSIM_API FEcoGoalMemory
 {
@@ -111,6 +124,12 @@ struct ECOSIM_API FEcoGoalMemory
 
 	/** The creature's last failed plan. Goals that had no plan are not recorded here: their score entries say so. */
 	FEcoPlanFailure LastPlanFailure;
+
+	/**
+	 * The creature's last lost target. Apart from LastPlanFailure, as it is no failure:
+	 * the goal is not discouraged, and the last failure may still explain one that is.
+	 */
+	FEcoLostTarget LastLostTarget;
 
 private:
 	/** Marks a goal that never failed: so far in the past that the discouragement formula already gives 1. */

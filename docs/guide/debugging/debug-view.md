@@ -1,6 +1,6 @@
 # The debug view
 
-The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following, the targets it chose, its latest move and its last failure, by name.
+The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is thinking right now: its needs, the goals it weighed at its last decision, the plan it is following, the targets it chose, its latest move, its last failure and its last lost target, by name.
 
 ## Opening it
 
@@ -29,7 +29,8 @@ Targets  (sense range 20.0 m; chosen at the last re-score)
   Target.Water  BP_Pond_2, 6.3 m  (plan)
   Target.Plant.Clover, Target.Plant.Grass  NoneReachable, nearest BP_Clover_4: NoPath, 2 tested
 Move 12  Moving
-Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
+Last failure  Goal.Eat, GoToFood, Stuck, 12.4 s ago
+Last lost target  Goal.Eat, GoToFood, 3.1 s ago
 ```
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
@@ -55,6 +56,7 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   While no target is chosen for a set, the actions naming it are left out of planning, so their goals may read **no plan**.
 - **Move**: the latest move order the creature's locomotion took and how it stands: **Moving**, **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
+- **Last lost target**: the last plan that ended because the target its action was working on no longer existed: its goal, the action, and how long ago. This is not a failure: the goal is not held back, and the creature weighs its goals and chooses its targets again at once.
 
 If the selected actor is not a creature, or is not playing yet, the view says so.
 
@@ -67,8 +69,9 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A creature reaches its goal in a way you did not expect**: compare the plan's cost with the sum of the other way's Costs. An action of the other way may also have added to its Cost when the plan was made, which the view does not show, so that sum can be too low. Costs choose between plans for one goal, never between goals.
 - **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal. With **goals not scored yet**, wait for the next re-score, shown on the line above.
 - **A goal keeps failing**: the Last failure line names the action and its reason.
+- **A creature turns away from something it was heading for**: if the Last lost target line has just changed, the target no longer exists; another creature may have used it up.
 - **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.
 - **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed.
 - **A creature ignores food or water you can see**: read its Targets line. **NoneInRange** means it is not closer than the Sense Range; if the line gives its actor's distance from the stored location, the actor moved without Update Location. **NoneReachable** means the creature cannot reach it: the NavMesh does not connect them (**NoPath**), or the target's pivot lies off the NavMesh (**TargetOffNavMesh**). **NoneOfKind** means no target component names a kind the action asks for.
 - **A creature heads for a spot where nothing is**: if its Targets line says the target's actor stands away from its stored location, the actor moved without its target component calling Update Location.
-- **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure. A history view comes later.
+- **The creature did something a moment ago and you missed why**: this view only shows the present, plus the last failure and the last lost target. A history view comes later.

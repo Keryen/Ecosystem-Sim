@@ -47,7 +47,10 @@ public:
 	/** Adds something creatures can go to and use, and returns its handle. */
 	FEcoTargetHandle AddTarget(const FEcoTarget& Target);
 
-	/** Removes the target; true if the handle named one. Creatures choosing targets from then on no longer see it. */
+	/**
+	 * Removes the target; true if the handle named one. Creatures choosing targets from then on no longer see it,
+	 * and one whose running action works on it ends its plan at its next update and chooses again.
+	 */
 	bool RemoveTarget(const FEcoTargetHandle& Handle);
 
 	/** Moves the target to Location; true if the handle named one. Targets never follow their actors on their own. */

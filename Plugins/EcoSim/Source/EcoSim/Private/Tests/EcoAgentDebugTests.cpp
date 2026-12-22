@@ -246,6 +246,25 @@ bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastLostTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesLastLostTarget", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesLastLostTarget::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	const FEcoAgentDebugInfo NeverLost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
+	Rabbit.GoalMemory.LastPlanFailure = { .Goal = 1, .Action = 0, .Reason = TEXT("NoPath"), .Time = 1.0 };
+	Rabbit.GoalMemory.LastLostTarget = { .Goal = 0, .Action = 1, .Time = 2.0 };
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
+
+	TestTrue(TEXT("A creature that never lost a target shows none"), NeverLost.LostTargetGoal.IsEmpty());
+	TestEqual(TEXT("The lost target names the goal of its plan"), Info.LostTargetGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
+	TestEqual(TEXT("The action that worked on it"), Info.LostTargetAction, FString(TEXT("Drink")));
+	TestNearlyEqual(TEXT("And how long ago it was"), Info.SecondsSinceLostTarget, 3.25);
+	TestEqual(TEXT("The last failure stays, as it can still hold its goal back"), Info.FailureReason, FString(TEXT("NoPath")));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsTheLatestMove, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsTheLatestMove", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
@@ -441,8 +460,11 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.bRetryingSelection = true;
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");
-	Info.FailureReason = TEXT("TargetGone");
+	Info.FailureReason = TEXT("Stuck");
 	Info.SecondsSinceFailure = 12.5;
+	Info.LostTargetGoal = TEXT("Goal.Drink");
+	Info.LostTargetAction = TEXT("GoToWater");
+	Info.SecondsSinceLostTarget = 3.5;
 	Info.MoveId = 12;
 	Info.MoveStatus = TEXT("Failed, Stuck");
 

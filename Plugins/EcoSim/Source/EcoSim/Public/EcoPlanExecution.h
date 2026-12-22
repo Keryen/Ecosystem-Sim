@@ -59,15 +59,19 @@ namespace EcoPlanExecution
 	/**
 	 * Runs the creature's plan for one frame: starts the current action, or ticks it if it already started. An action
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
-	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now. Simulation is
-	 * the subsystem running the creature, passed to its actions; null in world-free tests.
+	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now.
+	 * Before each Start and Tick, the target the plan holds for the action is looked up in Targets. If it no longer
+	 * exists, the plan ends there: the action ends as aborted if it had started, and nothing is discouraged. The
+	 * creature keeps its current goal for that re-score. A target only later actions use is checked when they run.
+	 * Simulation is the subsystem running the creature, passed to its actions; null in world-free tests.
+	 * Targets is the world's target list; null only in tests with no list, where no target is looked up.
 	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges,
 	 * EcoAgentUpdate::Remove): its actions may add or remove creatures, and only a hold keeps the store from changing
 	 * under the call. Outside one, the store protects the creature only once its own action removes it:
 	 * that raises an ensure, and the creature is neither freed nor moved until the next hold.
 	 * Any other add made outside a hold can move it under the call.
 	 */
-	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
+	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes

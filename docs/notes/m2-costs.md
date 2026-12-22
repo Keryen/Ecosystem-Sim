@@ -76,6 +76,18 @@ Review of M2.5.2.3.2 (piece-reviewer, extra-high; no bugs; Enrique took Claude's
 
 Review of M2.5.2.3.3 (piece-reviewer, high; no bugs; Enrique took Claude's leans, 2026-12-22): the view shows only the running plan's costs for now, and the guide says so; what the actions not in the plan cost joins it with M2.5.2.5 (other: the runner-up plan's total, extra search work). The step costs are stored in every build (decisions.md). An added cost too small for two decimals shows as 0.00, accepted. Two test gaps closed.
 
-Each later step's own details (how the debug view shows a lost target, the arrival distance's exact test) go in this note when the step starts.
+## M2.5.2.4 Lost target (2026-12-22)
+
+What and why (the rule was settled in the planning-chat audit of M2.5.1, decisions.md; Conway's slides 22-24 re-read: an action that finds its target no longer valid makes the plan abort):
+- Before each `Start` and `Tick`, the executor looks up the target the plan holds for the action. If it is gone, the action ends as aborted (or never starts), the plan is dropped and a re-score is asked for now, so the same update selects again and plans with another target.
+- No failure is recorded and nothing is discouraged. `CurrentGoal` stays through that re-score, so the goal keeps its inertia; the urgency the plan held goes with the plan, so the need's own urgency decides again.
+- An action can rely on its target at every `Start` and `Tick`; only `End` may find nothing. An action that removes its own target must finish in that same call.
+
+How (Claude's proposal):
+- `EcoPlanExecution::Tick` takes the target list, as `EcoAgentUpdate::Tick` does, so the rule is tested without a world. Other: `Simulation->FindTarget`, no new parameter, but a world-free test that passes a list would silently check nothing.
+- Only the running action's own target is checked, as settled. A target that only a later step uses is checked when that step comes, so a creature can finish a step it no longer needs. Other: checking every step left, which Conway's parent actions do; it ends a step that may be useful anyway and starts it again in the new plan. Left to M2.6 Goal monitoring.
+- The debug view gets its own line, `Last lost target  Goal.Eat, GoToFood, 3.1 s ago` (`FEcoGoalMemory::LastLostTarget`). Other: the Last failure line with TargetGone, where a lost target would overwrite the failure that explains a goal still held back.
+
+Each later step's own details (the arrival distance's exact test) go in this note when the step starts.
 
 **Done when:** a creature with two targets of one set plans with the nearer one, walks to it with the move-to-target action and knows when it stands there; a target removed mid-plan re-plans without holding the goal back; tooltips on `Cost Per Distance`, `Arrival Fact` and the move action; the designer, C++ and debug-view guide pages updated; the debug view shows plan costs and why a plan ended.

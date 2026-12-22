@@ -261,6 +261,14 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceFailure = FMath::Max(Now - Failure.Time, 0.0);
 	}
 
+	const FEcoLostTarget& Lost = State.GoalMemory.LastLostTarget;
+	if (Lost.Goal != INDEX_NONE)
+	{
+		Info.LostTargetGoal = GetGoalName(State, Lost.Goal);
+		Info.LostTargetAction = GetActionName(State, Lost.Action);
+		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
+	}
+
 	return Info;
 }
 
@@ -290,7 +298,8 @@ FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.MoveId << Info.MoveStatus;
-	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
+	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
+	return Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
 }
 
 #endif

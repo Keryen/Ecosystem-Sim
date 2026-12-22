@@ -41,7 +41,7 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation);
+	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation, Targets);
 
 	// While retrying, every kind is selected again at each update,
 	// and a changed outcome re-scores now, reusing this selection.
