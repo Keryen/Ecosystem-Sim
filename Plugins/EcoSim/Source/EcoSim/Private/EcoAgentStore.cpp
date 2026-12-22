@@ -5,22 +5,22 @@
 #include "EcoNeedDefinition.h"
 #include "EcoSimLog.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion)
+FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion)
 {
 	if (MustAddWait())
 	{
 		// The creature takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
-		PendingAdds.Add({ Index, Definitions, Now, Locomotion });
+		PendingAdds.Add({ Index, MoveTemp(Definitions), Now, Locomotion });
 		return { Index, 1 };
 	}
 
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
-	Occupy(Index, Definitions, Now, Locomotion);
+	Occupy(Index, MoveTemp(Definitions), Now, Locomotion);
 	return { Index, Slots[Index].Generation };
 }
 
-bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
+bool FEcoAgentStore::Remove(const FEcoAgentHandle Handle)
 {
 	// A pending creature's slot is new, so its generation is 1; a handle with another generation never named it.
 	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
@@ -48,7 +48,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 	return true;
 }
 
-FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle)
+FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle Handle)
 {
 	if (!Slots.IsValidIndex(Handle.Index))
 	{
@@ -60,7 +60,7 @@ FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle)
 	return bIsLive ? &Slot.State : nullptr;
 }
 
-const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle) const
+const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle Handle) const
 {
 	return const_cast<FEcoAgentStore*>(this)->Find(Handle);
 }
@@ -106,12 +106,13 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	});
 }
 
-void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
+void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
 {
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Handle = { Index, Slot.Generation };
-	Slot.State.Definitions = Definitions;
+	Slot.State.Definitions = MoveTemp(InDefinitions);
+	const FEcoAgentDefinitions& Definitions = Slot.State.Definitions;
 	Slot.State.Locomotion = Locomotion;
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Definition : Definitions.Needs)

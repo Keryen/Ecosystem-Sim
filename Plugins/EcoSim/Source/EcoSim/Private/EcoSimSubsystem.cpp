@@ -11,17 +11,17 @@ FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitio
 	return Agents.Add(Definitions, GetTimeSeconds(), Locomotion);
 }
 
-bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle& Handle)
+bool UEcoSimSubsystem::RemoveAgent(const FEcoAgentHandle Handle)
 {
 	return EcoAgentUpdate::Remove(Agents, Handle, GetTimeSeconds(), this);
 }
 
-FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle& Handle)
+FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle Handle)
 {
 	return Agents.Find(Handle);
 }
 
-const FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle& Handle) const
+const FEcoAgentState* UEcoSimSubsystem::FindAgent(const FEcoAgentHandle Handle) const
 {
 	return Agents.Find(Handle);
 }

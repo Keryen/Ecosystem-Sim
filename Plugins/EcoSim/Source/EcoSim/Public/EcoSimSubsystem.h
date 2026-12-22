@@ -34,15 +34,15 @@ public:
 	 * (added during the current tick or removal, or while a removed creature waits to be freed), which it cancels;
 	 * false otherwise. Safe during and outside the subsystem's tick, even from the creature's own action.
 	 */
-	bool RemoveAgent(const FEcoAgentHandle& Handle);
+	bool RemoveAgent(const FEcoAgentHandle Handle);
 
 	/**
 	 * The creature's state, or nullptr if the handle finds nothing. The pointer can die at the next
 	 * AddAgent outside the subsystem's tick, and when the tick or an outermost RemoveAgent returns,
 	 * as creatures added meanwhile join then. Keep handles, not pointers.
 	 */
-	FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle);
-	const FEcoAgentState* FindAgent(const FEcoAgentHandle& Handle) const;
+	FEcoAgentState* FindAgent(const FEcoAgentHandle Handle);
+	const FEcoAgentState* FindAgent(const FEcoAgentHandle Handle) const;
 
 	/** Adds something creatures can go to and use, and returns its handle. */
 	FEcoTargetHandle AddTarget(const FEcoTarget& Target);

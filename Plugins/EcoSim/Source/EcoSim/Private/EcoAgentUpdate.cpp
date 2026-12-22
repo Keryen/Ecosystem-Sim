@@ -70,7 +70,7 @@ bool EcoAgentUpdate::IsRetryingSelection(const FEcoAgentState& State)
 	});
 }
 
-bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation)
+bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle, const double Now, UEcoSimSubsystem* const Simulation)
 {
 	bool bWasFound = false;
 	bool bRemoved = false;

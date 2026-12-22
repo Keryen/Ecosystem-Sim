@@ -245,6 +245,26 @@ bool FEcoAgentUpdateTest_RemoveEndsRunningActionAtOnce::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_RemoveByAHandleItsEndChanges, EcoSimTests::FTestBase, "EcoSim.Agents.Update.RemoveByAHandleItsEndChanges", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_RemoveByAHandleItsEndChanges::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	FEcoTestActionCalls RabbitCalls;
+	FEcoTestActionCalls FoxCalls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
+	const FEcoAgentHandle Fox = AddCreatureRunningAction(Store, FoxCalls, 10);
+	TArray<FEcoAgentHandle> Herd = { Rabbit, Fox };
+	GetTestAction(Store, Rabbit).OnEnd = [&Herd](FEcoActionContext&) { Herd.RemoveAt(0); };
+	TickStore(Store, Scratch, 0);
+
+	TestTrue(TEXT("Removing a creature by a handle kept in a list succeeds"), EcoAgentUpdate::Remove(Store, Herd[0], 0.05, nullptr));
+	TestNull(TEXT("It removes the creature the handle named when the call began"), Store.Find(Rabbit));
+	TestNotNull(TEXT("Not the one its action's End left in that place of the list"), Store.Find(Fox));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionRemovingItsOwnCreature, EcoSimTests::FTestBase, "EcoSim.Agents.Update.ActionRemovingItsOwnCreature", EcoSimTests::TestFlags)
 
 bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Parameters)

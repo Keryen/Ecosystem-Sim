@@ -21,13 +21,13 @@ struct ECOSIM_API FEcoAgentStore
 {
 	/**
 	 * Adds a creature of the given kind, its needs starting at Now and its first goal re-score staggered by its slot,
-	 * and returns its handle. While changes are held (during ForEach or a removal)
-	 * the handle is returned at once but the creature is created when the outermost hold returns,
-	 * so the handle finds nothing until then. Adds also wait while a creature removed inside one of its own
-	 * action calls waits to be freed (see Remove), until a hold frees it. Locomotion is what moves the creature,
-	 * kept in its state (a creature that never moves has none), also when the add waits.
+	 * and returns its handle. Definitions is a copy, so another creature's own may be passed.
+	 * While changes are held (during ForEach or a removal) the handle is returned at once but the creature is created
+	 * when the outermost hold returns, so the handle finds nothing until then. Adds also wait while a creature
+	 * removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it. Locomotion
+	 * is what moves the creature, kept in its state (a creature that never moves has none), also when the add waits.
 	 */
-	FEcoAgentHandle Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr);
+	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found,
@@ -38,15 +38,15 @@ struct ECOSIM_API FEcoAgentStore
 	 * and every add waits with it, as action calls belong inside a hold. Removing it again meanwhile returns false.
 	 * Use EcoAgentUpdate::Remove, which also ends the creature's running action; this never does.
 	 */
-	bool Remove(const FEcoAgentHandle& Handle);
+	bool Remove(const FEcoAgentHandle Handle);
 
 	/**
 	 * The creature's state, or nullptr if the handle is default,
 	 * out of range or from a removed creature. Valid until the next Add outside a hold,
 	 * or until the outermost hold returns; keep the handle, not the pointer, between calls.
 	 */
-	FEcoAgentState* Find(const FEcoAgentHandle& Handle);
-	const FEcoAgentState* Find(const FEcoAgentHandle& Handle) const;
+	FEcoAgentState* Find(const FEcoAgentHandle Handle);
+	const FEcoAgentState* Find(const FEcoAgentHandle Handle) const;
 
 	/** Number of creatures in the store, not counting ones whose add or removal still waits to be applied. */
 	int32 Num() const;
@@ -111,7 +111,7 @@ private:
 	};
 
 	/** Puts a creature in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
-	void Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion);
+	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion);
 
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);

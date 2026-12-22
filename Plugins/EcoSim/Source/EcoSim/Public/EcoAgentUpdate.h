@@ -40,5 +40,5 @@ namespace EcoAgentUpdate
 	 * there the abort waits until the action's call returns (EcoPlanExecution::Abort),
 	 * and the creature is no longer updated. Simulation is passed to the action's End; null in world-free tests.
 	 */
-	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle& Handle, const double Now, UEcoSimSubsystem* const Simulation);
+	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle, const double Now, UEcoSimSubsystem* const Simulation);
 }
