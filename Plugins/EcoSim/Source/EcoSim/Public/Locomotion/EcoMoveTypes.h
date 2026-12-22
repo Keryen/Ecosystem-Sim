@@ -81,4 +81,7 @@ namespace EcoMoveFailure
 
 	/** The creature has nothing that moves it: no locomotion component, or it was destroyed. */
 	ECOSIM_API extern const FName NoLocomotion;
+
+	/** An action that moves to a target has none, as it names no Target Kinds. */
+	ECOSIM_API extern const FName NoTarget;
 }

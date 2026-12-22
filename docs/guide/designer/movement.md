@@ -48,6 +48,7 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 | **Stopped** | The action that gave the order stopped it. | Nothing. |
 | **Interrupted** | Something other than the action ended the move: another system moving the creature through its AI controller, or the locomotion being removed. | When another system interrupted it, the log says so (below). Removing the locomotion logs nothing. |
 | **NoLocomotion** | The action could not move the creature at all: it has no locomotion component, or the component was destroyed (as when its actor is). | Step 3. |
+| **NoTarget** | An action that moves to a target has none, because it names no **Target Kinds**. The output log also says so when the creature begins play. | The action's **Target Kinds** (see [Actions that need a target](targets.md#actions-that-need-a-target)). |
 | **NoController** | The creature has no AI controller, or lost it during the move. | **Auto Possess AI** (step 2). Losing it mid-move is normal when a creature dies. |
 | **NoMovement** | The pawn has no movement component the AI controller can drive. | Step 1. |
 | **NoNavigation** | The world has no navigation system. | **Enable Navigation System** in the World Settings. |

@@ -25,6 +25,11 @@ const UScriptStruct* FEcoAction::GetInstanceDataType() const
 	return nullptr;
 }
 
+bool FEcoAction::NeedsTarget() const
+{
+	return false;
+}
+
 float FEcoAction::GetExtraCost(const FEcoActionCostContext& Context) const
 {
 	return 0.f;

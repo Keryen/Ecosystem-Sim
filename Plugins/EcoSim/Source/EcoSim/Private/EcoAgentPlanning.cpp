@@ -127,6 +127,10 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		{
 			ActionTargetKind = TargetKinds.AddUnique(Kinds);
 		}
+		else if (Action->NeedsTarget())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs a target but has no Target Kinds, so it never gets one; name the kinds of target it works on."), *PlanAction.DebugName.ToString());
+		}
 	}
 
 	// A range below 0 senses nothing, as 0 does; set from C++, it may have been meant as no limit.

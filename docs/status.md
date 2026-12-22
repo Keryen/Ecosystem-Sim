@@ -13,6 +13,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.2.3.2 Cost function on actions (Enrique's design): `FEcoAction::GetExtraCost` replaces the shared `Cost Per Distance`, which moves to the move-to-target action (M2.5.2.5) as a cost per centimetre; a search that hit the node limit is remembered with its costs. Reviewed (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): the cost context gives the subsystem; three test gaps closed.
 - M2.5.2.3.3 Costs in the debug view: the running plan keeps what each step cost when it was made; the view shows the plan's total and each step's cost, in two parts when the action added to its Cost; guide page updated. Reviewed (piece-reviewer, high; no bugs; Enrique took Claude's leans): a step with no kept cost says so; what the other actions cost joins the view with M2.5.2.5; two test gaps closed.
 - M2.5.2.4 Lost target: before each call of a running action, a plan whose target is gone ends as an abort, with nothing discouraged, and the same update plans again; the debug view shows the last lost target; guide page updated. Reviewed (piece-reviewer, max; no bugs; Enrique took Claude's leans): an action that uses up its target too early returns Running; four test gaps closed.
+- M2.5.2.5.1 Move-to-target action: `FEcoAction_MoveToTarget` walks to its target's stored location and adds `Cost Per Distance` (0.001 per centimetre by default) to its cost; `FEcoAction::NeedsTarget`, and a warning for such an action with no Target Kinds; a new failure reason, `NoTarget`.
 - Enrique's audit of all plugin code at 7d5ceb9, made with Opus 5.6. Bug 1: an action that lowers its need as it runs was cut short by any rival, the fallback included, so no drink or meal finished in 30 simulated minutes; a running plan now holds its goal's urgency, which can rise but not fall. Gap 1: creature handles and the store's definitions passed by value. Questions 1 and 2 recorded.
 
 **Decisions** (also in decisions.md): the M2.5.2 note's; the held urgency, replacing executor point 33's rule; handles by value; what a failed search with distance costs remembers, and dominance pruning in M2.5.2.2.
@@ -47,10 +48,10 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
 
 **Next task**
-- M2.5.2.5 Move-to-target action (settled in notes/m2-costs.md; its details go there when it starts).
+- M2.5.2.5.2 Costs of the other actions in the debug view (notes/m2-costs.md).
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 
-**Numbers**: 384 tests and 6 benchmarks passing. Benchmark: 20 actions 1.21e+06 plans per second, 50 actions 7.51e+05, 100 actions 5.48e+05; species-like, three needs 4.74e+04, with far targets 3.51e+04 (2.3e+04 and no plan before pruning).
+**Numbers**: 391 tests and 6 benchmarks passing. Benchmark: 20 actions 1.21e+06 plans per second, 50 actions 7.51e+05, 100 actions 5.48e+05; species-like, three needs 4.74e+04, with far targets 3.51e+04 (2.3e+04 and no plan before pruning).
 
 ## 2026-12-14 to 21 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 

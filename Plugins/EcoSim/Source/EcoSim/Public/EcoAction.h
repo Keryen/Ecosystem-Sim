@@ -135,6 +135,12 @@ struct ECOSIM_API FEcoAction
 	virtual const UScriptStruct* GetInstanceDataType() const;
 
 	/**
+	 * Whether this action type cannot work without a target; false unless overridden. The log then warns
+	 * about one with no Target Kinds when its creature is added, as it would never get a target.
+	 */
+	virtual bool NeedsTarget() const;
+
+	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
 	 * ensure. Asked once per goal re-score, whether or not a search follows, so keep it cheap. The answer serves every
 	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for

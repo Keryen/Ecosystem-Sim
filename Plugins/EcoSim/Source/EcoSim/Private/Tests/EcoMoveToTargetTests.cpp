@@ -1,0 +1,283 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "Actions/EcoAction_MoveToTarget.h"
+#include "Actions/EcoAction_Wander.h"
+#include "EcoAction.h"
+#include "EcoAgentPlanning.h"
+#include "EcoAgentState.h"
+#include "EcoFakeLocomotion.h"
+#include "EcoNavMeshTestWorld.h"
+#include "EcoSimSubsystem.h"
+#include "EcoSimTests.h"
+#include "EcoTestLocomotion.h"
+#include "GameFramework/Actor.h"
+#include "Locomotion/EcoGaitTags.h"
+#include "Locomotion/EcoMoveTypes.h"
+#include "Locomotion/EcoNavMeshLocomotionComponent.h"
+#include "Misc/AutomationTest.h"
+#include "NativeGameplayTags.h"
+#include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetList.h"
+#include "UObject/StrongObjectPtr.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Plant, "Target.Test.MoveToTarget.Plant");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Water, "Target.Test.MoveToTarget.Water");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_AtFood, "Fact.Test.MoveToTarget.AtFood");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_GoalEat, "Goal.Test.MoveToTarget.Eat");
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_WalksToTheStoredLocation, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.WalksToTheStoredLocation", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_WalksToTheStoredLocation::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// The actor stands at the world's origin, away from where its target is stored.
+	const FVector Stored(300.0, 200.0, 0.0);
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Stored, .Actor = TestWorld.World->SpawnActor<AActor>() });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FEcoAction_MoveToTarget GoToFood;
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
+
+	TestTrue(TEXT("Starting reports Running"), GoToFood.Start(Context).Status == EEcoActionStatus::Running);
+	if (!TestEqual(TEXT("Start orders the move at once"), Legs->Requests.Num(), 1))
+	{
+		return true;
+	}
+
+	const FEcoMoveRequest& Order = Legs->Requests[0];
+	TestEqual(TEXT("To where the target is stored"), Order.Location, Stored);
+	TestFalse(TEXT("Not to its actor"), Order.HasTargetActor());
+	TestEqual(TEXT("In the action's gait, a walk by default"), Order.Gait, FGameplayTag(TAG_Gait_Walk));
+	TestFalse(TEXT("Arrival uses the locomotion's default radius"), Order.AcceptanceRadius.IsSet());
+
+	TestTrue(TEXT("On its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
+	TestTrue(TEXT("However long the walk"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
+	Legs->Arrive(Legs->Moves[0]);
+	TestTrue(TEXT("Arriving succeeds"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
+	TestEqual(TEXT("With one order for the whole walk"), Legs->Requests.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ANewTargetGetsANewMove, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ANewTargetGetsANewMove", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ANewTargetGetsANewMove::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoTargetHandle Dandelion = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(0.0, 500.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	FEcoAction_MoveToTarget GoToFood;
+	GoToFood.Gait = TAG_Gait_Run;
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
+	GoToFood.Start(Context);
+
+	Context.Target = Dandelion;
+	TestTrue(TEXT("Given another target on its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
+	if (!TestEqual(TEXT("And orders a second move"), Legs->Requests.Num(), 2))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("To the new target"), Legs->Requests[1].Location, FVector(0.0, 500.0, 0.0));
+	TestEqual(TEXT("In the gait set on the action"), Legs->Requests[1].Gait, FGameplayTag(TAG_Gait_Run));
+	GoToFood.Tick(Context, 0.1f);
+	TestEqual(TEXT("Once only"), Legs->Requests.Num(), 2);
+	Legs->Arrive(Legs->Moves[1]);
+	TestTrue(TEXT("It succeeds when the second move arrives"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Succeeded);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_FailsWithTheReason, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.FailsWithTheReason", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const FEcoTargetHandle Eaten = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
+	Simulation->RemoveTarget(Eaten);
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FEcoAction_MoveToTarget GoToFood;
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+
+	FEcoActionContext Rooted{ Rabbit, Data, Simulation, 0.0, nullptr, Clover };
+	TestEqual(TEXT("With no locomotion it fails, saying so"), GoToFood.Start(Rooted).Reason, EcoMoveFailure::NoLocomotion);
+	GoToFood.End(Rooted, EEcoActionEnd::Failed);
+
+	FEcoActionContext Aimless{ Rabbit, Data, Simulation, 0.0, Legs.Get() };
+	TestEqual(TEXT("With no target it fails, saying so"), GoToFood.Start(Aimless).Reason, EcoMoveFailure::NoTarget);
+
+	FEcoActionContext TooLate{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Eaten };
+	TestEqual(TEXT("A target that no longer exists fails it too, if it is ever called with one"), GoToFood.Start(TooLate).Reason, EcoMoveFailure::TargetGone);
+	TestEqual(TEXT("None of these orders a move"), Legs->Requests.Num(), 0);
+
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
+	GoToFood.Start(Context);
+	if (!TestEqual(TEXT("With all three it orders one"), Legs->Moves.Num(), 1))
+	{
+		return true;
+	}
+
+	Legs->Fail(Legs->Moves[0], EcoMoveFailure::Stuck);
+	const FEcoActionResult Blocked = GoToFood.Tick(Context, 0.1f);
+	TestTrue(TEXT("A move that fails fails the action"), Blocked.Status == EEcoActionStatus::Failed);
+	TestEqual(TEXT("With the move's reason"), Blocked.Reason, EcoMoveFailure::Stuck);
+	TestEqual(TEXT("And no second try"), Legs->Requests.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_EndStopsItsMove, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.EndStopsItsMove", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_EndStopsItsMove::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
+	const FEcoAction_MoveToTarget GoToFood;
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState Rabbit;
+	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
+	GoToFood.Start(Context);
+	if (!TestEqual(TEXT("Starting orders a move"), Legs->Moves.Num(), 1))
+	{
+		return true;
+	}
+
+	// As when the target is lost: End finds nothing under its handle.
+	Simulation->RemoveTarget(Clover);
+	GoToFood.End(Context, EEcoActionEnd::Aborted);
+
+	TestEqual(TEXT("Ending the action stops the move it ordered, though its target is gone"), Legs->Stops, Legs->Moves);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_DistanceAddsToItsCost, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.DistanceAddsToItsCost", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_DistanceAddsToItsCost::RunTest(const FString& Parameters)
+{
+	const FEcoAgentState Rabbit;
+	const FEcoActionCostContext Near{ .State = Rabbit, .TargetDistance = 500.0 };
+	const FEcoActionCostContext Far{ .State = Rabbit, .TargetDistance = 2000.0 };
+
+	FEcoAction_MoveToTarget GoToFood;
+	TestEqual(TEXT("By default, 5 m add half a point"), GoToFood.GetExtraCost(Near), 0.5f);
+	TestEqual(TEXT("And 20 m add two"), GoToFood.GetExtraCost(Far), 2.f);
+	GoToFood.CostPerDistance = 0.01f;
+	TestEqual(TEXT("The designer sets how much each centimetre adds"), GoToFood.GetExtraCost(Near), 5.f);
+	GoToFood.CostPerDistance = 0.f;
+	TestEqual(TEXT("At 0, distance adds nothing"), GoToFood.GetExtraCost(Far), 0.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_NoTargetKindsIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.NoTargetKindsIsReported", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parameters)
+{
+	FEcoAction_MoveToTarget GoToFood;
+	GoToFood.Label = TEXT("GoToFood");
+	GoToFood.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wander>());
+	FEcoAgentPlanning Planning;
+
+	// A warning the test does not expect fails it, so this build must log none.
+	Planning.Build(Rabbit);
+
+	FEcoAction_MoveToTarget GoNowhere;
+	GoNowhere.Label = TEXT("GoNowhere");
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoNowhere));
+	AddExpectedMessagePlain(TEXT("action GoNowhere needs a target but has no Target Kinds"), ELogVerbosity::Warning);
+	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.WalksToTheNearestOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoSimSubsystem* const Simulation = World.GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FVector Near(600.0, 0.0, 0.0);
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(-1200.0, 0.0, 0.0) });
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Near });
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
+
+	FEcoAction_MoveToTarget GoToFood;
+	GoToFood.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
+	GoToFood.EffectsTrue.AddTag(TAG_MoveToTargetTest_AtFood);
+	FEcoAgentDefinitions Definitions;
+	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
+	FEcoGoalDefinition& Eat = Definitions.Goals.AddDefaulted_GetRef();
+	Eat.Tag = TAG_MoveToTargetTest_GoalEat;
+	Eat.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs);
+	const auto IsAtFood = [Simulation, Rabbit]
+	{
+		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+		return State && State->Planning.Facts.Get(State->Planning.Registry.Find(TAG_MoveToTargetTest_AtFood));
+	};
+
+	TestTrue(TEXT("The creature plans, walks and arrives, which makes its fact true"), NavWorld.TickUntil(IsAtFood, 10.0));
+	const FVector Stands = Legs->GetLocation().Get(FVector::ZeroVector);
+	TestTrue(TEXT("It stands at the nearer plant, not the farther one nor the nearer water"), FVector::Dist2D(Stands, Near) < 150.0);
+	TestEqual(TEXT("After a single move order"), Legs->GetLatestMove().Value, 1u);
+
+	// Ordered again where it stands, the move has arrived before the order returns.
+	FInstancedStruct Data;
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+	if (TestTrue(TEXT("The creature still knows the plant it walked to"), State && State->TargetSelections.Num() == 1))
+	{
+		FEcoActionContext Context{ *State, Data, Simulation, World.GetTimeSeconds(), Legs, State->TargetSelections[0].Target };
+		TestTrue(TEXT("A creature already at its target succeeds at once"), GoToFood.Start(Context).Status == EEcoActionStatus::Succeeded);
+	}
+
+	return true;
+}
+
+#endif

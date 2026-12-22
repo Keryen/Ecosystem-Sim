@@ -19,7 +19,7 @@ Settled by Enrique on 2026-12-22 (Claude's leans on 1, 2 and 4; his own choice o
    - M2.5.2.4 Lost target: the executor checks the plan's target before each action call; an empty handle aborts the action and re-plans now, keeping `CurrentGoal`, with no discouragement; the debug view says why the plan ended.
    - M2.5.2.5 The move-to-target action: has `Cost Per Distance`, per centimetre, whose tooltip says the nearest target of a set is chosen whatever its value (review of M2.5.2.3.1, Text 2) and states its range; the debug view then also lists what the actions not in the plan cost when it was made (review of M2.5.2.3.3, Question 1); walks to its target's stored location through `IEcoLocomotion`, keeps the handle it walks to and moves again when `Context.Target` differs; an action type says whether it needs a target, and `Build` warns about one with no Target Kinds.
    - M2.5.2.6 Arrival fact: `IEcoLocomotion` gives the creature's arrival distance; each set's `Arrival Fact` (named on the move action) is true while the set's selection is Chosen within that distance, refreshed at each selection. Its tests cover a target lost after arriving: the creature walks to the next one instead of using it from where it stands (review of M2.5.2.4); `UpdateIfDue` scores the goals before the selection, so the fact comes too late for that scoring.
-   - M2.5.2.7 Guides: the designer Actions and Targets pages, the C++ guide's part on `GetExtraCost` and its warning, its "Working on a target" (a lost target is no longer the action's failure: audit Text 3; `Running` when it is used up too early) and its paragraph on aborted actions, the Goals page's list of when an action is stopped (review of M2.5.2.4, Text 1), the debug-view page.
+   - M2.5.2.7 Guides: the designer Actions and Targets pages, the C++ guide's part on `GetExtraCost` and its warning, its "Working on a target" (a lost target is no longer the action's failure: audit Text 3; `Running` when it is used up too early) and its paragraph on aborted actions, the Goals page's list of when an action is stopped (review of M2.5.2.4, Text 1), the debug-view page; the designer Actions page's Move To Target; in the C++ guide, `NeedsTarget`, its warning, and naming the type in `TInstancedStruct<FEcoAction>::Make<FMyAction>(Action)`, which copies only the base action without it.
    Other: the move action first, so costs are tested with the real move, with a stale location fact until the arrival fact comes.
 
 M2.5.2.1 as built (2026-12-22): `FEcoPlanRequest::Costs`; each action's cost for the search is resolved once, with its masks (`FEcoPlanActionMasks::Cost`), and read there by the check, the heuristic's per-fact bound and the path cost. A first version read it through a function at each child and cost 8-10% at 50 and 100 actions; with the cost in the masks the search is about 2-3% slower than before costs at 50 actions and up to 2.6% at 100 (each action's masks grew from 32 to 40 bytes). Four tests (one randomized: the request's costs search exactly as actions with those costs, nodes expanded included); six mutations, each caught.
@@ -89,6 +89,23 @@ How (Claude's proposal):
 - The debug view gets its own line, `Last lost target  Goal.Eat, GoToFood, 3.1 s ago` (`FEcoGoalMemory::LastLostTarget`). Other: the Last failure line with TargetGone, where a lost target would overwrite the failure that explains a goal still held back.
 
 Review of M2.5.2.4 (piece-reviewer, max; no bugs; Enrique took Claude's leans, 2026-12-22): `Running` is the ending for a target used up before the need is satisfied, as `Succeeded` and `Failed` both hold the goal back (others: an enforced "must finish"; a result of its own, revisited with M5's resources). Creatures that lose the same target re-plan in one frame and stay in step: open question in status.md. Four test gaps closed.
+
+## M2.5.2.5 Move-to-target action (2026-12-22)
+
+What and why (settled in point 4 above and decisions.md, 2026-12-21 and 12-22; re-read by Claude: Orkin's Goto state, whose destination the action sets, and Higley's slides 36-46, movement and target selection outside the planner):
+- `Move To Target` walks to the stored location of the target its plan holds, through `IEcoLocomotion`, and succeeds when the move arrives. It adds `Cost Per Distance` times the target's distance to its cost, so the planner prefers plans with nearer targets.
+- It keeps the handle it walks to and orders a new move when `Context.Target` differs, ready for M2.5.3 Switching; until then a plan's target never changes.
+- A move that fails toward an existing target fails the action with the move's reason, at once: no retry, as nothing about the target or the path has changed.
+
+How (Claude's proposal):
+- `Start` runs `Tick`, which orders a move only when the target is not the one it walks to, then reads the move's status in the same call. A creature already there succeeds at once, and a refused move fails at once.
+- No arrival distance of its own: it uses the locomotion's default, which M2.5.2.6's arrival fact will read too, so the move and the fact cannot disagree. Other: an `Acceptance Radius` on the action, which the fact would then have to know.
+- `Cost Per Distance` starts at 0.001: 10 m cost as much as one action of the default `Cost`, so distance counts without setting anything. Other: 0, where every new move ignores distance until a designer finds the property.
+- `FEcoAction::NeedsTarget` (false unless overridden) says an action type cannot work without a target. `Build` warns once, naming the action, when such an action has no Target Kinds. The action itself then fails as `NoTarget`, a new standard reason, apart from `TargetGone`, which says a target existed.
+
+Steps, each with tests first:
+- M2.5.2.5.1 The action: `FEcoAction_MoveToTarget`, `NeedsTarget` and `Build`'s warning.
+- M2.5.2.5.2 Costs of the other actions: the running plan keeps what every action cost at the re-score that made it, and the debug view lists those not in the plan.
 
 Each later step's own details (the arrival distance's exact test) go in this note when the step starts.
 
