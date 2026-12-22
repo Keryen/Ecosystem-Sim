@@ -11,6 +11,7 @@ A big task is a task in `docs/plan.md`, or a step of one, that was built in seve
 
 - Every piece is committed and reviewed by the `piece-reviewer`, the tests pass, and the guide pages, tooltips and debugger cover the feature.
 - List the smaller tasks finished since the last close: they join this one.
+- Run the `guide-reader` agent (`.claude/agents/guide-reader.md`) on the guide pages the task changed. Its prompt names the pages and what a reader should be able to do with them, nothing else. Check each finding against the pages and the code, show Enrique the real ones, and fix the pages before the study.
 - If something is missing, say what and stop here.
 
 ## 2. Reading guide, in chat only
