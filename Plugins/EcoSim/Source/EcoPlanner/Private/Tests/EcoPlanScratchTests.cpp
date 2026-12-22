@@ -34,7 +34,7 @@ bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 	const FEcoPlanResult Reused = EcoPlanner::Plan(FullRequest, Scratch);
 	const FEcoPlanResult Fresh = EcoPlanner::Plan(FullRequest);
 
-	TestTrue(TEXT("The first call stops on its node budget, leaving work queued"), Interrupted.Status == EEcoPlanSearchStatus::BudgetExhausted);
+	TestTrue(TEXT("The first call stops on its node budget, leaving work queued"), Interrupted.Status == EEcoPlanSearchStatus::NodeLimit);
 
 	TestTrue(TEXT("A reused scratch gives the same actions as a fresh call"), Reused.ActionIndices == Fresh.ActionIndices);
 	TestTrue(TEXT("A reused scratch gives exactly the same cost"), Reused.TotalCost == Fresh.TotalCost);

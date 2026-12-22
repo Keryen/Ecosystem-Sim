@@ -107,6 +107,35 @@ namespace
 		});
 	}
 
+	/**
+	 * True when a node of the chain starting at LastNode already reached its state with
+	 * at most Depth actions costing at most G, so a new path to that state cannot lead to a better plan.
+	 */
+	bool IsDominated(const TConstArrayView<FEcoSearchNode> Nodes, const int32 LastNode, const int32 Depth, const float G)
+	{
+		for (int32 Index = LastNode; Index != INDEX_NONE; Index = Nodes[Index].PreviousForState)
+		{
+			if (Nodes[Index].Depth <= Depth && Nodes[Index].G <= G)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Flags every node of the chain starting at LastNode that needed at least Depth actions costing at least G:
+	 * a new path to their state is as short and as cheap, so they need no expansion.
+	 */
+	void FlagDominated(const TArrayView<FEcoSearchNode> Nodes, const int32 LastNode, const int32 Depth, const float G)
+	{
+		for (int32 Index = LastNode; Index != INDEX_NONE; Index = Nodes[Index].PreviousForState)
+		{
+			Nodes[Index].bIsDominated |= Nodes[Index].Depth >= Depth && Nodes[Index].G >= G;
+		}
+	}
+
 	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
 	FEcoPlanActionIndices BuildPlan(const TConstArrayView<FEcoSearchNode> Nodes, const int32 FoundIndex)
 	{
@@ -148,11 +177,11 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	TArray<FEcoPlanActionMasks>& ActionMasks = Scratch.ActionMasks;
 	TArray<FEcoSearchNode>& Nodes = Scratch.Nodes;
 	TArray<FEcoOpenEntry>& Open = Scratch.Open;
-	TMap<FEcoStateKey, float>& BestCostByState = Scratch.BestCostByState;
+	TMap<FEcoStateKey, int32>& LastNodeByState = Scratch.LastNodeByState;
 	ActionMasks.Reset();
 	Nodes.Reset();
 	Open.Reset();
-	BestCostByState.Reset();
+	LastNodeByState.Reset();
 
 	FEcoPlanResult Result;
 
@@ -183,7 +212,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	ActionMasks.Reserve(Request.Actions.Num());
 	Nodes.Reserve(Budget.MaxNodes);
 	Open.Reserve(Budget.MaxNodes);
-	BestCostByState.Reserve(Budget.MaxNodes);
+	LastNodeByState.Reserve(Budget.MaxNodes);
 
 	const bool bHasLeftOutFlags = Request.LeftOutActions.Num() == Request.Actions.Num();
 	if (!Request.LeftOutActions.IsEmpty() && !bHasLeftOutFlags)
@@ -248,7 +277,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	}
 
 	Nodes.Add({ RootNeededTrue, 0, INDEX_NONE, INDEX_NONE, 0.f, 0 });
-	BestCostByState.Add({ RootNeededTrue, 0, 0 }, 0.f);
+	LastNodeByState.Add({ RootNeededTrue, 0 }, 0);
 	Open.HeapPush({ Heuristic(RootNeededTrue, 0, Current, CostPerFact), 0, 0 }, FOpenEntryLess());
 
 	bool bDepthCut = false;
@@ -258,8 +287,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		Open.HeapPop(Entry, FOpenEntryLess(), EAllowShrinking::No);
 		const FEcoSearchNode Node = Nodes[Entry.NodeIndex]; // Copy: adding children may reallocate Nodes.
 
-		const bool bIsStale = Node.G > BestCostByState.FindChecked({ Node.NeededTrue, Node.NeededFalse, Node.Depth });
-		if (bIsStale)
+		if (Node.bIsDominated)
 		{
 			continue;
 		}
@@ -276,7 +304,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 		if (Result.NodesExpanded >= Budget.MaxNodes)
 		{
-			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
+			Result.Status = EEcoPlanSearchStatus::NodeLimit;
 			return Result;
 		}
 
@@ -320,12 +348,13 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse, ChildDepth };
-			const float* const BestCost = BestCostByState.Find(ChildKey);
-			const bool bIsImprovement = BestCost == nullptr || ChildG < *BestCost;
-			if (!bIsImprovement)
+			// Both count: a cheaper path with more actions must not hide one that fits MaxDepth.
+			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse };
+			const int32* const FoundNode = LastNodeByState.Find(ChildKey);
+			const int32 LastNode = FoundNode ? *FoundNode : INDEX_NONE;
+			if (IsDominated(Nodes, LastNode, ChildDepth, ChildG))
 			{
-				Record(OutTrace, EEcoTraceEvent::SkippedNotCheaper, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
+				Record(OutTrace, EEcoTraceEvent::SkippedDominated, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
 				continue;
 			}
 
@@ -338,13 +367,14 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			BestCostByState.Add(ChildKey, ChildG);
-			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth });
+			FlagDominated(Nodes, LastNode, ChildDepth, ChildG);
+			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth, LastNode });
+			LastNodeByState.Add(ChildKey, ChildIndex);
 			Open.HeapPush({ ChildG + Heuristic(ChildNeededTrue, ChildNeededFalse, Current, CostPerFact), ChildDepth, ChildIndex }, FOpenEntryLess());
 		}
 	}
 
 	// A depth cut means a deeper plan might exist.
-	Result.Status = bDepthCut ? EEcoPlanSearchStatus::BudgetExhausted : EEcoPlanSearchStatus::NoPlan;
+	Result.Status = bDepthCut ? EEcoPlanSearchStatus::DepthLimit : EEcoPlanSearchStatus::NoPlan;
 	return Result;
 }

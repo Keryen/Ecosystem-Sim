@@ -2,11 +2,12 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions, next task, numbers. The newest entry holds the full list of open questions; older entries are summarised at the bottom.
 
-## 2026-12-22 (M2.5.2 started: costs note, M2.5.2.1; Enrique's audit of the plugin code)
+## 2026-12-22 (M2.5.2 started: costs note, M2.5.2.1, M2.5.2.2; Enrique's audit of the plugin code)
 
 **Done**
-- M2.5.2 Costs: design note (notes/m2-costs.md), six steps.
+- M2.5.2 Costs: design note (notes/m2-costs.md), seven steps.
 - M2.5.2.1 Costs in the planner: `FEcoPlanRequest::Costs`, one cost per action, used by the check, the heuristic and the path cost. Reviewed (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans): a left-out action's cost is not checked; the cost warning gives the cost and where it came from; three test gaps closed.
+- M2.5.2.2 Search pruning and endings: a state already reached with no more actions at no higher cost is skipped; `NodeLimit` and `DepthLimit` replace `BudgetExhausted`. A species-like benchmark: three needs went from no plan at 256 nodes to a plan at 153.
 - Enrique's audit of all plugin code at 7d5ceb9, made with Opus 5.6. Bug 1: an action that lowers its need as it runs was cut short by any rival, the fallback included, so no drink or meal finished in 30 simulated minutes; a running plan now holds its goal's urgency, which can rise but not fall. Gap 1: creature handles and the store's definitions passed by value. Questions 1 and 2 recorded.
 
 **Decisions** (also in decisions.md): the M2.5.2 note's; the held urgency, replacing executor point 33's rule; handles by value; what a failed search with distance costs remembers, and dominance pruning in M2.5.2.2.
@@ -23,7 +24,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Targets, review of a1: no Blueprint off switch for a target (the component ignores Deactivate; adding and removing are C++ only). Settle when the graybox needs one.
 - Targets, review of Update Location: a component whose target other code removed keeps its handle, and Update Location and EndPlay ignore it silently (reachable today only through a direct C++ `RemoveTarget`). Claude's lean: no ensure, since M5's eaten plant leaving the list is normal; M5's resources task decides how the component learns its target is gone.
 - Targets, review of a3a: creatures whose CannotTell clears on the same frame (NavMesh tiles streaming in, a group landing) all re-score that frame and lose the stagger `EcoGoals::GetFirstEvaluationDelay` gives them, until their own events spread them again. Claude's lean: accept it, and use it as a test case for the budgeted update (size not measured).
-- Context-costs task: whether `IEcoWorldCheck` stays (M2 close, note point 5), one plan candidate per target as roots of one search (note point 1, until two targets of one kind need different plans), float equality in cost ties, a species-like benchmark with dominance pruning.
+- Context-costs task: whether `IEcoWorldCheck` stays (M2 close, note point 5), one plan candidate per target as roots of one search (note point 1, until two targets of one kind need different plans), float equality in cost ties.
 - M5 births (Enrique's audit of the plugin code, Question 2): a creature added during the update always takes a new slot at the end, never a free one, so births and deaths grow the store without limit (20 creatures and 10,000 births: slot 10,019), and every update walks all the slots. Settle with M5's births, for example by reserving a free slot when the add is asked for.
 - Facts: budget of 64 per species, set in each species' first design note; freezing the registry once groups exist; an exclusive group declared before its facts silently drops them.
 - M2 close (fresh-eyes review): can a plain refusal (an ensure, then nothing) replace points 41-42's waiting creature and waiting adds, now that code refuses misuse instead of accommodating it?
@@ -41,10 +42,10 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M4 asset validation: Wander's Min Pause above Max Pause (today only its tooltip says to keep Min at or below Max; the pause still falls between the two).
 
 **Next task**
-- M2.5.2.2 Distance costs on the creature (notes/m2-costs.md, with the three points from M2.5.2.1's review, dominance pruning and what a failed search remembers).
+- M2.5.2.3 Distance costs on the creature (notes/m2-costs.md, with the three points from M2.5.2.1's review and what a failed search remembers).
 - Enrique's hand checks (unchanged from 2026-12-11). Karlsson watched on YouTube (2026-12-14): his half-shoulder-width radius waits for the creature-size question before guide step 5 cites it and Karlsson joins REFERENCES.md.
 
-**Numbers**: 355 tests and 5 benchmarks passing. Benchmark: 20 actions 1.16e+06 plans per second, 50 actions 7.45e+05, 100 actions 5.26e+05 (request costs made 50 and 100 actions up to about 3% slower).
+**Numbers**: 360 tests and 6 benchmarks passing. Benchmark: 20 actions 1.20e+06 plans per second, 50 actions 7.37e+05, 100 actions 5.39e+05; species-like, three needs 4.55e+04 (2.3e+04 and no plan before pruning).
 
 ## 2026-12-14 to 21 (Wander 3c, 3d and their reviews; locomotion task done; its planning-chat audit)
 

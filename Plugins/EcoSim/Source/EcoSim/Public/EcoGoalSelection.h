@@ -92,7 +92,7 @@ struct ECOSIM_API FEcoGoalMemory
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature
+	 * Notes that the search for Goal found no plan (Status: any but Found) while the creature
 	 * believed Facts, with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
 	 */
 	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status);
@@ -128,7 +128,7 @@ private:
 		/** The actions left out of the search. */
 		TArray<bool> LeftOutActions;
 
-		/** NoPlan or BudgetExhausted; unset while the goal never lacked a plan. */
+		/** Any status but Found; unset while the goal never lacked a plan. */
 		TOptional<EEcoPlanSearchStatus> Status;
 	};
 

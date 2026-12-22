@@ -40,9 +40,14 @@ namespace
 			return bNothingChanged ? TEXT("no plan; nothing changed, not searched again") : TEXT("no plan");
 		}
 
-		if (Score.PlanStatus == EEcoPlanSearchStatus::BudgetExhausted)
+		if (Score.PlanStatus == EEcoPlanSearchStatus::NodeLimit)
 		{
-			return bNothingChanged ? TEXT("search ran out of budget; nothing changed, not searched again") : TEXT("search ran out of budget");
+			return bNothingChanged ? TEXT("search hit its node limit; nothing changed, not searched again") : TEXT("search hit its node limit");
+		}
+
+		if (Score.PlanStatus == EEcoPlanSearchStatus::DepthLimit)
+		{
+			return bNothingChanged ? TEXT("no plan short enough; nothing changed, not searched again") : TEXT("no plan short enough");
 		}
 
 		if (Score.Skip == EEcoGoalSkip::WaitingToRetry)
