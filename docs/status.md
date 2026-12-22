@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
+
+**Done**
+- The audit found no bugs and no gaps, one design question and eight text fixes; each checked against the code or the 5.9 source, and the text fixes applied. The Move Effect warning names the actor its Ability System Component acts for, not the component's owner; the missing-component warning says the creature had none when it began play.
+- Open questions: two settled ones and two corrected in decisions.md removed; Question 1 (blocked on the way to a moving target) added; no line numbers.
+
+**Next task**
+- M2.5.2.6 Arrival fact (notes/m2-costs.md).
+
+**Numbers**: 398 tests and 6 benchmarks passing; benchmarks as on 2026-12-22.
+
 ## 2026-12-22 (M2.5.2 Costs up to M2.5.2.5.2; M2.13 Action effects; M2.14 UE 5.9; Enrique's audit of the plugin code)
 
 **Done**

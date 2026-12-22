@@ -289,7 +289,11 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 
 	Context.Locomotion = Legs;
 	GoToFood.MoveEffect = UEcoTestTimedEffect::StaticClass();
-	AddExpectedMessagePlain(TEXT("Move Effect EcoTestTimedEffect is not Infinite"), ELogVerbosity::Warning);
+
+	// The component can belong to another actor than the creature it acts for.
+	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
+	ASC.InitAbilityActorInfo(ASC.GetOwner(), Body);
+	AddExpectedMessagePlain(FString::Printf(TEXT("%s's Move Effect EcoTestTimedEffect is not Infinite"), *Body->GetActorNameOrLabel()), ELogVerbosity::Warning);
 	for (int32 Walk = 0; Walk < 2; ++Walk)
 	{
 		Data.InitializeAs(GoToFood.GetInstanceDataType());

@@ -14,8 +14,9 @@ class APlayerController;
 
 /**
  * Gameplay Debugger category "EcoSim": the selected creature's needs (value and urgency) and its goals from the last
- * re-score, best first, with every factor behind each score and how planning went for each; its running plan with
- * the current step, or why it has none; and its last failure. Names are tags and action names, never raw ids.
+ * re-score, best first, with every factor behind each score and how planning went for each; the target chosen for
+ * each set of kinds its actions name; its running plan with the current step and the costs, or why it has none;
+ * its latest move; and its last failure and last lost target. Names are tags and action names, never raw ids.
  */
 class FGameplayDebuggerCategory_EcoSim : public FGameplayDebuggerCategory
 {

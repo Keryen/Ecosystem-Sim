@@ -40,7 +40,7 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 		if (Actor)
 		{
 			Context.State.bWarnedNoAbilitySystem = true;
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s has no Ability System Component, so %s is not applied; add the component, or clear the effect on the action."), *Actor->GetActorNameOrLabel(), *Effect->GetName());
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s had no Ability System Component when it began play, so %s is not applied; add the component, or clear the effect on the action."), *Actor->GetActorNameOrLabel(), *Effect->GetName());
 		}
 
 		return FActiveGameplayEffectHandle();

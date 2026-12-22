@@ -65,7 +65,7 @@ The [user guide](docs/guide/README.md) is where to start:
 ## Requirements
 
 - Unreal Engine 5.9
-- Visual Studio 2026 with the *Game development with C++* workload
+- Visual Studio 2026 with the *Game development with C++* workload and the MSVC v14.50 toolset (Epic bans v14.51, the toolset of Visual Studio 18.10, for a compiler bug that corrupts memory)
 - Git LFS
 
 ## Build
@@ -79,7 +79,7 @@ The batch files read the engine folder from the `UE_ROOT` environment variable: 
 ## Tests
 
 ```
-RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions)
+RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions, EcoSim.Targets)
 RunTests.bat EcoSim.Benchmark   the planner benchmarks (slow by design)
 RunTests.bat EcoSim             everything
 ```

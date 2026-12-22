@@ -12,12 +12,14 @@
 
 FActiveGameplayEffectHandle EcoMoveEffect::Apply(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect)
 {
+	// The actor the component acts for: its owner can be another one.
 	const UAbilitySystemComponent* const ASC = EcoAbilitySystem::Find(Context);
+	const AActor* const Creature = ASC ? ASC->GetAvatarActor() : nullptr;
 	const bool bEndsByItself = Effect && Effect->GetDefaultObject<UGameplayEffect>()->DurationPolicy != EGameplayEffectDurationType::Infinite;
-	if (ASC && bEndsByItself && !Context.State.bWarnedMoveEffect)
+	if (Creature && bEndsByItself && !Context.State.bWarnedMoveEffect)
 	{
 		Context.State.bWarnedMoveEffect = true;
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's Move Effect %s is not Infinite, so its tags do not last as long as the walk; set its Duration Policy to Infinite."), *ASC->GetOwner()->GetActorNameOrLabel(), *Effect->GetName());
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's Move Effect %s is not Infinite, so its tags do not last as long as the walk; set its Duration Policy to Infinite."), *Creature->GetActorNameOrLabel(), *Effect->GetName());
 	}
 
 	return EcoAbilitySystem::ApplyEffect(Context, Effect);

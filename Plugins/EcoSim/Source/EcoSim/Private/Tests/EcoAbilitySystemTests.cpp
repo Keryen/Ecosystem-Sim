@@ -53,7 +53,7 @@ bool FEcoAbilitySystemTest_NothingToApplyOrToApplyItTo::RunTest(const FString& P
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>(Plain) };
 	TestFalse(TEXT("With no effect set there is nothing to apply"), EcoAbilitySystem::ApplyEffect(Context, nullptr).IsValid());
 
-	AddExpectedMessagePlain(TEXT("has no Ability System Component, so EcoTestMoveEffect is not applied"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("had no Ability System Component when it began play, so EcoTestMoveEffect is not applied"), ELogVerbosity::Warning);
 	TestFalse(TEXT("An actor with no Ability System Component gets no effect, and the log says so"), EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass()).IsValid());
 	TestFalse(TEXT("The next time too, but the log says it once per creature"), EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass()).IsValid());
 	return true;
