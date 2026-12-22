@@ -93,7 +93,7 @@ namespace
 	 * One below 0 is reported and counts as 0. An action the planner cannot use,
 	 * with a Cost of 0 or less or an empty slot, is not asked and adds nothing.
 	 */
-	float AskExtraCost(const FEcoAgentState& State, const FEcoActionIndex Index, const FEcoTargetSelection* const Chosen, const double Now)
+	float AskExtraCost(const FEcoAgentState& State, const FEcoActionIndex Index, const FEcoTargetSelection* const Chosen, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
 		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
 		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
@@ -103,11 +103,11 @@ namespace
 			return 0.f;
 		}
 
-		const FEcoActionCostContext Context{ State, Chosen ? Chosen->Target : FEcoTargetHandle(), Chosen ? Chosen->Distance : 0.0, Now };
+		const FEcoActionCostContext Context{ State, Chosen ? Chosen->Target : FEcoTargetHandle(), Chosen ? Chosen->Distance : 0.0, Simulation, Now };
 		const float ExtraCost = Action->GetExtraCost(Context);
 		if (ExtraCost < 0.f)
 		{
-			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %.2f, which counts as 0; an extra cost cannot be below 0."), *PlanAction.DebugName.ToString(), ExtraCost);
+			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %g, which counts as 0; an extra cost cannot be below 0."), *PlanAction.DebugName.ToString(), ExtraCost);
 			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 			return 0.f;
@@ -265,7 +265,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			LeftOutActions.Add(bIsLeftOut);
 		}
 
-		Costs.Add(State.Planning.Actions[Action].Cost + (bIsLeftOut ? 0.f : AskExtraCost(State, Action, Chosen, Now)));
+		Costs.Add(State.Planning.Actions[Action].Cost + (bIsLeftOut ? 0.f : AskExtraCost(State, Action, Chosen, Now, Simulation)));
 	}
 
 	Request.LeftOutActions = LeftOutActions;

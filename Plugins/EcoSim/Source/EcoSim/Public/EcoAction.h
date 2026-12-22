@@ -93,17 +93,23 @@ struct ECOSIM_API FEcoActionContext
 	}
 };
 
-/** What an action may read to say what it costs now; the creature cannot be changed through it. */
+/** What an action may read to say what it costs now. It must change nothing: the creature is only planning. */
 struct ECOSIM_API FEcoActionCostContext
 {
 	/** The creature planning. */
 	const FEcoAgentState& State;
 
-	/** The target chosen for the action's Target Kinds; a default handle for an action with none. */
+	/**
+	 * The target chosen for the action's Target Kinds;
+	 * a default handle for an action with none. Find it through Simulation.
+	 */
 	FEcoTargetHandle Target;
 
 	/** The straight-line distance from the creature to that target, in centimetres; 0 with no target. */
 	double TargetDistance = 0.0;
+
+	/** The subsystem running the creature, to find the target (FindTarget); null in world-free tests. */
+	const UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
 	double Now = 0.0;
@@ -128,8 +134,9 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
-	 * ensure. Asked before each search, so it cannot depend on the plan's other actions. Not asked while the action is
-	 * left out for lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
+	 * ensure. Asked once per goal re-score, whether or not a search follows, so keep it cheap. The answer serves every
+	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for
+	 * lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
 	 */
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
 

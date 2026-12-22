@@ -154,7 +154,7 @@ enum class EEcoGoalSkip : uint8
 	None,
 
 	/**
-	 * Its last search found no plan from the same facts with the same actions left out,
+	 * Its last search found no plan and nothing it depended on has changed (FEcoGoalMemory::FindNoPlan),
 	 * so it was not searched again; PlanStatus repeats that result.
 	 */
 	NothingChanged,

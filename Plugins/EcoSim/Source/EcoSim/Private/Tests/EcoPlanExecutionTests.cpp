@@ -5,6 +5,7 @@
 #include "EcoGoalSelection.h"
 #include "EcoPlanExecution.h"
 #include "EcoPlanTypes.h"
+#include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
 #include "GameplayTagsManager.h"
@@ -805,17 +806,19 @@ bool FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget::RunTest(c
 	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
 	Forage.GetMutable().Cost = 5.f;
 
+	// The empty slot takes index 0: it is never asked, and the actions after it keep their own costs.
+	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const auto PlanWithCloverAt = [&](const double Distance)
 	{
-		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { ReachClover, Forage });
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { TInstancedStruct<FEcoAction>(), ReachClover, Forage });
 		Rabbit.TargetSelections = { MakeChosen(TestClover, Distance) };
 		FEcoPlanScratch Scratch;
 		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
 	};
 
-	TestEqual(TEXT("Near clover costs 1 + 3, less than foraging at 5"), PlanWithCloverAt(3000.0), 0);
-	TestEqual(TEXT("Far clover costs 1 + 6, so it forages where it stands"), PlanWithCloverAt(6000.0), 1);
+	TestEqual(TEXT("Near clover costs 1 + 3, less than foraging at 5"), PlanWithCloverAt(3000.0), 1);
+	TestEqual(TEXT("Far clover costs 1 + 6, so it forages where it stands"), PlanWithCloverAt(6000.0), 2);
 	return true;
 }
 
@@ -870,6 +873,35 @@ bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Pa
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostCanFindItsTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostCanFindItsTarget", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ExtraCostCanFindItsTarget::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_ExecutionTest_Plant.GetTag(), .Location = FVector(0.0, 0.0, 700.0) });
+	FEcoTestActionCalls Calls;
+	double HeightRead = 0.0;
+	TInstancedStruct<FEcoAction> EatClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
+	EatClover.GetMutable<FEcoTestAction>().ExtraCost = [&HeightRead](const FEcoActionCostContext& Context)
+	{
+		const FEcoTarget* const Found = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
+		HeightRead = Found ? Found->Location.Z : 0.0;
+		return 0.f;
+	};
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { EatClover });
+	Rabbit.TargetSelections = { MakeChosen(Clover, 700.0) };
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, Simulation);
+	TestEqual(TEXT("The cost can depend on the target itself, here on how high it is"), HeightRead, 700.0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_LeftOutActionIsNotAskedItsExtraCost, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.LeftOutActionIsNotAskedItsExtraCost", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_LeftOutActionIsNotAskedItsExtraCost::RunTest(const FString& Parameters)
@@ -903,13 +935,20 @@ bool FEcoPlanExecutionTest_NegativeExtraCostCountsAsZero::RunTest(const FString&
 	Feast.GetMutable().Label = TEXT("Feast");
 	Feast.GetMutable().Cost = 2.f;
 	Feast.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return -1.5f; };
-	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Feast, MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1) });
-	FEcoPlanScratch Scratch;
+	const auto PlanAgainstForageCosting = [&](const float ForageCost)
+	{
+		TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
+		Forage.GetMutable().Cost = ForageCost;
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Feast, Forage });
+		FEcoPlanScratch Scratch;
+		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
+	};
 
-	AddExpectedMessagePlain(TEXT("action Feast returned an extra cost of -1.50, which counts as 0; an extra cost cannot be below 0"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Feast returned an extra cost of -1.5, which counts as 0; an extra cost cannot be below 0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Guard(&IsNegativeExtraCostEnsure);
-	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
-	TestEqual(TEXT("It costs its 2, not 0.5, so the action that costs 1 is planned"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	TestEqual(TEXT("The feast costs its 2, not 0.5, so foraging at 1 is planned"), PlanAgainstForageCosting(1.f), 1);
+	TestEqual(TEXT("And no more than 2, so it beats foraging at 2.5"), PlanAgainstForageCosting(2.5f), 0);
 	return true;
 }
 
@@ -921,18 +960,23 @@ bool FEcoPlanExecutionTest_ExtraCostNeverMakesAnActionUsable::RunTest(const FStr
 	TInstancedStruct<FEcoAction> Free = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
 	Free.GetMutable().Label = TEXT("Free");
 	Free.GetMutable().Cost = 0.f;
-	Free.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return 1.f; };
+	Free.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return 3.f; };
+	TInstancedStruct<FEcoAction> Negative = Free;
+	Negative.GetMutable().Label = TEXT("Negative");
+	Negative.GetMutable().Cost = -1.f;
 	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
 	Forage.GetMutable().Cost = 5.f;
 
 	// Reported when the creature is built and at each search; the planner names the cost as the action's own.
 	AddExpectedMessagePlain(TEXT("action Free costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("action Free costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Negative costs -1.00, so the planner never uses it"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Negative costs -1 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
 	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
-	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Free, Forage });
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Free, Negative, Forage });
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
-	TestEqual(TEXT("A Cost of 0 stays unusable though the action adds 1 to it"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	TestEqual(TEXT("A Cost of 0 or below stays unusable though the action adds 3 to it"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
 	return true;
 }
 
