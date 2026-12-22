@@ -34,7 +34,7 @@ enum class EEcoActionEnd : uint8
 	/** It failed. */
 	Failed,
 
-	/** It was stopped before finishing: the creature changed goal or was removed. */
+	/** It was stopped before finishing: the creature changed goal or was removed, or its target no longer exists. */
 	Aborted,
 };
 
@@ -82,7 +82,8 @@ struct ECOSIM_API FEcoActionContext
 	 * The target the action works on: the one its plan holds for the action's Target Kinds, chosen when the plan was
 	 * made; a default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget).
 	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
-	 * An action that removes its own target must finish in that same call, or it is aborted before its next one.
+	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
+	 * call, and the creature goes for another target with its goal not held back.
 	 */
 	FEcoTargetHandle Target;
 
