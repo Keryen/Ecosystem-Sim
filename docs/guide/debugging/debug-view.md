@@ -22,9 +22,9 @@ Goals  (urgency x weight x inertia x discouragement = score; next re-score in 0.
 > Goal.Drink  [Need.Thirst]  0.42 x 10.00 x 1.25 x 1.00 = 5.25  (following its plan)
   Goal.Eat  [Need.Hunger]  0.30 x 10.00 x 1.00 x 1.00 = 3.00
   Goal.Explore  [(fallback)]  1.00 x 0.20 x 1.00 x 1.00 = 0.20
-Plan for Goal.Drink
-  GoToWater
-> Drink
+Plan for Goal.Drink  (cost 2.63 when made)
+  GoToWater  1.63 (1.00 + 0.63)
+> Drink  1.00
 Targets  (sense range 20.0 m; chosen at the last re-score)
   Target.Water  BP_Pond_2, 6.3 m  (plan)
   Target.Plant.Clover, Target.Plant.Grass  NoneReachable, nearest BP_Clover_4: NoPath, 2 tested
@@ -38,12 +38,12 @@ Last failure  Goal.Eat, GoToFood, TargetGone, 12.4 s ago
   - **plan found**: the creature now follows a plan for it.
   - **following its plan**: it kept the plan it already had, without searching again.
   - **no plan**: no chain of the creature's actions reaches the goal from what it believes now; an action that needs a target is left out while none of its kind is chosen. **no plan short enough** means no chain within the longest plan allowed reaches it; a longer one might. **search hit its node limit** means the search stopped before trying every chain.
-  - **nothing changed, not searched again**: its last search found no plan, and since then nothing the creature believes has changed and no action has gained or lost its target, so a new search would end the same way.
+  - **nothing changed, not searched again**: its last search found no plan, and since then nothing the creature believes has changed and no action has gained or lost its target, so a new search would end the same way. After **search hit its node limit**, no action's cost has changed either.
   - **failed; waits one re-score before retrying**: an action of its plan just failed.
   - **failed recently; may not interrupt the running plan**: it failed a short while ago, so it can take over a creature with nothing to do, but not interrupt what it is doing.
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
-- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
+- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. The heading gives what the whole plan cost when it was made, and each action its own part: the creature follows the plan with the lowest total among those that reach its goal. An action whose type adds to its **Cost** depending on the situation shows both parts in brackets, its Cost and then what it added. These costs do not change while the plan runs. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
 - **Targets**: one line per set of target kinds the creature's actions name, with the creature's Sense Range in the heading, and when the targets were chosen: at the last re-score, or at each update while the creature's locomotion cannot tell (see **CannotTell** below). A line shows, in green, the target the creature chose for that set: its actor's name and how far it was then, **(no actor)** for a target without one, or **(removed)** for one that no longer exists. When a target the line names has an actor standing 1 cm or more from where the target is stored, the line says how far: creatures go to the stored location, so a target component whose actor moves must call Update Location. **(plan)** marks the target the running plan holds. A plan keeps the targets it was made with until it ends, so when it holds another one, the line names it after **plan holds**: that is the one its actions use. When no target was chosen, the line says why, in red:
   - **NoLocation**: the creature has no locomotion component, or its locomotion cannot say where the creature stands.
   - **NoneOfKind**: no target of these kinds exists.
@@ -64,6 +64,7 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A creature keeps switching goals**: two goals with close scores. The current goal's inertia (the third factor) should keep it; raise Current Goal Inertia if it does not.
 - **A goal is stuck at 0**: its urgency is 0 (the need is satisfied, or the creature does not have that need), its weight is 0, or its discouragement is 0 because an action of its plan just failed.
 - **The best goal is not the one pursued**: read its brackets. **no plan** means its Required Facts can't be reached with the creature's actions from what it believes; check that some action makes each required fact true, and that those actions' preconditions can be met.
+- **A creature reaches its goal in a way you did not expect**: compare the plan's cost with what the other way would add up to from its actions' Costs. Costs choose between plans for one goal, never between goals.
 - **The creature stands idle**: the Plan line says why. With **no goal scores above 0**, give the creature a fallback goal. With **goals not scored yet**, wait for the next re-score, shown on the line above.
 - **A goal keeps failing**: the Last failure line names the action and its reason.
 - **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.

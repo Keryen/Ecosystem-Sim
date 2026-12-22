@@ -63,6 +63,7 @@ namespace
 		Plan.Goal = INDEX_NONE;
 		Plan.HeldUrgency = 0.f;
 		Plan.Cursor = FEcoPlanCursor();
+		Plan.StepCosts.Reset();
 		Plan.Targets.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
@@ -327,6 +328,13 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			Plan.Goal = Score.Goal;
 			Plan.HeldUrgency = Score.Urgency;
 			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
+
+			// What the search used, so a later look at the plan sees why it won.
+			Plan.StepCosts.Reset();
+			for (const FEcoActionIndex Action : Result.ActionIndices)
+			{
+				Plan.StepCosts.Add(Costs[Action]);
+			}
 
 			// Each set the plan's actions use keeps the target chosen for it now; a later selection does not change it.
 			// The plan holds no left-out action, so every set it uses has a chosen target.

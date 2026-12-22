@@ -796,6 +796,39 @@ bool FEcoPlanExecutionTest_ExtraCostChoosesBetweenPlansForOneGoal::RunTest(const
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_PlanKeepsWhatItsStepsCost, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.PlanKeepsWhatItsStepsCost", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_PlanKeepsWhatItsStepsCost::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	// The walk to the clover, 1 + 1.5, then its meal, 1. The list holds them the other way round.
+	FEcoAgentState Rabbit = MakeCreatureWithTwoFoods(Calls, true, 1500.0, 1000.0);
+	const TArray<float, TInlineAllocator<8>> Expected = { 2.5f, 1.f };
+	TestTrue(TEXT("The plan holds what each step cost in the search, in the order they run"), Rabbit.RunningPlan.StepCosts == Expected);
+
+	Rabbit.TargetSelections[0].Distance = 200.0;
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+	TestTrue(TEXT("A later re-score that keeps the plan keeps them, though the walk would cost less now"), Rabbit.RunningPlan.StepCosts == Expected);
+
+	// The first frame starts the walk, the second ends it and starts the meal, the third ends the meal and the plan.
+	for (int32 Frame = 0; Frame < 3; ++Frame)
+	{
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr);
+	}
+
+	Rabbit.Planning.Facts = FEcoWorldState();
+	EcoGoals::UpdateIfDue(Rabbit, 2.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);
+	const TArray<float, TInlineAllocator<8>> Nearer = { 1.2f, 1.f };
+	TestTrue(TEXT("Hungry again, its next plan holds its own costs, and none of the finished plan's"), Rabbit.RunningPlan.StepCosts == Nearer);
+
+	EcoPlanExecution::Abort(Rabbit, 3.0, nullptr);
+	TestEqual(TEXT("They go with the plan"), Rabbit.RunningPlan.StepCosts.Num(), 0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostCompetesWithAnActionWithoutTarget", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget::RunTest(const FString& Parameters)

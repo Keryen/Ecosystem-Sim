@@ -130,13 +130,23 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
 	FEcoPlanActionIndices Plan;
 	Plan.Append({ 0, 1 });
-	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
+	// The walk added 0.63 to its Cost of 1 when the plan was made; the drink added nothing to its 2.
+	Rabbit.Planning.Actions[1].Cost = 2.f;
+	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .StepCosts = { 1.63f, 2.f } };
 	Rabbit.RunningPlan.Cursor.Advance();
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
 	TestEqual(TEXT("The plan names the goal it serves"), Info.PlanGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
-	TestTrue(TEXT("Its steps are listed by action name, the finished one included"), Info.PlanSteps == TArray<FString>({ TEXT("GoToWater"), TEXT("Drink") }));
+	TestNearlyEqual(TEXT("The plan shows what it cost, the finished step included"), Info.PlanCost, 3.63f);
+	if (TestEqual(TEXT("Its steps are listed, the finished one included"), Info.PlanSteps.Num(), 2))
+	{
+		TestEqual(TEXT("By action name"), Info.PlanSteps[0].Name, FString(TEXT("GoToWater")));
+		TestEqual(TEXT("In order"), Info.PlanSteps[1].Name, FString(TEXT("Drink")));
+		TestEqual(TEXT("A step that added to its Cost shows both parts"), Info.PlanSteps[0].Cost, FString(TEXT("1.63 (1.00 + 0.63)")));
+		TestEqual(TEXT("One that added nothing shows its Cost alone"), Info.PlanSteps[1].Cost, FString(TEXT("2.00")));
+	}
+
 	TestEqual(TEXT("The running step is the second"), Info.CurrentStep, 1);
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 	return true;
@@ -412,7 +422,8 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.Goals = { { .Name = TEXT("Goal.Drink"), .NeedName = TEXT("Need.Thirst"), .Urgency = 0.6f, .Weight = 10.f, .Inertia = 1.25f, .Discouragement = 0.5f, .Score = 3.75f, .bIsUrgencyHeld = true, .bIsCurrent = true, .bIsMet = true, .Planning = TEXT("plan found") } };
 	Info.SecondsToNextEvaluation = 0.3;
 	Info.PlanGoal = TEXT("Goal.Drink");
-	Info.PlanSteps = { TEXT("GoToWater"), TEXT("Drink") };
+	Info.PlanCost = 2.63f;
+	Info.PlanSteps = { { .Name = TEXT("GoToWater"), .Cost = TEXT("1.63 (1.00 + 0.63)") }, { .Name = TEXT("Drink"), .Cost = TEXT("1.00") } };
 	Info.CurrentStep = 1;
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;

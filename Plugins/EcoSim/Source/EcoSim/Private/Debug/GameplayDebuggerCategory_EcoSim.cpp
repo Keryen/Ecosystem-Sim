@@ -92,12 +92,12 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	}
 	else
 	{
-		CanvasContext.Printf(TEXT("{white}Plan for {green}%s"), *Info.PlanGoal);
+		CanvasContext.Printf(TEXT("{white}Plan for {green}%s  {grey}(cost %.2f when made)"), *Info.PlanGoal, Info.PlanCost);
 		for (int32 Step = 0; Step < Info.PlanSteps.Num(); ++Step)
 		{
 			// Green for the running step, grey for finished ones, white for those still to come.
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
-			CanvasContext.Printf(TEXT("%s%s"), StepMarker, *Info.PlanSteps[Step]);
+			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
 		}
 	}
 

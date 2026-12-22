@@ -26,6 +26,18 @@ namespace
 		return State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].DebugName.ToString() : FString::Printf(TEXT("(missing action %d)"), Action);
 	}
 
+	/** The name and cost of the running plan's step Step, which runs Action. */
+	FEcoPlanStepDebugLine DescribeStep(const FEcoAgentState& State, const int32 Step, const FEcoActionIndex Action)
+	{
+		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
+		const TArray<float, TInlineAllocator<8>>& StepCosts = State.RunningPlan.StepCosts;
+		const float Cost = StepCosts.IsValidIndex(Step) ? StepCosts[Step] : OwnCost;
+
+		// Its parts only when it added something, so the actions that never do stay short.
+		const FString Parts = Cost != OwnCost ? FString::Printf(TEXT(" (%.2f + %.2f)"), OwnCost, Cost - OwnCost) : FString();
+		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
+	}
+
 	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
 	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan)
 	{
@@ -166,9 +178,15 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Running)
 	{
 		Info.PlanGoal = GetGoalName(State, Plan.Goal);
-		for (const FEcoActionIndex Action : Plan.Cursor.GetActions())
+		const TConstArrayView<FEcoActionIndex> Actions = Plan.Cursor.GetActions();
+		for (int32 Step = 0; Step < Actions.Num(); ++Step)
 		{
-			Info.PlanSteps.Add(GetActionName(State, Action));
+			Info.PlanSteps.Add(DescribeStep(State, Step, Actions[Step]));
+		}
+
+		for (const float Cost : Plan.StepCosts)
+		{
+			Info.PlanCost += Cost;
 		}
 
 		Info.CurrentStep = Plan.Cursor.GetStep();
@@ -251,6 +269,11 @@ FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsUrgencyHeld << Line.bIsCurrent << Line.bIsMet << Line.Planning;
 }
 
+FArchive& operator<<(FArchive& Ar, FEcoPlanStepDebugLine& Line)
+{
+	return Ar << Line.Name << Line.Cost;
+}
+
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 {
 	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget;
@@ -259,7 +282,7 @@ FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.MoveId << Info.MoveStatus;
 	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;

@@ -60,6 +60,22 @@ struct ECOSIM_API FEcoGoalDebugLine
 	bool operator==(const FEcoGoalDebugLine& Other) const = default;
 };
 
+/** One action of a creature's running plan, as the debugger shows it. */
+struct ECOSIM_API FEcoPlanStepDebugLine
+{
+	/** The action's name. */
+	FString Name;
+
+	/**
+	 * What it cost when the plan was made; when it added to its Cost then,
+	 * both parts follow in brackets: its Cost, then what it added.
+	 */
+	FString Cost;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoPlanStepDebugLine& Other) const = default;
+};
+
 /** One set of a creature's target kinds, as the debugger shows it. */
 struct ECOSIM_API FEcoTargetDebugLine
 {
@@ -101,8 +117,11 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** Name of the goal the running plan serves; empty with no running plan. */
 	FString PlanGoal;
 
-	/** The running plan's actions by name, in order, finished steps included. */
-	TArray<FString> PlanSteps;
+	/** What the whole running plan cost when it was made, finished steps included; 0 with no running plan. */
+	float PlanCost = 0.f;
+
+	/** The running plan's actions, in order, finished steps included. */
+	TArray<FEcoPlanStepDebugLine> PlanSteps;
 
 	/** Index into PlanSteps of the running step; INDEX_NONE with no running plan. */
 	int32 CurrentStep = INDEX_NONE;
@@ -146,6 +165,7 @@ struct ECOSIM_API FEcoAgentDebugInfo
 /** Read or write the debug data, for replication to a viewer. */
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoPlanStepDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
