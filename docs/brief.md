@@ -2,7 +2,7 @@
 
 ## What it is
 
-EcoSim is a C++ plugin for Unreal Engine 5.8 that simulates ecosystems. Species are data assets, every creature's decisions come from a GOAP planner you can inspect in the debugger, and the world keeps living when the player isn't looking. A Behavior Tree or StateTree is a hand-authored script of what to do. EcoSim instead gives a creature needs, goals and actions, lets it work out its own plan, and lets populations rise and fall from those choices. Offspring inherit their parents' traits with small mutations, so species adapt over generations. The first example is a Sebastian Lague-style world of plants, rabbits and foxes.
+EcoSim is a C++ plugin for Unreal Engine 5.9 that simulates ecosystems. Species are data assets, every creature's decisions come from a GOAP planner you can inspect in the debugger, and the world keeps living when the player isn't looking. A Behavior Tree or StateTree is a hand-authored script of what to do. EcoSim instead gives a creature needs, goals and actions, lets it work out its own plan, and lets populations rise and fall from those choices. Offspring inherit their parents' traits with small mutations, so species adapt over generations. The first example is a Sebastian Lague-style world of plants, rabbits and foxes.
 
 ## Who it is for
 

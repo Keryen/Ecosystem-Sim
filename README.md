@@ -2,7 +2,7 @@
 
 > **In development.** The features below describe the finished plugin.
 
-EcoSim is an Unreal Engine 5.8 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
+EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
 **Try it in your browser:** the [ecosystem playground](https://keryen.github.io/Ecosystem-Sim/) is a sandbox for balancing a woodland food web. Change the rules and numbers and watch which keep predators and prey alive. Its animals use a deliberately simple decision rule, not EcoSim's planner.
 
@@ -64,7 +64,7 @@ The [user guide](docs/guide/README.md) is where to start:
 
 ## Requirements
 
-- Unreal Engine 5.8.4
+- Unreal Engine 5.9
 - Visual Studio 2026 with the *Game development with C++* workload
 - Git LFS
 
@@ -74,7 +74,7 @@ The [user guide](docs/guide/README.md) is where to start:
 2. Run `GenerateProjectFiles.bat`.
 3. Open `EcoSimHost.sln` and build `EcoSimHostEditor` (Development Editor, Win64).
 
-The batch files read the engine folder from the `UE_ROOT` environment variable: set it to the UE 5.8 folder that contains `Engine` (for example `C:\Program Files\Epic Games\UE_5.8`).
+The batch files read the engine folder from the `UE_ROOT` environment variable: set it to the UE 5.9 folder that contains `Engine` (for example `C:\Program Files\Epic Games\UE_5.9`).
 
 ## Tests
 

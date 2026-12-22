@@ -1,10 +1,10 @@
 @echo off
 rem Regenerates the Visual Studio project files for EcoSimHost.
 rem Close Visual Studio and the editor before running.
-rem Requires the UE_ROOT environment variable: the UE 5.8 folder that contains Engine.
+rem Requires the UE_ROOT environment variable: the UE 5.9 folder that contains Engine.
 
 if not defined UE_ROOT (
-	echo UE_ROOT is not set. Set it to the UE 5.8 folder that contains Engine.
+	echo UE_ROOT is not set. Set it to the UE 5.9 folder that contains Engine.
 	pause
 	exit /b 1
 )

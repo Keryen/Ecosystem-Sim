@@ -11,7 +11,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 - 2026-10-28: Actions are stateless structs with per-agent instance data, StateTree-style, so one species asset serves every agent.
 - 2026-10-28: Code follows docs/coding-standards.md: Epic's standard plus const by default, minimal reflection, no needless components or Tick, validation that doesn't crash the editor.
 - 2026-10-28: EcoPlanner depends on Core, CoreUObject and GameplayTags, not Engine. Why: the module boundary and fast tests without a world. Portability to another engine is dropped, and with it side quest S.
-- 2026-10-28: The plugin targets UE 5.8. The GOAP course port stays a read-only reference on 5.7; the plugin starts fresh.
+- 2026-10-28: The GOAP course port stays a read-only reference on 5.7; the plugin starts fresh.
 - 2026-10-28: Host project `EcoSimHost`; the plugin lives in `Plugins/EcoSim`, self-contained so it can move to its own repo. Sample content goes in a separate `EcoSample` plugin (confirm at M6).
 - 2026-10-28: The planner uses regressive A* (goal back to the current state), as in F.E.A.R. and Shadow of Mordor. Trade-off: costs and checks see the current world, not a simulated one, so actions recheck preconditions when they start. Sources: Higley (GDC 2015) and Jacopin (Game AI Pro 2, ch. 13, p117) state the direction; Orkin's 2006 paper implies it.
 - 2026-10-30: Module dependencies are not restricted for portability; a module avoids one only for a concrete reason such as testability. They start `Public` and move to `Private` when clearly better; EcoSim's are reviewed as its needs show (2026-12-03).
@@ -57,6 +57,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
   - 2026-12-08 change (point 37): the array changes only when the outermost loop or removal ends; a creature added or removed during either joins or goes then.
 - 2026-12-03: The Gameplay Ability System is not the execution layer: its draw is replication, not a version 1 goal.
   - 2026-12-22 addition (Enrique; M2.13, docs/notes/m2-action-effects.md): it is the way EcoSim tells other layers what a creature does, and EcoSim depends on its plugin. An action triggers the effects or abilities it wants, picked as data, and cleans up in its own `End`; nothing on `FEcoAction` or in the executor. Wander and Move To Target have a `Move Effect` while the creature walks. The planner's facts stay EcoSim's. Why: EcoSim's own tags, read by the animation from EcoSim's component, coupled the two layers.
+  - 2026-12-22 change (piece-reviewer on M2.13; Enrique's answers): components a creature uses are found once and kept (`FEcoAgentState::Abilities`, the agent's locomotion, the locomotion's movement check), as finding one is slow. Removing one while the creature plays is the user's responsibility. A Move Effect must be Infinite, and the log says so; other actions may use timed effects. EcoSim shows nothing about effects: the engine's Abilities debugger category does.
 - 2026-12-03: Mutation checks stay manual and are noted in the commit. Why: kept scripts break as code changes, and Clang tools don't fit MSVC builds.
 - 2026-12-04: Naming: `FEcoPlan…` is what the planner reads, `…Definition` is what designers author. One-file helpers go in anonymous namespaces; header-only internals in `UE::EcoSim::Private`.
 - 2026-12-04: REFERENCES.md lists every reference applied to the code or design, and nothing ahead of use. The README names none itself.
@@ -85,7 +86,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 - 2026-12-08: Point 35: the subsystem reports GC references in code (`AddReferencedObjects`), including need curves. UPROPERTY is only for editor, Blueprint or debugging, never added just for the collector.
 - 2026-12-08: Point 36: `FEcoActionContext` gets the subsystem as an explicit last parameter (no default); the handle lives on the creature's state. Why: state stays plain data, and a forgotten subsystem can't compile.
 - 2026-12-08: Build scripts and the project-file hook read the engine folder from `UE_ROOT` and stop with a message when it is wrong.
-- 2026-12-08: `EngineAssociation` is "5.8", so the project opens with any launcher install of 5.8.
+- 2026-12-22: The plugin targets UE 5.9 only (M2.14; Enrique): `EngineAssociation` "5.9", include order `Unreal5_9`, build settings `V8`. Why: it is the newest release and 5.8 is uninstalled, so nothing can be checked there any more. No plugin code needed a 5.9 version check. Engine source is read-only: every fix goes in EcoSim, which must run on the stock engine. Mentions of 5.8 in dated records say which source was read then.
 - 2026-12-08: After the planning-chat audit of b90be0b..2c096d5 (points 37-40): the store's slot array changes only when the outermost loop or removal ends, so a removal outside the loop holds adds and removals back like `ForEach`, and the self-removal guard goes. `EcoAgentUpdate::Remove` returns true if the creature was alive when the call began. A pending add is cancelled only by a handle with its generation. End is not guaranteed at world end (no `Deinitialize` abort in M2); the component's EndPlay checks the world, which a late EndPlay can find gone. API: `Store.HoldChanges(Body)`, the same shape as `ForEach`, so a hold cannot be left open. Why: an End that added a creature outside the loop could reallocate the slots under the executor (use after free, double free); nested removals returned true or false depending on nesting.
 - 2026-12-08: Point 41: the store never frees a creature while one of its action calls runs; one removed mid-call outside a hold logs a warning, raises an ensure naming the action, stays marked (not found, counted or visited) and is freed at the next apply. Why: point 37's hold rule now protects memory, so misuse becomes an ensure and a delay instead of a use-after-free, with no new API.
   - 2026-12-09 change (point 42): narrowed to a creature removed during its own call; adds from other calls outside a hold stay unprotected.
@@ -183,6 +184,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 
 ## Superseded (kept for history)
 
+- 2026-10-28: The plugin targets UE 5.8, and since 2026-12-08 `EngineAssociation` is "5.8". Superseded on 2026-12-22 by UE 5.9.
 - 2026-12-03: Tasks are referred to by name, never by number. Superseded on 2026-12-21 by fixed task IDs.
 - 2026-12-04: The playground is a tab in the tracker, in its own `playground.js`. Superseded on 2026-12-07 by GitHub Pages.
 - 2026-12-03: No reference joins REFERENCES.md for the needs design yet. Superseded on 2026-12-04: every applied reference is listed.

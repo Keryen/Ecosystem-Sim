@@ -81,9 +81,6 @@ namespace EcoSimTests
 				return;
 			}
 
-			// Tearing the world down unregisters the NavMesh, and the crowd manager warns that it finds no other.
-			Test.AddExpectedMessagePlain(TEXT("Unable to find RecastNavMesh instance while trying to create UCrowdManager instance"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-
 			SpawnGround(Test, World, FVector::ZeroVector, GroundHalfSize);
 			SpawnGround(Test, World, IslandCentre(), IslandHalfSize);
 			if (Ground == ENavMeshTestGround::WithPatch)

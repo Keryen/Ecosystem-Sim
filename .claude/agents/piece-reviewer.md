@@ -12,7 +12,7 @@ Use Bash only to read: `git log`, `git show`, `git diff` and similar. Never edit
 
 ## Inputs
 
-The prompt gives a commit range and the design note in `docs/notes/` that the piece implements. The engine source is in the folder the `UE_ROOT` environment variable names (UE 5.8).
+The prompt gives a commit range and the design note in `docs/notes/` that the piece implements. The engine source is in the folder the `UE_ROOT` environment variable names (UE 5.9).
 
 ## Order of reading
 

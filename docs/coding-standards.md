@@ -1,6 +1,6 @@
 # Coding standards
 
-Base: Epic's C++ coding standard for the engine version in use (5.8). The rules below are written in my own words; studio-specific process (Perforce shelves, Swarm reviews) does not apply here.
+Base: Epic's C++ coding standard for the engine version in use (5.9). The rules below are written in my own words; studio-specific process (Perforce shelves, Swarm reviews) does not apply here.
 
 ## C++
 - A function does only what its name says. Keep public interfaces small.

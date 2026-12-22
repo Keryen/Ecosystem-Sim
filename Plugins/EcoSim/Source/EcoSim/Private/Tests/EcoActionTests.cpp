@@ -95,7 +95,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PickersOfferOnlyRealActio
 
 bool FEcoActionTest_PickersOfferOnlyRealActions::RunTest(const FString& Parameters)
 {
-	// The editor's struct pickers skip any struct with Hidden metadata (SInstancedStructPicker.cpp:101-105, UE 5.8).
+	// The editor's struct pickers skip any struct with Hidden metadata (SInstancedStructPicker.cpp).
 	static const FName Hidden(TEXT("Hidden"));
 
 	TestTrue(TEXT("The base action, which does nothing, is hidden from every picker"), FEcoAction::StaticStruct()->HasMetaData(Hidden));
