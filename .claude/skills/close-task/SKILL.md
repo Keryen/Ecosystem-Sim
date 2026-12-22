@@ -46,4 +46,5 @@ Its purpose is a broad view of the code as it stands now, not a replay of the co
 
 ## 6. Before the next task
 
-Point to CLAUDE.md's "Before starting a milestone or a new task" rule: the next task's essential reading and its "To consider in EcoSim" items. Don't start it in the same step.
+- While `docs/plan.md` lists earlier tasks whose study and quiz are still due, do the first one now (steps 2, 3 and 5; an audit only if its code changed enough to need one), then remove it from the list.
+- Point to CLAUDE.md's "Before starting a milestone or a new task" rule: the next task's essential reading and its "To consider in EcoSim" items. Don't start it in the same step.
