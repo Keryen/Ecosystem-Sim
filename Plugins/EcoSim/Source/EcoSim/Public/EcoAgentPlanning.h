@@ -25,12 +25,6 @@ struct ECOSIM_API FEcoAgentPlanning
 	 */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
-	/**
-	 * What the action at index Action costs with its target Distance centimetres away; pass 0 for one with no target.
-	 * A cost of 0 or less is returned as it is, so a distance never makes an unusable action usable.
-	 */
-	float GetActionCost(const FEcoActionIndex Action, const double Distance) const;
-
 	/** Every fact the creature's actions and goals mention, in the order they are first mentioned. */
 	FEcoFactRegistry Registry;
 
@@ -60,16 +54,4 @@ struct ECOSIM_API FEcoAgentPlanning
 
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
-
-	/**
-	 * One per action, at the same index: the cost it adds per metre to its target, never below 0;
-	 * 0 for an action that adds none or has no target kinds.
-	 */
-	TArray<float> ActionCostsPerDistance;
-
-	/**
-	 * True when any action adds a cost per metre. False means no distance changes any cost,
-	 * so a search can use the costs in Actions.
-	 */
-	bool bHasDistanceCosts = false;
 };

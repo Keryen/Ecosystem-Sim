@@ -260,6 +260,17 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 	const FEcoPlanRequest ThreeNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed, Rested } }, Actions, FEcoPlanBudget() };
 	TestTrue(TEXT("Three needs at once have a plan"), Measure(TEXT("SpeciesThreeNeeds"), ThreeNeeds) == EEcoPlanSearchStatus::Found);
 
+	// Far targets: the four walks, the first actions, cost 8 more. The cheap actions weaken the heuristic more then.
+	TArray<float> FarCosts;
+	for (FEcoActionIndex Action = 0; Action < Actions.Num(); ++Action)
+	{
+		FarCosts.Add(Actions[Action].Cost + (Action < 4 ? 8.f : 0.f));
+	}
+
+	FEcoPlanRequest ThreeNeedsFar = ThreeNeeds;
+	ThreeNeedsFar.Costs = FarCosts;
+	TestTrue(TEXT("Three needs with far targets still have a plan within the node limit"), Measure(TEXT("SpeciesThreeNeedsFar"), ThreeNeedsFar) == EEcoPlanSearchStatus::Found);
+
 	FEcoPlanRequest ThreeNeedsNoWater = ThreeNeeds;
 	ThreeNeedsNoWater.LeftOutActions = LeftOut;
 	TestTrue(TEXT("Three needs with no water to go to have none, however long"), Measure(TEXT("SpeciesThreeNeedsNoWater"), ThreeNeedsNoWater) == EEcoPlanSearchStatus::NoPlan);

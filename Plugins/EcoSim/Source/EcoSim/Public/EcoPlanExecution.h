@@ -67,11 +67,11 @@ namespace EcoPlanExecution
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
 	 * the one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept,
 	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
-	 * it is skipped until the creature's facts change or one of its actions gains or loses its target. The exception is
-	 * a search that ran out of nodes when distances change the costs: it runs again at every re-score.
+	 * it is skipped until the creature's facts change or one of its actions gains or loses its target, or,
+	 * after a search that ran out of nodes, until an action's cost changes.
 	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
 	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
-	 * Each action costs what FEcoAgentPlanning::GetActionCost gives for the distance to its set's chosen target.
+	 * Each action costs its Cost plus what its GetExtraCost returns, asked once per call, before any search.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
 	 * If no goal scoring above 0 has a plan, the creature pursues no goal.

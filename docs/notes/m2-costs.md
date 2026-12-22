@@ -15,9 +15,9 @@ Settled by Enrique on 2026-12-22 (Claude's leans on 1, 2 and 4; his own choice o
 4. **The steps.** Settled, in this order, each its own piece with tests:
    - M2.5.2.1 Costs in the planner: `FEcoPlanRequest` takes an optional cost per action (empty: each action's own), used for the check, the path cost and the heuristic; costs of another size warned about and ignored, as left-out flags are. EcoPlanner only.
    - M2.5.2.2 Search pruning and endings: a state already reached with no more actions at no higher cost is skipped, and a search stopped by the node limit ends differently from one whose plans are all too long (Question 1 of Enrique's audit of the plugin code, decisions.md). EcoPlanner only.
-   - M2.5.2.3 Distance costs on the creature: `Cost Per Distance` on `FEcoAction`; the plan update fills each action's cost from its set's selection; a search that hit the node limit not remembered for a creature with distance costs, any other failure remembered; the debug view shows each plan's cost.
+   - M2.5.2.3 Distance costs on the creature: each action says what it adds to its cost (`FEcoAction::GetExtraCost`, M2.5.2.3.2); the plan update asks for it before the search; a search that hit the node limit remembered with its costs; the debug view shows each plan's cost.
    - M2.5.2.4 Lost target: the executor checks the plan's target before each action call; an empty handle aborts the action and re-plans now, keeping `CurrentGoal`, with no discouragement; the debug view says why the plan ended.
-   - M2.5.2.5 The move-to-target action: walks to its target's stored location through `IEcoLocomotion`, keeps the handle it walks to and moves again when `Context.Target` differs; an action type says whether it needs a target, and `Build` warns about one with no Target Kinds.
+   - M2.5.2.5 The move-to-target action: has `Cost Per Distance`, per centimetre, whose tooltip says the nearest target of a set is chosen whatever its value (review of M2.5.2.3.1, Text 2) and states its range; walks to its target's stored location through `IEcoLocomotion`, keeps the handle it walks to and moves again when `Context.Target` differs; an action type says whether it needs a target, and `Build` warns about one with no Target Kinds.
    - M2.5.2.6 Arrival fact: `IEcoLocomotion` gives the creature's arrival distance; each set's `Arrival Fact` (named on the move action) is true while the set's selection is Chosen within that distance, refreshed at each selection.
    - M2.5.2.7 Guides: the designer Actions and Targets pages, the C++ guide's "Working on a target" (a lost target is no longer the action's failure: audit Text 3), the debug-view page.
    Other: the move action first, so costs are tested with the real move, with a stale location fact until the arrival fact comes.
@@ -35,11 +35,13 @@ Review of M2.5.2.2 (piece-reviewer, extra-high; no bugs; Enrique took Claude's l
 
 ## M2.5.2.3 Distance costs on the creature (settled 2026-12-22; Enrique took Claude's leans)
 
+M2.5.2.3.2 below replaces what this section says of the shared property, its unit, `Build`'s warning, the flag and the memory; the rest holds.
+
 What and why:
 - An action's cost in a search is its `Cost` plus `Cost Per Distance` times the metres to its set's chosen target, both read at the re-score that plans. The planner then prefers the plan whose targets are nearer.
 - The rate belongs to the action that travels: `GoToWater` has one, `Drink` keeps its `Cost` alone though it names the same target, as the creature already stands there (Enrique, 2026-12-22). Hence the default of 0. Anything else that should change a cost later joins distance in the one function that computes it.
 - Distance chooses between plans for one goal, never between goals: needs choose the goal, cost chooses how to reach it. A goal with a single plan behaves as before. Other: the plan's cost lowering the goal's score, which searches every goal at each re-score and makes scores harder to tune; revisit if creatures look wrong walking past one need's target to another's.
-- Each distance is measured from where the creature stands, also for a plan's second target, so a plan with two targets can be overestimated. Other: measuring from the previous target, which makes a cost depend on earlier steps and breaks the pruning (the rule in decisions.md).
+- Each distance is measured from where the creature stands, also for a plan's second target, so a plan with two targets is only an estimate: too high when they lie the same way, too low when they lie on opposite sides (corrected after the review of M2.5.2.3.1). Other: measuring from the previous target, which makes a cost depend on earlier steps and breaks the pruning (the rule in decisions.md).
 - `Build` warns once about a `Cost Per Distance` above 0 on an action with no Target Kinds, naming the action: it has no distance to measure. Other: the tooltip alone; greying the field out, which misses values set from C++.
 - The debug view shows the plan's total and each step's cost; a step with a distance cost also shows its parts: `GoToWater 1.63 (1.00 + 6.3 m x 0.10)`.
 
@@ -51,7 +53,24 @@ How (Claude's proposal):
 
 Steps, each with tests first:
 - M2.5.2.3.1 Costs in the plan update: the property, `Build`, `UpdatePlan`, the memory rule.
-- M2.5.2.3.2 Costs in the debug view: what the running plan keeps, the view and its guide page.
+- M2.5.2.3.2 Cost function on actions: below; replaces the shared property, its rates and its flag.
+- M2.5.2.3.3 Costs in the debug view: what the running plan keeps, the view and its guide page.
+
+### M2.5.2.3.2 Cost function on actions (settled 2026-12-22)
+
+What and why (Enrique, after M2.5.2.3.1):
+- Each action says what it adds to its `Cost`: `FEcoAction::GetExtraCost`, 0 unless an action overrides it. Why: most actions never use a distance, and those that cost more for another reason need no new property on every action. Other: `Cost Per Distance` on `FEcoAction` (M2.5.2.3.1), a field most actions show and never use.
+- `Cost Per Distance` moves to the move-to-target action (M2.5.2.5), as a cost per centimetre, Unreal's unit (Enrique; replaces the rate per metre). Values are small, 0.001 for 1 more every 10 m; the details panel shows six decimals. Until then only test actions override the function.
+- An extra cost below 0 counts as 0, with an ensure and a warning naming the action, as it is a code mistake; the planner already refuses a total of 0 or less.
+- The name says it is added: a function named for the whole cost invites counting `Cost` twice. Other: `GetDynamicCost`.
+
+How (Claude's proposal):
+- The function reads an `FEcoActionCostContext`: the creature (const), the chosen target, its distance in centimetres and the time. `UpdatePlan` asks each action once, before the search, so an extra cost can never depend on earlier steps of the plan (the pruning rule in decisions.md).
+- An action left out for lack of a target is not asked, so one with Target Kinds always has a target when asked. Neither is one whose `Cost` is 0 or less: an extra cost never makes it usable.
+- The no-plan memory keeps the costs of a search that hit the node limit, and that goal is searched again only when they differ; other endings do not depend on costs. Better than a flag: a creature that stands still does not repeat the search.
+- The debug view (M2.5.2.3.3) shows the two parts, `GoToWater 1.63 (1.00 + 0.63)`, without the metres, as the extra part can be anything; the running plan keeps each step's extra cost.
+
+Review of M2.5.2.3.1 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans, 2026-12-22), closed with this step: a target against an action with none is tested; a species benchmark with far targets (each walk 8 dearer) takes 211 of 256 nodes for three needs, 153 near; the planner's cost warning says "from the request" only when the request's cost differs from the action's own. The gap on empty target tags went away with the shared property.
 
 Each later step's own details (how the debug view shows a lost target, the arrival distance's exact test) go in this note when the step starts.
 

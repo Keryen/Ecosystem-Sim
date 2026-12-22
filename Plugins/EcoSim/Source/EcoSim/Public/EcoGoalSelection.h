@@ -94,16 +94,17 @@ struct ECOSIM_API FEcoGoalMemory
 	/**
 	 * Notes that the search for Goal found no plan (Status: any but Found) while the creature
 	 * believed Facts, with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
-	 * The costs are not kept, so while costs can change, note only an ending that no cost changes (any but NodeLimit).
+	 * Costs are the search's, one per action, as in FEcoPlanRequest::Costs.
 	 */
-	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status);
+	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
+		const EEcoPlanSearchStatus Status);
 
 	/**
-	 * How Goal's last search without a plan ended, if the creature believed
-	 * the same Facts then and the same actions were left out; unset otherwise.
-	 * The planner is deterministic, so a new search would end the same way.
+	 * How Goal's last search without a plan ended, if a new one could not find a plan either; unset otherwise.
+	 * That is so while the creature believes the same Facts and leaves out the same actions and, after a search that
+	 * ran out of nodes, while Costs are the same too: other costs might let that one reach a plan.
 	 */
-	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const;
+	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
 
 	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
@@ -119,7 +120,7 @@ private:
 	TArray<double> LastFailureTimes;
 
 	/**
-	 * A goal's last search that found no plan: the facts it searched from, the actions it left out and how it ended.
+	 * A goal's last search that found no plan: what it searched with and how it ended.
 	 */
 	struct FNoPlanSearch
 	{
@@ -128,6 +129,12 @@ private:
 
 		/** The actions left out of the search. */
 		TArray<bool> LeftOutActions;
+
+		/**
+		 * The cost of each action, when the search ran out of nodes;
+		 * empty for the other endings, which no cost changes.
+		 */
+		TArray<float> Costs;
 
 		/** Any status but Found; unset while the goal never lacked a plan. */
 		TOptional<EEcoPlanSearchStatus> Status;

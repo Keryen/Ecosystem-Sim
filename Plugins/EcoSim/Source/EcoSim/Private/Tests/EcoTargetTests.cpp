@@ -1001,7 +1001,7 @@ bool FEcoTargetAgentTest_SelectedDistancesReachThePlanner::RunTest(const FString
 	HideInPlants.Calls = &Calls;
 	HideInPlants.EffectsTrue.AddTag(TAG_TargetTest_Hidden);
 	HideInPlants.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
-	HideInPlants.CostPerDistance = 0.1f;
+	HideInPlants.ExtraCost = [](const FEcoActionCostContext& Context) { return static_cast<float>(Context.TargetDistance * 0.001); };
 	FEcoTestAction HideBehindStone = HideInPlants;
 	HideBehindStone.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Stone.GetTag());
 	FEcoGoalDefinition Hide;

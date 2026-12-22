@@ -252,7 +252,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		if (!bHasValidCost && !bIsLeftOut)
 		{
 			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s costs %g (%s), so this search never uses it; a cost must be above 0."),
-				*Action.DebugName.ToString(), Cost, bHasCosts ? TEXT("from the request") : TEXT("its own cost"));
+				*Action.DebugName.ToString(), Cost, Cost != Action.Cost ? TEXT("from the request") : TEXT("its own cost"));
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}

@@ -62,6 +62,11 @@ struct FEcoTestAction : public FEcoAction
 		return FEcoTestActionInstanceData::StaticStruct();
 	}
 
+	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override
+	{
+		return ExtraCost ? ExtraCost(Context) : 0.f;
+	}
+
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
 	{
 		++Calls->Starts;
@@ -99,6 +104,9 @@ struct FEcoTestAction : public FEcoAction
 
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
+
+	/** What it adds to its cost in a search; nothing if unset. */
+	TFunction<float(const FEcoActionCostContext&)> ExtraCost;
 
 	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;

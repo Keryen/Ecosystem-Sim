@@ -8,9 +8,6 @@
 
 namespace
 {
-	/** Distances are in centimetres and Cost Per Distance is per metre. */
-	constexpr double CentimetresPerMetre = 100.0;
-
 	/**
 	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept
 	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
@@ -89,7 +86,6 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 
 	Actions.Reserve(Definitions.Actions.Num());
 	ActionTargetKinds.Reserve(Definitions.Actions.Num());
-	ActionCostsPerDistance.Reserve(Definitions.Actions.Num());
 	for (int32 Index = 0; Index < Definitions.Actions.Num(); ++Index)
 	{
 		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
@@ -97,7 +93,6 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		// Added before the check, so an empty slot keeps its place and planner indices match the creature's actions.
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
 		int32& ActionTargetKind = ActionTargetKinds.Add_GetRef(INDEX_NONE);
-		float& ActionCostPerDistance = ActionCostsPerDistance.Add_GetRef(0.f);
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
@@ -131,20 +126,6 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		if (!Kinds.IsEmpty())
 		{
 			ActionTargetKind = TargetKinds.AddUnique(Kinds);
-		}
-
-		if (Action->CostPerDistance < 0.f)
-		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has a Cost Per Distance of %.2f, below 0, so it counts as 0; a distance can only make an action cost more."), *PlanAction.DebugName.ToString(), Action->CostPerDistance);
-		}
-		else if (Action->CostPerDistance > 0.f && Kinds.IsEmpty())
-		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has a Cost Per Distance but no Target Kinds, so it has no distance to measure and costs its Cost alone; give it Target Kinds, or set Cost Per Distance to 0."), *PlanAction.DebugName.ToString());
-		}
-		else if (Action->CostPerDistance > 0.f)
-		{
-			ActionCostPerDistance = Action->CostPerDistance;
-			bHasDistanceCosts = true;
 		}
 	}
 
@@ -202,10 +183,4 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	}
 
 	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);
-}
-
-float FEcoAgentPlanning::GetActionCost(const FEcoActionIndex Action, const double Distance) const
-{
-	const float Cost = Actions[Action].Cost;
-	return Cost > 0.f ? Cost + ActionCostsPerDistance[Action] * static_cast<float>(Distance / CentimetresPerMetre) : Cost;
 }

@@ -93,6 +93,22 @@ struct ECOSIM_API FEcoActionContext
 	}
 };
 
+/** What an action may read to say what it costs now; the creature cannot be changed through it. */
+struct ECOSIM_API FEcoActionCostContext
+{
+	/** The creature planning. */
+	const FEcoAgentState& State;
+
+	/** The target chosen for the action's Target Kinds; a default handle for an action with none. */
+	FEcoTargetHandle Target;
+
+	/** The straight-line distance from the creature to that target, in centimetres; 0 with no target. */
+	double TargetDistance = 0.0;
+
+	/** Simulation time now, in seconds. */
+	double Now = 0.0;
+};
+
 /**
  * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
@@ -109,6 +125,13 @@ struct ECOSIM_API FEcoAction
 
 	/** Type of the data this action keeps per creature while it runs, or nullptr if it needs none. */
 	virtual const UScriptStruct* GetInstanceDataType() const;
+
+	/**
+	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
+	 * ensure. Asked before each search, so it cannot depend on the plan's other actions. Not asked while the action is
+	 * left out for lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
+	 */
+	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
 
 	/** Called once when the action begins. Return Running to be ticked, or finish at once. */
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const;
@@ -146,7 +169,10 @@ struct ECOSIM_API FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Planning")
 	FGameplayTagContainer EffectsFalse;
 
-	/** How costly the planner considers this action; it prefers the cheapest plan. Must be above 0. */
+	/**
+	 * How costly the planner considers this action; it prefers the cheapest plan. Must be above 0.
+	 * Some action types add to it depending on the situation.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
 	float Cost = 1.f;
 
@@ -159,12 +185,4 @@ struct ECOSIM_API FEcoAction
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
 	FGameplayTagContainer TargetKinds;
-
-	/**
-	 * Cost added per metre between the creature and its chosen target, in a straight line. For an action that travels
-	 * to its target, so the planner prefers a nearer one; leave it at 0 for an action performed at its target, where
-	 * the creature already stands. It chooses between plans for one goal, never between goals. Needs Target Kinds.
-	 */
-	UPROPERTY(EditAnywhere, Category = "Target", meta = (ClampMin = "0"))
-	float CostPerDistance = 0.f;
 };

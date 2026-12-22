@@ -80,6 +80,42 @@ namespace
 		return Targets.IsValidIndex(Set) ? Targets[Set] : FEcoTargetHandle();
 	}
 
+	/** The selection that chose a target for the set of Action's kinds; null if none is chosen or it has no kinds. */
+	const FEcoTargetSelection* FindChosenTarget(const FEcoAgentState& State, const FEcoActionIndex Action)
+	{
+		const int32 Set = State.Planning.ActionTargetKinds[Action];
+		const bool bIsChosen = State.TargetSelections.IsValidIndex(Set) && State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::Chosen;
+		return bIsChosen ? &State.TargetSelections[Set] : nullptr;
+	}
+
+	/**
+	 * What the action at Index adds to its Cost now, working on Chosen (null for one with no target kinds).
+	 * One below 0 is reported and counts as 0. An action the planner cannot use,
+	 * with a Cost of 0 or less or an empty slot, is not asked and adds nothing.
+	 */
+	float AskExtraCost(const FEcoAgentState& State, const FEcoActionIndex Index, const FEcoTargetSelection* const Chosen, const double Now)
+	{
+		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
+		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
+		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
+		if (!Action || PlanAction.Cost <= 0.f)
+		{
+			return 0.f;
+		}
+
+		const FEcoActionCostContext Context{ State, Chosen ? Chosen->Target : FEcoTargetHandle(), Chosen ? Chosen->Distance : 0.0, Now };
+		const float ExtraCost = Action->GetExtraCost(Context);
+		if (ExtraCost < 0.f)
+		{
+			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %.2f, which counts as 0; an extra cost cannot be below 0."), *PlanAction.DebugName.ToString(), ExtraCost);
+			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+			ensureMsgf(false, TEXT("%s"), *Message);
+			return 0.f;
+		}
+
+		return ExtraCost;
+	}
+
 	/**
 	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
 	 * End; its plan is then dropped and the caller must ignore the action's result.
@@ -213,24 +249,23 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Actions = State.Planning.Actions;
 
 	// An action that needs a target is left out unless the last selection for its kinds chose one. A creature with no
-	// target kinds leaves nothing out, so its flags stay empty and allocate nothing. The costs stay empty too unless
-	// distances change them, and the search then uses the actions' own.
-	const bool bHasDistanceCosts = State.Planning.bHasDistanceCosts;
+	// target kinds leaves nothing out, so its flags stay empty and allocate nothing.
+	// The costs are asked once, here, and serve every goal searched.
+	const int32 NumActions = State.Planning.Actions.Num();
+	const bool bNeedsTargets = !State.Planning.TargetKinds.IsEmpty();
 	TArray<bool> LeftOutActions;
+	LeftOutActions.Reserve(bNeedsTargets ? NumActions : 0);
 	TArray<float, TInlineAllocator<32>> Costs;
-	if (!State.Planning.TargetKinds.IsEmpty())
+	for (FEcoActionIndex Action = 0; Action < NumActions; ++Action)
 	{
-		LeftOutActions.Reserve(State.Planning.ActionTargetKinds.Num());
-		for (FEcoActionIndex Action = 0; Action < State.Planning.ActionTargetKinds.Num(); ++Action)
+		const FEcoTargetSelection* const Chosen = FindChosenTarget(State, Action);
+		const bool bIsLeftOut = State.Planning.ActionTargetKinds[Action] != INDEX_NONE && !Chosen;
+		if (bNeedsTargets)
 		{
-			const int32 Set = State.Planning.ActionTargetKinds[Action];
-			const bool bIsChosen = State.TargetSelections.IsValidIndex(Set) && State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::Chosen;
-			LeftOutActions.Add(Set != INDEX_NONE && !bIsChosen);
-			if (bHasDistanceCosts)
-			{
-				Costs.Add(State.Planning.GetActionCost(Action, bIsChosen ? State.TargetSelections[Set].Distance : 0.0));
-			}
+			LeftOutActions.Add(bIsLeftOut);
 		}
+
+		Costs.Add(State.Planning.Actions[Action].Cost + (bIsLeftOut ? 0.f : AskExtraCost(State, Action, Chosen, Now)));
 	}
 
 	Request.LeftOutActions = LeftOutActions;
@@ -268,9 +303,9 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// Not searched again while its facts and left-out actions are those it had no plan with;
-		// once either changes it is, and a plan found may interrupt.
-		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current, LeftOutActions);
+		// Not searched again while nothing that ended its last search without a plan has changed;
+		// once something has it is, and a plan found may interrupt.
+		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current, LeftOutActions, Costs);
 		if (NoPlan.IsSet())
 		{
 			Score.PlanStatus = NoPlan;
@@ -309,14 +344,9 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			return;
 		}
 
-		// Not a failure: the facts and the chosen targets explain it,
-		// so the goal is not discouraged and comes back once either changes.
-		// The memory does not hold the distances, and other ones might let a search that ran out of nodes find a plan,
-		// so with distance costs that ending is not remembered. The others are the same whatever the costs.
-		if (!bHasDistanceCosts || Result.Status != EEcoPlanSearchStatus::NodeLimit)
-		{
-			State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Result.Status);
-		}
+		// Not a failure: the facts, the chosen targets or the costs explain it,
+		// so the goal is not discouraged and comes back once they change.
+		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, LeftOutActions, Costs, Result.Status);
 	}
 
 	// No goal above 0 had a plan. A running plan's goal scores 0 only when it is met, as the plan holds its urgency,

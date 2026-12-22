@@ -726,74 +726,213 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_AtClover, "Fact.Test.Execution.AtClover");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_AtBush, "Fact.Test.Execution.AtBush");
 
-	/** The indices of the actions MakeCreatureWithTwoFoods gives its creature. */
+	/** Makes Action cost 1 more for every 1000 cm to its target, as an action that travels does. */
+	void AddTravelCost(TInstancedStruct<FEcoAction>& Action)
+	{
+		Action.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return static_cast<float>(Context.TargetDistance * 0.001); };
+	}
+
+	/** A selection that chose Target, Distance centimetres away. */
+	FEcoTargetSelection MakeChosen(const FEcoTargetHandle Target, const double Distance)
+	{
+		return { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Target, .Distance = Distance };
+	}
+
+	/** Swallows the ensure an extra cost below 0 raises; the warning, which comes every time, is the one checked. */
+	bool IsNegativeExtraCostEnsure(const FEnsureHandlerArgs& Args)
+	{
+		return FCString::Strstr(Args.Message, TEXT("an extra cost cannot be below 0")) != nullptr;
+	}
+
+	/** The indices of the walks MakeCreatureWithTwoFoods gives its creature. */
 	constexpr FEcoActionIndex GoToCloverIndex = 1;
 	constexpr FEcoActionIndex GoToBushIndex = 3;
 
 	/**
-	 * A hungry creature with two ways to eat, each a walk that costs 1 plus CostPerDistance per metre, then a meal with
-	 * no rate: the clover's costs 1 and the bush's 2. The clover is set 0 and the bush set 1; each meal comes before
-	 * its walk in the list. The creature plans at once with its targets CloverDistance and BushDistance cm away.
+	 * A hungry creature with two ways to eat, each a walk with a cost of 1, plus its travel cost if bTravelCosts, then
+	 * a meal at the same target with its Cost alone: 1 for the clover, 2 for the bush. The clover is set 0 and the bush
+	 * set 1; each meal comes before its walk in the list. It plans at once, its targets the given distances away in cm.
 	 */
-	FEcoAgentState MakeCreatureWithTwoFoods(FEcoTestActionCalls& Calls, const float CostPerDistance, const double CloverDistance, const double BushDistance)
+	FEcoAgentState MakeCreatureWithTwoFoods(FEcoTestActionCalls& Calls, const bool bTravelCosts, const double CloverDistance, const double BushDistance)
 	{
 		TInstancedStruct<FEcoAction> EatClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
 		EatClover.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_AtClover);
 		TInstancedStruct<FEcoAction> GoToClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_AtClover, TAG_ExecutionTest_Plant);
-		GoToClover.GetMutable().CostPerDistance = CostPerDistance;
 		TInstancedStruct<FEcoAction> EatBerries = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Bush);
 		EatBerries.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_AtBush);
 		EatBerries.GetMutable().Cost = 2.f;
 		TInstancedStruct<FEcoAction> GoToBush = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_AtBush, TAG_ExecutionTest_Bush);
-		GoToBush.GetMutable().CostPerDistance = CostPerDistance;
+		if (bTravelCosts)
+		{
+			AddTravelCost(GoToClover);
+			AddTravelCost(GoToBush);
+		}
 
 		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { EatClover, GoToClover, EatBerries, GoToBush });
-		Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover, .Distance = CloverDistance },
-			{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond, .Distance = BushDistance } };
+		Rabbit.TargetSelections = { MakeChosen(TestClover, CloverDistance), MakeChosen(TestPond, BushDistance) };
 		FEcoPlanScratch Scratch;
 		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 		return Rabbit;
 	}
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_DistanceChoosesBetweenPlansForOneGoal, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.DistanceChoosesBetweenPlansForOneGoal", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostChoosesBetweenPlansForOneGoal, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostChoosesBetweenPlansForOneGoal", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_DistanceChoosesBetweenPlansForOneGoal::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ExtraCostChoosesBetweenPlansForOneGoal::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Calls;
 
-	// Clover 1 + 1.5 + 1 = 3.5, bush 1 + 1 + 2 = 4. Counted in centimetres the walks would cost 151 and 101.
-	const FEcoAgentState CloverNearEnough = MakeCreatureWithTwoFoods(Calls, 0.1f, 1500.0, 1000.0);
-	TestEqual(TEXT("At 0.1 per metre, 5 m more cost less than the bush's dearer meal, so it walks to the clover"), CloverNearEnough.RunningPlan.Cursor.GetCurrentAction(), GoToCloverIndex);
+	// Clover 1 + 1.5 + 1 = 3.5, bush 1 + 1 + 2 = 4.
+	const FEcoAgentState CloverNearEnough = MakeCreatureWithTwoFoods(Calls, true, 1500.0, 1000.0);
+	TestEqual(TEXT("The clover is farther, but its longer walk costs less than the bush's dearer meal"), CloverNearEnough.RunningPlan.Cursor.GetCurrentAction(), GoToCloverIndex);
 
 	// Clover 1 + 2.5 + 1 = 4.5, bush still 4.
-	const FEcoAgentState CloverFar = MakeCreatureWithTwoFoods(Calls, 0.1f, 2500.0, 1000.0);
-	TestEqual(TEXT("15 m more cost more than the dearer meal, so it walks to the bush"), CloverFar.RunningPlan.Cursor.GetCurrentAction(), GoToBushIndex);
+	const FEcoAgentState CloverFar = MakeCreatureWithTwoFoods(Calls, true, 2500.0, 1000.0);
+	TestEqual(TEXT("Farther still, the walk costs more than the dearer meal, so it walks to the bush"), CloverFar.RunningPlan.Cursor.GetCurrentAction(), GoToBushIndex);
+
+	const FEcoAgentState NoTravelCosts = MakeCreatureWithTwoFoods(Calls, false, 100000.0, 0.0);
+	TestEqual(TEXT("When no action adds to its cost the cheaper meal wins, however far"), NoTravelCosts.RunningPlan.Cursor.GetCurrentAction(), GoToCloverIndex);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_WithoutRatesDistanceChangesNothing, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.WithoutRatesDistanceChangesNothing", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostCompetesWithAnActionWithoutTarget", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_WithoutRatesDistanceChangesNothing::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Calls;
-	const FEcoAgentState Rabbit = MakeCreatureWithTwoFoods(Calls, 0.f, 100000.0, 0.0);
-	TestEqual(TEXT("With no rate the cheaper meal wins, however far"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), GoToCloverIndex);
+	TInstancedStruct<FEcoAction> ReachClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
+	AddTravelCost(ReachClover);
+	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
+	Forage.GetMutable().Cost = 5.f;
+
+	const auto PlanWithCloverAt = [&](const double Distance)
+	{
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { ReachClover, Forage });
+		Rabbit.TargetSelections = { MakeChosen(TestClover, Distance) };
+		FEcoPlanScratch Scratch;
+		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
+	};
+
+	TestEqual(TEXT("Near clover costs 1 + 3, less than foraging at 5"), PlanWithCloverAt(3000.0), 0);
+	TestEqual(TEXT("Far clover costs 1 + 6, so it forages where it stands"), PlanWithCloverAt(6000.0), 1);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_RatesWithoutSelectionsPlanTheRest, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.RatesWithoutSelectionsPlanTheRest", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostReadsTheSituation, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostReadsTheSituation", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_RatesWithoutSelectionsPlanTheRest::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Parameters)
 {
+	struct FAsked
+	{
+		const FEcoAgentState* State = nullptr;
+		FEcoTargetHandle Target;
+		double TargetDistance = 0.0;
+		double Now = 0.0;
+	};
+	TArray<FAsked> GoToCloverAsked;
+	TArray<FAsked> ForageAsked;
+	const auto Record = [](TArray<FAsked>& Asked)
+	{
+		return [&Asked](const FEcoActionCostContext& Context)
+		{
+			Asked.Add({ &Context.State, Context.Target, Context.TargetDistance, Context.Now });
+			return 0.f;
+		};
+	};
+
+	FEcoTestActionCalls Calls;
+	TInstancedStruct<FEcoAction> Drink = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_AtBush, TAG_ExecutionTest_Water);
+	TInstancedStruct<FEcoAction> GoToClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_AtClover, TAG_ExecutionTest_Plant);
+	GoToClover.GetMutable<FEcoTestAction>().ExtraCost = Record(GoToCloverAsked);
+	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_KnowsFood, 1);
+	Forage.GetMutable<FEcoTestAction>().ExtraCost = Record(ForageAsked);
+	// Nothing reaches either goal, so both are searched. The water is set 0 and the plant set 1.
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { Drink, GoToClover, Forage });
+	Rabbit.TargetSelections = { MakeChosen(TestPond, 300.0), MakeChosen(TestClover, 700.0) };
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 7.0, nullptr);
+
+	if (TestEqual(TEXT("Asked once for the re-score, not once per goal searched"), GoToCloverAsked.Num(), 1))
+	{
+		TestTrue(TEXT("It reads the creature planning"), GoToCloverAsked[0].State == &Rabbit);
+		TestTrue(TEXT("The target chosen for its own set"), GoToCloverAsked[0].Target == TestClover);
+		TestEqual(TEXT("That target's distance in centimetres"), GoToCloverAsked[0].TargetDistance, 700.0);
+		TestEqual(TEXT("And the time"), GoToCloverAsked[0].Now, 7.0);
+	}
+
+	if (TestEqual(TEXT("An action with no target kinds is asked too, as its cost can change for other reasons"), ForageAsked.Num(), 1))
+	{
+		TestFalse(TEXT("It reads no target"), ForageAsked[0].Target.IsSet());
+		TestEqual(TEXT("And no distance"), ForageAsked[0].TargetDistance, 0.0);
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_LeftOutActionIsNotAskedItsExtraCost, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.LeftOutActionIsNotAskedItsExtraCost", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_LeftOutActionIsNotAskedItsExtraCost::RunTest(const FString& Parameters)
+{
+	int32 TimesAsked = 0;
 	FEcoTestActionCalls Calls;
 	TInstancedStruct<FEcoAction> GoToClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
-	GoToClover.GetMutable().CostPerDistance = 0.1f;
-	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { GoToClover, MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1) });
+	GoToClover.GetMutable<FEcoTestAction>().ExtraCost = [&TimesAsked](const FEcoActionCostContext& Context)
+	{
+		++TimesAsked;
+		return 0.f;
+	};
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { GoToClover });
 	FEcoPlanScratch Scratch;
 
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
-	TestEqual(TEXT("Before any selection there is no distance to read: the walk is left out and the action with no target is planned"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	TestEqual(TEXT("Before any selection the action has no target, so it is not asked"), TimesAsked, 0);
+
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
+	TestEqual(TEXT("Nor when the selection chose none"), TimesAsked, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NegativeExtraCostCountsAsZero, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NegativeExtraCostCountsAsZero", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_NegativeExtraCostCountsAsZero::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	TInstancedStruct<FEcoAction> Feast = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
+	Feast.GetMutable().Label = TEXT("Feast");
+	Feast.GetMutable().Cost = 2.f;
+	Feast.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return -1.5f; };
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Feast, MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1) });
+	FEcoPlanScratch Scratch;
+
+	AddExpectedMessagePlain(TEXT("action Feast returned an extra cost of -1.50, which counts as 0; an extra cost cannot be below 0"), ELogVerbosity::Warning);
+	const FEnsureScope Guard(&IsNegativeExtraCostEnsure);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("It costs its 2, not 0.5, so the action that costs 1 is planned"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostNeverMakesAnActionUsable, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostNeverMakesAnActionUsable", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ExtraCostNeverMakesAnActionUsable::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Calls;
+	TInstancedStruct<FEcoAction> Free = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
+	Free.GetMutable().Label = TEXT("Free");
+	Free.GetMutable().Cost = 0.f;
+	Free.GetMutable<FEcoTestAction>().ExtraCost = [](const FEcoActionCostContext& Context) { return 1.f; };
+	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
+	Forage.GetMutable().Cost = 5.f;
+
+	// Reported when the creature is built and at each search; the planner names the cost as the action's own.
+	AddExpectedMessagePlain(TEXT("action Free costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Free costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
+	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { Free, Forage });
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
+	TestEqual(TEXT("A Cost of 0 stays unusable though the action adds 1 to it"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
 	return true;
 }
 
@@ -813,23 +952,25 @@ namespace
 	};
 
 	/**
-	 * Re-scores a creature with Goal and Actions twice, with nothing changed between them. Every action works on a
-	 * chosen plant and adds CostPerDistance per metre to it.
+	 * Re-scores a creature with Goal and Actions twice, its plant 500 cm away and then SecondDistance; nothing else
+	 * changes. Every action works on that plant and has a travel cost.
 	 */
-	FTwoRescores RescoreTwice(const FEcoGoalDefinition& Goal, TArray<TInstancedStruct<FEcoAction>> Actions, const float CostPerDistance)
+	FTwoRescores RescoreTwice(const FEcoGoalDefinition& Goal, TArray<TInstancedStruct<FEcoAction>> Actions, const double SecondDistance)
 	{
 		for (TInstancedStruct<FEcoAction>& Action : Actions)
 		{
 			Action.GetMutable().TargetKinds = FGameplayTagContainer(TAG_ExecutionTest_Plant);
-			Action.GetMutable().CostPerDistance = CostPerDistance;
+			AddTravelCost(Action);
 		}
 
 		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ Goal }, MoveTemp(Actions));
-		Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover, .Distance = 500.0 } };
+		Rabbit.TargetSelections = { MakeChosen(TestClover, 500.0) };
 		FEcoPlanScratch Scratch;
 		FTwoRescores Result;
 		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 		Result.FirstStatus = GetPlanStatus(Rabbit, 0);
+
+		Rabbit.TargetSelections = { MakeChosen(TestClover, SecondDistance) };
 		EcoGoals::UpdateIfDue(Rabbit, 1.0);
 		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 		Result.SecondSkip = GetSkip(Rabbit, 0);
@@ -837,9 +978,9 @@ namespace
 	}
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NodeLimitWithDistanceCostsIsSearchedAgain, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NodeLimitWithDistanceCostsIsSearchedAgain", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NodeLimitIsSearchedAgainOnceCostsChange, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NodeLimitIsSearchedAgainOnceCostsChange", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_NodeLimitWithDistanceCostsIsSearchedAgain::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_NodeLimitIsSearchedAgainOnceCostsChange::RunTest(const FString& Parameters)
 {
 	// Ten facts are wanted and nothing makes the last. The other nine can be made in any order,
 	// which gives more states within the depth limit than the node limit allows.
@@ -852,26 +993,25 @@ bool FEcoPlanExecutionTest_NodeLimitWithDistanceCostsIsSearchedAgain::RunTest(co
 		Actions.Add(MakeActionMaking(Calls, GetNumberedFact(Number), 1));
 	}
 
-	const FTwoRescores WithDistances = RescoreTwice(Goal, Actions, 0.1f);
-	TestTrue(TEXT("The search runs out of nodes"), WithDistances.FirstStatus == TOptional(EEcoPlanSearchStatus::NodeLimit));
-	TestTrue(TEXT("Other distances might let it find a plan, so the next re-score searches again"), WithDistances.SecondSkip == EEcoGoalSkip::None);
+	const FTwoRescores StoodStill = RescoreTwice(Goal, Actions, 500.0);
+	TestTrue(TEXT("The search runs out of nodes"), StoodStill.FirstStatus == TOptional(EEcoPlanSearchStatus::NodeLimit));
+	TestTrue(TEXT("The same costs would end the same way, so it is remembered"), StoodStill.SecondSkip == EEcoGoalSkip::NothingChanged);
 
-	const FTwoRescores WithoutDistances = RescoreTwice(Goal, Actions, 0.f);
-	TestTrue(TEXT("With no rate the same search runs out too"), WithoutDistances.FirstStatus == TOptional(EEcoPlanSearchStatus::NodeLimit));
-	TestTrue(TEXT("The same costs would end the same way, so it is remembered"), WithoutDistances.SecondSkip == EEcoGoalSkip::NothingChanged);
+	const FTwoRescores Moved = RescoreTwice(Goal, Actions, 400.0);
+	TestTrue(TEXT("Other costs might let it find a plan, so it is searched again"), Moved.SecondSkip == EEcoGoalSkip::None);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_OtherEndingsAreRememberedWithDistanceCosts, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.OtherEndingsAreRememberedWithDistanceCosts", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_OtherEndingsAreRememberedWhateverTheCosts, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.OtherEndingsAreRememberedWhateverTheCosts", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_OtherEndingsAreRememberedWithDistanceCosts::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_OtherEndingsAreRememberedWhateverTheCosts::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Calls;
 	const FEcoGoalDefinition Goal = MakeGoal(GetNumberedFact(0), 1.f);
 
-	const FTwoRescores NoPlan = RescoreTwice(Goal, { MakeActionMaking(Calls, GetNumberedFact(1), 1) }, 0.1f);
+	const FTwoRescores NoPlan = RescoreTwice(Goal, { MakeActionMaking(Calls, GetNumberedFact(1), 1) }, 400.0);
 	TestTrue(TEXT("Nothing makes the wanted fact, so there is no plan"), NoPlan.FirstStatus == TOptional(EEcoPlanSearchStatus::NoPlan));
-	TestTrue(TEXT("No distance changes that, so it is remembered"), NoPlan.SecondSkip == EEcoGoalSkip::NothingChanged);
+	TestTrue(TEXT("No cost changes that, so it is remembered"), NoPlan.SecondSkip == EEcoGoalSkip::NothingChanged);
 
 	// Each action needs the fact the next one makes, so the only plan has nine actions, one more than the depth limit.
 	TArray<TInstancedStruct<FEcoAction>> Chain;
@@ -886,9 +1026,9 @@ bool FEcoPlanExecutionTest_OtherEndingsAreRememberedWithDistanceCosts::RunTest(c
 		Chain.Add(Action);
 	}
 
-	const FTwoRescores DepthLimit = RescoreTwice(Goal, Chain, 0.1f);
+	const FTwoRescores DepthLimit = RescoreTwice(Goal, Chain, 400.0);
 	TestTrue(TEXT("The only plan is too long"), DepthLimit.FirstStatus == TOptional(EEcoPlanSearchStatus::DepthLimit));
-	TestTrue(TEXT("No distance makes it shorter, so it is remembered"), DepthLimit.SecondSkip == EEcoGoalSkip::NothingChanged);
+	TestTrue(TEXT("No cost makes it shorter, so it is remembered"), DepthLimit.SecondSkip == EEcoGoalSkip::NothingChanged);
 	return true;
 }
 

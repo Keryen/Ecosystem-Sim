@@ -1,6 +1,8 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoGoalSelection.h"
+
+#include "Algo/Compare.h"
 #include "EcoAgentState.h"
 #include "EcoGoalDefinition.h"
 #include "Math/UnrealMathUtility.h"
@@ -62,7 +64,8 @@ bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const 
 	return LastFailureTimes.IsValidIndex(Goal) && LastFailureTimes[Goal] + Settings.EvaluationSeconds > Now;
 }
 
-void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const EEcoPlanSearchStatus Status)
+void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
+	const EEcoPlanSearchStatus Status)
 {
 	if (Goal < 0)
 	{
@@ -74,13 +77,22 @@ void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts,
 		NoPlanSearches.SetNum(Goal + 1);
 	}
 
-	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Status = Status };
+	// No cost changes whether the other endings find a plan, so only a search that ran out of nodes keeps them.
+	const bool bCostsMatter = Status == EEcoPlanSearchStatus::NodeLimit;
+	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Costs = bCostsMatter ? TArray<float>(Costs) : TArray<float>(), .Status = Status };
 }
 
-TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions) const
+TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const
 {
-	const bool bSameSearch = NoPlanSearches.IsValidIndex(Goal) && NoPlanSearches[Goal].Facts == Facts && NoPlanSearches[Goal].LeftOutActions == LeftOutActions;
-	return bSameSearch ? NoPlanSearches[Goal].Status : TOptional<EEcoPlanSearchStatus>();
+	if (!NoPlanSearches.IsValidIndex(Goal))
+	{
+		return {};
+	}
+
+	const FNoPlanSearch& Last = NoPlanSearches[Goal];
+	const bool bSameCosts = Last.Status != TOptional(EEcoPlanSearchStatus::NodeLimit) || Algo::Compare(Last.Costs, Costs);
+	const bool bSameSearch = Last.Facts == Facts && Last.LeftOutActions == LeftOutActions && bSameCosts;
+	return bSameSearch ? Last.Status : TOptional<EEcoPlanSearchStatus>();
 }
 
 void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,

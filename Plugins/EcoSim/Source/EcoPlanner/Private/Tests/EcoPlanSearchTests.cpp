@@ -1246,6 +1246,14 @@ bool FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable::RunTest(const FString&
 	Request.Costs = NegativeRiver;
 	const FEcoPlanResult Negative = EcoPlanner::Plan(Request);
 	TestEqual(TEXT("And so does a negative one"), EcoPlannerTests::PlanNames(Negative, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	// A caller that passes every action's own cost unchanged is not the one to fix.
+	const TArray<FEcoPlanAction> FreeActions = { { .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 0.f }, Actions[1] };
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
+	Request.Actions = FreeActions;
+	Request.Costs = FreeRiver;
+	const FEcoPlanResult OwnCost = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("A request repeating the action's own cost of 0 leaves it unusable"), EcoPlannerTests::PlanNames(OwnCost, FreeActions), FString(TEXT("DrinkFromPuddle")));
 	return true;
 }
 
