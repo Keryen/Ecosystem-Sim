@@ -294,7 +294,7 @@ bool FEcoTargetSelectionTest_ChoosesTheNearestOfTheKind::RunTest(const FString& 
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
 
 	TestTrue(TEXT("The selection says a target was chosen"), Selection.Outcome == EEcoTargetSelectionOutcome::Chosen);
-	TestTrue(TEXT("The nearest plant is chosen, not the nearer pond of another kind"), Selection.Target == Dandelion);
+	TestTrue(TEXT("The nearest plant is chosen, not the nearer pond of another kind"), Selection.TargetHandle == Dandelion);
 	TestEqual(TEXT("At its straight-line distance"), Selection.Distance, 300.0);
 	TestEqual(TEXT("With no reason"), Selection.FailureReason, FName());
 	TestEqual(TEXT("Only the chosen one was tested, since it was reachable"), Selection.ReachTests, 1);
@@ -311,10 +311,10 @@ bool FEcoTargetSelectionTest_KindsUnderTheKindCount::RunTest(const FString& Para
 	const FEcoTargetHandle Plant = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	TestTrue(TEXT("Asking for clover finds only clover, not the nearer plant of the parent kind"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Clover.GetTag()), *Legs, TestRange).Target == Clover);
+	TestTrue(TEXT("Asking for clover finds only clover, not the nearer plant of the parent kind"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Clover.GetTag()), *Legs, TestRange).TargetHandle == Clover);
 
 	Targets.Remove(Plant);
-	TestTrue(TEXT("Asking for a plant finds clover, a kind under it"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).Target == Clover);
+	TestTrue(TEXT("Asking for a plant finds clover, a kind under it"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).TargetHandle == Clover);
 	return true;
 }
 
@@ -328,7 +328,7 @@ bool FEcoTargetSelectionTest_EqualDistancesGoToTheLowerSlot::RunTest(const FStri
 	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-400.0, 0.0, 0.0) });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	TestTrue(TEXT("Of two plants at the same distance, the one in the lower slot wins, so the same state gives the same choice"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).Target == East);
+	TestTrue(TEXT("Of two plants at the same distance, the one in the lower slot wins, so the same state gives the same choice"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).TargetHandle == East);
 	return true;
 }
 
@@ -342,7 +342,7 @@ bool FEcoTargetSelectionTest_RemovedTargetsAreNotChosen::RunTest(const FString& 
 	Targets.Remove(Eaten);
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	TestTrue(TEXT("A removed target is not chosen, even where it was nearest"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).Target == Farther);
+	TestTrue(TEXT("A removed target is not chosen, even where it was nearest"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange).TargetHandle == Farther);
 	return true;
 }
 
@@ -356,7 +356,7 @@ bool FEcoTargetSelectionTest_NoLocationSaysWhy::RunTest(const FString& Parameter
 
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
 
-	TestFalse(TEXT("A creature whose locomotion cannot say where it stands chooses nothing"), Selection.Target.IsSet());
+	TestFalse(TEXT("A creature whose locomotion cannot say where it stands chooses nothing"), Selection.TargetHandle.IsSet());
 	TestTrue(TEXT("Ending with NoLocation"), Selection.Outcome == EEcoTargetSelectionOutcome::NoLocation);
 	TestEqual(TEXT("Saying why"), Selection.FailureReason, EcoTargetFailure::NoLocation);
 	TestEqual(TEXT("Without testing any target"), Selection.ReachTests, 0);
@@ -374,16 +374,16 @@ bool FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount::RunTest(const F
 	Legs->Location = FVector(-1000.0, 0.0, 0.0);
 
 	const FEcoTargetSelection Far = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, 1000.f);
-	TestFalse(TEXT("A plant 25 m away and one exactly at the range's edge are both out of a 10 m range"), Far.Target.IsSet());
+	TestFalse(TEXT("A plant 25 m away and one exactly at the range's edge are both out of a 10 m range"), Far.TargetHandle.IsSet());
 	TestTrue(TEXT("Ending with NoneInRange"), Far.Outcome == EEcoTargetSelectionOutcome::NoneInRange);
 	TestEqual(TEXT("Saying none is in range"), Far.FailureReason, EcoTargetFailure::NoneInRange);
 	TestEqual(TEXT("With the nearest one's distance, to show against the range"), Far.NearestOutOfRange, 1000.0);
-	TestTrue(TEXT("And which target it is, the nearer of the two"), Far.NearestOutOfRangeTarget == AtEdge);
+	TestTrue(TEXT("And which target it is, the nearer of the two"), Far.NearestOutOfRangeHandle == AtEdge);
 	TestEqual(TEXT("Without testing any"), Far.ReachTests, 0);
 
 	const FEcoTargetHandle JustInside = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-1.0, 0.0, 0.0) });
 	const FEcoTargetSelection Near = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, 1000.f);
-	TestTrue(TEXT("A plant 1 cm inside the range's edge is chosen"), Near.Target == JustInside);
+	TestTrue(TEXT("A plant 1 cm inside the range's edge is chosen"), Near.TargetHandle == JustInside);
 	TestEqual(TEXT("At 999 cm"), Near.Distance, 999.0);
 	Targets.Remove(JustInside);
 
@@ -407,7 +407,7 @@ bool FEcoTargetSelectionTest_UnreachableTargetsAreSkippedNearestFirst::RunTest(c
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
 
 	TestTrue(TEXT("A target is chosen past the unreachable ones"), Selection.Outcome == EEcoTargetSelectionOutcome::Chosen);
-	TestTrue(TEXT("The nearest reachable plant is chosen"), Selection.Target == Reachable);
+	TestTrue(TEXT("The nearest reachable plant is chosen"), Selection.TargetHandle == Reachable);
 	TestTrue(TEXT("Each was tested nearest first, until one was reachable"), Legs->ReachQueries == TArray<FVector>{ FVector(100.0, 0.0, 0.0), FVector(200.0, 0.0, 0.0), FVector(300.0, 0.0, 0.0) });
 	TestEqual(TEXT("Three tests"), Selection.ReachTests, 3);
 	return true;
@@ -426,10 +426,10 @@ bool FEcoTargetSelectionTest_NoneReachableKeepsTheNearest::RunTest(const FString
 
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
 
-	TestFalse(TEXT("With no plant reachable, none is chosen"), Selection.Target.IsSet());
+	TestFalse(TEXT("With no plant reachable, none is chosen"), Selection.TargetHandle.IsSet());
 	TestTrue(TEXT("Ending with NoneReachable"), Selection.Outcome == EEcoTargetSelectionOutcome::NoneReachable);
 	TestEqual(TEXT("Saying none is reachable"), Selection.FailureReason, EcoTargetFailure::NoneReachable);
-	TestTrue(TEXT("Keeping the nearest, for the debugger"), Selection.NearestUnreachable == Nearest);
+	TestTrue(TEXT("Keeping the nearest, for the debugger"), Selection.NearestUnreachableHandle == Nearest);
 	TestEqual(TEXT("With its own reason"), Selection.NearestUnreachableReason, FName(TEXT("TargetOffNavMesh")));
 	TestEqual(TEXT("Both were tested"), Selection.ReachTests, 2);
 	return true;
@@ -447,7 +447,7 @@ bool FEcoTargetSelectionTest_CannotTellStopsTesting::RunTest(const FString& Para
 
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, TestRange);
 
-	TestFalse(TEXT("When the creature cannot test any target, none is chosen"), Selection.Target.IsSet());
+	TestFalse(TEXT("When the creature cannot test any target, none is chosen"), Selection.TargetHandle.IsSet());
 	TestTrue(TEXT("Ending with CannotTell, which a caller can tell from the reason alone"), Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell);
 	TestEqual(TEXT("With the locomotion's reason"), Selection.FailureReason, FName(TEXT("OffNavMesh")));
 	TestEqual(TEXT("After one test, not one per target"), Selection.ReachTests, 1);
@@ -533,10 +533,10 @@ bool FEcoTargetSelectionTest_ASetFindsTheNearestOfAnyOfItsKinds::RunTest(const F
 	WaterOrPlant.AddTag(TAG_TargetTest_Plant);
 
 	TestTrue(TEXT("The nearest target of any kind in the set, or under one of them, wins; a nearer kind outside the set does not count"),
-		Targets.Select(WaterOrPlant, *Legs, TestRange).Target == Clover);
+		Targets.Select(WaterOrPlant, *Legs, TestRange).TargetHandle == Clover);
 
 	Targets.Remove(Clover);
-	TestTrue(TEXT("Without the clover, the pond of the set's other kind is chosen"), Targets.Select(WaterOrPlant, *Legs, TestRange).Target == Pond);
+	TestTrue(TEXT("Without the clover, the pond of the set's other kind is chosen"), Targets.Select(WaterOrPlant, *Legs, TestRange).TargetHandle == Pond);
 	return true;
 }
 
@@ -676,7 +676,7 @@ bool FEcoTargetAgentTest_CreatureSelectsWithTheWholeSet::RunTest(const FString& 
 
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("The creature selects with every kind of the set, so the clover under its second kind is chosen"),
-		Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Target == Clover);
+		Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].TargetHandle == Clover);
 	return true;
 }
 
@@ -724,19 +724,19 @@ bool FEcoTargetAgentTest_SelectsEachKindAtARescore::RunTest(const FString& Param
 		return false;
 	}
 
-	TestTrue(TEXT("The plant kind finds the clover under it"), Rabbit.TargetSelections[0].Target == Clover);
+	TestTrue(TEXT("The plant kind finds the clover under it"), Rabbit.TargetSelections[0].TargetHandle == Clover);
 	TestEqual(TEXT("At its distance"), Rabbit.TargetSelections[0].Distance, 300.0);
-	TestTrue(TEXT("The water kind finds the pond"), Rabbit.TargetSelections[1].Target == Pond);
+	TestTrue(TEXT("The water kind finds the pond"), Rabbit.TargetSelections[1].TargetHandle == Pond);
 
 	// Between re-scores nothing is selected, so a nearer plant waits for the next one.
 	const FEcoTargetHandle Nearer = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
 	const int32 TestsBefore = Legs->ReachQueries.Num();
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.1, TargetTestFrame, nullptr, &Targets);
 	TestEqual(TEXT("No reach test between re-scores"), Legs->ReachQueries.Num(), TestsBefore);
-	TestTrue(TEXT("The selection stays until the next re-score"), Rabbit.TargetSelections[0].Target == Clover);
+	TestTrue(TEXT("The selection stays until the next re-score"), Rabbit.TargetSelections[0].TargetHandle == Clover);
 
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("The next re-score finds the nearer plant"), Rabbit.TargetSelections[0].Target == Nearer);
+	TestTrue(TEXT("The next re-score finds the nearer plant"), Rabbit.TargetSelections[0].TargetHandle == Nearer);
 	return true;
 }
 
@@ -816,7 +816,7 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	Legs->ReachAnswers.Empty();
 	const double Landing = Interval + 0.1;
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("Once it can tell, the plant is chosen"), Rabbit.TargetSelections[0].Target == Plant);
+	TestTrue(TEXT("Once it can tell, the plant is chosen"), Rabbit.TargetSelections[0].TargetHandle == Plant);
 	TestEqual(TEXT("The changed outcome re-scores at once"), Rabbit.NextEvaluationTime, Landing + Interval);
 	TestEqual(TEXT("Reusing that selection rather than testing again"), Legs->ReachQueries.Num(), 4);
 
@@ -847,7 +847,7 @@ bool FEcoTargetAgentTest_SubsystemSelectsFromItsTargets::RunTest(const FString& 
 
 	State->NextEvaluationTime = 0.0;
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
-	TestTrue(TEXT("The subsystem's update selects from the subsystem's own targets"), State->TargetSelections.Num() == 1 && State->TargetSelections[0].Target == Plant);
+	TestTrue(TEXT("The subsystem's update selects from the subsystem's own targets"), State->TargetSelections.Num() == 1 && State->TargetSelections[0].TargetHandle == Plant);
 	return true;
 }
 
@@ -910,11 +910,11 @@ bool FEcoTargetAgentTest_SenseRangeReachesTheCreature::RunTest(const FString& Pa
 	}
 
 	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
-	UEcoAgentComponent* const Agent = NewObject<UEcoAgentComponent>(Rabbit);
-	Agent->SenseRange = 500.f;
-	Agent->RegisterComponent();
+	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(Rabbit);
+	AgentComponent->SenseRange = 500.f;
+	AgentComponent->RegisterComponent();
 
-	const FEcoAgentState* const State = Simulation->FindAgent(Agent->GetAgentHandle());
+	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
 	TestTrue(TEXT("The component's Sense Range is the creature's"), State && State->Definitions.SenseRange == 500.f);
 	return true;
 }
@@ -940,7 +940,7 @@ bool FEcoTargetAgentTest_RootKindIsAnyTarget::RunTest(const FString& Parameters)
 	FEcoPlanScratch Scratch;
 
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("The root kind is accepted silently and chooses the nearest target of any kind"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Target == Pond);
+	TestTrue(TEXT("The root kind is accepted silently and chooses the nearest target of any kind"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].TargetHandle == Pond);
 	return true;
 }
 
@@ -1080,8 +1080,8 @@ bool FEcoTargetAgentTest_LostTargetReplansInTheSameUpdate::RunTest(const FString
 	FEcoTargetHandle StartRead;
 	FEcoTargetHandle EndRead;
 	FEcoTestAction EatPlant = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
-	EatPlant.OnStart = [&StartRead](FEcoActionContext& Context) { StartRead = Context.Target; };
-	EatPlant.OnEnd = [&EndRead](FEcoActionContext& Context) { EndRead = Context.Target; };
+	EatPlant.OnStart = [&StartRead](FEcoActionContext& Context) { StartRead = Context.TargetHandle; };
+	EatPlant.OnEnd = [&EndRead](FEcoActionContext& Context) { EndRead = Context.TargetHandle; };
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatPlant }, { TAG_TargetTest_Fed });
 	FEcoPlanScratch Scratch;
@@ -1096,7 +1096,7 @@ bool FEcoTargetAgentTest_LostTargetReplansInTheSameUpdate::RunTest(const FString
 	TestEqual(TEXT("The action is not ticked once its target is gone"), Calls.Ticks, 1);
 	TestTrue(TEXT("It ends once, as aborted"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("Its End still reads the handle it worked with"), EndRead == Near);
-	TestTrue(TEXT("In the same update, before its re-score was due, a new plan holds the far plant"), Rabbit.RunningPlan.Targets.Num() == 1 && Rabbit.RunningPlan.Targets[0] == Far);
+	TestTrue(TEXT("In the same update, before its re-score was due, a new plan holds the far plant"), Rabbit.RunningPlan.TargetHandles.Num() == 1 && Rabbit.RunningPlan.TargetHandles[0] == Far);
 	TestEqual(TEXT("The goal is not discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 0.3, Rabbit.Definitions.GoalSelection), 1.f);
 	TestEqual(TEXT("Nothing counts as failed"), Rabbit.GoalMemory.LastPlanFailure.Goal, static_cast<int32>(INDEX_NONE));
 	const FEcoLostTarget& Lost = Rabbit.GoalMemory.LastLostTarget;
@@ -1155,7 +1155,7 @@ bool FEcoTargetAgentTest_LostTargetWithNoOtherLeavesTheGoalReady::RunTest(const 
 	const FEcoTargetHandle Grown = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(200.0, 0.0, 0.0) });
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("Once a plant grows, eating interrupts at the next re-score, as a goal that failed could not"),
-		Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.Targets.Num() == 1 && Rabbit.RunningPlan.Targets[0] == Grown);
+		Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.TargetHandles.Num() == 1 && Rabbit.RunningPlan.TargetHandles[0] == Grown);
 	return true;
 }
 
@@ -1242,7 +1242,7 @@ bool FEcoTargetAgentTest_ActionMayUseUpItsTarget::RunTest(const FString& Paramet
 {
 	const auto RemoveOwnTarget = [](FEcoTargetList& Targets)
 	{
-		return [&Targets](FEcoActionContext& Context) { Targets.Remove(Context.Target); };
+		return [&Targets](FEcoActionContext& Context) { Targets.Remove(Context.TargetHandle); };
 	};
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoPlanScratch Scratch;
@@ -1276,7 +1276,7 @@ bool FEcoTargetAgentTest_ActionMayUseUpItsTarget::RunTest(const FString& Paramet
 
 		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
 		TestTrue(TEXT("At the next update it is aborted, without another tick"), Calls.Ticks == 0 && Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
-		TestTrue(TEXT("And the creature goes for the next plant, its goal not held back"), Rabbit.RunningPlan.Targets.Num() == 1 && Rabbit.RunningPlan.Targets[0] == Next
+		TestTrue(TEXT("And the creature goes for the next plant, its goal not held back"), Rabbit.RunningPlan.TargetHandles.Num() == 1 && Rabbit.RunningPlan.TargetHandles[0] == Next
 			&& !Rabbit.GoalMemory.IsDiscouraged(0, 0.2, Rabbit.Definitions.GoalSelection));
 	}
 
@@ -1315,13 +1315,13 @@ bool FEcoTargetAgentTest_DestroyedActorIsALostTarget::RunTest(const FString& Par
 	State->NextEvaluationTime = 0.0;
 	TestWorld.World->Tick(LEVELTICK_All, 0.1f);
 	TestWorld.World->Tick(LEVELTICK_All, 0.1f);
-	TestTrue(TEXT("The creature eats the nearer plant"), Calls.Starts == 1 && State->RunningPlan.Targets.Num() == 1 && State->RunningPlan.Targets[0] == CloverTarget->GetTargetHandle());
+	TestTrue(TEXT("The creature eats the nearer plant"), Calls.Starts == 1 && State->RunningPlan.TargetHandles.Num() == 1 && State->RunningPlan.TargetHandles[0] == CloverTarget->GetTargetHandle());
 
 	Clover->Destroy();
 	TestWorld.World->Tick(LEVELTICK_All, 0.1f);
 	TestTrue(TEXT("Once its actor is destroyed, the action ends once, as aborted"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("Its End gets the subsystem, to release what it holds"), SimulationAtEnd == Simulation);
-	TestTrue(TEXT("The new plan holds the other plant"), State->RunningPlan.Targets.Num() == 1 && State->RunningPlan.Targets[0] == Other);
+	TestTrue(TEXT("The new plan holds the other plant"), State->RunningPlan.TargetHandles.Num() == 1 && State->RunningPlan.TargetHandles[0] == Other);
 	return true;
 }
 

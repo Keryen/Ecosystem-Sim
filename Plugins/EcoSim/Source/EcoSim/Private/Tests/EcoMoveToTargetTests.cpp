@@ -91,7 +91,7 @@ bool FEcoMoveToTargetTest_ANewTargetGetsANewMove::RunTest(const FString& Paramet
 	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
 	GoToFood.Start(Context);
 
-	Context.Target = Dandelion;
+	Context.TargetHandle = Dandelion;
 	TestTrue(TEXT("Given another target on its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
 	if (!TestEqual(TEXT("And orders a second move"), Legs->Requests.Num(), 2))
 	{
@@ -399,7 +399,7 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
 	if (TestTrue(TEXT("The creature still knows the plant it walked to"), State && State->TargetSelections.Num() == 1))
 	{
-		FEcoActionContext Context{ *State, Data, Simulation, World.GetTimeSeconds(), Legs, State->TargetSelections[0].Target };
+		FEcoActionContext Context{ *State, Data, Simulation, World.GetTimeSeconds(), Legs, State->TargetSelections[0].TargetHandle };
 		TestTrue(TEXT("A creature already at its target succeeds at once"), GoToFood.Start(Context).Status == EEcoActionStatus::Succeeded);
 	}
 

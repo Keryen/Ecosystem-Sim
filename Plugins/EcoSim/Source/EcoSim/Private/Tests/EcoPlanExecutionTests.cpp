@@ -609,28 +609,28 @@ bool FEcoPlanExecutionTest_PlanKeepsTheTargetsItWasMadeWith::RunTest(const FStri
 	// Water is set 0, which the Fed plan does not use; the plant is set 1.
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) },
 		{ MakeTargetedActionMaking(Drink, TAG_ExecutionTest_Hydrated, TAG_ExecutionTest_Water), MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) });
-	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	FEcoPlanScratch Scratch;
 
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
-	if (!TestEqual(TEXT("The plan holds one target per set"), Rabbit.RunningPlan.Targets.Num(), 2))
+	if (!TestEqual(TEXT("The plan holds one target per set"), Rabbit.RunningPlan.TargetHandles.Num(), 2))
 	{
 		return false;
 	}
 
-	TestFalse(TEXT("The water's set is not used by the plan, so it holds no target"), Rabbit.RunningPlan.Targets[0].IsSet());
-	TestTrue(TEXT("The plan holds the clover chosen when it was made"), Rabbit.RunningPlan.Targets[1] == TestClover);
+	TestFalse(TEXT("The water's set is not used by the plan, so it holds no target"), Rabbit.RunningPlan.TargetHandles[0].IsSet());
+	TestTrue(TEXT("The plan holds the clover chosen when it was made"), Rabbit.RunningPlan.TargetHandles[1] == TestClover);
 
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr, nullptr);
-	Rabbit.TargetSelections[1].Target = TestNearerClover;
+	Rabbit.TargetSelections[1].TargetHandle = TestNearerClover;
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
-	TestTrue(TEXT("A later selection does not move the running plan's target"), Rabbit.RunningPlan.Targets[1] == TestClover);
+	TestTrue(TEXT("A later selection does not move the running plan's target"), Rabbit.RunningPlan.TargetHandles[1] == TestClover);
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), true);
 	EcoGoals::UpdateIfDue(Rabbit, 2.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);
-	TestEqual(TEXT("Fed became true another way, so the plan is dropped with its targets"), Rabbit.RunningPlan.Targets.Num(), 0);
+	TestEqual(TEXT("Fed became true another way, so the plan is dropped with its targets"), Rabbit.RunningPlan.TargetHandles.Num(), 0);
 	return true;
 }
 
@@ -644,13 +644,13 @@ bool FEcoPlanExecutionTest_ActionReadsItsOwnTarget::RunTest(const FString& Param
 	FEcoTargetHandle EatRead;
 
 	TInstancedStruct<FEcoAction> SniffAction = MakeActionMaking(Sniff, TAG_ExecutionTest_KnowsFood, 0);
-	SniffAction.GetMutable<FEcoTestAction>().OnStart = [&SniffRead](FEcoActionContext& Context) { SniffRead = Context.Target; };
+	SniffAction.GetMutable<FEcoTestAction>().OnStart = [&SniffRead](FEcoActionContext& Context) { SniffRead = Context.TargetHandle; };
 	TInstancedStruct<FEcoAction> EatAction = MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
 	EatAction.GetMutable().PreconditionsTrue.AddTag(TAG_ExecutionTest_KnowsFood);
-	EatAction.GetMutable<FEcoTestAction>().OnStart = [&EatRead](FEcoActionContext& Context) { EatRead = Context.Target; };
+	EatAction.GetMutable<FEcoTestAction>().OnStart = [&EatRead](FEcoActionContext& Context) { EatRead = Context.TargetHandle; };
 	// Eat is named first, so the plan's steps run the actions in the other order: [1, 0].
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { EatAction, SniffAction });
-	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	FEcoPlanScratch Scratch;
 
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
@@ -672,23 +672,23 @@ bool FEcoPlanExecutionTest_AbortedActionEndsWithItsOwnTarget::RunTest(const FStr
 
 	TInstancedStruct<FEcoAction> DrinkAction = MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10);
 	DrinkAction.GetMutable().TargetKinds = FGameplayTagContainer(TAG_ExecutionTest_Water);
-	DrinkAction.GetMutable<FEcoTestAction>().OnEnd = [&DrinkEndRead](FEcoActionContext& Context) { DrinkEndRead = Context.Target; };
+	DrinkAction.GetMutable<FEcoTestAction>().OnEnd = [&DrinkEndRead](FEcoActionContext& Context) { DrinkEndRead = Context.TargetHandle; };
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 2.f) },
 		{ DrinkAction, MakeTargetedActionMaking(EatClover, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant) }, FGameplayTagContainer(TAG_ExecutionTest_Fed));
-	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = TestClover } };
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr, nullptr);
 
 	// A later selection finds another pond; the running Drink keeps the one its plan was made with.
-	Rabbit.TargetSelections[0].Target = TestOtherPond;
+	Rabbit.TargetSelections[0].TargetHandle = TestOtherPond;
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Fed), false);
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr);
 
 	TestTrue(TEXT("The Fed goal's plan aborts the running Drink"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("Its End still reads the pond of the plan it belonged to"), DrinkEndRead == TestPond);
-	TestTrue(TEXT("Then the new plan holds the clover, and not the old plan's pond"), Rabbit.RunningPlan.Targets.Num() == 2 && !Rabbit.RunningPlan.Targets[0].IsSet() && Rabbit.RunningPlan.Targets[1] == TestClover);
+	TestTrue(TEXT("Then the new plan holds the clover, and not the old plan's pond"), Rabbit.RunningPlan.TargetHandles.Num() == 2 && !Rabbit.RunningPlan.TargetHandles[0].IsSet() && Rabbit.RunningPlan.TargetHandles[1] == TestClover);
 	return true;
 }
 
@@ -736,7 +736,7 @@ namespace
 	/** A selection that chose Target, Distance centimetres away. */
 	FEcoTargetSelection MakeChosen(const FEcoTargetHandle Target, const double Distance)
 	{
-		return { .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Target, .Distance = Distance };
+		return { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Target, .Distance = Distance };
 	}
 
 	/** Swallows the ensure an extra cost below 0 raises; the warning, which comes every time, is the one checked. */
@@ -867,7 +867,7 @@ bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Pa
 	struct FAsked
 	{
 		const FEcoAgentState* State = nullptr;
-		FEcoTargetHandle Target;
+		FEcoTargetHandle TargetHandle;
 		double TargetDistance = 0.0;
 		double Now = 0.0;
 	};
@@ -877,7 +877,7 @@ bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Pa
 	{
 		return [&Asked](const FEcoActionCostContext& Context)
 		{
-			Asked.Add({ &Context.State, Context.Target, Context.TargetDistance, Context.Now });
+			Asked.Add({ &Context.State, Context.TargetHandle, Context.TargetDistance, Context.Now });
 			return 0.f;
 		};
 	};
@@ -897,14 +897,14 @@ bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Pa
 	if (TestEqual(TEXT("Asked once for the re-score, not once per goal searched"), GoToCloverAsked.Num(), 1))
 	{
 		TestTrue(TEXT("It reads the creature planning"), GoToCloverAsked[0].State == &Rabbit);
-		TestTrue(TEXT("The target chosen for its own set"), GoToCloverAsked[0].Target == TestClover);
+		TestTrue(TEXT("The target chosen for its own set"), GoToCloverAsked[0].TargetHandle == TestClover);
 		TestEqual(TEXT("That target's distance in centimetres"), GoToCloverAsked[0].TargetDistance, 700.0);
 		TestEqual(TEXT("And the time"), GoToCloverAsked[0].Now, 7.0);
 	}
 
 	if (TestEqual(TEXT("An action with no target kinds is asked too, as its cost can change for other reasons"), ForageAsked.Num(), 1))
 	{
-		TestFalse(TEXT("It reads no target"), ForageAsked[0].Target.IsSet());
+		TestFalse(TEXT("It reads no target"), ForageAsked[0].TargetHandle.IsSet());
 		TestEqual(TEXT("And no distance"), ForageAsked[0].TargetDistance, 0.0);
 	}
 
@@ -928,7 +928,7 @@ bool FEcoPlanExecutionTest_ExtraCostCanFindItsTarget::RunTest(const FString& Par
 	TInstancedStruct<FEcoAction> EatClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
 	EatClover.GetMutable<FEcoTestAction>().ExtraCost = [&HeightRead](const FEcoActionCostContext& Context)
 	{
-		const FEcoTarget* const Found = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
+		const FEcoTarget* const Found = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;
 		HeightRead = Found ? Found->Location.Z : 0.0;
 		return 0.f;
 	};

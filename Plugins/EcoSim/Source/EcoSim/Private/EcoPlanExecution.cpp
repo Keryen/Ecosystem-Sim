@@ -65,7 +65,7 @@ namespace
 		Plan.Cursor = FEcoPlanCursor();
 		Plan.ActionCosts.Reset();
 		Plan.LeftOutActions.Reset();
-		Plan.Targets.Reset();
+		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
@@ -78,8 +78,8 @@ namespace
 		const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
 		const TArray<int32>& ActionSets = State.Planning.ActionTargetKinds;
 		const int32 Set = ActionSets.IsValidIndex(Action) ? ActionSets[Action] : INDEX_NONE;
-		const TArray<FEcoTargetHandle>& Targets = State.RunningPlan.Targets;
-		return Targets.IsValidIndex(Set) ? Targets[Set] : FEcoTargetHandle();
+		const TArray<FEcoTargetHandle>& TargetHandles = State.RunningPlan.TargetHandles;
+		return TargetHandles.IsValidIndex(Set) ? TargetHandles[Set] : FEcoTargetHandle();
 	}
 
 	/** The selection that chose a target for the set of Action's kinds; null if none is chosen or it has no kinds. */
@@ -105,7 +105,7 @@ namespace
 			return 0.f;
 		}
 
-		const FEcoActionCostContext Context{ State, Chosen ? Chosen->Target : FEcoTargetHandle(), Chosen ? Chosen->Distance : 0.0, Simulation, Now };
+		const FEcoActionCostContext Context{ State, Chosen ? Chosen->TargetHandle : FEcoTargetHandle(), Chosen ? Chosen->Distance : 0.0, Simulation, Now };
 		const float ExtraCost = Action->GetExtraCost(Context);
 		if (ExtraCost < 0.f)
 		{
@@ -196,14 +196,14 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		const FEcoTargetHandle Target = FindRunningActionTarget(State);
-		if (Targets && Target.IsSet() && !Targets->Find(Target))
+		const FEcoTargetHandle TargetHandle = FindRunningActionTarget(State);
+		if (Targets && TargetHandle.IsSet() && !Targets->Find(TargetHandle))
 		{
 			EndPlanForLostTarget(State, Now, Simulation);
 			return;
 		}
 
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), Target };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), TargetHandle };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)
@@ -365,13 +365,13 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 			// Each set the plan's actions use keeps the target chosen for it now; a later selection does not change it.
 			// The plan holds no left-out action, so every set it uses has a chosen target.
-			Plan.Targets.Init(FEcoTargetHandle(), State.Planning.TargetKinds.Num());
+			Plan.TargetHandles.Init(FEcoTargetHandle(), State.Planning.TargetKinds.Num());
 			for (const FEcoActionIndex Action : Result.ActionIndices)
 			{
 				const int32 Set = State.Planning.ActionTargetKinds[Action];
 				if (Set != INDEX_NONE)
 				{
-					Plan.Targets[Set] = State.TargetSelections[Set].Target;
+					Plan.TargetHandles[Set] = State.TargetSelections[Set].TargetHandle;
 				}
 			}
 

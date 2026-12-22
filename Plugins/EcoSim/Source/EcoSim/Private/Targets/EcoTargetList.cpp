@@ -109,7 +109,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 	TArray<FCandidate, TInlineAllocator<32>> Candidates;
 	int32 OfKind = 0;
 	double NearestOutOfRange = TNumericLimits<double>::Max();
-	FEcoTargetHandle NearestOutOfRangeTarget;
+	FEcoTargetHandle NearestOutOfRangeHandle;
 	for (int32 Index = 0; Index < Slots.Num(); ++Index)
 	{
 		const FSlot& Slot = Slots[Index];
@@ -127,7 +127,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		else if (Distance < NearestOutOfRange)
 		{
 			NearestOutOfRange = Distance;
-			NearestOutOfRangeTarget = { .Index = Index, .Generation = Slot.Generation };
+			NearestOutOfRangeHandle = { .Index = Index, .Generation = Slot.Generation };
 		}
 	}
 
@@ -137,7 +137,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 	}
 	if (Candidates.IsEmpty())
 	{
-		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeTarget = NearestOutOfRangeTarget };
+		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeHandle = NearestOutOfRangeHandle };
 	}
 
 	// Nearest first; a stable sort keeps equal distances in slot order.
@@ -162,7 +162,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		{
 		case EEcoReach::Reachable:
 			Selection.Outcome = EEcoTargetSelectionOutcome::Chosen;
-			Selection.Target = Handle;
+			Selection.TargetHandle = Handle;
 			Selection.Distance = Candidate.Distance;
 			Selection.FailureReason = NAME_None;
 			return Selection;
@@ -172,9 +172,9 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 			Selection.FailureReason = Reach.FailureReason;
 			return Selection;
 		case EEcoReach::Unreachable:
-			if (!Selection.NearestUnreachable.IsSet())
+			if (!Selection.NearestUnreachableHandle.IsSet())
 			{
-				Selection.NearestUnreachable = Handle;
+				Selection.NearestUnreachableHandle = Handle;
 				Selection.NearestUnreachableReason = Reach.FailureReason;
 			}
 			break;

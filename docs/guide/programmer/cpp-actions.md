@@ -204,12 +204,12 @@ If your module uses the ability system's own types, add `GameplayAbilities` to i
 
 An action that works on a target names its kinds in `TargetKinds`, a tag container under `Target` that designers fill as **Target Kinds** (see the designer guide's [Targets](../designer/targets.md)). While the creature has chosen no target of those kinds, the planner leaves the action out, so a running action with Target Kinds always gets a target's handle, though the target may have been removed since.
 
-`Context.Target` is that target's handle, an `FEcoTargetHandle` (`Targets/EcoTargetList.h`), filled by EcoSim before every `Start`, `Tick` and `End`; a default handle for an action with no Target Kinds. It is the target the creature's plan was made with, and it does not change while the plan runs, even when a nearer target appears.
+`Context.TargetHandle` is that target's handle, an `FEcoTargetHandle` (`Targets/EcoTargetList.h`), filled by EcoSim before every `Start`, `Tick` and `End`; a default handle for an action with no Target Kinds. It is the target the creature's plan was made with, and it does not change while the plan runs, even when a nearer target appears.
 
 ```cpp
 FEcoActionResult FMyAction_GoToFood::Start(FEcoActionContext& Context) const
 {
-	const FEcoTarget* const Food = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
+	const FEcoTarget* const Food = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;
 	if (!Food)
 	{
 		return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
@@ -223,7 +223,7 @@ FEcoActionResult FMyAction_GoToFood::Start(FEcoActionContext& Context) const
 - **Keep the handle, not the pointer.** The pointer can die when a target is added or removed, which other creatures' actions do between two of your calls. Call `FindTarget` again in each call that needs the target.
 - **Go to `Location`, not to the actor.** Creatures go where the target is stored, and designers keep it current with **Update Location**. A move to the stored location shows a forgotten Update Location where the creature walks, instead of hiding it behind a correct arrival.
 - **Actions share a target by naming the same set of kinds.** EcoSim chooses one target per different set, so a move and an eat that name the same kinds get the same handle. An action cannot read another set's target.
-- **Tests without a world.** `Context.Simulation` is null there, and `Context.Target` is whatever the test sets when it builds the context by hand.
+- **Tests without a world.** `Context.Simulation` is null there, and `Context.TargetHandle` is whatever the test sets when it builds the context by hand.
 
 ## Writing a locomotion
 

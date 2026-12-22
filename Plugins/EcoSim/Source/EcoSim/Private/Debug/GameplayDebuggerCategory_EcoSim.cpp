@@ -62,9 +62,9 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 
 	DataPack.ActorName = DebugActor->GetActorNameOrLabel();
 
-	const UEcoAgentComponent* const Agent = DebugActor->FindComponentByClass<UEcoAgentComponent>();
+	const UEcoAgentComponent* const AgentComponent = DebugActor->FindComponentByClass<UEcoAgentComponent>();
 	const UEcoSimSubsystem* const Simulation = DebugActor->GetWorld()->GetSubsystem<UEcoSimSubsystem>();
-	const FEcoAgentState* const State = Agent && Simulation ? Simulation->FindAgent(Agent->GetAgentHandle()) : nullptr;
+	const FEcoAgentState* const State = AgentComponent && Simulation ? Simulation->FindAgent(AgentComponent->GetAgentHandle()) : nullptr;
 	if (State)
 	{
 		DataPack.bIsCreature = true;

@@ -52,14 +52,14 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGameplayEffectHandle& Handle)
 {
 	// Reset first: removing it runs other systems' code, which must not find it still held here.
-	const FActiveGameplayEffectHandle Removed = Handle;
+	const FActiveGameplayEffectHandle RemovedHandle = Handle;
 	Handle = FActiveGameplayEffectHandle();
 
 	// Through the creature's component, not the handle's:
 	// the engine raises an ensure for a handle whose component is gone.
 	UAbilitySystemComponent* const ASC = Find(Context);
-	if (ASC && Removed.IsValid())
+	if (ASC && RemovedHandle.IsValid())
 	{
-		ASC->RemoveActiveGameplayEffect(Removed, 1);
+		ASC->RemoveActiveGameplayEffect(RemovedHandle, 1);
 	}
 }

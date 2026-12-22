@@ -125,7 +125,7 @@ private:
 	void OnControllerChanged(APawn* Pawn, AController* OldController, AController* NewController);
 
 	/** Listens to this path-following component's results, and stops listening to the previous one. */
-	void BindPathFollowing(UPathFollowingComponent* PathFollowing);
+	void BindPathFollowing(UPathFollowingComponent* PathFollowingComponent);
 
 	/** Stops listening to the path-following component. */
 	void UnbindPathFollowing();
@@ -152,7 +152,7 @@ private:
 	FEcoMoveTracker Tracker;
 
 	/** The move the AI controller is running for this locomotion. */
-	FEcoMoveId CurrentMove;
+	FEcoMoveId CurrentMoveId;
 
 	/** The engine's id for the move in progress; invalid when there is none. */
 	FAIRequestID CurrentRequestId;
@@ -170,9 +170,9 @@ private:
 	TWeakObjectPtr<AAIController> MovingController;
 
 	/** The path-following component whose results this locomotion listens to. */
-	TWeakObjectPtr<UPathFollowingComponent> BoundPathFollowing;
+	TWeakObjectPtr<UPathFollowingComponent> BoundPathFollowingComponent;
 
-	/** The listener on BoundPathFollowing's results. */
+	/** The listener on BoundPathFollowingComponent's results. */
 	FDelegateHandle RequestFinishedHandle;
 
 	/** The actor the move in progress follows, listened to for leaving play. */

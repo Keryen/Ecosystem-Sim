@@ -56,8 +56,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	// with no id stored, that report is not taken for the new move.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
 	CurrentMovePath.Reset();
-	UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
-	BindPathFollowing(PathFollowing);
+	UPathFollowingComponent* const PathFollowingComponent = Controller->GetPathFollowingComponent();
+	BindPathFollowing(PathFollowingComponent);
 
 	float AcceptanceRadius = Request.AcceptanceRadius.Get(DefaultAcceptanceRadius);
 	if (AcceptanceRadius < 0.f)
@@ -80,15 +80,15 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	case EPathFollowingRequestResult::RequestSuccessful:
 		// The request can end inside MoveTo after its id was stored, on a path update or a custom nav link starting its
 		// segment, so its result was reported before this locomotion knew the id.
-		if (PathFollowing->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
+		if (PathFollowingComponent->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
 			// The path the path-following component runs: set only when a move starts (RequestMove)
 			// and refilled on each repath. Read from it, not from MoveTo,
 			// which a project's controller can override without handing it back.
-			CurrentMove = Id;
+			CurrentMoveId = Id;
 			CurrentRequestId = Result.MoveId;
 			CurrentMoveRequest = MoveRequest;
-			CurrentMovePath = PathFollowing->GetPath();
+			CurrentMovePath = PathFollowingComponent->GetPath();
 			MovingController = Controller;
 		}
 		else
@@ -160,7 +160,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Pawn->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
-	const UPathFollowingComponent* const PathFollowing = Controller->GetPathFollowingComponent();
+	const UPathFollowingComponent* const PathFollowingComponent = Controller->GetPathFollowingComponent();
 	const float ArrivalRadius = FMath::Max(DefaultAcceptanceRadius, 0.f);
 	if (Radius <= 0.f)
 	{
@@ -171,7 +171,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s was asked for a random point within %.1f cm; a radius is more than 0, so it finds none."), *GetOwner()->GetActorNameOrLabel(), Radius);
 		}
 	}
-	else if (PathFollowing && PathFollowing->HasReached(MakeAIMoveRequest(FAIMoveRequest(Origin + FVector(Radius, 0.0, 0.0)), ArrivalRadius, *Controller)))
+	else if (PathFollowingComponent && PathFollowingComponent->HasReached(MakeAIMoveRequest(FAIMoveRequest(Origin + FVector(Radius, 0.0, 0.0)), ArrivalRadius, *Controller)))
 	{
 		// The creature already counts as at the circle's edge, so at every point in it: each would end a default move
 		// without a step, and the search below would skip them all.
@@ -208,7 +208,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 			}
 
 			const FAIMoveRequest DefaultMove = MakeAIMoveRequest(FAIMoveRequest(Point.Location), ArrivalRadius, *Controller);
-			const bool bAlreadyThere = PathFollowing && PathFollowing->HasReached(DefaultMove);
+			const bool bAlreadyThere = PathFollowingComponent && PathFollowingComponent->HasReached(DefaultMove);
 			if (!bAlreadyThere)
 			{
 				return FEcoReachablePoint{ .Location = Point.Location };
@@ -314,7 +314,7 @@ void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 	// The tracker keeps answering GetStatus and Stop: the agent component may end its action after this.
 	if (Tracker.IsMoving())
 	{
-		Tracker.Fail(CurrentMove, EcoMoveFailure::Interrupted);
+		Tracker.Fail(CurrentMoveId, EcoMoveFailure::Interrupted);
 	}
 	StopControllerMove();
 	UnbindPathFollowing();
@@ -340,13 +340,13 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	// the component's copy may already describe a move another listener of this result started.
 	// Within the radius it still counts as arrived, as the next order's already-at-goal check would say.
 	FEcoMoveStatus Final = ToMoveStatus(Result);
-	const UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get();
+	const UPathFollowingComponent* const PathFollowingComponent = BoundPathFollowingComponent.Get();
 	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && MovePath.IsValid() && MovePath->IsPartial();
-	if (bEndedShortOfGoal && !(PathFollowing && PathFollowing->HasReached(CurrentMoveRequest)))
+	if (bEndedShortOfGoal && !(PathFollowingComponent && PathFollowingComponent->HasReached(CurrentMoveRequest)))
 	{
 		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 	}
-	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMove) : Tracker.Fail(CurrentMove, Final.FailureReason);
+	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMoveId) : Tracker.Fail(CurrentMoveId, Final.FailureReason);
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
 	{
 		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's move was interrupted by something else using its AI controller (%s)."), *GetOwner()->GetActorNameOrLabel(), *Result.ToString());
@@ -356,7 +356,7 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 void UEcoNavMeshLocomotionComponent::OnTargetEndPlay(AActor* const Actor, const EEndPlayReason::Type Reason)
 {
 	UnbindMoveEvents();
-	if (Tracker.Fail(CurrentMove, EcoMoveFailure::TargetGone))
+	if (Tracker.Fail(CurrentMoveId, EcoMoveFailure::TargetGone))
 	{
 		StopControllerMove();
 	}
@@ -366,34 +366,34 @@ void UEcoNavMeshLocomotionComponent::OnControllerChanged(APawn* const Pawn, ACon
 {
 	// Every dying or streamed-out pawn is unpossessed first, so this is no warning; the reason says what happened.
 	UnbindMoveEvents();
-	if (Tracker.Fail(CurrentMove, EcoNavMeshFailure::NoController))
+	if (Tracker.Fail(CurrentMoveId, EcoNavMeshFailure::NoController))
 	{
 		StopControllerMove();
 	}
 }
 
-void UEcoNavMeshLocomotionComponent::BindPathFollowing(UPathFollowingComponent* const PathFollowing)
+void UEcoNavMeshLocomotionComponent::BindPathFollowing(UPathFollowingComponent* const PathFollowingComponent)
 {
-	if (BoundPathFollowing.Get() == PathFollowing)
+	if (BoundPathFollowingComponent.Get() == PathFollowingComponent)
 	{
 		return;
 	}
 
 	UnbindPathFollowing();
-	if (PathFollowing)
+	if (PathFollowingComponent)
 	{
-		RequestFinishedHandle = PathFollowing->OnRequestFinished.AddUObject(this, &UEcoNavMeshLocomotionComponent::OnRequestFinished);
-		BoundPathFollowing = PathFollowing;
+		RequestFinishedHandle = PathFollowingComponent->OnRequestFinished.AddUObject(this, &UEcoNavMeshLocomotionComponent::OnRequestFinished);
+		BoundPathFollowingComponent = PathFollowingComponent;
 	}
 }
 
 void UEcoNavMeshLocomotionComponent::UnbindPathFollowing()
 {
-	if (UPathFollowingComponent* const PathFollowing = BoundPathFollowing.Get())
+	if (UPathFollowingComponent* const PathFollowingComponent = BoundPathFollowingComponent.Get())
 	{
-		PathFollowing->OnRequestFinished.Remove(RequestFinishedHandle);
+		PathFollowingComponent->OnRequestFinished.Remove(RequestFinishedHandle);
 	}
-	BoundPathFollowing.Reset();
+	BoundPathFollowingComponent.Reset();
 	RequestFinishedHandle.Reset();
 }
 
@@ -421,8 +421,8 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	CurrentMovePath.Reset();
 	MovingController.Reset();
 
-	const UPathFollowingComponent* const PathFollowing = Controller ? Controller->GetPathFollowingComponent() : nullptr;
-	if (PathFollowing && RequestId.IsValid() && PathFollowing->GetCurrentRequestId().GetID() == RequestId.GetID())
+	const UPathFollowingComponent* const PathFollowingComponent = Controller ? Controller->GetPathFollowingComponent() : nullptr;
+	if (PathFollowingComponent && RequestId.IsValid() && PathFollowingComponent->GetCurrentRequestId().GetID() == RequestId.GetID())
 	{
 		Controller->StopMovement();
 	}

@@ -44,7 +44,7 @@ struct ECOSIM_API FEcoRunningPlan
 	 * for each set the plan's actions use, the target chosen for it when the plan was made;
 	 * a default handle for the other sets. Empty otherwise.
 	 */
-	TArray<FEcoTargetHandle> Targets;
+	TArray<FEcoTargetHandle> TargetHandles;
 
 	/** True from the moment the cursor's current action starts until it ends. */
 	bool bActionStarted = false;

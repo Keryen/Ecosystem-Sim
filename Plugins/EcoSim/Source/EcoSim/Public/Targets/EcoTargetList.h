@@ -96,7 +96,7 @@ struct FEcoTargetSelection
 	EEcoTargetSelectionOutcome Outcome = EEcoTargetSelectionOutcome::NoneOfKind;
 
 	/** The chosen target; set only when Outcome is Chosen. */
-	FEcoTargetHandle Target;
+	FEcoTargetHandle TargetHandle;
 
 	/** The distance in 3D from the creature to the chosen target, in centimetres. */
 	double Distance = 0.0;
@@ -114,12 +114,12 @@ struct FEcoTargetSelection
 	double NearestOutOfRange = 0.0;
 
 	/** With NoneInRange, that nearest target, so the debugger can name it and show how far its actor stands from it. */
-	FEcoTargetHandle NearestOutOfRangeTarget;
+	FEcoTargetHandle NearestOutOfRangeHandle;
 
 	/** The nearest target the locomotion found unreachable, for the debugger; unset when none was. */
-	FEcoTargetHandle NearestUnreachable;
+	FEcoTargetHandle NearestUnreachableHandle;
 
-	/** Why the locomotion could not reach NearestUnreachable. */
+	/** Why the locomotion could not reach NearestUnreachableHandle. */
 	FName NearestUnreachableReason;
 
 	/** How many targets the locomotion tested for reachability. */

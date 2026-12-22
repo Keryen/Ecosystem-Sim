@@ -131,11 +131,11 @@ namespace
 		switch (Selection.Outcome)
 		{
 		case EEcoTargetSelectionOutcome::Chosen:
-			return FString::Printf(TEXT("%s, %.1f m"), *DescribeTarget(Targets, Selection.Target), Selection.Distance / 100.0);
+			return FString::Printf(TEXT("%s, %.1f m"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0);
 		case EEcoTargetSelectionOutcome::NoneInRange:
-			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeTarget), Selection.NearestOutOfRange / 100.0);
+			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
 		case EEcoTargetSelectionOutcome::NoneReachable:
-			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachable), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
+			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
 		case EEcoTargetSelectionOutcome::CannotTell:
 			return FString::Printf(TEXT("CannotTell, %s"), *Reason);
 		case EEcoTargetSelectionOutcome::NoLocation:
@@ -224,28 +224,28 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 
 		// Actions use the running plan's target,
 		// which a later selection does not change, so it is shown when it differs.
-		const FEcoTargetHandle Held = bPlanRunning && Plan.Targets.IsValidIndex(Set) ? Plan.Targets[Set] : FEcoTargetHandle();
-		Line.bPlanHoldsSelection = Held.IsSet() && Line.bChosen && Held == Selection->Target;
-		if (Held.IsSet() && !Line.bPlanHoldsSelection)
+		const FEcoTargetHandle HeldTargetHandle = bPlanRunning && Plan.TargetHandles.IsValidIndex(Set) ? Plan.TargetHandles[Set] : FEcoTargetHandle();
+		Line.bPlanHoldsSelection = HeldTargetHandle.IsSet() && Line.bChosen && HeldTargetHandle == Selection->TargetHandle;
+		if (HeldTargetHandle.IsSet() && !Line.bPlanHoldsSelection)
 		{
-			Line.PlanTarget = DescribeTarget(Targets, Held);
+			Line.PlanTarget = DescribeTarget(Targets, HeldTargetHandle);
 		}
 	}
 
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-	const FEcoMoveId Move = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
-	Info.MoveId = Move.Value;
+	const FEcoMoveId MoveId = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
+	Info.MoveId = MoveId.Value;
 	if (!Locomotion)
 	{
 		Info.MoveStatus = TEXT("no locomotion");
 	}
-	else if (!Move.IsValid())
+	else if (!MoveId.IsValid())
 	{
 		Info.MoveStatus = TEXT("none yet");
 	}
 	else
 	{
-		const FEcoMoveStatus Status = Locomotion->GetStatus(Move);
+		const FEcoMoveStatus Status = Locomotion->GetStatus(MoveId);
 		switch (Status.State)
 		{
 		case EEcoMoveState::Moving:

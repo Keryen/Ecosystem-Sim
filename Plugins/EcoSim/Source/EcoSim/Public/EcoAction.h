@@ -85,7 +85,7 @@ struct ECOSIM_API FEcoActionContext
 	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
 	 * call, and the creature goes for another target with its goal not held back.
 	 */
-	FEcoTargetHandle Target;
+	FEcoTargetHandle TargetHandle;
 
 	/** The instance data as its type; the action must have declared that type. */
 	template <typename T>
@@ -105,7 +105,7 @@ struct ECOSIM_API FEcoActionCostContext
 	 * The target chosen for the action's Target Kinds;
 	 * a default handle for an action with none. Find it through Simulation.
 	 */
-	FEcoTargetHandle Target;
+	FEcoTargetHandle TargetHandle;
 
 	/** The straight-line distance from the creature to that target, in centimetres; 0 with no target. */
 	double TargetDistance = 0.0;

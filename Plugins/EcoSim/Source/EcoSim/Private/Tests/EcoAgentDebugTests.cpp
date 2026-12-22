@@ -339,8 +339,8 @@ bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Param
 	const FEcoTargetHandle FarPond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water, .Location = FVector(2500.0, 0.0, 0.0) });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.TargetSelections = {
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 420.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeTarget = FarPond } };
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 420.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeHandle = FarPond } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 
@@ -370,7 +370,7 @@ bool FEcoAgentDebugTest_DescribesWhyNoTargetWasChosen::RunTest(const FString& Pa
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation },
 		{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind },
-		{ .Outcome = EEcoTargetSelectionOutcome::NoneReachable, .FailureReason = EcoTargetFailure::NoneReachable, .NearestUnreachable = Clover, .NearestUnreachableReason = TEXT("NoPath"), .ReachTests = 3 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneReachable, .FailureReason = EcoTargetFailure::NoneReachable, .NearestUnreachableHandle = Clover, .NearestUnreachableReason = TEXT("NoPath"), .ReachTests = 3 },
 		{ .Outcome = EEcoTargetSelectionOutcome::CannotTell, .FailureReason = TEXT("NavDataMissing") },
 		{ .Outcome = EEcoTargetSelectionOutcome::CannotTell, .FailureReason = EcoTargetFailure::MissingReason } };
 
@@ -406,10 +406,10 @@ bool FEcoAgentDebugTest_ShowsThePlansTargets::RunTest(const FString& Parameters)
 	const FEcoTargetHandle Puddle = Targets.Add({ .Kind = TAG_AgentDebugTest_Puddle });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.TargetSelections = {
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Clover, .Distance = 100.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Puddle, .Distance = 200.0 } };
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 100.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Puddle, .Distance = 200.0 } };
 	Rabbit.RunningPlan.Cursor = FEcoPlanCursor({ 0 });
-	Rabbit.RunningPlan.Targets = { Clover, Pond };
+	Rabbit.RunningPlan.TargetHandles = { Clover, Pond };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 2))
@@ -443,9 +443,9 @@ bool FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget::RunTest(const FString& Pa
 	const FEcoTargetHandle Still = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant, .Location = FVector(300.0, 0.0, 0.5), .Actor = Clover });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
 	Rabbit.TargetSelections = {
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Moved, .Distance = 100.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .Target = Still, .Distance = 300.0 },
-		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeTarget = Moved } };
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Moved, .Distance = 100.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Still, .Distance = 300.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = 2500.0, .NearestOutOfRangeHandle = Moved } };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 3))

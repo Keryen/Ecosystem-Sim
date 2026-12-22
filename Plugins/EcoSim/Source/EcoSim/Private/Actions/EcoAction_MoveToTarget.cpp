@@ -46,13 +46,13 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		return FEcoActionResult::Failed(EcoMoveFailure::NoLocomotion);
 	}
 
-	if (!Context.Target.IsSet())
+	if (!Context.TargetHandle.IsSet())
 	{
 		return FEcoActionResult::Failed(EcoMoveFailure::NoTarget);
 	}
 
 	// The executor never calls it with a target that is gone; code calling it by hand can.
-	const FEcoTarget* const Target = Context.Simulation ? Context.Simulation->FindTarget(Context.Target) : nullptr;
+	const FEcoTarget* const Target = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;
 	if (!Target)
 	{
 		return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
