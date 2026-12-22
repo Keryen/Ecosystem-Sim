@@ -828,8 +828,8 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
-	AddExpectedMessagePlain(TEXT("action DrinkForFree has a cost of 0 or less and is never used"), ELogVerbosity::Warning);
-	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("cost of 0 or less")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("action DrinkForFree costs 0 (its own cost), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
+	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("An action costing 0 is unusable, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
@@ -948,7 +948,7 @@ bool FEcoPlanSearchTest_RequestCostsReplaceActionCosts::RunTest(const FString& P
 
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 4.f },
 	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	const FEcoPlanResult OwnCosts = EcoPlanner::Plan(Request);
@@ -1010,11 +1010,58 @@ bool FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable::RunTest(const FString&
 	Request.Costs = FreeRiver;
 
 	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
-	AddExpectedMessagePlain(TEXT("action DrinkFromRiver has a cost of 0 or less and is never used"), ELogVerbosity::Warning);
-	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("cost of 0 or less")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (from the request), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
+	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
+	const FEcoPlanResult Free = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("The request's cost of 0 makes the river unusable, though its own cost is valid"), EcoPlannerTests::PlanNames(Free, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs -5 (from the request), so this search never uses it"), ELogVerbosity::Warning);
+	const TArray<float> NegativeRiver = { -5.f, 3.f };
+	Request.Costs = NegativeRiver;
+	const FEcoPlanResult Negative = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("And so does a negative one"), EcoPlannerTests::PlanNames(Negative, Actions), FString(TEXT("DrinkFromPuddle")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostReplacesAnUnusableOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RequestCostReplacesAnUnusableOne", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_RequestCostReplacesAnUnusableOne::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName Drink(TEXT("Drink"));
+
+	const TArray<FEcoPlanAction> Actions = { { .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 0.f } };
+	const TArray<float> Costs = { 2.f };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Costs = Costs;
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestEqual(TEXT("The request's cost of 0 makes the river unusable, though its own cost is valid"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	TestEqual(TEXT("The request's valid cost makes the action usable, with no warning about its own cost of 0"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink")));
+	TestEqual(TEXT("At the request's cost"), Result.TotalCost, 2.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionsCostIsNotChecked", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> NoRiver = { true, false };
+	const TArray<float> Costs = { 0.f, 2.f };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.LeftOutActions = NoRiver;
+	Request.Costs = Costs;
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The river is left out, so its cost of 0 is not warned about and the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	TestEqual(TEXT("At the request's cost"), Result.TotalCost, 2.f);
 	return true;
 }
 
@@ -1347,8 +1394,9 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostsSearchAsA
 bool FEcoPlanSearchTest_RequestCostsSearchAsActionCosts::RunTest(const FString& Parameters)
 {
 	// Each domain is searched twice: with its own costs, and with every action's own cost redrawn
-	// but the original costs given in the request. A search that read an action's own cost anywhere,
-	// the heuristic included, would plan, cost or expand differently.
+	// but the original costs given in the request. A search that read an action's own cost in the path cost
+	// or the heuristic would plan, cost or expand differently. Every cost here is above 0, so this says nothing
+	// about which cost the check above 0 reads.
 	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
 	{
 		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);

@@ -177,6 +177,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 	}
+
 	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
 
 	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
@@ -210,13 +211,15 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		// The request's cost when it gives one per action, otherwise the action's own.
 		const float Cost = bHasCosts ? Request.Costs[Index] : Action.Cost;
 		const bool bHasValidCost = Cost > 0.f;
-		if (!bHasValidCost)
+		const bool bIsLeftOut = bHasLeftOutFlags && Request.LeftOutActions[Index];
+		if (!bHasValidCost && !bIsLeftOut)
 		{
-			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
+			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s costs %g (%s), so this search never uses it; a cost must be above 0."),
+				*Action.DebugName.ToString(), Cost, bHasCosts ? TEXT("from the request") : TEXT("its own cost"));
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}
-		const bool bIsLeftOut = bHasLeftOutFlags && Request.LeftOutActions[Index];
+
 		const bool bIsUsable = bHasValidCost && AreAllKnown(Action.PreconditionsTrue) && !bIsLeftOut;
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;

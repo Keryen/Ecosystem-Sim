@@ -52,7 +52,7 @@ namespace
 	 * A seeded random domain over facts 0-15: each random action has one effect and 0-2 other preconditions, cost 1-4,
 	 * then the chain {15} -> {7} -> {3} -> {0} guarantees a plan from {15} to {0}. NumActions counts the chain.
 	 */
-	TArray<FEcoPlanAction> MakeRandomDomain(const int32 NumActions)
+	TArray<FEcoPlanAction> MakeBenchmarkActions(const int32 NumActions)
 	{
 		constexpr int32 ChainLength = 3;
 		FRandomStream Stream(1234);
@@ -88,7 +88,7 @@ namespace
 	/** Plans the random domain of NumActions from {15} to {0}, checks a plan exists, then measures it. */
 	void MeasureRandomDomain(FAutomationTestBase& Test, const TCHAR* const Label, const int32 NumActions)
 	{
-		const TArray<FEcoPlanAction> Actions = MakeRandomDomain(NumActions);
+		const TArray<FEcoPlanAction> Actions = MakeBenchmarkActions(NumActions);
 		FEcoWorldState Current;
 		Current.Set(15, true);
 		const FEcoPlanRequest Request{ Current, FEcoPlanGoal{ { 0 } }, Actions, FEcoPlanBudget() };

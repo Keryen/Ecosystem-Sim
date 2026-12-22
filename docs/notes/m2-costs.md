@@ -21,7 +21,12 @@ Settled by Enrique on 2026-12-22 (Claude's leans on 1, 2 and 4; his own choice o
    - M2.5.2.6 Guides: the designer Actions and Targets pages, the C++ guide's "Working on a target" (a lost target is no longer the action's failure: audit Text 3), the debug-view page.
    Other: the move action first, so costs are tested with the real move, with a stale location fact until the arrival fact comes.
 
-M2.5.2.1 as built (2026-12-22): `FEcoPlanRequest::Costs`; each action's cost for the search is resolved once, with its masks (`FEcoPlanActionMasks::Cost`), and read there by the check, the heuristic's per-fact bound and the path cost. A first version read it through a function at each child and cost 8-10% at 50 and 100 actions; with the cost in the masks the benchmark matches the search before costs. Four tests (one randomized: the request's costs search exactly as actions with those costs, nodes expanded included); six mutations, each caught.
+M2.5.2.1 as built (2026-12-22): `FEcoPlanRequest::Costs`; each action's cost for the search is resolved once, with its masks (`FEcoPlanActionMasks::Cost`), and read there by the check, the heuristic's per-fact bound and the path cost. A first version read it through a function at each child and cost 8-10% at 50 and 100 actions; with the cost in the masks the search is about 2-3% slower than before costs at 50 actions and up to 2.6% at 100 (each action's masks grew from 32 to 40 bytes). Four tests (one randomized: the request's costs search exactly as actions with those costs, nodes expanded included); six mutations, each caught.
+
+Review of M2.5.2.1 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans, 2026-12-22): a left-out action's cost is not checked, so a caller need not give it a valid one; the cost warning gives the cost and says whether it came from the request or the action. Three test gaps closed. For M2.5.2.2:
+- Whether an action is usable follows its base cost, so a distance can never make an unusable action usable; `Build` reads a negative `Cost Per Distance` as 0 with a warning. Other: checking only the effective cost, which would let a base cost of 0 pass whenever the target is far.
+- Each step's cost and the plan's total are stored when the plan is made, for the debug view. Other: recomputing them when drawing, from distances that have changed since.
+- One flag set by `Build`, "some action has a Cost Per Distance above 0", decides both whether the plan update fills the reused cost buffer and whether a search that hit the node limit is forgotten.
 
 Each step's own details (how the debug view shows costs and a lost target, the arrival distance's exact test) go in this note when the step starts.
 

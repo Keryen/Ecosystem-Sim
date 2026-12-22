@@ -70,7 +70,7 @@ struct ECOPLANNER_API FEcoPlanRequest
 
 	/**
 	 * One cost per action, at the same index, used everywhere in this search instead of the action's own;
-	 * each must be above 0. Empty uses the actions' own costs;
+	 * each must be above 0, except a left-out action's, which is not read. Empty uses the actions' own costs;
 	 * costs that do not match the actions one to one are warned about and ignored. Must outlive the call.
 	 */
 	TConstArrayView<float> Costs;
