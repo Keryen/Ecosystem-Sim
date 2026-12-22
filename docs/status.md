@@ -9,6 +9,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Open questions: two settled ones and two corrected in decisions.md removed; no line numbers.
 - Question 1, a blocked creature never reads Stuck while its target's stored location keeps changing: settled in the Targets guide (Enrique chose Option 1; decisions.md).
 - The two walking actions keep a `MoveId` and a `MoveEffectHandle` (Enrique's renames).
+- Testing runs less often, and on-screen checks are Claude's when it can reach the editor (trial); rules in CLAUDE.md.
 - Guide pages are tested by a fresh agent once per big task (new `guide-reader` agent; Enrique).
 
 **Next task**

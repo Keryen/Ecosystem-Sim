@@ -25,6 +25,17 @@ I want to understand every part of this project and keep the learning.
 - GDC slides belong to a GDC talk: when we have slides without the talk's GDC Vault page in docs/sources/LINKS.md, tell me so I can look it up.
 - Users are mainly designers; programmers extend (simple changes in Blueprint, complex ones in C++). A feature is done only when its user guide page in docs/guide/ is updated, its tooltips are written for designers, and the debugger can show it in tag and action names. docs/guide/ is user-facing; the rest of docs/ is the internal dev record.
 
+## Testing
+
+- While working, run only the tests for what you changed, once. Run the full suite once at the end of the task: `RunTests.bat EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion` (`RunTests.bat EcoSim` adds the benchmarks).
+- Don't re-run passing tests or run benchmarks unless I ask or the task needs a measurement.
+- For a bug that is hard to reproduce, or a risky change to the planner, executor or effects, check as much as you need to.
+
+## On-screen checks (trial since 2026-12-23)
+
+- When a change needs checking on screen, do it in the Unreal editor yourself if you have access to it. Tell me what you checked and show a screenshot.
+- If you can't reach the editor, list what I should check.
+
 ## Current status
 
 Milestone M2 (One creature lives) is in progress; it started on 2026-12-01. M1 (Planner core) closed on 2026-11-27, M0 on 2026-11-13.
