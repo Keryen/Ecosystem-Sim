@@ -134,7 +134,12 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	Plan.Append({ 1, 0 });
 	// The walk added 0.63 to its Cost of 1 when the plan was made; the drink added nothing to its 2.
 	Rabbit.Planning.Actions[0].Cost = 2.f;
-	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .StepCosts = { 1.63f, 2.f } };
+
+	// Three the plan does not use: one that added 0.42, one with no target, and an empty entry, which has no name.
+	Rabbit.Planning.Actions.AddDefaulted(3);
+	Rabbit.Planning.Actions[2].DebugName = TEXT("Graze");
+	Rabbit.Planning.Actions[3].DebugName = TEXT("GoHome");
+	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
 	Rabbit.RunningPlan.Cursor.Advance();
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
@@ -150,13 +155,21 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	}
 
 	TestEqual(TEXT("The running step is the second"), Info.CurrentStep, 1);
+	if (TestEqual(TEXT("The actions the plan does not use are listed, but not an empty entry"), Info.OtherActions.Num(), 2))
+	{
+		TestEqual(TEXT("By name"), Info.OtherActions[0].Name, FString(TEXT("Graze")));
+		TestEqual(TEXT("With what each cost"), Info.OtherActions[0].Cost, FString(TEXT("1.42 (1.00 + 0.42)")));
+		TestEqual(TEXT("In the list's order"), Info.OtherActions[1].Name, FString(TEXT("GoHome")));
+		TestEqual(TEXT("One left out says why instead"), Info.OtherActions[1].Cost, FString(TEXT("no target")));
+	}
+
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
-	Rabbit.RunningPlan.StepCosts.Pop();
+	Rabbit.RunningPlan.ActionCosts.SetNum(1);
 	const FEcoAgentDebugInfo WithoutCost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	if (TestEqual(TEXT("A step whose cost was not kept is still listed"), WithoutCost.PlanSteps.Num(), 2))
 	{
-		TestEqual(TEXT("And says so, instead of showing a cost the total leaves out"), WithoutCost.PlanSteps[1].Cost, FString(TEXT("(missing cost)")));
+		TestEqual(TEXT("And says so, instead of showing a cost the total leaves out"), WithoutCost.PlanSteps[0].Cost, FString(TEXT("(missing cost)")));
 	}
 
 	return true;
@@ -454,6 +467,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.PlanCost = 2.63f;
 	Info.PlanSteps = { { .Name = TEXT("GoToWater"), .Cost = TEXT("1.63 (1.00 + 0.63)") }, { .Name = TEXT("Drink"), .Cost = TEXT("1.00") } };
 	Info.CurrentStep = 1;
+	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
 	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)") } };

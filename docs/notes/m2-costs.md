@@ -107,6 +107,12 @@ Steps, each with tests first:
 - M2.5.2.5.1 The action: `FEcoAction_MoveToTarget`, `NeedsTarget` and `Build`'s warning.
 - M2.5.2.5.2 Costs of the other actions: the running plan keeps what every action cost at the re-score that made it, and the debug view lists those not in the plan.
 
+M2.5.2.5.2 (Claude's proposal, 2026-12-22):
+- What: under the running plan, the view lists the creature's other actions with what each cost when the plan was made, or that it had no target. Why: the plan's total alone does not say why another way lost.
+- `FEcoRunningPlan::ActionCosts`, one per action of the creature, replaces `StepCosts`: a step's cost is read by its action, so nothing is kept twice. `LeftOutActions` beside it says which ones had no target, since their cost was not asked. Both are what the search used, not asked again by the view.
+- Several actions per line, as a species can have dozens; empty entries of the Actions list are not shown.
+- Other: the cheapest plan of each other goal, or the runner-up plan for the same goal, which needs more searches (M3's debugger may want them).
+
 Review of M2.5.2.5.1 (piece-reviewer, extra-high; one bug; Enrique took Claude's leans, 2026-12-22): Bug 1, a target moved during the walk was not followed (others: a tolerance on the change; accepting it for M2). The engine's move to an actor stays for creatures (M6): off-screen targets have no actor, and it would hide a forgotten Update Location. Question 1, a failure is remembered for the goal and not the target, so a creature stuck on its way can choose the same target forever: designed in M2.5.3 (open question in status.md). Question 2, the action's comment says it needs the subsystem. Question 3, a move with no Target Kinds has no distance cost and can win over a correct one, then fails as `NoTarget`: kept, as the log and the reason name the mistake. Three test gaps closed.
 
 Each later step's own details (the arrival distance's exact test) go in this note when the step starts.

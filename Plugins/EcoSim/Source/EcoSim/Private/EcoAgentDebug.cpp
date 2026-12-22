@@ -26,16 +26,16 @@ namespace
 		return State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].DebugName.ToString() : FString::Printf(TEXT("(missing action %d)"), Action);
 	}
 
-	/** The name and cost of the running plan's step Step, which runs Action. */
-	FEcoPlanStepDebugLine DescribeStep(const FEcoAgentState& State, const int32 Step, const FEcoActionIndex Action)
+	/** The action's name and what it cost when the running plan was made. */
+	FEcoActionCostDebugLine DescribeActionCost(const FEcoAgentState& State, const FEcoActionIndex Action)
 	{
-		const TArray<float, TInlineAllocator<8>>& StepCosts = State.RunningPlan.StepCosts;
-		if (!StepCosts.IsValidIndex(Step))
+		const TArray<float>& ActionCosts = State.RunningPlan.ActionCosts;
+		if (!ActionCosts.IsValidIndex(Action))
 		{
 			return { GetActionName(State, Action), TEXT("(missing cost)") };
 		}
 
-		const float Cost = StepCosts[Step];
+		const float Cost = ActionCosts[Action];
 		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
 
 		// Its parts only when it added something, so the actions that never do stay short.
@@ -184,17 +184,25 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	{
 		Info.PlanGoal = GetGoalName(State, Plan.Goal);
 		const TConstArrayView<FEcoActionIndex> Actions = Plan.Cursor.GetActions();
-		for (int32 Step = 0; Step < Actions.Num(); ++Step)
+		for (const FEcoActionIndex Action : Actions)
 		{
-			Info.PlanSteps.Add(DescribeStep(State, Step, Actions[Step]));
-		}
-
-		for (const float Cost : Plan.StepCosts)
-		{
-			Info.PlanCost += Cost;
+			Info.PlanSteps.Add(DescribeActionCost(State, Action));
+			Info.PlanCost += Plan.ActionCosts.IsValidIndex(Action) ? Plan.ActionCosts[Action] : 0.f;
 		}
 
 		Info.CurrentStep = Plan.Cursor.GetStep();
+
+		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
+		{
+			// An empty entry of the creature's list has no name, and no plan can use it.
+			if (Actions.Contains(Action) || State.Planning.Actions[Action].DebugName.IsNone())
+			{
+				continue;
+			}
+
+			const bool bIsLeftOut = Plan.LeftOutActions.IsValidIndex(Action) && Plan.LeftOutActions[Action];
+			Info.OtherActions.Add(bIsLeftOut ? FEcoActionCostDebugLine{ GetActionName(State, Action), TEXT("no target") } : DescribeActionCost(State, Action));
+		}
 	}
 	else
 	{
@@ -282,7 +290,7 @@ FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsUrgencyHeld << Line.bIsCurrent << Line.bIsMet << Line.Planning;
 }
 
-FArchive& operator<<(FArchive& Ar, FEcoPlanStepDebugLine& Line)
+FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
 {
 	return Ar << Line.Name << Line.Cost;
 }
@@ -295,7 +303,7 @@ FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;

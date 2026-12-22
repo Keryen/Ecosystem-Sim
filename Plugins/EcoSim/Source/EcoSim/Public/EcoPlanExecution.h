@@ -27,10 +27,17 @@ struct ECOSIM_API FEcoRunningPlan
 	FEcoPlanCursor Cursor;
 
 	/**
-	 * What each action of the plan cost in the search that made it, in the cursor's order: its Cost plus what it added
-	 * then. Kept for the debugger, as what an action adds changes with the situation. Empty with no plan.
+	 * What each of the creature's actions cost in the search that made the plan, at the action's index:
+	 * its Cost plus what it added then. An action left out holds its Cost alone, as it was not asked for more.
+	 * Kept for the debugger, as what an action adds changes with the situation. Empty with no plan.
 	 */
-	TArray<float, TInlineAllocator<8>> StepCosts;
+	TArray<float> ActionCosts;
+
+	/**
+	 * True at the index of each action that search left out for want of a target.
+	 * Kept for the debugger. Empty with no plan, or when no action of the creature needs a target.
+	 */
+	TArray<bool> LeftOutActions;
 
 	/**
 	 * While the creature holds a plan, one per set of its target kinds, at the same index:

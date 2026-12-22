@@ -60,20 +60,20 @@ struct ECOSIM_API FEcoGoalDebugLine
 	bool operator==(const FEcoGoalDebugLine& Other) const = default;
 };
 
-/** One action of a creature's running plan, as the debugger shows it. */
-struct ECOSIM_API FEcoPlanStepDebugLine
+/** One action of a creature and what it cost, as the debugger shows it. */
+struct ECOSIM_API FEcoActionCostDebugLine
 {
 	/** The action's name. */
 	FString Name;
 
 	/**
-	 * What it cost when the plan was made; when it added to its Cost then,
-	 * both parts follow in brackets: its Cost, then what it added.
+	 * What it cost when the running plan was made; when it added to its Cost then,
+	 * both parts follow in brackets: its Cost, then what it added. "no target" if the search left it out for that.
 	 */
 	FString Cost;
 
 	/** True if every field matches. */
-	bool operator==(const FEcoPlanStepDebugLine& Other) const = default;
+	bool operator==(const FEcoActionCostDebugLine& Other) const = default;
 };
 
 /** One set of a creature's target kinds, as the debugger shows it. */
@@ -121,10 +121,13 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	float PlanCost = 0.f;
 
 	/** The running plan's actions, in order, finished steps included. */
-	TArray<FEcoPlanStepDebugLine> PlanSteps;
+	TArray<FEcoActionCostDebugLine> PlanSteps;
 
 	/** Index into PlanSteps of the running step; INDEX_NONE with no running plan. */
 	int32 CurrentStep = INDEX_NONE;
+
+	/** The creature's actions that are not in the running plan, in its list's order; empty with no running plan. */
+	TArray<FEcoActionCostDebugLine> OtherActions;
 
 	/** Why the creature has no running plan, in words; empty while it has one. */
 	FString NoPlanReason;
@@ -173,7 +176,7 @@ struct ECOSIM_API FEcoAgentDebugInfo
 /** Read or write the debug data, for replication to a viewer. */
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
-ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoPlanStepDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 

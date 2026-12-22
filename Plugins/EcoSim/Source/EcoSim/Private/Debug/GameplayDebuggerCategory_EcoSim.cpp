@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameplayDebuggerTypes.h"
+#include "Math/UnrealMathUtility.h"
 
 FGameplayDebuggerCategory_EcoSim::FGameplayDebuggerCategory_EcoSim()
 {
@@ -98,6 +99,24 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			// Green for the running step, grey for finished ones, white for those still to come.
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
 			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
+		}
+
+		if (!Info.OtherActions.IsEmpty())
+		{
+			CanvasContext.Print(TEXT("{white}Other actions  {grey}(cost when the plan was made)"));
+		}
+
+		// Several to a line, as a creature can have many more actions than its plan uses.
+		constexpr int32 ActionsPerLine = 4;
+		for (int32 First = 0; First < Info.OtherActions.Num(); First += ActionsPerLine)
+		{
+			FString Line;
+			for (int32 Index = First; Index < FMath::Min(First + ActionsPerLine, Info.OtherActions.Num()); ++Index)
+			{
+				Line += FString::Printf(TEXT("  {white}%s  {grey}%s"), *Info.OtherActions[Index].Name, *Info.OtherActions[Index].Cost);
+			}
+
+			CanvasContext.Print(Line);
 		}
 	}
 
