@@ -1,0 +1,26 @@
+# M2.5.2 Costs (context costs, piece b)
+
+Settled by Enrique on 2026-12-22 (Claude's leans on 1, 2 and 4; his own choice on 3). Builds on docs/notes/m2-context-costs.md (points 4-6 and 8, with the 2026-12-21 change lines from the planning-chat audit of M2.5.1) and the M2.5.1.6 review lean (`Build` warns about an action that needs a target but names no kinds). Sources re-read by Claude on 2026-12-22: Conway's Tomb Raider deck (slides 13-27: one plan candidate per target, "lowest cost", "the closest object might not be the best"; a parent that finds the target no longer valid cancels the plan or switches targets; a parent can change a child move's end position when the target moves) and Higley's Shadow of Mordor deck (Target X on slides 3 and 11-12; "Path distance is a set cost per action": Mordor's search costs did not include travel distance, so distance costs are EcoSim's own, after Conway's lowest-cost candidates); Kogelnig's speaker notes (weighted path searches can flood fill, so a path query per candidate is not cheap).
+
+## Design note (what and why)
+
+- Each search gets one cost per action: its base cost plus its `Cost Per Distance` times the straight-line distance to its set's chosen target, so the planner prefers the plan whose targets are nearer. A move-to-target action walks to its set's target, and a fact derived at each selection says whether the creature already stands at it. A target that leaves play ends the running action and re-plans without holding the goal back.
+- Why: with targets chosen (M2.5.1), the planner still costs every plan the same wherever its targets are, and nothing walks a creature to a target; the arrival fact and the lost-target rule keep the planner's beliefs true once creatures move between targets.
+
+## Settled (2026-12-22, Enrique)
+
+1. **The heuristic's costs.** The audit's record says the heuristic keeps the base costs. But `EcoPlanner::Plan` already computes its per-fact bound once per search from the actions' costs (`CostPerFact`), so it can read the effective costs at no extra work; they are this search's real costs, so the bound stays admissible and is tighter, and the search expands fewer nodes. Settled: effective costs everywhere in the search (the check above 0, the heuristic, the path cost); this changes the 2026-12-21 record. Other: base costs for the heuristic, as recorded, which only weakens it.
+2. **What distance.** Settled: the straight-line distance the selection already measured (3D, from where the locomotion says the creature stands), so no new query (Kogelnig's cheap estimate; the reach test already proved a path exists). Other: the NavMesh path length, one path query per chosen target per re-score, which can flood fill on large maps and adds a query the plan's cost does not need to be exact for.
+3. **The property's name.** `Cost Per Distance`, as context-costs point 5 calls it (Enrique, 2026-12-22: Unreal's distances are in centimetres, so a "per metre" name next to them reads ambiguously). How it states its unit is still open.
+4. **The steps.** Settled, in this order, each its own piece with tests:
+   - M2.5.2.1 Costs in the planner: `FEcoPlanRequest` takes an optional cost per action (empty: each action's own), used for the check, the path cost and the heuristic; costs of another size warned about and ignored, as left-out flags are. EcoPlanner only.
+   - M2.5.2.2 Distance costs on the creature: `Cost Per Distance` on `FEcoAction`; the plan update fills each action's cost from its set's selection; BudgetExhausted not remembered for a creature with distance costs; the debug view shows each plan's cost.
+   - M2.5.2.3 Lost target: the executor checks the plan's target before each action call; an empty handle aborts the action and re-plans now, keeping `CurrentGoal`, with no discouragement; the debug view says why the plan ended.
+   - M2.5.2.4 The move-to-target action: walks to its target's stored location through `IEcoLocomotion`, keeps the handle it walks to and moves again when `Context.Target` differs; an action type says whether it needs a target, and `Build` warns about one with no Target Kinds.
+   - M2.5.2.5 Arrival fact: `IEcoLocomotion` gives the creature's arrival distance; each set's `Arrival Fact` (named on the move action) is true while the set's selection is Chosen within that distance, refreshed at each selection.
+   - M2.5.2.6 Guides: the designer Actions and Targets pages, the C++ guide's "Working on a target" (a lost target is no longer the action's failure: audit Text 3), the debug-view page.
+   Other: the move action first, so costs are tested with the real move, with a stale location fact until the arrival fact comes.
+
+Each step's own details (how the debug view shows costs and a lost target, the arrival distance's exact test) go in this note when the step starts.
+
+**Done when:** a creature with two targets of one set plans with the nearer one, walks to it with the move-to-target action and knows when it stands there; a target removed mid-plan re-plans without holding the goal back; tooltips on `Cost Per Distance`, `Arrival Fact` and the move action; the designer, C++ and debug-view guide pages updated; the debug view shows plan costs and why a plan ended.
