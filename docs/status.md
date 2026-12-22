@@ -20,6 +20,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Variable names keep `Id`, `Handle` and `Component` where the short name is ambiguous (Enrique; coding-standards.md): `FEcoActionContext::TargetHandle`, `FEcoRunningPlan::TargetHandles`, `CurrentMoveId`; the cached Ability System Component is `FEcoAgentState::ASC`.
 - Enrique's audit of all plugin code at 7d5ceb9, made with Opus 5.6. Bug 1: an action that lowers its need as it runs was cut short by any rival, the fallback included, so no drink or meal finished in 30 simulated minutes; a running plan now holds its goal's urgency, which can rise but not fall. Gap 1: creature handles and the store's definitions passed by value. Questions 1 and 2 recorded.
 - Prompt audit of our Claude setup (Enrique ran `/doctor`): the fresh-eyes reviewer starts without CLAUDE.md and has no limit on findings; the open questions have their own file; no session links in commits.
+- The quiz runs per big task, after Enrique's own study of its code (new close-task skill; Enrique). M2's tasks finished before today have had neither yet; the milestone close checks for them.
 
 **Decisions** (also in decisions.md): the M2.5.2 note's; the held urgency, replacing executor point 33's rule; effects and abilities as the way to tell other layers what a creature does (M2.13); UE 5.9 only (M2.14); components found once; handles by value; what a failed search with distance costs remembers, and dominance pruning in M2.5.2.2.
 

@@ -1,6 +1,6 @@
 ---
 name: close-milestone
-description: Close an EcoSim milestone once its last task is ticked in docs/plan.md, or when Enrique asks to close one. Runs the fresh-eyes review, triage, audit file, records and the milestone quiz in chat, in that order.
+description: Close an EcoSim milestone once its last task is ticked in docs/plan.md, or when Enrique asks to close one. Runs the fresh-eyes review, triage, audit file and records, then checks that every big task had its study and quiz.
 ---
 
 # Close a milestone
@@ -10,6 +10,7 @@ Use when the last task of a milestone (M0–M9) is ticked in `docs/plan.md`, or 
 ## 1. Check the milestone is really done
 
 - Read the milestone in `docs/plan.md`: every task ticked with a date, and its **Done when** line.
+- Every big task was closed with the close-task skill (`docs/status.md` says so). Close any that wasn't first: its study can still change the code that step 2 reviews.
 - Say whether the Done when criterion is met, with evidence (test count from `RunTests.bat`, benchmark numbers, a run Enrique saw). If it isn't met, or the evidence is missing, say what's missing and stop here.
 - Wait: Enrique confirms the milestone is ready to close.
 
@@ -50,13 +51,9 @@ Create `docs/audits/mN-fresh-review.md` in the format of `docs/audits/m1-fresh-r
 - `docs/status.md`: an entry for the close, ending with the Numbers line.
 - Commit locally with one message for the close. Never push.
 
-## 7. Milestone quiz, in chat only
+## 7. Learning goals
 
-- Base it on MN's **Learning goals** in `docs/plan.md` and the decisions taken during MN. Write 6–8 questions, mostly "why" and "what would happen if" rather than recall: trade-offs we chose, a bug the tests catch, how a design rule plays out in a concrete case.
-- Ask one question at a time and wait for Enrique's answer.
-- Review each answer honestly: what's right, what's missing or wrong, and where in the code or the docs to look. Don't soften a wrong answer.
-- End with the two or three ideas that most need revisiting, each with what to re-read.
-- The quiz and the answers never go into any file, including status.md.
+There is no milestone quiz: the quizzes run per big task (close-task skill). Go through MN's **Learning goals** in `docs/plan.md` and name any that no task's quiz touched. Offer a short quiz on those only, run as in the close-task skill.
 
 ## 8. Before the next milestone
 
