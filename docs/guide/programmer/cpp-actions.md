@@ -65,7 +65,7 @@ FEcoActionResult FMyAction_Graze::Tick(FEcoActionContext& Context, const float D
 
 It only overrides `Tick`: the base `Start` returns Running, so the action is ticked from the next frame, and the base `End` does nothing. The built-in **Wait** (`Actions/EcoAction_Wait.h`) is a second short example; it keeps per-creature data.
 
-If a designer lists the need's satisfied fact (`Fact.Fed`) in Graze's **Effects True**, **Done At** must be below that need's **Satisfied Threshold**, or Graze counts as failed when it succeeds (see [Log messages](#log-messages)).
+If a designer lists the need's satisfied fact (`Fact.Fed`) in Graze's **Effects True**, **Done At** must be below that need's **Satisfied Threshold**, or Graze counts as failed when it succeeds (see [Log messages](#log-messages)). Lower the need in `Start` or `Tick`, before returning Succeeded: that check runs before `End`, so lowering it in `End` is too late.
 
 ## The lifecycle
 
