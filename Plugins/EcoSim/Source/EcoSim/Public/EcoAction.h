@@ -51,9 +51,10 @@ struct ECOSIM_API FEcoActionResult
 	static FEcoActionResult Failed(const FName Reason);
 
 	/**
-	 * Cannot finish on this target, because of Reason, though another may do: the agent tries this one last for
-	 * its Failed Target Seconds. Only for a cause that lies with the target; for any other, or when unsure, use
-	 * Failed, which the agent does not hold against the target. The same as Failed for an action with no target.
+	 * Cannot finish on this target, because of Reason, though another may do: for its Failed Target Seconds the agent
+	 * tries this one last, after any other target and any other way to its goal.
+	 * Only for a cause that lies with the target; for any other, or when unsure, use Failed,
+	 * which the agent does not hold against the target. The same as Failed for an action with no target.
 	 */
 	static FEcoActionResult TargetFailed(const FName Reason);
 

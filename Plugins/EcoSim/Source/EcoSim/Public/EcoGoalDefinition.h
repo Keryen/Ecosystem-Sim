@@ -64,6 +64,7 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * Higher values keep the agent on its way. At least 0.1. Checked at each goal re-score.
 	 * Each change on the same way, of target or of plan, makes the next one harder: twice this value after one,
 	 * three times after two. Another target of the same Target Kinds is a matter for Target Inertia instead.
+	 * Whatever this value, a plan that uses a target that failed recently is left for any that uses none.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0.1"))
 	float CheaperPlanMargin = 0.5f;

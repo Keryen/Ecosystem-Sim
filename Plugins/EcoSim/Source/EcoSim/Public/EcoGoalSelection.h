@@ -7,6 +7,7 @@
 #include "EcoPlanTypes.h"
 #include "Math/NumericLimits.h"
 #include "Misc/Optional.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/NameTypes.h"
 #include "UObject/ObjectMacros.h"
 #include "EcoGoalSelection.generated.h"
@@ -40,6 +41,7 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	/**
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
 	 * is 1, it cannot interrupt what the agent is doing. 0 means failures are not held against the goal.
+	 * A failure because of a target is not either, while the goal has a plan that uses no target that failed recently.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
@@ -65,6 +67,9 @@ struct ECOSIM_API FEcoPlanFailure
 
 	/** Simulation time of the failure. */
 	double Time = 0.0;
+
+	/** The target the action blamed for it (FEcoActionResult::TargetFailed); a default handle for none. */
+	FEcoTargetHandle BlamedTargetHandle;
 };
 
 /** The last time an agent's plan ended because its action's target no longer existed, kept for the debugger. */
@@ -86,15 +91,18 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Notes that Goal (an index into the species' goals) failed at Now; a later failure replaces an earlier one. */
 	void RecordFailure(const int32 Goal, const double Now);
 
+	/** Stops holding Goal's latest failure against it. It still waits to retry (IsWaitingToRetry). */
+	void LiftDiscouragement(const int32 Goal);
+
 	/**
 	 * Goal's discouragement at Now: Settings.FailureDiscouragement
-	 * right after a failure, rising in a straight line back to 1.
+	 * right after a failure, rising in a straight line back to 1; 1 once lifted.
 	 */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
 	 * True while Goal's discouragement is below 1: it failed less
-	 * than Settings.DiscouragementSeconds before Now, unless Settings.FailureDiscouragement is 1.
+	 * than Settings.DiscouragementSeconds before Now, unless it was lifted or Settings.FailureDiscouragement is 1.
 	 */
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
@@ -135,8 +143,18 @@ private:
 	/** Marks a goal that never failed: so far in the past that the discouragement formula already gives 1. */
 	static constexpr double NeverFailed = TNumericLimits<double>::Lowest();
 
-	/** Simulation time of each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
-	TArray<double> LastFailureTimes;
+	/** A goal's latest failure. */
+	struct FGoalFailure
+	{
+		/** Simulation time of the failure. */
+		double Time = NeverFailed;
+
+		/** False once its discouragement was lifted. */
+		bool bDiscourages = true;
+	};
+
+	/** Each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
+	TArray<FGoalFailure> LastFailures;
 
 	/**
 	 * A goal's last search that found no plan: what it searched with and how it ended.

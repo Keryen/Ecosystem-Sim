@@ -34,22 +34,30 @@ void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 		return;
 	}
 
-	while (LastFailureTimes.Num() <= Goal)
+	if (LastFailures.Num() <= Goal)
 	{
-		LastFailureTimes.Add(NeverFailed);
+		LastFailures.SetNum(Goal + 1);
 	}
 
-	LastFailureTimes[Goal] = Now;
+	LastFailures[Goal] = { .Time = Now };
+}
+
+void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
+{
+	if (LastFailures.IsValidIndex(Goal))
+	{
+		LastFailures[Goal].bDiscourages = false;
+	}
 }
 
 float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
-	if (!LastFailureTimes.IsValidIndex(Goal) || Settings.DiscouragementSeconds <= 0.f)
+	if (!LastFailures.IsValidIndex(Goal) || !LastFailures[Goal].bDiscourages || Settings.DiscouragementSeconds <= 0.f)
 	{
 		return 1.f;
 	}
 
-	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailureTimes[Goal]) / Settings.DiscouragementSeconds, 0.0, 1.0));
+	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailures[Goal].Time) / Settings.DiscouragementSeconds, 0.0, 1.0));
 	return FMath::Lerp(Settings.FailureDiscouragement, 1.f, Recovered);
 }
 
@@ -61,7 +69,7 @@ bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEc
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.
-	return LastFailureTimes.IsValidIndex(Goal) && LastFailureTimes[Goal] + Settings.EvaluationSeconds > Now;
+	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
 }
 
 void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,

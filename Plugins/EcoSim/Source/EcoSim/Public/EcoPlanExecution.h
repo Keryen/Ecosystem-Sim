@@ -88,6 +88,15 @@ namespace EcoPlanExecution
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
+	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
+	 * if a plan for it uses none of the targets that failed recently.
+	 * The goal then waits one re-score interval, but may interrupt another plan as if it had not failed.
+	 * Does nothing at any other time, or if the target is not remembered.
+	 * Call it after targets are selected and before goals are scored.
+	 */
+	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation);
+
+	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
 	 * the one the agent pursues. A running plan whose goal is reached before any better goal has a plan is kept,
 	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
@@ -95,6 +104,7 @@ namespace EcoPlanExecution
 	 * after a search that ran out of nodes, until an action's cost changes.
 	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
 	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
+	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
 	 * Each action costs its Cost plus what its GetExtraCost returns, asked once per call, before any search.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
@@ -108,6 +118,7 @@ namespace EcoPlanExecution
 	/**
 	 * At a re-score that kept the running plan, replaces it with another plan for the same goal that is clearly
 	 * cheaper: by more than the goal's Cheaper Plan Margin, against what the rest of the running plan costs now.
+	 * A rest that uses a target that failed recently is left for any plan that uses none, whatever they cost.
 	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
 	 * The search starts from the agent's facts now and plans with the targets the rest of the plan holds, so another
 	 * target of the same kinds never wins here; the other sets use the target last chosen for them,

@@ -129,7 +129,7 @@ Add up each way. The cheaper one is the plan:
 
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature also tries that target last for a while (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 

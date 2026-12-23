@@ -23,16 +23,19 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Playground: a rule to switch off the animals' memory of water (notes/playground-water-memory.md); the map is higher on the page. `RunTests.bat` runs `EcoSim.Locomotion` by default too.
 - M2.5.4.1 Cheaper plan, the comparison and the change: on its way, a creature leaves its plan for another way to the same goal that costs clearly less than what is left (`EcoPlanExecution::ChangeToCheaperPlan`; `Cheaper Plan Margin` on the goal). Enrique took Claude's leans on the note's five questions (decisions.md). Reviewed (high): two bugs, fixed (an arrival fact about another target let a creature eat from afar; a margin of 0 never grew), four test gaps closed, its three questions settled.
 - Reviewer agents check references against the original sources (decisions.md).
+- Audit of 9faecf3..7b4d80e (four reviewers: decision logic, edges, design, engine reuse): five bugs, eight test gaps, eight design questions and a design critique, each checked against the code. Enrique took Claude's leans. It opens M2.5.5 Blocked targets (notes/m2-blocked-targets.md).
+- M2.5.5.1 Another target or way first: a blocked target no longer holds its goal back while another target or another way to the goal is left.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
+- M2.5.5.2 A met goal's plan does not hold others back, then M2.5.5.3 Movement queries (notes/m2-blocked-targets.md).
 - M2.5.4.2 Debug view of the cheaper plan, then M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
 - Postponed (Enrique): the study and quiz of M2.5.3 (close-task skill, from step 2: the reading guide).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 472 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
+**Numbers**: 475 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

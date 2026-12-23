@@ -86,10 +86,9 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Seconds of simulation time the agent tries a target last after an action failed because of that target;
-	 * it still chooses it when it can reach no other. Keep it longer than Discouragement Seconds:
-	 * a failed goal can wait that long behind another, and would then try the same target again.
-	 * 0 forgets it at once. Read once, when the agent starts playing.
+	 * Seconds of simulation time the agent tries a target last after an action failed because of that target:
+	 * after any other target and any other way to its goal. Keep it longer than trying several targets takes,
+	 * or the first is tried again before the last. 0 forgets it at once. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Seconds"))
 	float FailedTargetSeconds = 60.f;

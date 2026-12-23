@@ -166,14 +166,6 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the creature senses nothing; there is no unlimited range."), Definitions.SenseRange);
 	}
 
-	// Neither matters when failures hold nothing back, or when failed targets are forgotten at once, as asked.
-	const FEcoGoalSelectionSettings& GoalSelection = Definitions.GoalSelection;
-	const bool bHoldsGoalsBack = GoalSelection.DiscouragementSeconds > 0.f && GoalSelection.FailureDiscouragement < 1.f;
-	if (!TargetKinds.IsEmpty() && bHoldsGoalsBack && Definitions.FailedTargetSeconds > 0.f && Definitions.FailedTargetSeconds <= GoalSelection.DiscouragementSeconds)
-	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Failed Target Seconds is %g, not longer than Discouragement Seconds (%g), so a failed goal that waited behind another can try the same failed target again."), Definitions.FailedTargetSeconds, GoalSelection.DiscouragementSeconds);
-	}
-
 	Goals.Reserve(Definitions.Goals.Num());
 	for (int32 Index = 0; Index < Definitions.Goals.Num(); ++Index)
 	{
