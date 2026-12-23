@@ -327,6 +327,22 @@ bool FEcoMoveToTargetTest_DistanceAddsToItsCost::RunTest(const FString& Paramete
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_NearerTargetsRankHigher, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.NearerTargetsRankHigher", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_NearerTargetsRankHigher::RunTest(const FString& Parameters)
+{
+	const FEcoAgentState Rabbit;
+	const FEcoTarget Clover;
+	FEcoAction_MoveToTarget GoToFood;
+	const auto PriorityAt = [&](const double Distance) { return GoToFood.GetTargetPriority({ .State = Rabbit, .Target = Clover, .Distance = Distance }); };
+
+	TestEqual(TEXT("Half as far is twice as good"), PriorityAt(250.0) / PriorityAt(500.0), 2.f);
+	TestTrue(TEXT("Where the creature stands, the priority is still a number"), FMath::IsFinite(PriorityAt(0.0)) && PriorityAt(0.0) >= PriorityAt(1.0));
+	GoToFood.CostPerDistance = 0.f;
+	TestTrue(TEXT("Whatever distance costs, nearer is better"), PriorityAt(250.0) > PriorityAt(500.0));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_NoTargetKindsIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.NoTargetKindsIsReported", EcoSimTests::TestFlags)
 
 bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parameters)

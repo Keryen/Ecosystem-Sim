@@ -41,14 +41,15 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	virtual bool NeedsTarget() const override;
 	virtual FGameplayTag GetArrivalFact() const override;
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override;
+	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override;
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
 
 	/**
 	 * How much each centimetre between the creature and its target adds to Cost, so the planner prefers plans whose
-	 * targets are nearer. 0 or more; 0 ignores distance. It changes neither which goal the creature pursues nor which
-	 * target is chosen: always the nearest of the action's Target Kinds within Sense Range that the creature can reach.
+	 * targets are nearer. 0 or more; 0 ignores distance.
+	 * It changes neither which goal the creature pursues nor which target is chosen.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;

@@ -13,14 +13,15 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The fact lists of actions and a goal's Required Facts offer only tags under Fact in their pickers (Enrique).
 - M2.9 Locomotion (Enrique: use what the engine has): the component stays without the engine's move task, which was tried and dropped; `DidMoveReachGoal` tells whether a move reached its goal (decisions.md).
 - The effort trial of the piece-reviewer is done: high is the default (decisions.md).
+- M2.5.3.1.1 Target priority: each action ranks its targets (`FEcoAction::GetTargetPriority`, Enrique's design); the selection takes the highest, then the nearest. With the built-in actions the choice is as before.
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- M2.5.3 Switching: settle its design note.
+- M2.5.3.1.2, the switch (notes/m2-switching.md), once Enrique confirms how the actions' priorities combine.
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 411 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 416 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

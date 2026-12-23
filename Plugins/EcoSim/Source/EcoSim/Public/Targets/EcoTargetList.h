@@ -5,6 +5,7 @@
 #include "Containers/Array.h"
 #include "GameplayTagContainer.h"
 #include "Math/Vector.h"
+#include "Templates/Function.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 
 class AActor;
@@ -158,16 +159,22 @@ struct ECOSIM_API FEcoTargetList
 	/** Number of targets in the list. */
 	int32 Num() const;
 
+	/** How good a target is, given its handle, the target and its distance in centimetres; higher is better. */
+	using FGetPriority = TFunctionRef<float(const FEcoTargetHandle&, const FEcoTarget&, const double)>;
+
 	/**
-	 * Chooses the nearest target whose kind is one of Kinds or under one of them, closer than SenseRange (measured
-	 * in 3D, not flat) to where Locomotion says the creature stands, that Locomotion can reach; equal distances
-	 * go to the lower slot, so the same state gives the same choice. Reachability is tested nearest first,
-	 * until a target is reachable or Locomotion cannot tell for any. A new target only: keeping a plan's current target
+	 * Chooses the target GetPriority ranks highest among those whose kind is one of Kinds or under one of them,
+	 * closer than SenseRange (measured in 3D, not flat) to where Locomotion says the creature stands,
+	 * that Locomotion can reach. Equal priorities go to the nearest, and equal distances to the lower slot,
+	 * so the same state gives the same choice; without GetPriority the nearest is chosen.
+	 * Reachability is tested highest priority first, until a target is reachable or Locomotion cannot tell for any.
+	 * GetPriority must not add or remove targets. A new target only: keeping a plan's current target
 	 * is the caller's rule. An empty Kinds is refused with a warning and an ensure, as NoneOfKind. A reach answer
 	 * of Unreachable or CannotTell without a reason is refused with a warning and an ensure; the answer still counts,
 	 * with MissingReason as its reason. Locomotion is not const, as its reach test can warn about its setup.
 	 */
-	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange) const;
+	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange,
+		const FGetPriority GetPriority = [](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; }) const;
 
 private:
 	/** One target's place in the list. */

@@ -117,6 +117,28 @@ struct ECOSIM_API FEcoActionCostContext
 	double Now = 0.0;
 };
 
+/** What an action may read to say how good a target is. It must change nothing, and add or remove no targets. */
+struct ECOSIM_API FEcoTargetPriorityContext
+{
+	/** The creature choosing. */
+	const FEcoAgentState& State;
+
+	/** The target to rank, one of the action's Target Kinds within the creature's Sense Range. */
+	const FEcoTarget& Target;
+
+	/** That target's handle. */
+	FEcoTargetHandle TargetHandle;
+
+	/** The straight-line distance from the creature to the target, in centimetres. */
+	double Distance = 0.0;
+
+	/** The subsystem running the creature; null in world-free tests. */
+	const UEcoSimSubsystem* Simulation = nullptr;
+
+	/** Simulation time now, in seconds. */
+	double Now = 0.0;
+};
+
 /**
  * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
@@ -154,6 +176,15 @@ struct ECOSIM_API FEcoAction
 	 * lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
 	 */
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
+
+	/**
+	 * How good a target is for this action; the creature chooses the target with the highest priority it can reach.
+	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
+	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
+	 * targets matters. Never below 0: a lower one counts as 0 and raises an ensure.
+	 * Asked at each goal re-score for every target of the kinds within Sense Range, so keep it cheap.
+	 */
+	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
 
 	/** Called once when the action begins. Return Running to be ticked, or finish at once. */
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const;
@@ -200,8 +231,8 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
-	 * At each goal re-score the creature chooses the nearest target whose kind
-	 * is one of these or under one of them, within its Sense Range, that it can reach.
+	 * At each goal re-score the creature chooses a target whose kind is one of these or under one of them,
+	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds ranks targets otherwise.
 	 * Target itself matches every kind. While no target is chosen, the planner leaves this action out.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */

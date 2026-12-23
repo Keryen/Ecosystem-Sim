@@ -30,6 +30,12 @@ float FEcoAction_MoveToTarget::GetExtraCost(const FEcoActionCostContext& Context
 	return static_cast<float>(CostPerDistance * Context.TargetDistance);
 }
 
+float FEcoAction_MoveToTarget::GetTargetPriority(const FEcoTargetPriorityContext& Context) const
+{
+	// A target twice as near is twice as good. Within 1 cm all count the same, so standing on one divides by no 0.
+	return static_cast<float>(1.0 / FMath::Max(Context.Distance, 1.0));
+}
+
 FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) const
 {
 	// No move ordered yet, so the tick below orders the first.

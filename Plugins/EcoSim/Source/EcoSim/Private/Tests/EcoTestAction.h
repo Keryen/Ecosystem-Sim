@@ -72,6 +72,11 @@ struct FEcoTestAction : public FEcoAction
 		return ExtraCost ? ExtraCost(Context) : 0.f;
 	}
 
+	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override
+	{
+		return TargetPriority ? TargetPriority(Context) : FEcoAction::GetTargetPriority(Context);
+	}
+
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
 	{
 		++Calls->Starts;
@@ -115,6 +120,9 @@ struct FEcoTestAction : public FEcoAction
 
 	/** What it adds to its cost in a search; nothing if unset. */
 	TFunction<float(const FEcoActionCostContext&)> ExtraCost;
+
+	/** How good it says a target is; the base action's answer if unset. */
+	TFunction<float(const FEcoTargetPriorityContext&)> TargetPriority;
 
 	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;

@@ -40,6 +40,11 @@ float FEcoAction::GetExtraCost(const FEcoActionCostContext& Context) const
 	return 0.f;
 }
 
+float FEcoAction::GetTargetPriority(const FEcoTargetPriorityContext& Context) const
+{
+	return 1.f;
+}
+
 FEcoActionResult FEcoAction::Start(FEcoActionContext& Context) const
 {
 	return FEcoActionResult::Running();

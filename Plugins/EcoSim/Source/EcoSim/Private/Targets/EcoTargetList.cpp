@@ -74,7 +74,7 @@ int32 FEcoTargetList::Num() const
 	return Slots.Num() - FreeSlots.Num();
 }
 
-FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange) const
+FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority) const
 {
 	// For warnings: the actor a locomotion component is on, or the locomotion object itself.
 	const auto CreatureName = [&Locomotion]()
@@ -97,7 +97,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
 	}
 
-	// The candidates in slot order, copied, so the reach tests below read nothing from the slots.
+	// The candidates in slot order, copied with their priorities, so the reach tests below read nothing from the slots.
 	// MatchesAny finds the kinds under each of Kinds too.
 	struct FCandidate
 	{
@@ -105,6 +105,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		uint32 Generation;
 		FVector Location;
 		double Distance;
+		float Priority;
 	};
 	TArray<FCandidate, TInlineAllocator<32>> Candidates;
 	int32 OfKind = 0;
@@ -122,7 +123,8 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		const double Distance = FVector::Dist(*From, Slot.Target.Location);
 		if (Distance < SenseRange)
 		{
-			Candidates.Add({ .Index = Index, .Generation = Slot.Generation, .Location = Slot.Target.Location, .Distance = Distance });
+			const float Priority = GetPriority({ .Index = Index, .Generation = Slot.Generation }, Slot.Target, Distance);
+			Candidates.Add({ .Index = Index, .Generation = Slot.Generation, .Location = Slot.Target.Location, .Distance = Distance, .Priority = Priority });
 		}
 		else if (Distance < NearestOutOfRange)
 		{
@@ -140,10 +142,14 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeHandle = NearestOutOfRangeHandle };
 	}
 
-	// Nearest first; a stable sort keeps equal distances in slot order.
-	Candidates.StableSort([](const FCandidate& A, const FCandidate& B) { return A.Distance < B.Distance; });
+	// Highest priority first, then nearest; a stable sort keeps equal distances in slot order.
+	Candidates.StableSort([](const FCandidate& A, const FCandidate& B)
+	{
+		return A.Priority != B.Priority ? A.Priority > B.Priority : A.Distance < B.Distance;
+	});
 
 	FEcoTargetSelection Selection{ .Outcome = EEcoTargetSelectionOutcome::NoneReachable, .FailureReason = EcoTargetFailure::NoneReachable };
+	double NearestUnreachable = TNumericLimits<double>::Max();
 	for (const FCandidate& Candidate : Candidates)
 	{
 		FEcoReachTest Reach = Locomotion.CanReach(Candidate.Location);
@@ -173,8 +179,10 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 			Selection.FailureReason = Reach.FailureReason;
 			return Selection;
 		case EEcoReach::Unreachable:
-			if (!Selection.NearestUnreachableHandle.IsSet())
+			// The candidates come by priority, so a later one can be nearer.
+			if (Candidate.Distance < NearestUnreachable)
 			{
+				NearestUnreachable = Candidate.Distance;
 				Selection.NearestUnreachableHandle = Handle;
 				Selection.NearestUnreachableReason = Reach.FailureReason;
 			}
