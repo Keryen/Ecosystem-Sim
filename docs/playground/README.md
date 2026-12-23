@@ -14,7 +14,7 @@ The playground is for questions about **balance**: which needs, rates and ecolog
 
 - **Decision-making is deliberately simple.** An animal flees a predator it can see; otherwise it acts on its most urgent need (food, water or a mate). In the plugin, creatures choose goals by utility scoring and plan their actions with a goal-oriented planner.
 - **Look for ratios, not final numbers.** In Unreal, navigation, perception and animation timing change how fast animals eat, drink and hunt, so values found here are a starting point for tuning in the engine.
-- **Some rules are decisions in disguise.** "Predators ignore rare prey" and "Lonely animals search further" are hard-coded rules here; in EcoSim they would be choices the utility scoring makes.
+- **Some rules are decisions in disguise.** "Predators ignore rare prey" and "Lonely animals search further" are hard-coded rules here. In EcoSim they would be choices: target selection picks which prey to hunt, and utility scoring how much finding a mate matters.
 
 ## Using it
 

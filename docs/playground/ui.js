@@ -84,6 +84,7 @@ var RULES = [
   ["hungryBreedSlower", "Hunger slows breeding", "The mating urge grows more slowly the hungrier the creature is. Off: it grows at the same rate whatever the hunger."],
   ["chaseGiveUp", "Predators give up long chases", "A fox or wolf drops a chase after the time set on its card. Off: it keeps chasing until the prey leaves its sight or hides."],
   ["pondsDry", "Ponds can run dry", "Each drink takes water from the pond, which refills over time, faster in summer and slower in a drought. Off: ponds never run out."],
+  ["waterMemory", "Animals remember water", "A thirsty animal with no water in sight walks back to the last water it went to. Off: it only knows the water it can see, and wanders until some comes into sight."],
   ["plantsSpread", "Plants spread from neighbours", "A grazed tile regrows faster when ripe plants grow around it, so bare patches recover from their edges. Off: every tile regrows at the same rate."],
   ["territories", "Predators keep territories", "Foxes and wolves don't breed while a same-sex rival is inside their territory, so predators can't outgrow their prey. Off: they breed wherever they are."],
   ["seasons", "Seasons", "Plant growth and pond refill rise in summer and fall in winter, by the season swing under Environment. Off: growth is the same all year."],

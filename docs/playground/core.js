@@ -17,7 +17,7 @@ var DEFAULTS = {
           pondWater: 6, pondRefill: 120, spreadFloor: 0.3, carcassTime: 40,
           switchShare: 0.25, lonelyTime: 60, fatMax: 0.5, disperseTime: 20},
   // Mechanics that can be switched off to see what each one does (1 = on).
-  rules: {refuge: 1, hungryBreedSlower: 1, chaseGiveUp: 1, pondsDry: 1, plantsSpread: 1, carcasses: 1, seasons: 1, droughts: 1, territories: 1, preySwitching: 1, lonelySearch: 1, fatReserves: 1, dispersal: 1},
+  rules: {refuge: 1, hungryBreedSlower: 1, chaseGiveUp: 1, pondsDry: 1, plantsSpread: 1, carcasses: 1, seasons: 1, droughts: 1, territories: 1, preySwitching: 1, lonelySearch: 1, fatReserves: 1, dispersal: 1, waterMemory: 1},
   // meal: hunger one plant removes (plant eaters); bite: share of the plant one meal eats. meat: hunger this animal removes when eaten, as prey or carcass.
   rabbit: {on: 1, start: 60, hunger: 80, thirst: 120, urge: 85, actAt: 0.3, gestation: 25, litterMin: 2, litterMax: 4,
            mature: 30, lifespan: 300, speed: 1.8, vision: 5, mateRange: 12, meal: 0.35, bite: 1, meat: 0.35},
@@ -335,7 +335,7 @@ function decide(sim, a){
   if(need === "water"){
     var t = nearestTile(sim, a, s.vision, function(i){ return canDrink(sim, i); });
     if(t >= 0){ a.memWater = [t % W, (t / W)|0]; }
-    if(t < 0 && a.memWater){ t = a.memWater[1]*W + a.memWater[0]; a.why = "Thirst wins; going to water seen before"; }
+    if(t < 0 && sim.p.rules.waterMemory && a.memWater){ t = a.memWater[1]*W + a.memWater[0]; a.why = "Thirst wins; going to water seen before"; }
     else a.why = "Thirst wins" + (t >= 0 ? "" : sim.p.rules.pondsDry && nearestTile(sim, a, s.vision, function(i){ return sim.shore[i]; }) >= 0 ? "; the pond in sight is dry" : "; no water in sight");
     if(t >= 0){ a.act = "water"; a.tx = t % W; a.ty = (t / W)|0; return; }
   } else if(need === "food"){
