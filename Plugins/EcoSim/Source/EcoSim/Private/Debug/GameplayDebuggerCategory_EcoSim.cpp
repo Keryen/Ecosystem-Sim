@@ -139,6 +139,12 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
 				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
 			CanvasContext.Printf(TEXT("  {white}%s  %s%s%s"), *Target.Kinds, Target.bChosen ? TEXT("{green}") : TEXT("{red}"), *Target.Selection, *PlanPart);
+
+			// On its own line, as the kinds, the target and the plan's target can already fill one.
+			if (!Target.ArrivalFacts.IsEmpty())
+			{
+				CanvasContext.Printf(TEXT("    {grey}%s"), *Target.ArrivalFacts);
+			}
 		}
 	}
 

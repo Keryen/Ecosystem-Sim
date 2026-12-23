@@ -131,7 +131,7 @@ namespace
 		switch (Selection.Outcome)
 		{
 		case EEcoTargetSelectionOutcome::Chosen:
-			return FString::Printf(TEXT("%s, %.1f m"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0);
+			return FString::Printf(TEXT("%s, %.1f m%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""));
 		case EEcoTargetSelectionOutcome::NoneInRange:
 			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
 		case EEcoTargetSelectionOutcome::NoneReachable:
@@ -232,6 +232,18 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 	}
 
+	// The value now, not the selection's: a move that ends makes its fact true before the next selection.
+	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+	{
+		if (Info.Targets.IsValidIndex(Arrival.TargetKinds))
+		{
+			FString& ArrivalFacts = Info.Targets[Arrival.TargetKinds].ArrivalFacts;
+			ArrivalFacts += ArrivalFacts.IsEmpty() ? TEXT("") : TEXT(", ");
+			ArrivalFacts += State.Planning.Registry.GetTag(Arrival.Fact).ToString();
+			ArrivalFacts += State.Planning.Facts.Get(Arrival.Fact) ? TEXT(" true") : TEXT(" false");
+		}
+	}
+
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 	const FEcoMoveId MoveId = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
 	Info.MoveId = MoveId.Value;
@@ -297,7 +309,7 @@ FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 {
-	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget;
+	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
 }
 
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)

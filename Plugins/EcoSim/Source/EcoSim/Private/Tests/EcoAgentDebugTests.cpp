@@ -25,6 +25,9 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Plant, "Target.Test.AgentDebug.Plant");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Water, "Target.Test.AgentDebug.Water");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Puddle, "Target.Test.AgentDebug.Puddle");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_AtPlant, "Fact.Test.AgentDebug.AtPlant");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_BesidePlant, "Fact.Test.AgentDebug.BesidePlant");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_AtWater, "Fact.Test.AgentDebug.AtWater");
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesNeedsByName, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesNeedsByName", EcoSimTests::TestFlags)
@@ -427,6 +430,46 @@ bool FEcoAgentDebugTest_ShowsThePlansTargets::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsWhenTheCreatureIsAtItsTarget", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
+	FEcoFactRegistry& Registry = Rabbit.Planning.Registry;
+	const FEcoFactId AtWater = Registry.Register(TAG_AgentDebugTest_AtWater);
+	const FEcoFactId AtPlant = Registry.Register(TAG_AgentDebugTest_AtPlant);
+	const FEcoFactId BesidePlant = Registry.Register(TAG_AgentDebugTest_BesidePlant);
+	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 }, { .Fact = BesidePlant, .TargetKinds = 0 } };
+	Rabbit.TargetSelections = {
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 80.0, .bIsAtTarget = true },
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Pond, .Distance = 600.0 },
+		{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind } };
+	Rabbit.UpdateArrivalFacts();
+
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	if (!TestEqual(TEXT("One line per set"), Info.Targets.Num(), 3))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("A creature at its target is said to be there"), Info.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, at it")));
+	TestEqual(TEXT("With every arrival fact of the set, and its value"), Info.Targets[0].ArrivalFacts,
+		FString(TEXT("Fact.Test.AgentDebug.AtPlant true, Fact.Test.AgentDebug.BesidePlant true")));
+	TestEqual(TEXT("A creature away from its target is not"), Info.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m")));
+	TestEqual(TEXT("And its fact is false"), Info.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater false")));
+	TestTrue(TEXT("A set no arrival fact follows names none"), Info.Targets[2].ArrivalFacts.IsEmpty());
+
+	// A move that ends makes its fact true before the next selection.
+	Rabbit.Planning.Facts.Set(AtWater, true);
+	const FEcoAgentDebugInfo Arrived = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	TestEqual(TEXT("The fact is shown as the creature believes it now"), Arrived.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater true")));
+	TestEqual(TEXT("While the target is shown as the selection found it"), Arrived.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m")));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsAnActorAwayFromItsTarget", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_ShowsAnActorAwayFromItsTarget::RunTest(const FString& Parameters)
@@ -478,7 +521,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
-	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)") } };
+	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true") } };
 	Info.bRetryingSelection = true;
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");

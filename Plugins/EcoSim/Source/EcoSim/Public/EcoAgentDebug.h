@@ -85,7 +85,10 @@ struct ECOSIM_API FEcoTargetDebugLine
 	/** True if the selection at the last re-score chose a target. */
 	bool bChosen = false;
 
-	/** That selection in words: the target and its distance then, or why none was chosen, with its numbers. */
+	/**
+	 * That selection in words: the target, its distance then and whether the creature stood at it,
+	 * or why none was chosen, with its numbers.
+	 */
 	FString Selection;
 
 	/** True when the running plan holds the target that selection chose. */
@@ -93,6 +96,9 @@ struct ECOSIM_API FEcoTargetDebugLine
 
 	/** The target the running plan holds for the set when it is not the one chosen; empty otherwise. */
 	FString PlanTarget;
+
+	/** The arrival facts that follow the set, each with its value now, separated by commas; empty with none. */
+	FString ArrivalFacts;
 
 	/** True if every field matches. */
 	bool operator==(const FEcoTargetDebugLine& Other) const = default;
