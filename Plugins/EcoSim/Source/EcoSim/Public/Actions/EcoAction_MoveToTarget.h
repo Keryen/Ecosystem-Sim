@@ -58,6 +58,8 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 * and false while it does not or while none is chosen. Give it as a precondition to the actions done at the target.
 	 * This action makes it true, so it needs no entry in Effects True. It is set again at each goal re-score, whatever
 	 * other effects or the starting facts say. Each different set of Target Kinds needs a fact of its own.
+	 * Put the facts of different places in one of the creature's Exclusive Fact Groups: without it, a plan that walks
+	 * on to a second place counts the creature as still at the first, and can use the wrong one.
 	 * If empty, the creature does not know when it is already there.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (Categories = "Fact"))

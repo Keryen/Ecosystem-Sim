@@ -6,16 +6,17 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Done**
 - M2.5.2.6.1 Standing at a place (7e82534, 1a4b42b): `IEcoLocomotion::IsAt`. Reviewed (high and extra-high; two bugs with one cause, fixed): a walk can end short of its target's reach, so the place the last move arrived at counts until the creature leaves it. That memory was removed later the same day (Enrique; decisions.md): `IsAt` is the engine's own check, and stopping short is a known limit.
-- M2.5.2.6.2 Arrival fact (aec56c1): `Arrival Fact` on Move To Target, true while the creature stands at the target chosen for the action's Target Kinds; targets are selected before goals are scored. Reviewed (high and extra-high; no bug reachable with the built-in actions): six test gaps closed, three questions open.
+- M2.5.2.6.2 Arrival fact (aec56c1): `Arrival Fact` on Move To Target, true while the creature stands at the target chosen for the action's Target Kinds; targets are selected before goals are scored. Reviewed (high and extra-high; no bug reachable with the built-in actions): six test gaps closed; its four questions are settled (decisions.md), two of them with a warning in `Build`.
 - M2.5.2.6.3 Debug view (dd84523): a target line says "at it", with the arrival facts and their values under it. Reviewed (high; no bugs): one test gap and the guide's wording. Checked on screen on the local map.
-- The effort trial of the piece-reviewer is done (decisions.md); Enrique decides the default.
+- M2.9 Locomotion (Enrique: use what the engine has): the component stays without the engine's move task, which was tried and dropped; `DidMoveReachGoal` tells whether a move reached its goal (decisions.md).
+- The effort trial of the piece-reviewer is done: high is the default (decisions.md).
 
-**Open questions**: three on the arrival fact and one for M2.6 (open-questions.md).
+**Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
 - M2.5.2.7 Guides (notes/m2-costs.md).
 
-**Numbers**: 411 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 410 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

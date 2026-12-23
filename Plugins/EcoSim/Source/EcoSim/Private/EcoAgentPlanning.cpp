@@ -138,6 +138,12 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			const FEcoFactId Fact = RegisterFacts(Registry, FGameplayTagContainer(ArrivalTag), ReportedUnknown)[0];
 			PlanAction.EffectsTrue.AddUnique(Fact);
 
+			// An action type that needs a target was already warned about its missing kinds above.
+			if (Kinds.IsEmpty() && !Action->NeedsTarget())
+			{
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has the arrival fact %s but no Target Kinds, so once the action makes the fact true, nothing makes it false when the creature leaves; name the kinds of target it works on."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString());
+			}
+
 			// Without target kinds there is no selection to follow, and an unknown fact can never be set.
 			if (ActionTargetKind != INDEX_NONE && Fact != INDEX_NONE)
 			{
@@ -204,7 +210,11 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	NeedSatisfiedFacts.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Need : Definitions.Needs)
 	{
-		NeedSatisfiedFacts.Add(Registry.Find(Need.SatisfiedFact));
+		const FEcoFactId Fact = NeedSatisfiedFacts.Add_GetRef(Registry.Find(Need.SatisfiedFact));
+		if (ArrivalFacts.ContainsByPredicate([Fact](const FEcoArrivalFact& Arrival) { return Arrival.Fact == Fact; }))
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: need %s has the Satisfied Fact %s, which is also an action's arrival fact, so the need and the creature's position keep overwriting it; give each a fact of its own."), *Need.Tag.ToString(), *Need.SatisfiedFact.ToString());
+		}
 	}
 
 	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);

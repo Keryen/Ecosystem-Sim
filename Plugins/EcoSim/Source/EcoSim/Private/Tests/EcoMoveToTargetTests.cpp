@@ -7,8 +7,10 @@
 #include "EcoAgentState.h"
 #include "EcoFakeLocomotion.h"
 #include "EcoNavMeshTestWorld.h"
+#include "EcoNeedDefinition.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
+#include "EcoTestAction.h"
 #include "EcoTestEffect.h"
 #include "EcoTestLocomotion.h"
 #include "GameFramework/Actor.h"
@@ -29,6 +31,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_AtFood, "Fact.Test.MoveToTarget.AtFood");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_AtWater, "Fact.Test.MoveToTarget.AtWater");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_GoalEat, "Goal.Test.MoveToTarget.Eat");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Hunger, "Need.Test.MoveToTarget.Hunger");
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_WalksToTheStoredLocation, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.WalksToTheStoredLocation", EcoSimTests::TestFlags)
@@ -444,6 +447,49 @@ bool FEcoMoveToTargetTest_ArrivalFactWithNoKindsFollowsNothing::RunTest(const FS
 		TestEqual(TEXT("So the fact follows the move that has them"), Planning.ArrivalFacts[0].TargetKinds, Planning.ActionTargetKinds[1]);
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactNothingSetsIsReported", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported::RunTest(const FString& Parameters)
+{
+	// Unlike Move To Target, this action type does not say that it needs a target.
+	FEcoTestAction Teleport;
+	Teleport.Label = TEXT("Teleport");
+	Teleport.ArrivalFact = TAG_MoveToTargetTest_AtFood;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Teleport));
+	AddExpectedMessagePlain(TEXT("action Teleport has the arrival fact Fact.Test.MoveToTarget.AtFood but no Target Kinds"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	TestEqual(TEXT("With no kinds there is no selection for the fact to follow"), Planning.ArrivalFacts.Num(), 0);
+
+	// With kinds the fact is set at each selection; a warning the test does not expect fails it.
+	Teleport.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Teleport) };
+	Planning.Build(Rabbit);
+	TestEqual(TEXT("With kinds it follows them"), Planning.ArrivalFacts.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactOfANeedIsReported", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
+	FEcoNeedDefinition& Hunger = Rabbit.Needs.AddDefaulted_GetRef();
+	Hunger.Tag = TAG_MoveToTargetTest_Hunger;
+	Hunger.SatisfiedFact = TAG_MoveToTargetTest_AtWater;
+	FEcoAgentPlanning Planning;
+
+	// A need with a fact of its own is right; a warning the test does not expect fails it.
+	Planning.Build(Rabbit);
+
+	Hunger.SatisfiedFact = TAG_MoveToTargetTest_AtFood;
+	AddExpectedMessagePlain(TEXT("need Need.Test.MoveToTarget.Hunger has the Satisfied Fact Fact.Test.MoveToTarget.AtFood, which is also an action's arrival fact"), ELogVerbosity::Warning);
+	Planning.Build(Rabbit);
 	return true;
 }
 
