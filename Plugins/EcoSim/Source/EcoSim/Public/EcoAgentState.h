@@ -175,6 +175,6 @@ struct ECOSIM_API FEcoAgentState
 	/** The targets that failed an action of the agent, tried last until forgotten (ForgetOldFailedTargets). */
 	TArray<FEcoFailedTarget> FailedTargets;
 
-	/** The last target a running plan changed for another. */
-	FEcoTargetSwitch LastTargetSwitch;
+	/** The last switch for each of Planning.TargetKinds, at the same index; empty before the first selection. */
+	TArray<FEcoTargetSwitch> LastTargetSwitches;
 };

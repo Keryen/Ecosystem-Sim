@@ -19,6 +19,7 @@ namespace EcoNavMeshFailure
 	const FName NoNavigation(TEXT("NoNavigation"));
 	const FName NoNavMesh(TEXT("NoNavMesh"));
 	const FName OffNavMesh(TEXT("OffNavMesh"));
+	const FName MovementLocked(TEXT("MovementLocked"));
 	const FName TargetOffNavMesh(TEXT("TargetOffNavMesh"));
 }
 
@@ -92,8 +93,26 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		}
 		break;
 	default:
-		Tracker.Fail(Id, EcoMoveFailure::NoPath);
+	{
+		// The engine does not say why it refused. When the cause is the agent, the reason says so,
+		// as every other destination would be refused too.
+		FName Reason = EcoMoveFailure::NoPath;
+		const FVector Origin = Pawn->GetNavAgentLocation();
+		const ANavigationData* const NavData = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld())->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
+		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+		FNavLocation Start;
+		if (PathFollowingComponent && PathFollowingComponent->IsResourceLocked())
+		{
+			Reason = EcoNavMeshFailure::MovementLocked;
+		}
+		else if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
+		{
+			Reason = EcoNavMeshFailure::OffNavMesh;
+		}
+
+		Tracker.Fail(Id, Reason);
 		break;
+	}
 	}
 
 	if (Tracker.IsMoving())

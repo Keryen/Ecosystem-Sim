@@ -1,5 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "AIController.h"
 #include "EcoNavMeshTestWorld.h"
 #include "EcoTestLocomotion.h"
 #include "EcoTestNavigation.h"
@@ -165,7 +166,28 @@ bool FEcoNavMeshWorldTest_ControllerFilterIsUsed::RunTest(const FString& Paramet
 
 	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0));
 
-	TestEqual(TEXT("The controller's filter forbids all ordinary NavMesh, so even a near point has no path"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	TestEqual(TEXT("The controller's filter forbids all ordinary NavMesh, so the creature stands off the NavMesh it may use"), Legs->GetStatus(Id).FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ARefusalOfTheAgentSaysSo, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ARefusalOfTheAgentSaysSo", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ARefusalOfTheAgentSaysSo::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	const FVector Reachable(800.0, 0.0, 0.0);
+
+	// Its feet 3 m above the NavMesh; nothing ticks, so it does not fall.
+	UEcoNavMeshLocomotionComponent* const Raised = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
+	TestEqual(TEXT("A creature off its NavMesh is refused for that, not for want of a path"), Raised->GetStatus(MoveToPoint(*Raised, Reachable)).FailureReason, EcoNavMeshFailure::OffNavMesh);
+
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 500.0));
+	UPathFollowingComponent* const PathFollowingComponent = Cast<AAIController>(Legs->GetOwner()->GetInstigatorController())->GetPathFollowingComponent();
+	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
+	TestEqual(TEXT("One whose movement is locked is refused for that"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).FailureReason, EcoNavMeshFailure::MovementLocked);
+
+	PathFollowingComponent->ClearResourceLock(EAIRequestPriority::HardScript);
+	TestTrue(TEXT("Unlocked, it moves"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).State == EEcoMoveState::Moving);
 	return true;
 }
 

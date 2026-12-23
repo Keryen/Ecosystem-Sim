@@ -41,6 +41,9 @@ namespace EcoNavMeshFailure
 	 */
 	ECOSIM_API extern const FName OffNavMesh;
 
+	/** Something locked the agent's path following, as an animation can, so it takes no move until unlocked. */
+	ECOSIM_API extern const FName MovementLocked;
+
 	/**
 	 * The point to reach lies where the agent's NavMesh does not reach (beyond the NavMesh's Default Query Extent,
 	 * by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids),

@@ -87,7 +87,8 @@ struct ECOSIM_API FEcoTargetDebugLine
 
 	/**
 	 * That selection in words: the target, its distance and priority then, whether the agent stood at it
-	 * and whether it had failed recently; or why none was chosen, with its numbers.
+	 * and whether it had failed recently, then the nearest target passed over as out of reach;
+	 * or why none was chosen, with its numbers.
 	 */
 	FString Selection;
 
@@ -99,6 +100,15 @@ struct ECOSIM_API FEcoTargetDebugLine
 
 	/** The arrival facts that follow the set, each with its value now, separated by commas; empty with none. */
 	FString ArrivalFacts;
+
+	/**
+	 * The last time a running plan changed its target for the set: both targets with their priorities then,
+	 * why it changed, and how long ago in seconds of simulation time; SwitchedFrom is empty if none did.
+	 */
+	FString SwitchedFrom;
+	FString SwitchedTo;
+	FString SwitchReason;
+	double SecondsSinceSwitch = 0.0;
 
 	/** True if every field matches. */
 	bool operator==(const FEcoTargetDebugLine& Other) const = default;
@@ -199,15 +209,6 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString LostTargetGoal;
 	FString LostTargetAction;
 	double SecondsSinceLostTarget = 0.0;
-
-	/**
-	 * The last target a running plan changed for another: both with their priorities then,
-	 * why it changed, and how long ago; SwitchedFrom is empty if none did.
-	 */
-	FString SwitchedFrom;
-	FString SwitchedTo;
-	FString SwitchReason;
-	double SecondsSinceSwitch = 0.0;
 
 	/** True if every field matches. */
 	bool operator==(const FEcoAgentDebugInfo& Other) const = default;

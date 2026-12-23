@@ -364,6 +364,12 @@ bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Param
 	Rabbit.TargetSelections[0].bFailedRecently = true;
 	const FEcoAgentDebugInfo Retrying = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 	TestEqual(TEXT("A chosen target that failed recently says so"), Retrying.Targets[0].Selection, FString(TEXT("(no actor), 4.2 m, priority 0.35, failed recently")));
+
+	Rabbit.TargetSelections[0].bFailedRecently = false;
+	Rabbit.TargetSelections[0].NearestUnreachableHandle = FarPond;
+	Rabbit.TargetSelections[0].NearestUnreachableReason = EcoMoveFailure::NoPath;
+	const FEcoAgentDebugInfo PassedOver = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	TestEqual(TEXT("A better target passed over as out of reach is named, with why"), PassedOver.Targets[0].Selection, FString(TEXT("(no actor), 4.2 m, priority 0.35; out of reach: (no actor), NoPath")));
 	return true;
 }
 
@@ -403,20 +409,23 @@ bool FEcoAgentDebugTest_ShowsTheLastSwitch::RunTest(const FString& Parameters)
 	const FEcoTargetHandle Far = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
 	const FEcoTargetHandle Near = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
 	Targets.Remove(Far);
-	FEcoAgentState Rabbit;
-	TestTrue(TEXT("Before the first switch there is none"), EcoDebug::DescribeAgent(Rabbit, 0.0, Targets).SwitchedFrom.IsEmpty());
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	TestTrue(TEXT("Before the first selection there is none"), EcoDebug::DescribeAgent(Rabbit, 0.0, Targets).Targets[1].SwitchedFrom.IsEmpty());
 
-	Rabbit.LastTargetSwitch = { .OldTargetHandle = Far, .NewTargetHandle = Near, .OldPriority = 0.0025f, .NewPriority = 0.8f, .Reason = EEcoTargetSwitchReason::Better, .Inertia = 1.5f, .Time = 4.0 };
+	Rabbit.LastTargetSwitches.SetNum(2);
+	Rabbit.LastTargetSwitches[1] = { .OldTargetHandle = Far, .NewTargetHandle = Near, .OldPriority = 0.0025f, .NewPriority = 0.8f, .Reason = EEcoTargetSwitchReason::Better, .Inertia = 1.5f, .Time = 4.0 };
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 6.5, Targets);
-	TestEqual(TEXT("The old target with its priority, small ones not rounded to 0"), Info.SwitchedFrom, FString(TEXT("(removed) (priority 0.0025)")));
-	TestEqual(TEXT("The new one with its own"), Info.SwitchedTo, FString(TEXT("(no actor) (priority 0.8)")));
-	TestEqual(TEXT("Why, with the inertia it beat"), Info.SwitchReason, FString(TEXT("more than 1.5 times as good")));
-	TestEqual(TEXT("And how long ago"), Info.SecondsSinceSwitch, 2.5);
+	const FEcoTargetDebugLine& Line = Info.Targets[1];
+	TestTrue(TEXT("A set whose target never changed shows none"), Info.Targets[0].SwitchedFrom.IsEmpty());
+	TestEqual(TEXT("The old target with its priority, small ones not rounded to 0"), Line.SwitchedFrom, FString(TEXT("(removed) (priority 0.0025)")));
+	TestEqual(TEXT("The new one with its own"), Line.SwitchedTo, FString(TEXT("(no actor) (priority 0.8)")));
+	TestEqual(TEXT("Why, with the inertia it beat"), Line.SwitchReason, FString(TEXT("more than 1.5 times as good")));
+	TestEqual(TEXT("And how long ago"), Line.SecondsSinceSwitch, 2.5);
 
 	const auto DescribeReason = [&Rabbit, &Targets](const EEcoTargetSwitchReason Reason)
 	{
-		Rabbit.LastTargetSwitch.Reason = Reason;
-		return EcoDebug::DescribeAgent(Rabbit, 6.5, Targets).SwitchReason;
+		Rabbit.LastTargetSwitches[1].Reason = Reason;
+		return EcoDebug::DescribeAgent(Rabbit, 6.5, Targets).Targets[1].SwitchReason;
 	};
 	TestEqual(TEXT("An old target that failed"), DescribeReason(EEcoTargetSwitchReason::OldFailedRecently), FString(TEXT("the old one failed recently")));
 	TestEqual(TEXT("One out of reach"), DescribeReason(EEcoTargetSwitchReason::OldOutOfReach), FString(TEXT("the old one is out of reach")));
@@ -588,14 +597,11 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
-	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true") } };
+	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true"),
+		.SwitchedFrom = TEXT("Clover_4 (priority 0.35)"), .SwitchedTo = TEXT("Clover_7 (priority 0.8)"), .SwitchReason = TEXT("more than 1.5 times as good"), .SecondsSinceSwitch = 2.5 } };
 	Info.bRetryingSelection = true;
 	Info.FailedTargetSeconds = 45.f;
 	Info.FailedTargets = { { .Target = TEXT("Clover_4"), .Action = TEXT("GoToFood"), .Reason = TEXT("NoPath"), .SecondsSinceFailure = 8.5 } };
-	Info.SwitchedFrom = TEXT("Clover_4 (priority 0.35)");
-	Info.SwitchedTo = TEXT("Clover_7 (priority 0.8)");
-	Info.SwitchReason = TEXT("more than 1.5 times as good");
-	Info.SecondsSinceSwitch = 2.5;
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("Stuck");

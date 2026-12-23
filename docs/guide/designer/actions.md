@@ -64,7 +64,7 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 - Every point is one the creature can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.
 - When no point is found, or a move finds no path or gets stuck, Wander rests and tries another point. Three of these in a row, with no arrival between them, fail it with the last reason: **NoReachablePoint**, **NoPath** or **Stuck**.
-- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
+- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
 - When the creature switches to another goal, Wander stops the creature's move.
 - Points and rests are random, so two runs of the same level differ: where a creature is and when it gets somewhere change, and with them its later choices. Each choice is still decided the same way for the same state, so the debug view can explain it.
 

@@ -124,15 +124,24 @@ namespace
 		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
 	}
 
-	/** A selection in words: the target chosen and how it ranked, or why none was, with the numbers behind it. */
+	/**
+	 * A selection in words: the target chosen, how it ranked and the nearest one passed over as out of reach,
+	 * or why none was, with the numbers behind it.
+	 */
 	FString DescribeSelection(const FEcoTargetList& Targets, const FEcoTargetSelection& Selection)
 	{
 		const FString Reason = Selection.FailureReason.ToString();
 		switch (Selection.Outcome)
 		{
 		case EEcoTargetSelectionOutcome::Chosen:
-			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
-				Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""), Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""));
+		{
+			// Targets are tested best first, so each one out of reach ranked above the one chosen.
+			const FString PassedOver = Selection.NearestUnreachableHandle.IsSet()
+				? FString::Printf(TEXT("; out of reach: %s, %s"), *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString())
+				: FString();
+			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
+				Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""), Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""), *PassedOver);
+		}
 		case EEcoTargetSelectionOutcome::NoneInRange:
 			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
 		case EEcoTargetSelectionOutcome::NoneReachable:
@@ -250,6 +259,15 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		{
 			Line.PlanTarget = DescribeTarget(Targets, HeldTargetHandle);
 		}
+
+		const FEcoTargetSwitch Switch = State.LastTargetSwitches.IsValidIndex(Set) ? State.LastTargetSwitches[Set] : FEcoTargetSwitch();
+		if (Switch.OldTargetHandle.IsSet())
+		{
+			Line.SwitchedFrom = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.OldTargetHandle), Switch.OldPriority);
+			Line.SwitchedTo = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.NewTargetHandle), Switch.NewPriority);
+			Line.SwitchReason = DescribeSwitchReason(Switch);
+			Line.SecondsSinceSwitch = FMath::Max(Now - Switch.Time, 0.0);
+		}
 	}
 
 	// The value now, not the selection's: an action that succeeds changes facts before the next selection.
@@ -316,15 +334,6 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
 	}
 
-	const FEcoTargetSwitch& Switch = State.LastTargetSwitch;
-	if (Switch.OldTargetHandle.IsSet())
-	{
-		Info.SwitchedFrom = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.OldTargetHandle), Switch.OldPriority);
-		Info.SwitchedTo = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.NewTargetHandle), Switch.NewPriority);
-		Info.SwitchReason = DescribeSwitchReason(Switch);
-		Info.SecondsSinceSwitch = FMath::Max(Now - Switch.Time, 0.0);
-	}
-
 	return Info;
 }
 
@@ -345,7 +354,8 @@ FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 {
-	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
+	Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
+	return Ar << Line.SwitchedFrom << Line.SwitchedTo << Line.SwitchReason << Line.SecondsSinceSwitch;
 }
 
 FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
@@ -361,8 +371,7 @@ FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
-	Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
-	return Ar << Info.SwitchedFrom << Info.SwitchedTo << Info.SwitchReason << Info.SecondsSinceSwitch;
+	return Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
 }
 
 #endif

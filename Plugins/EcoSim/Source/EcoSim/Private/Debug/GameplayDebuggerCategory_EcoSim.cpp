@@ -145,6 +145,11 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			{
 				CanvasContext.Printf(TEXT("    {grey}%s"), *Target.ArrivalFacts);
 			}
+
+			if (!Target.SwitchedFrom.IsEmpty())
+			{
+				CanvasContext.Printf(TEXT("    {white}Last switch  {orange}%s{grey} to {green}%s{grey}, %s, %.1f s ago"), *Target.SwitchedFrom, *Target.SwitchedTo, *Target.SwitchReason, Target.SecondsSinceSwitch);
+			}
 		}
 	}
 
@@ -175,11 +180,6 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	if (!Info.LostTargetGoal.IsEmpty())
 	{
 		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
-	}
-
-	if (!Info.SwitchedFrom.IsEmpty())
-	{
-		CanvasContext.Printf(TEXT("{white}Last switch  {orange}%s{grey} to {green}%s{grey}, %s, %.1f s ago"), *Info.SwitchedFrom, *Info.SwitchedTo, *Info.SwitchReason, Info.SecondsSinceSwitch);
 	}
 
 	// Last, as it is the longest list and the least often needed: what runs off the screen is this.

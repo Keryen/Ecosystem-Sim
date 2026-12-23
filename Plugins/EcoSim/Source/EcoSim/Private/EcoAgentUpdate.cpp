@@ -59,6 +59,7 @@ namespace
 		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 		bool bChanged = State.TargetSelections.Num() != Kinds.Num();
 		State.TargetSelections.SetNum(Kinds.Num());
+		State.LastTargetSwitches.SetNum(Kinds.Num());
 		for (int32 Index = 0; Index < Kinds.Num(); ++Index)
 		{
 			const auto GetPriority = [&State, Index, Now, Simulation](const FEcoTargetHandle& Handle, const FEcoTarget& Target, const double Distance)
@@ -113,7 +114,7 @@ namespace
 	 * first action in the plan has not finished and accepts a new target. Before that action starts it changes freely.
 	 * Once it runs, only to a target better by more than the goal's Target Inertia, which grows with each change,
 	 * or when it can no longer reach the current one. Before and after, a target that failed recently loses to any
-	 * that did not and can still be reached. The plan itself stays. Each change is kept in LastTargetSwitch.
+	 * that did not and can still be reached. The plan itself stays. Each change is kept in LastTargetSwitches.
 	 */
 	void SwitchTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
@@ -180,7 +181,7 @@ namespace
 			}
 
 			HeldHandle = Selection.TargetHandle;
-			State.LastTargetSwitch = Switch;
+			State.LastTargetSwitches[Set] = Switch;
 		}
 	}
 }

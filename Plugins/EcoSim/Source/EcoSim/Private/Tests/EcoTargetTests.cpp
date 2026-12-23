@@ -1079,6 +1079,37 @@ bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString&
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ShortFailedTargetSecondsAreWarnedAbout, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ShortFailedTargetSecondsAreWarnedAbout", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_ShortFailedTargetSecondsAreWarnedAbout::RunTest(const FString& Parameters)
+{
+	const auto Build = [](const float FailedTargetSeconds, const float FailureDiscouragement, const bool bHasTargets)
+	{
+		FEcoTestAction Walk;
+		if (bHasTargets)
+		{
+			Walk.TargetKinds.AddTag(TAG_TargetTest_Plant);
+		}
+
+		FEcoAgentDefinitions Definitions;
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Walk));
+		Definitions.FailedTargetSeconds = FailedTargetSeconds;
+		Definitions.GoalSelection.DiscouragementSeconds = 30.f;
+		Definitions.GoalSelection.FailureDiscouragement = FailureDiscouragement;
+		FEcoAgentPlanning Planning;
+		Planning.Build(Definitions);
+	};
+
+	// Only the first warns; a warning from any other would come a second time and fail the test.
+	AddExpectedMessagePlain(TEXT("Failed Target Seconds is 30, not longer than Discouragement Seconds (30)"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Build(30.f, 0.1f, true);
+	Build(31.f, 0.1f, true);
+	Build(0.f, 0.1f, true);
+	Build(30.f, 1.f, true);
+	Build(30.f, 0.1f, false);
+	return true;
+}
+
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Fed, "Fact.Test.Target.Fed");
@@ -1816,13 +1847,13 @@ bool FEcoTargetSwitchTest_OnlyToAClearlyBetterTarget::RunTest(const FString& Par
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("A plant exactly as many times better as the inertia is selected"), Rabbit.TargetSelections[0].TargetHandle == TwiceAsNear);
 	TestTrue(TEXT("But the creature keeps going to the first"), GetHeldTarget(Rabbit, 0) == First);
-	TestFalse(TEXT("Which is no switch"), Rabbit.LastTargetSwitch.OldTargetHandle.IsSet());
+	TestFalse(TEXT("Which is no switch"), Rabbit.LastTargetSwitches[0].OldTargetHandle.IsSet());
 
 	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
 	const double RescoreTime = Rabbit.NextEvaluationTime;
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("It changes to one that beats the inertia"), GetHeldTarget(Rabbit, 0) == Nearer);
-	const FEcoTargetSwitch& Switch = Rabbit.LastTargetSwitch;
+	const FEcoTargetSwitch& Switch = Rabbit.LastTargetSwitches[0];
 	TestTrue(TEXT("The switch is kept with both targets"), Switch.OldTargetHandle == First && Switch.NewTargetHandle == Nearer);
 	TestTrue(TEXT("And both priorities"), FMath::IsNearlyEqual(Switch.OldPriority, 0.001f) && FMath::IsNearlyEqual(Switch.NewPriority, 0.0025f));
 	TestTrue(TEXT("And why, with the inertia it beat"), Switch.Reason == EEcoTargetSwitchReason::Better && Switch.Inertia == 2.f);
@@ -1876,12 +1907,12 @@ bool FEcoTargetSwitchTest_AFailedTargetLosesToAnyOther::RunTest(const FString& P
 	Legs->ReachAnswers.Add(FirstPlace, { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Unless the agent can no longer reach its own"), GetHeldTarget(Rabbit, 0) == Failed);
-	TestTrue(TEXT("Which is why it switched"), Rabbit.LastTargetSwitch.Reason == EEcoTargetSwitchReason::OldOutOfReach);
+	TestTrue(TEXT("Which is why it switched"), Rabbit.LastTargetSwitches[0].Reason == EEcoTargetSwitchReason::OldOutOfReach);
 
 	const FEcoTargetHandle Other = Targets.Add(MakePlantAt(FVector(0.0, 0.0, 450.0)));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("An agent retrying a failed target leaves it for any other, though not as good"), GetHeldTarget(Rabbit, 0) == Other);
-	TestTrue(TEXT("Because the old one failed, with the priorities no reason"), Rabbit.LastTargetSwitch.Reason == EEcoTargetSwitchReason::OldFailedRecently && Rabbit.LastTargetSwitch.Inertia == 0.f);
+	TestTrue(TEXT("Because the old one failed, with the priorities no reason"), Rabbit.LastTargetSwitches[0].Reason == EEcoTargetSwitchReason::OldFailedRecently && Rabbit.LastTargetSwitches[0].Inertia == 0.f);
 	TestTrue(TEXT("In the same walk"), Calls.Starts == 1 && Calls.Ends == 0);
 	return true;
 }
@@ -1912,8 +1943,8 @@ bool FEcoTargetSwitchTest_AWalkNotStartedKeepsOffFailedTargets::RunTest(const FS
 	Legs->ReachAnswers.Add(FirstPlace, { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Once that is out of reach, it takes the failed one"), GetHeldTarget(Rabbit, 0) == Failed);
-	TestTrue(TEXT("As the walk has not started"), Rabbit.LastTargetSwitch.OldTargetHandle == First && Rabbit.LastTargetSwitch.Reason == EEcoTargetSwitchReason::NotStarted);
-	TestTrue(TEXT("With both priorities there too"), FMath::IsNearlyEqual(Rabbit.LastTargetSwitch.OldPriority, 0.001f) && FMath::IsNearlyEqual(Rabbit.LastTargetSwitch.NewPriority, 0.0025f));
+	TestTrue(TEXT("As the walk has not started"), Rabbit.LastTargetSwitches[0].OldTargetHandle == First && Rabbit.LastTargetSwitches[0].Reason == EEcoTargetSwitchReason::NotStarted);
+	TestTrue(TEXT("With both priorities there too"), FMath::IsNearlyEqual(Rabbit.LastTargetSwitches[0].OldPriority, 0.001f) && FMath::IsNearlyEqual(Rabbit.LastTargetSwitches[0].NewPriority, 0.0025f));
 
 	const FEcoTargetHandle AlsoFailed = Targets.Add(MakePlantAt(FVector(0.0, 390.0, 0.0)));
 	Rabbit.RecordFailedTarget(AlsoFailed, 0, EcoMoveFailure::NoPath, 0.1);
@@ -2142,6 +2173,38 @@ bool FEcoTargetSwitchTest_EveryActionOfTheSetRanksBothTargets::RunTest(const FSt
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_EachSetKeepsItsLastSwitch, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.EachSetKeepsItsLastSwitch", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_EachSetKeepsItsLastSwitch::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle FarPlant = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const FEcoTargetHandle FarPond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(1500.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Drinks;
+	FEcoTestAction WalkToWater = MakeLongWalk(Drinks);
+	WalkToWater.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
+	WalkToWater.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	WalkToWater.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_Fed.GetTag());
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Walks), WalkToWater }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle NearPlant = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	const FEcoTargetHandle NearPond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, -500.0, 0.0) });
+	RunRescore(Rabbit, Targets);
+	const TArray<FEcoTargetSwitch>& Switches = Rabbit.LastTargetSwitches;
+	if (!TestTrue(TEXT("One per set, with the first walk under way"), Switches.Num() == 2 && Walks.Starts == 1 && Drinks.Starts == 0))
+	{
+		return true;
+	}
+
+	TestTrue(TEXT("The walk to come changed its pond"), Switches[1].OldTargetHandle == FarPond && Switches[1].NewTargetHandle == NearPond && Switches[1].Reason == EEcoTargetSwitchReason::NotStarted);
+	TestTrue(TEXT("Which leaves the switch of the walk under way"), Switches[0].OldTargetHandle == FarPlant && Switches[0].NewTargetHandle == NearPlant && Switches[0].Reason == EEcoTargetSwitchReason::Better);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_TheInertiaIsThePlansGoals, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.TheInertiaIsThePlansGoals", EcoSimTests::TestFlags)
 
 bool FEcoTargetSwitchTest_TheInertiaIsThePlansGoals::RunTest(const FString& Parameters)
@@ -2365,7 +2428,7 @@ bool FEcoTargetSwitchTest_EachChangeMakesTheNextHarder::RunTest(const FString& P
 	const FEcoTargetHandle FourTimesAsGood = Targets.Add(MakePlantAt(FVector(0.0, 125.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("A larger one is"), GetHeldTarget(Rabbit, 0) == FourTimesAsGood);
-	TestEqual(TEXT("The switch is kept with the inertia it beat, not the goal's"), Rabbit.LastTargetSwitch.Inertia, 3.f);
+	TestEqual(TEXT("The switch is kept with the inertia it beat, not the goal's"), Rabbit.LastTargetSwitches[0].Inertia, 3.f);
 
 	// The same walk in a new plan, from a place where the nearest plant is far.
 	EcoPlanExecution::Abort(Rabbit, Rabbit.NextEvaluationTime, nullptr);
