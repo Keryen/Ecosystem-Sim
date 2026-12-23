@@ -26,7 +26,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- Close M2.5.3 (close-task skill, from step 2): the reading guide, then Enrique's study.
+- M2.5.4 Cheaper plan: Enrique answers the five questions of its design note (notes/m2-cheaper-plan.md), then M2.5.4.1.
+- Postponed (Enrique): the study and quiz of M2.5.3 (close-task skill, from step 2: the reading guide).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
 **Numbers**: 453 tests passing; 6 benchmarks not run, last results from 2026-12-22.

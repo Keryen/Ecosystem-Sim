@@ -77,7 +77,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 - [x] **M2.13** Action effects (docs/notes/m2-action-effects.md): actions trigger Gameplay Effects or abilities on their creature, so the animation and other layers read tags without knowing EcoSim; replaces the gait (2026-12-22)
 - [x] **M2.14** Switch to UE 5.9: the host project, scripts and docs target 5.9, and the plugin builds and passes its tests there; 5.8 is no longer supported (2026-12-22)
 
-Study and quiz still due for the M2 tasks finished before 2026-12-22 (close-task skill), one after each big task that closes from now on, in this order: M2.4 with M2.3, M2.5.1, M2.9, M2.2 with M2.1, M2.10. Remove each when done. M2.5.2 (with M2.13 and M2.14) is also due, and comes first: Enrique postponed its study and quiz on 2026-12-23, and work goes on with M2.5.3 meanwhile.
+Study and quiz still due for the M2 tasks finished before 2026-12-22 (close-task skill), one after each big task that closes from now on, in this order: M2.4 with M2.3, M2.5.1, M2.9, M2.2 with M2.1, M2.10. Remove each when done. M2.5.2 (with M2.13 and M2.14) is also due, and comes first: Enrique postponed its study and quiz on 2026-12-23, and those of M2.5.3 the same day (its guide test is done), so work goes on with M2.5.4 meanwhile.
 
 **Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
 
