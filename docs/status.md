@@ -19,13 +19,14 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.3.2 Failed targets: a target an action blames for its failure (`FEcoActionResult::TargetFailed`) is tried last for `Failed Target Seconds`, also when switching during a walk. Reviewed (high): one bug, fixed (Enrique: only failures the action blames on the target count), three test gaps closed, its question settled.
 - M2.5.3.3 Debug view: a chosen target's priority and whether it failed recently, the list of failed targets (action, reason, how long ago), and the last switch with both priorities and why. Checked on screen. Reviewed (high): one bug, fixed (a move refused because of the agent blamed a good target), two test gaps closed, its three questions settled.
 - M2.5.3.4 Guides: how targets are ranked, changed on the way and given up on, for designers (Targets, Actions, Goals) and programmers (`GetTargetPriority`, `FEcoPriorityCurve`, `AcceptsNewTarget`). M2.5.3 has all its pieces.
+- Guide test of M2.5.3 (`guide-reader`): 11 of its 14 findings applied. Left: a first-creature walkthrough and a stand-in for eating (both for when the actions that use targets exist), and a planner message only NaN can cause. One new open question: a blocked target and another way to the goal.
 - Playground: a rule to switch off the animals' memory of water (notes/playground-water-memory.md); the map is higher on the page. `RunTests.bat` runs `EcoSim.Locomotion` by default too.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- Close M2.5.3 (close-task skill): the guide test, then Enrique's study.
+- Close M2.5.3 (close-task skill, from step 2): the reading guide, then Enrique's study.
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
 **Numbers**: 453 tests passing; 6 benchmarks not run, last results from 2026-12-22.

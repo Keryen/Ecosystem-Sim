@@ -84,7 +84,7 @@ What to use for the choice you want:
 
 A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
 
-- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until the plan ends. So a creature does not keep turning back and forth between two targets;
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until that walk ends. So a creature does not keep turning back and forth between two targets;
 - **it can no longer reach its own**, whatever the inertia;
 - **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
 
@@ -99,11 +99,16 @@ With the default Priority By Distance and Target Inertia:
 
 - **Only the target changes.** The plan goes on with its goal, its actions and their kinds, so a creature on its way to clover does not turn to grass that another action names.
 - **Once it arrives, it keeps the target.** The actions done there use the one it walked to, even if a better one appears.
-- **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score, unless that one failed recently and the plan's own is still within reach.
+- **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score. The one exception is a target that failed recently, which does not replace one that has not and is still within reach.
+- **The curve matters as much as the inertia.** The inertia compares priorities, so a flatter Priority By Distance makes changes rarer, and the table above holds only for the default curve. With an Output Range of 1 and 1 the creature still sets off for the nearest target, but distance never makes it change on the way.
 
 ### Targets that failed
 
 When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failed Target Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one. If it can reach no other, it tries the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
+
+- **The goal is held back first.** The failed walk also fails its goal, so the creature may do something else before it tries another target (see [Goals that fail](goals.md#how-a-creature-chooses)). With nothing else to do, it sets off again at the next re-score or so. If it has started another goal's plan, it comes back when that plan ends, or after **Discouragement Seconds** (30 by default) if that comes first. A fallback Wander never ends on its own, so behind one it always waits the full time; lower Discouragement Seconds to shorten it.
+- **Only the order within a set of kinds changes.** A failure adds nothing to what a way costs. A creature with one walk for clover and another for grass, whose only clover within reach is blocked, can go back to that clover each time while grass grows nearby, if the clover way is the cheaper. For a creature that should turn to the other food, use one walk and one action that name both kinds.
+- **Moving a target does not clear its failure.** After you unblock one and call Update Location, creatures it failed still try it last until their time is up.
 
 A failure with another cause, such as a creature with no AI controller, is not held against the target. The debug view lists the targets a creature remembers under **Failed targets**.
 
@@ -141,3 +146,10 @@ The reasons a locomotion gives, as the NavMesh locomotion does:
 | **MissingReason** | NoneReachable or CannotTell | The locomotion gave no reason, which is a bug in it; the output log says so. A CannotTell without a reason is tried again only at the next re-score. |
 
 A reachable target can still end in a failed move: the reach test only checks that the creature and the target are connected, not the path itself (see [Why a move fails](movement.md#why-a-move-fails)).
+
+## Messages in the log
+
+| Message | What it means | What to do |
+|---|---|---|
+| `EcoSim: the target component on <actor> has no Kind, …` | The actor began play with an empty **Kind**, so it is not a target. | Pick a kind under `Target`. |
+| `EcoSim: Failed Target Seconds is <n>, not longer than Discouragement Seconds (<n>), …` | A creature that began play forgets a failed target before its failed goal can interrupt another, so it can go back to the same one. The message does not name the creature: play with one kind of creature at a time to find it. | Make **Failed Target Seconds** longer than **Discouragement Seconds** (see [How a creature chooses](#how-a-creature-chooses)), or 0 to forget failed targets at once on purpose. |
