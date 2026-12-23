@@ -220,6 +220,9 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		if (Targets)
 		{
 			SwitchTargets(State, *Targets, Now, Simulation);
+
+			// Last, so the plan is compared with the targets it keeps.
+			EcoPlanExecution::ChangeToCheaperPlan(State, Scratch, Now, Simulation, *Targets);
 		}
 	}
 }

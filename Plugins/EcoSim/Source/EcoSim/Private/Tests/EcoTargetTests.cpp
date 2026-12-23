@@ -2504,4 +2504,322 @@ bool FEcoTargetSwitchTest_ATargetOutOfReachIsGivenUp::RunTest(const FString& Par
 	return true;
 }
 
+namespace
+{
+	/** A long walk to a target of Kind that feeds the agent there. Costs 1, plus 1 for each 10 m to the target. */
+	FEcoTestAction MakeWayTo(FEcoTestActionCalls& Calls, const FGameplayTag Kind)
+	{
+		FEcoTestAction Way = MakeActionFor(Calls, TAG_TargetTest_Fed, 1000, false);
+		Way.TargetKinds = FGameplayTagContainer(Kind);
+		Way.bAcceptsNewTarget = true;
+		Way.ExtraCost = [](const FEcoActionCostContext& Context) { return static_cast<float>(0.001 * Context.TargetDistance); };
+		return Way;
+	}
+
+	/** A pond at Location. */
+	FEcoTarget MakePondAt(const FVector& Location)
+	{
+		return { .Kind = TAG_TargetTest_Water.GetTag(), .Location = Location };
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_LeavesForAClearlyCheaperWay, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.LeavesForAClearlyCheaperWay", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_LeavesForAClearlyCheaperWay::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls ToPlant;
+	FEcoTestActionCalls ToPond;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(ToPlant, TAG_TargetTest_Plant), MakeWayTo(ToPond, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// The plant's way costs 2.5, and the default margin is 0.5.
+	Targets.Add(MakePondAt(FVector(0.0, 1000.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A way cheaper by exactly the margin is not taken"), ToPlant.Ends == 0 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0);
+
+	const FEcoTargetHandle NearPond = Targets.Add(MakePondAt(FVector(0.0, 900.0, 0.0)));
+	const float HeldUrgency = Rabbit.RunningPlan.HeldUrgency;
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("One cheaper by more is"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && GetHeldTarget(Rabbit, 1) == NearPond);
+	TestFalse(TEXT("The new plan holds no target of the old one"), GetHeldTarget(Rabbit, 0).IsSet());
+	TestTrue(TEXT("The walk it left ended once, as aborted"), ToPlant.Ends == 1 && ToPlant.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("The goal stays, with its urgency"), Rabbit.RunningPlan.Goal == 0 && Rabbit.GoalMemory.CurrentGoal == 0 && Rabbit.RunningPlan.HeldUrgency == HeldUrgency);
+	TestTrue(TEXT("Nothing failed, so nothing is discouraged"), Rabbit.GoalMemory.LastPlanFailure.Goal == INDEX_NONE && Rabbit.GoalMemory.GetDiscouragement(0, Rabbit.NextEvaluationTime, Rabbit.Definitions.GoalSelection) == 1.f);
+	TestTrue(TEXT("The debugger can say what the new plan cost"), FMath::IsNearlyEqual(Rabbit.RunningPlan.ActionCosts[1], 1.9f));
+
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The new way starts at the next update"), ToPond.Starts == 1 && ToPlant.Starts == 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ComparesWithWhatIsLeft, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ComparesWithWhatIsLeft", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_ComparesWithWhatIsLeft::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		MoveAgent(Rabbit, *Legs, FVector(1000.0, 0.0, 0.0));
+		Targets.Add(MakePondAt(FVector(1000.0, 300.0, 0.0)));
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("With 1.5 left of the 2.5 it cost, a way of 1.3 is not enough"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+	}
+
+	Legs->Location = FVector::ZeroVector;
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Walk.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+		FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
+		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		Eat.Cost = 3.f;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		Targets.Add(MakePondAt(FVector(0.0, 1500.0, 0.0)));
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("The steps to come count: 1.5 and 3 are left, so a way of 2.5 wins"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
+	}
+
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoTestAction Sniff = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, false);
+		Sniff.Cost = 5.f;
+		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Walk.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Sniff, Walk, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 4);
+		TestEqual(TEXT("The first step is done"), Rabbit.RunningPlan.Cursor.GetStep(), 1);
+		Targets.Add(MakePondAt(FVector(0.0, 200.0, 0.0)));
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("The steps done do not count: 1.5 is left, so a way of 1.2 is not enough"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	}
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_OnlyWhileTheActionAcceptsANewTarget, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.OnlyWhileTheActionAcceptsANewTarget", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_OnlyWhileTheActionAcceptsANewTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	Eat.bAcceptsNewTarget = false;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("An action that does not is finished, however cheap the other way"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && Calls.Ends == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_PlansWithTheTargetsThePlanHolds, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.PlansWithTheTargetsThePlanHolds", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_PlansWithTheTargetsThePlanHolds::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Held = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction OtherWalk = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	OtherWalk.Cost = 1.1f;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), OtherWalk, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 200.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Another target of the same kinds, chosen but not better, is not reached by another walk"),
+		Rabbit.TargetSelections[0].TargetHandle == Nearer && GetHeldTarget(Rabbit, 0) == Held && Calls.Ends == 0);
+
+	Targets.Add(MakePondAt(FVector(0.0, 700.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestEqual(TEXT("What is left is measured to the target held: 2.5, so a way of 1.7 wins"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_NotForATargetThatFailed, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.NotForATargetThatFailed", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_NotForATargetThatFailed::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle Pond = Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
+	Rabbit.RecordFailedTarget(Pond, 1, EcoMoveFailure::Stuck, 0.1);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A way to a target that failed recently is not taken, though it is chosen"),
+		Rabbit.TargetSelections[1].TargetHandle == Pond && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0);
+
+	Rabbit.FailedTargets.Empty();
+	RunRescore(Rabbit, Targets);
+	TestEqual(TEXT("Once forgotten, it is"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_EachChangeMakesTheNextHarder, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.EachChangeMakesTheNextHarder", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_EachChangeMakesTheNextHarder::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction ToPond = MakeWayTo(Calls, TAG_TargetTest_Water);
+	ToPond.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return static_cast<float>(1.0 / Context.Distance); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), ToPond }, { TAG_TargetTest_Fed });
+	Rabbit.Definitions.Goals[0].TargetInertia = 1.5f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	const FEcoTargetHandle FirstPond = Targets.Add(MakePondAt(FVector(0.0, 900.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The first change takes the goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.TargetChanges == 1);
+
+	// 1.9 is left to the pond. The new walk starts in this update.
+	Targets.Add(MakePlantAt(FVector(300.0, 0.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The next takes twice that, so a way 0.6 cheaper is not enough"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.bActionStarted);
+
+	Targets.Add(MakePondAt(FVector(0.0, -450.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A change of plan makes a change of target harder too: twice as good is not enough"), GetHeldTarget(Rabbit, 1) == FirstPond);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_AFinishedActionStartsTheCountAgain, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.AFinishedActionStartsTheCountAgain", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_AFinishedActionStartsTheCountAgain::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Walk = MakeLongWalk(Calls);
+	Walk.TicksToFinish = 3;
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 1000, true);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	Targets.Add(MakePlantAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestEqual(TEXT("The walk changed its target"), Rabbit.RunningPlan.TargetChanges, 1);
+
+	RunRescore(Rabbit, Targets);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The next action starts from none"), Rabbit.RunningPlan.Cursor.GetStep() == 1 && Rabbit.RunningPlan.TargetChanges == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_TheSamePlanGoesOn, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.TheSamePlanGoesOn", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_TheSamePlanGoesOn::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Walk = MakeLongWalk(Calls);
+	FEcoTestAction Sniff = MakeActionFor(Calls, TAG_TargetTest_Hidden, 10, false);
+	Sniff.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, false);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Hidden);
+
+	// Added from the last to the first, as the search does, these come out lower than from the first to the last.
+	Walk.Cost = 1.1f;
+	Sniff.Cost = 1.1f;
+	Eat.Cost = 1.5f;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Sniff, Eat }, { TAG_TargetTest_Fed });
+	Rabbit.Definitions.Goals[0].CheaperPlanMargin = 0.f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("With no margin, a rounding error does not start the same plan again"), Calls.Starts == 1 && Calls.Ends == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ALostTargetLeavesNothingToCompare, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ALostTargetLeavesNothingToCompare", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_ALostTargetLeavesNothingToCompare::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTargetList Targets;
+	Targets.Add(MakePondAt(FVector(500.0, 0.0, 0.0)));
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(600.0, 0.0, 0.0)));
+	FEcoTestActionCalls Calls;
+	FEcoTestAction ToPond = MakeWayTo(Calls, TAG_TargetTest_Water);
+	ToPond.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoTestAction Dig = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, false);
+	Dig.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { ToPond, Eat, Dig }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	Targets.Remove(Plant);
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("With a later action's target gone, the plan goes on until that action's turn"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && Calls.Ends == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_AFinishedStepsTargetMayBeGone, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.AFinishedStepsTargetMayBeGone", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_AFinishedStepsTargetMayBeGone::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Pond = Targets.Add(MakePondAt(FVector(100.0, 0.0, 0.0)));
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Drink = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, false);
+	Drink.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
+	FEcoTestAction ToPlant = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	ToPlant.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoTestAction Dig = MakeActionFor(Calls, TAG_TargetTest_Fed, 1000, false);
+	Dig.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Drink, ToPlant, Dig }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 4);
+	TestTrue(TEXT("The creature is on its second step"), Rabbit.RunningPlan.Cursor.GetStep() == 1 && Rabbit.RunningPlan.bActionStarted);
+
+	Targets.Remove(Pond);
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
+	RunRescore(Rabbit, Targets);
+	TestEqual(TEXT("The target of a step already done does not matter, so a cheaper plan is taken"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_AnAbortWhileLeavingDropsThePlan, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.AnAbortWhileLeavingDropsThePlan", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_AnAbortWhileLeavingDropsThePlan::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction ToPlant = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	ToPlant.OnEnd = [](FEcoActionContext& Context) { EcoPlanExecution::Abort(Context.State, Context.Now, nullptr); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { ToPlant, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("An action that aborts its creature as it is left leaves it with no plan"),
+		Calls.Ends == 1 && Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
+	return true;
+}
+
 #endif

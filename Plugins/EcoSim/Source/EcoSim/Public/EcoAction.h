@@ -189,7 +189,9 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
-	 * ensure. Asked once per goal re-score, whether or not a search follows, so keep it cheap. The answer serves every
+	 * ensure. Asked at each goal re-score, whether or not a search follows, and once more there while the agent could
+	 * leave its plan for a cheaper one, so keep it cheap. That second time, an action the plan uses is asked about the
+	 * target the plan holds, so the answer must fall as the action gets nearer its end. The answer serves every
 	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for
 	 * lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
 	 */
@@ -216,6 +218,8 @@ struct ECOSIM_API FEcoAction
 	 * (FEcoActionResult::TargetFailed) is worse than any that did not.
 	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
+	 * While an action that returns true runs, its plan can also be left for a clearly cheaper one for the same goal
+	 * (the goal's Cheaper Plan Margin): the action then ends as aborted.
 	 */
 	virtual bool AcceptsNewTarget() const;
 

@@ -50,8 +50,9 @@ struct ECOSIM_API FEcoRunningPlan
 	bool bActionStarted = false;
 
 	/**
-	 * How many times the running action has changed to a better target. Each change makes the next one harder
-	 * (FEcoGoalDefinition::TargetInertia), so an agent does not keep turning back and forth between two targets.
+	 * How many times the agent has changed its mind on this walk: to a better target, or to a cheaper plan for
+	 * the same goal. Each change makes the next one of either sort harder (FEcoGoalDefinition::TargetInertia,
+	 * CheaperPlanMargin), so an agent does not keep turning back and forth. 0 again once an action finishes.
 	 */
 	int32 TargetChanges = 0;
 
@@ -103,6 +104,19 @@ namespace EcoPlanExecution
 	 * For an agent in a store, call it inside a hold, as Tick.
 	 */
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
+
+	/**
+	 * At a re-score that kept the running plan, replaces it with another plan for the same goal that is clearly
+	 * cheaper: by more than the goal's Cheaper Plan Margin, against what the rest of the running plan costs now.
+	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
+	 * The search starts from the agent's facts now and plans with the targets the rest of the plan holds, so another
+	 * target of the same kinds never wins here; the other sets use the target last chosen for them,
+	 * or none if that one failed recently. The running action ends as aborted; nothing is recorded or discouraged,
+	 * and the goal and its held urgency stay. Call it after UpdatePlan and after any change of the plan's targets.
+	 * Simulation is passed to the action ended; null in world-free tests.
+	 * For an agent in a store, call it inside a hold, as Tick.
+	 */
+	ECOSIM_API void ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
 
 	/**
 	 * Ends the agent's running action as aborted and drops its plan, as when the agent is removed. Not a failure:

@@ -519,6 +519,15 @@ namespace
 	}
 }
 
+namespace
+{
+	/** Handles standing for targets in tests that set selections by hand, without a target list. */
+	const FEcoTargetHandle TestPond{ .Index = 0, .Generation = 1 };
+	const FEcoTargetHandle TestClover{ .Index = 1, .Generation = 1 };
+	const FEcoTargetHandle TestNearerClover{ .Index = 2, .Generation = 1 };
+	const FEcoTargetHandle TestOtherPond{ .Index = 3, .Generation = 1 };
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionWithoutTargetIsLeftOut", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& Parameters)
@@ -549,7 +558,7 @@ bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& 
 	}
 
 	FEcoAgentState PlantChosen = MakeRabbit();
-	PlantChosen.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	PlantChosen.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	EcoPlanExecution::UpdatePlan(PlantChosen, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("Once a plant is chosen, the cheaper action that needs it is planned"), PlantChosen.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
 	return true;
@@ -580,24 +589,15 @@ bool FEcoPlanExecutionTest_EachActionReadsItsOwnKind::RunTest(const FString& Par
 	FEcoPlanScratch Scratch;
 
 	FEcoAgentState OnlyWater = MakeRabbit();
-	OnlyWater.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen }, { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
+	OnlyWater.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestPond }, { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
 	EcoPlanExecution::UpdatePlan(OnlyWater, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("A chosen pond does not count for the plant action"), OnlyWater.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
 
 	FEcoAgentState OnlyPlant = MakeRabbit();
-	OnlyPlant.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange }, { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	OnlyPlant.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange }, { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	EcoPlanExecution::UpdatePlan(OnlyPlant, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("A chosen plant counts for the plant action, whatever the water reads"), OnlyPlant.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
 	return true;
-}
-
-namespace
-{
-	/** Handles standing for targets in tests that set selections by hand, without a target list. */
-	const FEcoTargetHandle TestPond{ .Index = 0, .Generation = 1 };
-	const FEcoTargetHandle TestClover{ .Index = 1, .Generation = 1 };
-	const FEcoTargetHandle TestNearerClover{ .Index = 2, .Generation = 1 };
-	const FEcoTargetHandle TestOtherPond{ .Index = 3, .Generation = 1 };
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_PlanKeepsTheTargetsItWasMadeWith, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.PlanKeepsTheTargetsItWasMadeWith", EcoSimTests::TestFlags)
@@ -711,7 +711,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen::RunTe
 	TestTrue(TEXT("With nothing changed, the Fed goal is not searched again"), GetSkip(Rabbit, 1) == EEcoGoalSkip::NothingChanged);
 
 	// Its facts are the same: only the selection changed.
-	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen } };
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	EcoGoals::UpdateIfDue(Rabbit, 2.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr);
 

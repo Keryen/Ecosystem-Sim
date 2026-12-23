@@ -21,16 +21,17 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.3.4 Guides: how targets are ranked, changed on the way and given up on, for designers (Targets, Actions, Goals) and programmers (`GetTargetPriority`, `FEcoPriorityCurve`, `AcceptsNewTarget`). M2.5.3 has all its pieces.
 - Guide test of M2.5.3 (`guide-reader`): 11 of its 14 findings applied. Left: a first-creature walkthrough and a stand-in for eating (both for when the actions that use targets exist), and a planner message only NaN can cause. One new open question: a blocked target and another way to the goal.
 - Playground: a rule to switch off the animals' memory of water (notes/playground-water-memory.md); the map is higher on the page. `RunTests.bat` runs `EcoSim.Locomotion` by default too.
+- M2.5.4.1 Cheaper plan, the comparison and the change: on its way, a creature leaves its plan for another way to the same goal that costs clearly less than what is left (`EcoPlanExecution::ChangeToCheaperPlan`; `Cheaper Plan Margin` on the goal). Enrique took Claude's leans on the note's five questions (decisions.md).
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- M2.5.4 Cheaper plan: Enrique answers the five questions of its design note (notes/m2-cheaper-plan.md), then M2.5.4.1.
+- M2.5.4.2 Debug view of the cheaper plan, then M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
 - Postponed (Enrique): the study and quiz of M2.5.3 (close-task skill, from step 2: the reading guide).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 453 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 464 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1.3 µs to a re-score with 10 actions, 3.5 µs with 50; the 6 others not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 
