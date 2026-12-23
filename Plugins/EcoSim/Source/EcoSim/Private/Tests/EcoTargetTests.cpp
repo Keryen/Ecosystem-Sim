@@ -1819,12 +1819,14 @@ bool FEcoTargetSwitchTest_OnlyToAClearlyBetterTarget::RunTest(const FString& Par
 	TestFalse(TEXT("Which is no switch"), Rabbit.LastTargetSwitch.OldTargetHandle.IsSet());
 
 	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
+	const double RescoreTime = Rabbit.NextEvaluationTime;
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("It changes to one that beats the inertia"), GetHeldTarget(Rabbit, 0) == Nearer);
 	const FEcoTargetSwitch& Switch = Rabbit.LastTargetSwitch;
 	TestTrue(TEXT("The switch is kept with both targets"), Switch.OldTargetHandle == First && Switch.NewTargetHandle == Nearer);
 	TestTrue(TEXT("And both priorities"), FMath::IsNearlyEqual(Switch.OldPriority, 0.001f) && FMath::IsNearlyEqual(Switch.NewPriority, 0.0025f));
 	TestTrue(TEXT("And why, with the inertia it beat"), Switch.Reason == EEcoTargetSwitchReason::Better && Switch.Inertia == 2.f);
+	TestTrue(TEXT("And when"), RescoreTime > 0.0 && Switch.Time == RescoreTime);
 	RunTargetFrames(Rabbit, Targets, 1000, 1001);
 	TestTrue(TEXT("The action reads the new target at its next tick"), TickRead == Nearer);
 	TestTrue(TEXT("In the same run of the same plan"), Calls.Starts == 1 && Calls.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
@@ -1958,7 +1960,10 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 	Blocked.bFails = true;
 	Blocked.bBlamesTarget = true;
 	Blocked.OnStart = [&Tried](FEcoActionContext& Context) { Tried.Add(Context.TargetHandle); };
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Blocked }, { TAG_TargetTest_KnowsFood });
+
+	// The failing action is second in the agent's list and first in the plan, so the two indices differ.
+	FEcoTestActionCalls UnusedCalls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(UnusedCalls, TAG_TargetTest_Fed, 1, false), Blocked }, { TAG_TargetTest_KnowsFood });
 
 	for (int32 Frame = 0; Frame < 100 && Tried.Num() < 4; ++Frame)
 	{
@@ -1967,7 +1972,7 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("Each failure sends the agent to the nearest it has not tried; with all tried, to the nearest again"), Tried == TArray<FEcoTargetHandle>{ First, Second, Third, First });
 	TestTrue(TEXT("Each is remembered with the action that failed and its reason"),
-		Rabbit.FailedTargets.Num() == 3 && Rabbit.FailedTargets[0].TargetHandle == First && Rabbit.FailedTargets[0].Action == 0 && Rabbit.FailedTargets[0].Reason == Blocked.FailureReason);
+		Rabbit.FailedTargets.Num() == 3 && Rabbit.FailedTargets[0].TargetHandle == First && Rabbit.FailedTargets[0].Action == 1 && Rabbit.FailedTargets[0].Reason == Blocked.FailureReason);
 	return true;
 }
 

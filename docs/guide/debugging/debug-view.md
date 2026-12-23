@@ -70,7 +70,7 @@ Other actions  (cost when the plan was made)
   - **more than 1.5 times as good**: the new one's priority was more than that many times the old one's. The number is the goal's **Target Inertia**, twice that for the second change during one walk, three times for the third.
   - **the old one failed recently**: the new one had not.
   - **the old one is out of reach**: the creature could no longer get to it.
-  - **not on its way yet**: the action that goes to the target had not started, so the plan takes any better target.
+  - **not on its way yet**: the action that goes to the target had not started, so the plan takes whichever target the creature chooses at each re-score. That can be a worse one, when the old one is no longer within its Sense Range.
 - **Other actions**: the creature's actions the running plan does not use, with what each cost when the plan was made, shown as the plan's own actions are. **no target** means none was chosen for the action's **Target Kinds** then, so no plan could use it. Empty entries of the Actions list are not shown, and with no plan running the section is not there.
 
 The effects and tags of a creature's Ability System Component are not here: turn on the engine's own **Abilities** category.
@@ -90,7 +90,7 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.
 - **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed.
 - **A creature ignores food or water you can see**: read its Targets line. **NoneInRange** means it is not closer than the Sense Range; if the line gives its actor's distance from the stored location, the actor moved without Update Location. **NoneReachable** means the creature cannot reach it: the NavMesh does not connect them (**NoPath**), or the target's pivot lies off the NavMesh (**TargetOffNavMesh**). **NoneOfKind** means no target component names a kind the action asks for.
-- **A creature passes a target near it for one farther away**: if the near one is under **Failed targets**, an action failed on it a moment ago, for the reason shown. If not, compare the priorities: an action ranks the far one higher.
+- **A creature passes a target near it for one farther away**: if the near one is under **Failed targets**, an action failed on it a moment ago, for the reason shown. If not, the creature may not be able to reach the near one, an action may rank the far one higher, or the near one may not be better by enough to leave a walk already under way (**Target Inertia**).
 - **Failed targets keeps growing with the same action and reason**: the targets may be fine and the action not. Check what the reason means for that action before moving the targets.
 - **A creature changes direction during a walk**: the Last switch line says why. If it turns too easily, raise the goal's **Target Inertia**.
 - **A creature heads for a spot where nothing is**: if its Targets line says the target's actor stands away from its stored location, the actor moved without its target component calling Update Location.
