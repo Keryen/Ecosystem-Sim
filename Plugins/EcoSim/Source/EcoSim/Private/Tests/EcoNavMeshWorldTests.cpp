@@ -41,6 +41,12 @@ namespace
 		return Creature.GetActorLocation() * FVector(1.0, 1.0, 0.0);
 	}
 
+	/** What an animation locks to hold the agent where it is. */
+	UPathFollowingComponent& PathFollowingOf(const UEcoNavMeshLocomotionComponent& Legs)
+	{
+		return *CastChecked<AAIController>(Legs.GetOwner()->GetInstigatorController())->GetPathFollowingComponent();
+	}
+
 	/** True once the move has ended, however it ended. */
 	auto Ended(const UEcoNavMeshLocomotionComponent& Legs, const FEcoMoveId Id)
 	{
@@ -182,12 +188,42 @@ bool FEcoNavMeshWorldTest_ARefusalOfTheAgentSaysSo::RunTest(const FString& Param
 	TestEqual(TEXT("A creature off its NavMesh is refused for that, not for want of a path"), Raised->GetStatus(MoveToPoint(*Raised, Reachable)).FailureReason, EcoNavMeshFailure::OffNavMesh);
 
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 500.0));
-	UPathFollowingComponent* const PathFollowingComponent = Cast<AAIController>(Legs->GetOwner()->GetInstigatorController())->GetPathFollowingComponent();
-	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
+	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
 	TestEqual(TEXT("One whose movement is locked is refused for that"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).FailureReason, EcoNavMeshFailure::MovementLocked);
 
-	PathFollowingComponent->ClearResourceLock(EAIRequestPriority::HardScript);
+	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
 	TestTrue(TEXT("Unlocked, it moves"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).State == EEcoMoveState::Moving);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ALockPausesTheWalk, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ALockPausesTheWalk", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ALockPausesTheWalk::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
+	NavWorld.TickFor(0.5);
+
+	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
+	const FVector PausedAt = Where(*Legs->GetOwner());
+	NavWorld.TickFor(1.0);
+	TestTrue(TEXT("Locked on its way, the agent stands still"), PausedAt.X > 50.0 && FVector::Dist2D(Where(*Legs->GetOwner()), PausedAt) < StoppedDrift);
+	TestTrue(TEXT("Its move is only paused"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
+
+	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
+	NavWorld.TickFor(0.5);
+	TestTrue(TEXT("Unlocked, it walks on"), Where(*Legs->GetOwner()).X > PausedAt.X + 50.0);
+
+	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
+	const FEcoMoveId Second = MoveToPoint(*Legs, FVector(0.0, 900.0, 0.0));
+	TestEqual(TEXT("A new order replaces the paused move"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Replaced);
+	TestEqual(TEXT("And is refused for the lock"), Legs->GetStatus(Second).FailureReason, EcoNavMeshFailure::MovementLocked);
+
+	const FVector RefusedAt = Where(*Legs->GetOwner());
+	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
+	NavWorld.TickFor(0.5);
+	TestTrue(TEXT("So unlocking resumes neither"), FVector::Dist2D(Where(*Legs->GetOwner()), RefusedAt) < StoppedDrift);
 	return true;
 }
 
@@ -682,6 +718,9 @@ bool FEcoNavMeshWorldTest_ReachTestFindsTheGroundNotTheIsland::RunTest(const FSt
 	const FEcoReachTest Island = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre());
 	TestTrue(TEXT("A point on the island beyond the gap is not reachable"), Island.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("With NoPath"), Island.FailureReason, EcoMoveFailure::NoPath);
+
+	UEcoNavMeshLocomotionComponent* const OnIsland = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
+	TestTrue(TEXT("An agent on the island reaches no point on the ground"), OnIsland->CanReach(FVector(800.0, 300.0, 0.0)).Result == EEcoReach::Unreachable);
 	return true;
 }
 
@@ -715,6 +754,29 @@ bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshCannotTell::RunTest(const FStr
 
 	TestTrue(TEXT("A creature off its NavMesh cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
 	TestEqual(TEXT("Saying it stands off its NavMesh"), Reach.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_WhileLockedOnlyItsPlaceIsWithinReach, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.WhileLockedOnlyItsPlaceIsWithinReach", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_WhileLockedOnlyItsPlaceIsWithinReach::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
+
+	const FEcoReachTest Away = Legs->CanReach(FVector(800.0, 0.0, 0.0));
+	TestTrue(TEXT("While its movement is locked, an agent cannot tell whether it reaches a point"), Away.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying it is locked"), Away.FailureReason, EcoNavMeshFailure::MovementLocked);
+	TestTrue(TEXT("The place it stands at needs no walk"), Legs->CanReach(FVector(30.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
+	TestTrue(TEXT("As a move there says"), Legs->GetStatus(MoveToPoint(*Legs, FVector(30.0, 0.0, 0.0))).State == EEcoMoveState::Arrived);
+
+	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(1000.f);
+	TestFalse(TEXT("It finds no point to walk to"), Point.Location.IsSet());
+	TestEqual(TEXT("Saying it is locked, not that there is none"), Point.FailureReason, EcoNavMeshFailure::MovementLocked);
+
+	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
+	TestTrue(TEXT("Unlocked, it reaches the point"), Legs->CanReach(FVector(800.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
 	return true;
 }
 

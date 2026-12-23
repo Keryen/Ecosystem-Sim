@@ -15,6 +15,8 @@ class AAIController;
 class AController;
 class APawn;
 class UPathFollowingComponent;
+struct FNavLocation;
+struct FPathFindingQuery;
 struct FPathFollowingResult;
 
 /** Reasons a move fails that only this locomotion reports. */
@@ -72,10 +74,12 @@ public:
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 
 	/**
-	 * Tests a path on the NavMesh and with the filter the controller's moves use.
+	 * Tests a path with the query the controller's moves use.
 	 * With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters,
-	 * which is cheaper but skips the node budget a move's search has, so a move may still fail NoPath;
-	 * with a filter of the controller's own, it searches a full path.
+	 * which is cheaper. That search and a move's each stop at a limit of their own, so on a very large NavMesh
+	 * either can answer NoPath where the other finds a way. With a filter of the controller's own,
+	 * it searches a full path. While path following is locked, or the agent stands off its NavMesh,
+	 * it cannot tell, except that the place the agent stands at is within reach.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
 
@@ -144,6 +148,13 @@ private:
 	 * None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller.
 	 */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
+
+	/**
+	 * Builds the engine's query for a path to Goal, as the controller's moves build theirs,
+	 * and finds the agent's place on the NavMesh, OutStart. Returns why no path can start from there now,
+	 * and the query is then not to be used; None when one can. Only for a setup CheckSetup found right.
+	 */
+	FName BuildPathQuery(const FVector& Goal, const APawn& Pawn, const AAIController& Controller, FPathFindingQuery& OutQuery, FNavLocation& OutStart) const;
 
 	/**
 	 * The AI move request this locomotion sends for a move to Goal:

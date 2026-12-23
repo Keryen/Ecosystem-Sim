@@ -5,7 +5,6 @@
 #include "EcoAbilitySystem.h"
 #include "EcoAction.h"
 #include "EcoAgentState.h"
-#include "EcoFakeLocomotion.h"
 #include "EcoSimTests.h"
 #include "EcoTestEffect.h"
 #include "GameFramework/Actor.h"
@@ -50,7 +49,10 @@ bool FEcoAbilitySystemTest_NothingToApplyOrToApplyItTo::RunTest(const FString& P
 	const FEcoActionContext NoLegs{ Rabbit, Data, nullptr, 0.0 };
 	TestNull(TEXT("A creature with no Ability System Component has none to find"), EcoAbilitySystem::Find(NoLegs));
 	TestFalse(TEXT("One with no actor either gets no effect, and nothing is wrong"), EcoAbilitySystem::ApplyEffect(NoLegs, UEcoTestMoveEffect::StaticClass()).IsValid());
-	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0, NewObject<UEcoFakeLocomotion>(Plain) };
+
+	// An actor that never moves needs no locomotion.
+	Rabbit.Actor = Plain;
+	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 	TestFalse(TEXT("With no effect set there is nothing to apply"), EcoAbilitySystem::ApplyEffect(Context, nullptr).IsValid());
 
 	AddExpectedMessagePlain(TEXT("had no Ability System Component when it began play, so EcoTestMoveEffect is not applied"), ELogVerbosity::Warning);
