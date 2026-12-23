@@ -184,7 +184,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 			Selection.FailureReason = NAME_None;
 			return Selection;
 		case EEcoReach::CannotTell:
-			// About the agent, not this target, so every other target would give the same answer.
+			// The best target left may be reachable once the agent can walk, so no worse one is chosen for now.
 			Selection.Outcome = EEcoTargetSelectionOutcome::CannotTell;
 			Selection.FailureReason = Reach.FailureReason;
 			return Selection;

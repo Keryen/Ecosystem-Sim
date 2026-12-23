@@ -37,6 +37,9 @@ namespace EcoSimTests
 		 * past where agents start, which an agent whose filter excludes the area cannot cross.
 		 */
 		WithStrip,
+
+		/** Also a platform too high to climb, its top at PlatformTop, with NavMesh of its own. */
+		WithPlatform,
 	};
 
 	/**
@@ -65,6 +68,9 @@ namespace EcoSimTests
 		/** Half the width of the strip, in centimetres; it runs the ground's full length. */
 		static constexpr double StripHalfWidth = 150.0;
 
+		/** Half the side of the platform, in centimetres. */
+		static constexpr double PlatformHalfSize = 300.0;
+
 		/** The world's frame time, as a game running at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
@@ -90,6 +96,10 @@ namespace EcoSimTests
 			else if (Ground == ENavMeshTestGround::WithStrip)
 			{
 				SpawnObstacleArea(World, StripCentre(), FVector2D(StripHalfWidth, GroundHalfSize + 100.0));
+			}
+			else if (Ground == ENavMeshTestGround::WithPlatform)
+			{
+				SpawnGround(Test, World, PlatformTop(), PlatformHalfSize);
 			}
 
 			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
@@ -125,7 +135,7 @@ namespace EcoSimTests
 
 			// An area the NavMesh left unmarked would let a test
 			// of a filter that excludes it pass without showing anything.
-			if (Ground != ENavMeshTestGround::Plain)
+			if (Ground == ENavMeshTestGround::WithPatch || Ground == ENavMeshTestGround::WithStrip)
 			{
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
 				FNavLocation InArea;
@@ -166,6 +176,12 @@ namespace EcoSimTests
 		static FVector StripCentre()
 		{
 			return FVector(1000.0, 0.0, 0.0);
+		}
+
+		/** The centre of the platform's top. */
+		static FVector PlatformTop()
+		{
+			return FVector(1000.0, 0.0, 200.0);
 		}
 
 		/** Ticks the world until Done returns true or MaxSeconds of game time pass; returns whether Done did. */

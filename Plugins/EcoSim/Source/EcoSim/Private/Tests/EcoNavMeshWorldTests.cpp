@@ -768,6 +768,8 @@ bool FEcoNavMeshWorldTest_WhileLockedOnlyItsPlaceIsWithinReach::RunTest(const FS
 	const FEcoReachTest Away = Legs->CanReach(FVector(800.0, 0.0, 0.0));
 	TestTrue(TEXT("While its movement is locked, an agent cannot tell whether it reaches a point"), Away.Result == EEcoReach::CannotTell);
 	TestEqual(TEXT("Saying it is locked"), Away.FailureReason, EcoNavMeshFailure::MovementLocked);
+	const FEcoReachTest Island = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre());
+	TestTrue(TEXT("One no path leads to is still out of reach"), Island.Result == EEcoReach::Unreachable && Island.FailureReason == EcoMoveFailure::NoPath);
 	TestTrue(TEXT("The place it stands at needs no walk"), Legs->CanReach(FVector(30.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
 	TestTrue(TEXT("As a move there says"), Legs->GetStatus(MoveToPoint(*Legs, FVector(30.0, 0.0, 0.0))).State == EEcoMoveState::Arrived);
 
@@ -777,6 +779,54 @@ bool FEcoNavMeshWorldTest_WhileLockedOnlyItsPlaceIsWithinReach::RunTest(const FS
 
 	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
 	TestTrue(TEXT("Unlocked, it reaches the point"), Legs->CanReach(FVector(800.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ALockBringsNoPointWithinReach, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ALockBringsNoPointWithinReach", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ALockBringsNoPointWithinReach::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
+	const double PatchEdge = EcoSimTests::FNavMeshTestWorld::PatchCentre().X - EcoSimTests::FNavMeshTestWorld::PatchHalfSize;
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(PatchEdge - 25.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
+
+	// Within arrival of where the agent stands, but inside the area its filter excludes.
+	const FVector InPatch(PatchEdge + 60.0, 0.0, 0.0);
+	TestTrue(TEXT("The point is close enough to count as arrived"), Legs->IsAt(InPatch));
+	TestTrue(TEXT("The filter keeps it out of reach"), Legs->CanReach(InPatch).Result == EEcoReach::Unreachable);
+
+	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
+	TestTrue(TEXT("Also while locked"), Legs->CanReach(InPatch).Result == EEcoReach::Unreachable);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestEndsWhereTheMoveDoes, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestEndsWhereTheMoveDoes", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ReachTestEndsWhereTheMoveDoes::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPlatform);
+	UWorld& World = *NavWorld.TestWorld.World;
+	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World);
+
+	// The edges of the two NavMeshes, on either side of the platform's side.
+	const FVector Side = EcoSimTests::FNavMeshTestWorld::PlatformTop() - FVector(EcoSimTests::FNavMeshTestWorld::PlatformHalfSize, 0.0, 0.0);
+	const FVector Flat(150.0, 150.0, 30.0);
+	FNavLocation OnPlatform;
+	FNavLocation OnGround;
+	if (!TestTrue(TEXT("The platform has NavMesh"), Navigation->ProjectPointToNavigation(Side, OnPlatform, Flat))
+		|| !TestTrue(TEXT("So has the ground beside it"), Navigation->ProjectPointToNavigation(Side * FVector(1.0, 1.0, 0.0), OnGround, Flat)))
+	{
+		return true;
+	}
+
+	// At the platform's height, and a little closer to the ground's NavMesh measured flat.
+	const FVector Between((OnPlatform.Location.X + OnGround.Location.X) / 2.0 - 2.0, 0.0, Side.Z);
+	TestTrue(TEXT("Both are within the default query extent of a point between them"), OnPlatform.Location.X - Between.X < 50.0 && Between.X - OnGround.Location.X < 50.0);
+
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(World, StandingAt(0.0, 0.0));
+	TestTrue(TEXT("The reach test ends on the ground"), Legs->CanReach(Between).Result == EEcoReach::Reachable);
+	TestTrue(TEXT("As the move does"), Legs->GetStatus(MoveToPoint(*Legs, Between)).State == EEcoMoveState::Moving);
+	TestTrue(TEXT("The platform itself is out of reach"), Legs->CanReach(EcoSimTests::FNavMeshTestWorld::PlatformTop()).Result == EEcoReach::Unreachable);
 	return true;
 }
 

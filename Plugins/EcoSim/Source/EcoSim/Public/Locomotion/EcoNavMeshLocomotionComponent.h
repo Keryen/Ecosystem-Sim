@@ -74,12 +74,12 @@ public:
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 
 	/**
-	 * Tests a path with the query the controller's moves use.
+	 * Tests a path with the query the controller's moves use, to the place on the NavMesh where a move would end.
 	 * With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters,
 	 * which is cheaper. That search and a move's each stop at a limit of their own, so on a very large NavMesh
 	 * either can answer NoPath where the other finds a way. With a filter of the controller's own,
-	 * it searches a full path. While path following is locked, or the agent stands off its NavMesh,
-	 * it cannot tell, except that the place the agent stands at is within reach.
+	 * it searches a full path. It cannot tell while the agent stands off its NavMesh, nor, while path following
+	 * is locked, for a point a path leads to, unless the agent already stands there.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
 

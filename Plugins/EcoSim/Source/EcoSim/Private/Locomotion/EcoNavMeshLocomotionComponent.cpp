@@ -23,6 +23,16 @@ namespace EcoNavMeshFailure
 	const FName TargetOffNavMesh(TEXT("TargetOffNavMesh"));
 }
 
+namespace
+{
+	/** Whether something locked the controller's path following, which then refuses every move that needs a path. */
+	bool IsMovementLocked(const AAIController& Controller)
+	{
+		const UPathFollowingComponent* const PathFollowingComponent = Controller.GetPathFollowingComponent();
+		return PathFollowingComponent && PathFollowingComponent->IsResourceLocked();
+	}
+}
+
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -99,7 +109,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		// own place: the actor to reach can be gone by now, which the engine's query does not check.
 		FPathFindingQuery Query;
 		FNavLocation Start;
-		const FName AgentProblem = BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
+		const FName AgentProblem = IsMovementLocked(*Controller) ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
 		Tracker.Fail(Id, AgentProblem.IsNone() ? EcoMoveFailure::NoPath : AgentProblem);
 		break;
 	}
@@ -188,7 +198,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		// so the search starts from the agent's place on the NavMesh.
 		FPathFindingQuery Query;
 		FNavLocation Start;
-		const FName AgentProblem = BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
+		const FName AgentProblem = IsMovementLocked(*Controller) ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
 		if (!AgentProblem.IsNone())
 		{
 			return FEcoReachablePoint{ .FailureReason = AgentProblem };
@@ -229,18 +239,23 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = Problem };
 	}
 
+	// The end is where a move there ends: AAIController::MoveTo takes its goal to the NavMesh first, by flat distance.
+	// The path search takes the nearest NavMesh in height too, which can be another floor.
+	UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	FNavLocation Goal;
+	const bool bHasGoal = Navigation->ProjectPointToNavigation(Location, Goal, INVALID_NAVEXTENT, &Controller->GetNavAgentPropertiesRef());
+
 	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would,
 	// so both ends are looked for first.
 	FPathFindingQuery Query;
 	FNavLocation OnNavMesh;
-	const FName AgentProblem = BuildPathQuery(Location, *Pawn, *Controller, Query, OnNavMesh);
+	const FName AgentProblem = BuildPathQuery(Goal.Location, *Pawn, *Controller, Query, OnNavMesh);
 	if (!AgentProblem.IsNone())
 	{
-		// A move to where the agent already stands arrives without a path, even now.
-		return IsAt(Location) ? FEcoReachTest{ .Result = EEcoReach::Reachable } : FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = AgentProblem };
+		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = AgentProblem };
 	}
 
-	if (!Query.NavData->ProjectPoint(Location, OnNavMesh, Query.NavData->GetDefaultQueryExtent(), Query.QueryFilter, Controller))
+	if (!bHasGoal || !Query.NavData->ProjectPoint(Goal.Location, OnNavMesh, Query.NavData->GetDefaultQueryExtent(), Query.QueryFilter, Controller))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoNavMeshFailure::TargetOffNavMesh };
 	}
@@ -254,9 +269,16 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 #else
 	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Regular;
 #endif
-	if (!FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld())->TestPathSync(Query, Mode))
+	if (!Navigation->TestPathSync(Query, Mode))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath };
+	}
+
+	// Last, so a lock never hides that a point is out of reach.
+	// A move to where the agent stands arrives before the engine looks at the lock.
+	if (IsMovementLocked(*Controller) && !IsAt(Location))
+	{
+		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = EcoNavMeshFailure::MovementLocked };
 	}
 
 	return FEcoReachTest{ .Result = EEcoReach::Reachable };
@@ -478,12 +500,6 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 
 FName UEcoNavMeshLocomotionComponent::BuildPathQuery(const FVector& Goal, const APawn& Pawn, const AAIController& Controller, FPathFindingQuery& OutQuery, FNavLocation& OutStart) const
 {
-	const UPathFollowingComponent* const PathFollowingComponent = Controller.GetPathFollowingComponent();
-	if (PathFollowingComponent && PathFollowingComponent->IsResourceLocked())
-	{
-		return EcoNavMeshFailure::MovementLocked;
-	}
-
 	// The acceptance radius takes no part in the query.
 	const FVector Origin = Pawn.GetNavAgentLocation();
 	if (!Controller.BuildPathfindingQuery(MakeAIMoveRequest(FAIMoveRequest(Goal), 0.f, Controller), Origin, OutQuery))

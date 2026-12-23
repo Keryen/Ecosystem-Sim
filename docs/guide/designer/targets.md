@@ -146,7 +146,7 @@ The reasons a locomotion gives, as the NavMesh locomotion does:
 | **NoController**, **NoMovement**, **NoNavigation**, **NoNavMesh** | CannotTell | The creature's movement setup is incomplete; see [Why a move fails](movement.md#why-a-move-fails). |
 | **MissingReason** | NoneReachable or CannotTell | The locomotion gave no reason, which is a bug in it; the output log says so. A CannotTell without a reason is tried again only at the next re-score. |
 
-With OffNavMesh and MovementLocked, a target the creature already stands at still counts as reachable, since it needs no walk. So a creature locked by the animation of eating is still at its food.
+With MovementLocked, a target the creature already stands at still counts as reachable, since it needs no walk. So a creature locked by the animation of eating is still at its food.
 
 A reachable target can still end in a failed move: the reach test only checks that the creature and the target are connected, not the path itself (see [Why a move fails](movement.md#why-a-move-fails)).
 

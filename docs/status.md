@@ -5,13 +5,15 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 ## 2026-12-24 (M2.5.5.3 Movement queries)
 
 **Done**
-- M2.5.5.3: while its movement is locked, an agent orders no walk and its goal is not held back; the NavMesh locomotion takes its queries from the engine's own (locomotion Option 2). Bug 5: the warning for a missing Ability System Component also comes for an agent with no locomotion. Gap 8: tests for a lock during a walk and for refusals that must not blame the target.
+- M2.5.5.3: while its movement is locked, an agent orders no walk and its goal is not held back; the NavMesh locomotion takes its queries from the engine's own (locomotion Option 2). Bug 5: the warning for a missing Ability System Component also comes for an agent with no locomotion. Gap 8: tests for a lock during a walk and for refusals that must not blame the target. Reviewed (max): three bugs fixed (a lock hid the target at hand behind one out of reach, and brought one within reach that is not; the reach test could end on another floor than the move), the fourth joins the open questions.
+
+**Open questions**: what a movement lock costs a walk; a failure forgiven for another set's sake (open-questions.md).
 
 **Next task**
 - M2.5.4.2 Debug view of the cheaper plan, with Bugs 3 and 4 of the audit, then M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 484 tests passing; benchmarks not run, last results in the entry below.
+**Numbers**: 486 tests passing; benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 
