@@ -363,7 +363,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			Plan.ActionCosts = Costs;
 			Plan.LeftOutActions = LeftOutActions;
 
-			// Each set the plan's actions use keeps the target chosen for it now; a later selection does not change it.
+			// Each set the plan's actions use holds the target chosen for it now;
+			// after a later selection, only EcoAgentUpdate::Tick can change it.
 			// The plan holds no left-out action, so every set it uses has a chosen target.
 			Plan.TargetHandles.Init(FEcoTargetHandle(), State.Planning.TargetKinds.Num());
 			for (const FEcoActionIndex Action : Result.ActionIndices)

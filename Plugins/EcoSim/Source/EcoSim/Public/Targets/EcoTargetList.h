@@ -5,6 +5,7 @@
 #include "Containers/Array.h"
 #include "GameplayTagContainer.h"
 #include "Math/Vector.h"
+#include "Misc/Optional.h"
 #include "Templates/Function.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 
@@ -158,6 +159,12 @@ struct ECOSIM_API FEcoTargetList
 
 	/** The target, or nullptr if the handle is default, out of range or from a removed target. */
 	const FEcoTarget* Find(const FEcoTargetHandle& Handle) const;
+
+	/**
+	 * The distance in centimetres from where Locomotion says the creature stands to the target, measured in 3D
+	 * as Select measures it, at any range; unset if the target no longer exists or Locomotion cannot say.
+	 */
+	TOptional<double> Measure(const FEcoTargetHandle& Handle, const IEcoLocomotion& Locomotion) const;
 
 	/** Number of targets in the list. */
 	int32 Num() const;

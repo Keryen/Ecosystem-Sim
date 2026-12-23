@@ -80,8 +80,9 @@ struct ECOSIM_API FEcoActionContext
 
 	/**
 	 * The target the action works on: the one its plan holds for the action's Target Kinds; a default handle
-	 * for an action with none. Find the target through Simulation (FindTarget). It stays the same while the action runs,
-	 * unless its AcceptsNewTarget is true: it can then be another at any Tick, and at End.
+	 * for an action with none. Find the target through Simulation (FindTarget).
+	 * It stays the same while the action runs, unless its AcceptsNewTarget is true:
+	 * it can then be another at any Tick, and at End.
 	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
 	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
 	 * call, and the creature goes for another target with its goal not held back.
@@ -127,7 +128,10 @@ struct ECOSIM_API FEcoTargetPriorityContext
 	 */
 	const FEcoAgentState& State;
 
-	/** The target to rank, one of the action's Target Kinds within the creature's Sense Range. */
+	/**
+	 * The target to rank, one of the action's Target Kinds: one within the creature's Sense Range,
+	 * or the one its plan holds, which can be farther by now.
+	 */
 	const FEcoTarget& Target;
 
 	/** That target's handle. */
@@ -188,7 +192,8 @@ struct ECOSIM_API FEcoAction
 	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached.
 	 * Never below 0: a lower one counts as 0 and raises an ensure.
 	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
-	 * the locomotion cannot tell what it can reach, so keep it cheap. Not asked when the action's Cost is 0 or less.
+	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the creature
+	 * is going to, at any distance, before it changes to another. Not asked when the action's Cost is 0 or less.
 	 */
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
 

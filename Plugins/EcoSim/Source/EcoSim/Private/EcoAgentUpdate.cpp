@@ -12,7 +12,6 @@
 #include "EcoSimLog.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
-#include "Math/Vector.h"
 #include "Misc/AssertionMacros.h"
 #include "Misc/Optional.h"
 #include "Targets/EcoTargetList.h"
@@ -81,17 +80,11 @@ namespace
 	/** How good the target at Handle is now for the set of target kinds at Set; 0 if it no longer exists. */
 	float AskHeldTargetPriority(const FEcoAgentState& State, const FEcoTargetHandle& Handle, const int32 Set, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
-		const FEcoTarget* const Target = Targets.Find(Handle);
 		const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-		const TOptional<FVector> From = Locomotion ? Locomotion->GetLocation() : TOptional<FVector>();
-		if (!Target || !From.IsSet())
-		{
-			return 0.f;
-		}
-
-		// Measured as the selection measures, so the two priorities compare.
-		const double Distance = FVector::Dist(*From, Target->Location);
-		return AskTargetPriority({ .State = State, .Target = *Target, .TargetHandle = Handle, .Distance = Distance, .Simulation = Simulation, .Now = Now }, Set);
+		const TOptional<double> Distance = Locomotion ? Targets.Measure(Handle, *Locomotion) : TOptional<double>();
+		return Distance.IsSet()
+			? AskTargetPriority({ .State = State, .Target = *Targets.Find(Handle), .TargetHandle = Handle, .Distance = *Distance, .Simulation = Simulation, .Now = Now }, Set)
+			: 0.f;
 	}
 
 	/**

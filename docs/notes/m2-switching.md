@@ -27,6 +27,10 @@ Settled by Enrique on 2026-12-23 (his own design on point 2, Claude's leans on t
 
 M2.5.3.1.2 as built: `SwitchTargets` in EcoAgentUpdate.cpp runs at each re-score, right after the plan is updated, with the targets just selected. For each set of the plan it finds the first action that uses it: a finished one, or one whose `AcceptsNewTarget` is false, keeps the target; one not started takes the selected target; a running one takes it only when its priority is more than `Target Inertia` times the current target's, both measured from where the creature stands now. The plan, its costs and its running action stay; Move To Target orders a new move when its target changes. A selected target the plan does not take can still set the arrival fact, as before.
 
+Review of the curve and M2.5.3.1.2 (piece-reviewer, high, 2026-12-23): two bugs, five test gaps, two questions. Fixed: `GetTargetPriority`'s contract now says that the target the plan holds is asked about at any distance; the held distance comes from `FEcoTargetList::Measure`, as decided on 2026-12-21; the gaps are closed. Open for Enrique:
+- Bug 1: a creature can turn back and forth between two targets and never arrive, when walking to one makes the other better: around a wall, as distance is a straight line, or with a curve that rises with distance.
+- Question 1: whether a target the creature can no longer reach still keeps its inertia.
+
 Review of M2.5.3.1.1 (piece-reviewer, high, 2026-12-23): one bug, fixed: an action with a Cost of 0 or less, which no plan can use, still ranked its set's targets. Three test gaps closed: the neutral default, a priority of 0 (comes last, still chosen), what the retried selection passes. Its questions, settled by Enrique the same day:
 - Question 1, whose priorities rank a set: every action's of the set, also those of other goals, as built.
 - Question 2, a better but farther target makes its own walk cost more, so a set can lose to another set: accepted and explained in the guide (M2.5.3.4); looked at again in M2.5.4.

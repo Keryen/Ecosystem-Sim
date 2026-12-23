@@ -69,6 +69,13 @@ const FEcoTarget* FEcoTargetList::Find(const FEcoTargetHandle& Handle) const
 	return Slot.bInUse && Slot.Generation == Handle.Generation ? &Slot.Target : nullptr;
 }
 
+TOptional<double> FEcoTargetList::Measure(const FEcoTargetHandle& Handle, const IEcoLocomotion& Locomotion) const
+{
+	const FEcoTarget* const Target = Find(Handle);
+	const TOptional<FVector> From = Locomotion.GetLocation();
+	return Target && From.IsSet() ? FVector::Dist(*From, Target->Location) : TOptional<double>();
+}
+
 int32 FEcoTargetList::Num() const
 {
 	return Slots.Num() - FreeSlots.Num();

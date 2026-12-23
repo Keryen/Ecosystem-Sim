@@ -38,7 +38,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 {
 	GENERATED_BODY()
 
-	/** Starts with a curve on which a target twice as far is half as good, from 100 cm to 10000 cm. */
+	/** Starts with a curve on which a target twice as far is about half as good, from 100 cm to 10000 cm. */
 	FEcoAction_MoveToTarget();
 
 	virtual const UScriptStruct* GetInstanceDataType() const override;

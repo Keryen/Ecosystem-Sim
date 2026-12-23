@@ -1761,10 +1761,11 @@ bool FEcoTargetSwitchTest_EveryActionOfTheSetRanksBothTargets::RunTest(const FSt
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Clover hardly nearer but worth twice as much to eat makes the walk change"), GetHeldTarget(Rabbit, 0) == Clover);
 
-	// Now the clover's worth protects it: nearer by more than the inertia, but not worth as much.
-	Targets.Add(MakePlantAt(FVector(0.0, 0.0, 500.0)));
+	// Grass more than twice as near: selected, but not better by the inertia than clover worth twice as much.
+	const FEcoTargetHandle Grass = Targets.Add(MakePlantAt(FVector(0.0, 0.0, 400.0)));
 	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("And grass nearer by more than the inertia does not beat it"), GetHeldTarget(Rabbit, 0) == Clover);
+	TestTrue(TEXT("Grass much nearer is selected"), Rabbit.TargetSelections[0].TargetHandle == Grass);
+	TestTrue(TEXT("But the clover's worth counts for the clover the creature goes to"), GetHeldTarget(Rabbit, 0) == Clover);
 	return true;
 }
 
@@ -1870,6 +1871,104 @@ bool FEcoTargetSwitchTest_AWalkNotStartedFollowsTheSelection::RunTest(const FStr
 	Rabbit.Definitions.SenseRange = 600.f;
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("With none in range any more, the plan keeps the last one"), GetHeldTarget(Rabbit, 1) == Farther);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_ATargetOutOfRangeStillCounts, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.ATargetOutOfRangeStillCounts", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_ATargetOutOfRangeStillCounts::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// As when the way to it leads around something, past the range.
+	Rabbit.Definitions.SenseRange = 900.f;
+	const FEcoTargetHandle InRange = Targets.Add(MakePlantAt(FVector(0.0, 800.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Only the plant in range is selected"), Rabbit.TargetSelections[0].TargetHandle == InRange);
+	TestTrue(TEXT("Not clearly better, it does not replace the one out of range"), GetHeldTarget(Rabbit, 0) == First);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_ATargetTheActionRemovedIsReplaced, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.ATargetTheActionRemovedIsReplaced", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_ATargetTheActionRemovedIsReplaced::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const FEcoTargetHandle Far = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Walk = MakeLongWalk(Calls);
+	Walk.OnTick = [&Targets, First](FEcoActionContext&) { Targets.Remove(First); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestTrue(TEXT("The creature goes to the near plant"), Calls.Ticks == 0 && GetHeldTarget(Rabbit, 0) == First);
+
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Removed in the update of a re-score, it is replaced at once"), Calls.Ticks == 1 && GetHeldTarget(Rabbit, 0) == Far);
+	TestEqual(TEXT("Without ending the action"), Calls.Ends, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_BothPrioritiesAreAskedTheSameWay, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.BothPrioritiesAreAskedTheSameWay", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_BothPrioritiesAreAskedTheSameWay::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(600.0, 0.0, 800.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit;
+	double Now = 0.0;
+	int32 AskedAboutFirst = 0;
+	FEcoTestAction Walk = MakeLongWalk(Calls);
+	Walk.TargetPriority = [this, &Rabbit, &Now, &AskedAboutFirst, First, Simulation](const FEcoTargetPriorityContext& Context)
+	{
+		TestTrue(TEXT("Every ask gives the creature, the subsystem and the time"), &Context.State == &Rabbit && Context.Simulation == Simulation && Context.Now == Now);
+		if (Context.TargetHandle == First)
+		{
+			++AskedAboutFirst;
+			TestEqual(TEXT("And the distance, height included"), Context.Distance, 1000.0);
+		}
+
+		return static_cast<float>(1.0 / Context.Distance);
+	};
+	Rabbit = MakePlanningCreature(*Legs, { Walk }, { TAG_TargetTest_KnowsFood });
+	FEcoPlanScratch Scratch;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	Now = 0.1;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	TestEqual(TEXT("The first selection asks once"), AskedAboutFirst, 1);
+
+	Targets.Add(MakePlantAt(FVector(900.0, 0.0, 0.0)));
+	Now = Rabbit.NextEvaluationTime;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	TestEqual(TEXT("With another target selected, one more ask compares the one the plan holds"), AskedAboutFirst, 3);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_MeasuresAsTheSelectionDoes, EcoSimTests::FTestBase, "EcoSim.Targets.List.MeasuresAsTheSelectionDoes", EcoSimTests::TestFlags)
+
+bool FEcoTargetListTest_MeasuresAsTheSelectionDoes::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(600.0, 0.0, 800.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	TestEqual(TEXT("The distance counts height"), Targets.Measure(Plant, *Legs).Get(0.0), 1000.0);
+	TestEqual(TEXT("And is the one a selection gives"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs, 2000.f).Distance, 1000.0);
+
+	Legs->Location.Reset();
+	TestFalse(TEXT("With no location for the creature, there is none"), Targets.Measure(Plant, *Legs).IsSet());
+	Legs->Location = FVector::ZeroVector;
+	Targets.Remove(Plant);
+	TestFalse(TEXT("Nor for a target that is gone"), Targets.Measure(Plant, *Legs).IsSet());
 	return true;
 }
 

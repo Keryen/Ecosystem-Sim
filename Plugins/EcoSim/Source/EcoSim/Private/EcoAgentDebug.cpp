@@ -222,8 +222,8 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
 		Line.Selection = Selection ? DescribeSelection(Targets, *Selection) : FString(TEXT("not selected yet"));
 
-		// Actions use the running plan's target,
-		// which a later selection does not change, so it is shown when it differs.
+		// Actions use the running plan's target, which a later selection does not always change,
+		// so it is shown when it differs.
 		const FEcoTargetHandle HeldTargetHandle = bPlanRunning && Plan.TargetHandles.IsValidIndex(Set) ? Plan.TargetHandles[Set] : FEcoTargetHandle();
 		Line.bPlanHoldsSelection = HeldTargetHandle.IsSet() && Line.bChosen && HeldTargetHandle == Selection->TargetHandle;
 		if (HeldTargetHandle.IsSet() && !Line.bPlanHoldsSelection)
