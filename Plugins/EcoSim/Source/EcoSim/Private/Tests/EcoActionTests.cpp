@@ -3,6 +3,7 @@
 #include "Actions/EcoAction_Wait.h"
 #include "EcoAction.h"
 #include "EcoAgentState.h"
+#include "EcoGoalDefinition.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
 #include "Misc/AutomationTest.h"
@@ -102,6 +103,25 @@ bool FEcoActionTest_PickersOfferOnlyRealActions::RunTest(const FString& Paramete
 	TestTrue(TEXT("So is the test action, which the editor compiles"), FEcoTestAction::StaticStruct()->HasMetaData(Hidden));
 	TestTrue(TEXT("And its instance data"), FEcoTestActionInstanceData::StaticStruct()->HasMetaData(Hidden));
 	TestFalse(TEXT("Wait is offered: a child does not inherit its base's Hidden"), FEcoAction_Wait::StaticStruct()->HasMetaData(Hidden));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FactPickersOfferOnlyFacts, EcoSimTests::FTestBase, "EcoSim.Actions.FactPickersOfferOnlyFacts", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_FactPickersOfferOnlyFacts::RunTest(const FString& Parameters)
+{
+	// The editor's tag pickers show only the tags under a property's Categories metadata, or every tag without it.
+	const auto TestOffersOnlyFacts = [this](const UScriptStruct* const Struct, const FName Name)
+	{
+		const FProperty* const Property = Struct->FindPropertyByName(Name);
+		TestEqual(FString::Printf(TEXT("%s offers only tags under Fact"), *Name.ToString()), Property ? Property->GetMetaData(TEXT("Categories")) : FString(), FString(TEXT("Fact")));
+	};
+
+	TestOffersOnlyFacts(FEcoAction::StaticStruct(), GET_MEMBER_NAME_CHECKED(FEcoAction, PreconditionsTrue));
+	TestOffersOnlyFacts(FEcoAction::StaticStruct(), GET_MEMBER_NAME_CHECKED(FEcoAction, PreconditionsFalse));
+	TestOffersOnlyFacts(FEcoAction::StaticStruct(), GET_MEMBER_NAME_CHECKED(FEcoAction, EffectsTrue));
+	TestOffersOnlyFacts(FEcoAction::StaticStruct(), GET_MEMBER_NAME_CHECKED(FEcoAction, EffectsFalse));
+	TestOffersOnlyFacts(FEcoGoalDefinition::StaticStruct(), GET_MEMBER_NAME_CHECKED(FEcoGoalDefinition, RequiredFacts));
 	return true;
 }
 

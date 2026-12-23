@@ -29,7 +29,7 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * Facts the creature's plan must make true to reach this goal, usually its need's satisfied fact. Require what the
 	 * goal achieves, not where the creature stands: a location fact stops holding as soon as the creature walks away.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal")
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Fact"))
 	FGameplayTagContainer RequiredFacts;
 
 	/**

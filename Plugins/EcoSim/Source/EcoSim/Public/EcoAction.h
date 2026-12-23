@@ -173,22 +173,22 @@ struct ECOSIM_API FEcoAction
 	FName Label;
 
 	/** Facts that must be true before the planner can choose this action. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsTrue;
 
 	/** Facts that must be false before the planner can choose this action. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsFalse;
 
 	/**
 	 * Facts this action makes true when it succeeds. If one is a need's satisfied fact, the action must bring that need
 	 * below its Satisfied Threshold, or it counts as failed.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsTrue;
 
 	/** Facts this action makes false when it succeeds. A fact also in Effects True ends up true. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsFalse;
 
 	/**

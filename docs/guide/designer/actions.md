@@ -12,7 +12,7 @@ A fact is a yes-or-no statement the creature believes, named by a gameplay tag u
 
 A creature can use at most 64 different facts across its actions and goals. A fact past that limit is reported in the log, and no plan can use an action that needs it true or reach a goal that requires it.
 
-Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`. The pickers for an action's preconditions and effects and for a goal's Required Facts show every tag of the project: pick only tags under `Fact`. Any other tag is taken as a fact too, with no warning, and usually leaves the goal without a plan.
+Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`. The fact lists of actions and goals offer only tags under it.
 
 ## Adding actions to a creature
 
