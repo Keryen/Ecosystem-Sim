@@ -79,7 +79,7 @@ The batch files read the engine folder from the `UE_ROOT` environment variable: 
 ## Tests
 
 ```
-RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions, EcoSim.Targets)
+RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions, EcoSim.Targets, EcoSim.Locomotion)
 RunTests.bat EcoSim.Benchmark   the planner benchmarks (slow by design)
 RunTests.bat EcoSim             everything
 ```

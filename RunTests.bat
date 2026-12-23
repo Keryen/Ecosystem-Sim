@@ -1,6 +1,6 @@
 @echo off
 rem Builds the editor target and runs the EcoSim automation tests headless.
-rem Usage: RunTests.bat [filter]   (default: EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets, the fast tests; "+" separates filters)
+rem Usage: RunTests.bat [filter]   (default: EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion, the fast tests; "+" separates filters)
 rem Close the editor before running: it holds the binaries.
 rem Requires the UE_ROOT environment variable: the UE 5.9 folder that contains Engine.
 
@@ -18,7 +18,7 @@ if not exist "%ENGINE_DIR%\Engine\Build\BatchFiles\Build.bat" (
 set PROJECT=%~dp0EcoSimHost.uproject
 set LOG_NAME=AutomationTests.log
 set LOG_FILE=%~dp0Saved\Logs\%LOG_NAME%
-set FILTER=EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets
+set FILTER=EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion
 if not "%~1"=="" set FILTER=%~1
 
 call "%ENGINE_DIR%\Engine\Build\BatchFiles\Build.bat" EcoSimHostEditor Win64 Development -project="%PROJECT%" -WaitMutex
