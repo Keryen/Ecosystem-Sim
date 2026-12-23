@@ -239,7 +239,7 @@ A locomotion moves creatures some other way: flying, swimming, a crowd system. I
 
 The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the full example.
 
-**Your own AI controller.** The NavMesh locomotion moves through `AAIController::MoveTo`. A controller that overrides it must pass the request on unchanged and return what `Super::MoveTo` returns: the locomotion matches the returned id with the path-following component's current request, and judges a move that ends short of its goal with the request it sent. A controller that changes the request (allowing partial paths, another acceptance radius) makes EcoSim's arrival disagree with the engine's, and one that returns another id makes every move fail as Interrupted.
+**Your own AI controller.** The NavMesh locomotion moves through `AAIController::MoveTo`. A controller that overrides it must pass the request on unchanged and return what `Super::MoveTo` returns: the locomotion matches the returned id with the path-following component's current request. A controller that changes the request (allowing partial paths, another acceptance radius) makes EcoSim's arrival disagree with the engine's, and one that returns another id makes every move fail as Interrupted.
 
 ## Other creatures
 

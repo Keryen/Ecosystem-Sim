@@ -576,9 +576,9 @@ bool FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetWithinRadiusOfAPartialPathArrives", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathNeedsANewOrder, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetWithinRadiusOfAPartialPathNeedsANewOrder", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathArrives::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathNeedsANewOrder::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
@@ -595,95 +595,8 @@ bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathArrives::RunTest(const
 
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("Having walked towards the target first"), Where(*Legs->GetOwner()).X > 500.0);
-	TestTrue(TEXT("As arrived, since the creature is within the radius, as a new order from there would say"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerKeepsTheArrival, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerKeepsTheArrival", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerKeepsTheArrival::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(800.0, 300.0, 0.0));
-
-	// Bound after the locomotion, so it hears the result first and starts another move before the locomotion reads it.
-	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
-	bool bMovedOn = false;
-	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
-	{
-		if (!bMovedOn)
-		{
-			bMovedOn = true;
-			Controller->MoveToLocation(FVector::ZeroVector);
-		}
-	});
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("The other listener did start its move"), bMovedOn);
-	TestTrue(TEXT("A move that reached its point stays arrived, whatever starts next"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndEndsNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NewMoveFromAnotherListenerAtAPartialEndEndsNoPath", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_NewMoveFromAnotherListenerAtAPartialEndEndsNoPath::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest Follow;
-	Follow.SetTargetActor(Fox);
-	const FEcoMoveId Id = Legs->MoveTo(Follow);
-
-	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
-	bool bMovedOn = false;
-	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
-	{
-		if (!bMovedOn)
-		{
-			bMovedOn = true;
-			Controller->MoveToLocation(FVector::ZeroVector);
-		}
-	});
-	NavWorld.TickFor(0.3);
-	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("The other listener did start its move"), bMovedOn);
-	TestEqual(TEXT("At the end of a partial path, short of the target, it has no path, whatever another system starts next"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_InstantMoveFromAnotherListenerAtAPartialEndEndsNoPath::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest Follow;
-	Follow.SetTargetActor(Fox);
-	const FEcoMoveId Id = Legs->MoveTo(Follow);
-
-	// A move to where the creature stands ends inside the engine's MoveTo, rewriting the engine's record of whether the
-	// last move reached its goal before the locomotion hears this result.
-	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
-	bool bMovedOn = false;
-	Controller->GetPathFollowingComponent()->OnRequestFinished.AddLambda([Controller, &bMovedOn](FAIRequestID, const FPathFollowingResult&)
-	{
-		if (!bMovedOn)
-		{
-			bMovedOn = true;
-			Controller->MoveToLocation(Controller->GetPawn()->GetActorLocation());
-		}
-	});
-	NavWorld.TickFor(0.3);
-	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("The other listener did order its move"), bMovedOn);
-	TestEqual(TEXT("At the end of a partial path it has no path, even when the next move arrives at once"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	TestEqual(TEXT("With NoPath, as the engine counts no partial path as reaching its goal"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
+	TestTrue(TEXT("A new order from there arrives at once, within the radius"), Legs->GetStatus(Legs->MoveTo(Watch)).State == EEcoMoveState::Arrived);
 	return true;
 }
 

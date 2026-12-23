@@ -55,7 +55,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	// The engine reports the old move's abort inside MoveTo, before returning the new id;
 	// with no id stored, that report is not taken for the new move.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
-	CurrentMovePath.Reset();
 	UPathFollowingComponent* const PathFollowingComponent = Controller->GetPathFollowingComponent();
 	BindPathFollowing(PathFollowingComponent);
 
@@ -82,13 +81,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		// segment, so its result was reported before this locomotion knew the id.
 		if (PathFollowingComponent->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
-			// The path the path-following component runs: set only when a move starts (RequestMove)
-			// and refilled on each repath. Read from it, not from MoveTo,
-			// which a project's controller can override without handing it back.
 			CurrentMoveId = Id;
 			CurrentRequestId = Result.MoveId;
-			CurrentMoveRequest = MoveRequest;
-			CurrentMovePath = PathFollowingComponent->GetPath();
 			MovingController = Controller;
 		}
 		else
@@ -352,19 +346,15 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	}
 
 	CurrentRequestId = FAIRequestID::InvalidRequest;
-	const FNavPathSharedPtr MovePath = MoveTemp(CurrentMovePath);
 	MovingController.Reset();
 	UnbindMoveEvents();
 
 	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
-	// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part. Its own rule,
-	// success on a path that is not partial (UPathFollowingComponent::OnPathFinished), is read from this move's path:
-	// the component's copy may already describe a move another listener of this result started.
-	// Within the radius it still counts as arrived, as the next order's already-at-goal check would say.
+	// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part as a success.
+	// Its own record then says that the goal was not reached (UPathFollowingComponent::OnPathFinished).
 	FEcoMoveStatus Final = ToMoveStatus(Result);
 	const UPathFollowingComponent* const PathFollowingComponent = BoundPathFollowingComponent.Get();
-	const bool bEndedShortOfGoal = Final.State == EEcoMoveState::Arrived && MovePath.IsValid() && MovePath->IsPartial();
-	if (bEndedShortOfGoal && !(PathFollowingComponent && PathFollowingComponent->HasReached(CurrentMoveRequest)))
+	if (Final.State == EEcoMoveState::Arrived && PathFollowingComponent && !PathFollowingComponent->DidMoveReachGoal())
 	{
 		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 	}
@@ -441,7 +431,6 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;
 	CurrentRequestId = FAIRequestID::InvalidRequest;
-	CurrentMovePath.Reset();
 	MovingController.Reset();
 
 	const UPathFollowingComponent* const PathFollowingComponent = Controller ? Controller->GetPathFollowingComponent() : nullptr;

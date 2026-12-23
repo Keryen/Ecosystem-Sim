@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "AI/Navigation/NavigationTypes.h"
 #include "AITypes.h"
 #include "Components/ActorComponent.h"
 #include "Containers/Set.h"
@@ -163,15 +162,6 @@ private:
 
 	/** The engine's id for the move in progress; invalid when there is none. */
 	FAIRequestID CurrentRequestId;
-
-	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
-	FAIMoveRequest CurrentMoveRequest;
-
-	/**
-	 * The path of the move in progress, which the engine refills on each repath,
-	 * to tell when it ends whether it was partial.
-	 */
-	FNavPathSharedPtr CurrentMovePath;
 
 	/** The controller running the move in progress. */
 	TWeakObjectPtr<AAIController> MovingController;
