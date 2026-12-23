@@ -870,6 +870,23 @@ bool FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt::RunTest(const FString& 
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentLocationTest_AnyPawnGivesItsNavAgentLocation, EcoSimTests::FTestBase, "EcoSim.Agents.Location.AnyPawnGivesItsNavAgentLocation", EcoSimTests::TestFlags)
+
+bool FEcoAgentLocationTest_AnyPawnGivesItsNavAgentLocation::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	APawn* const Body = TestWorld.World->SpawnActor<APawn>();
+	Body->SetRootComponent(NewObject<USceneComponent>(Body));
+	Body->SetActorLocation(FVector(100.0, 200.0, 300.0));
+	Body->BaseEyeHeight = 64.f;
+	FEcoAgentState Rabbit;
+	Rabbit.Actor = Body;
+
+	Rabbit.UpdateLocation();
+	TestEqual(TEXT("A pawn that is no Character is at its pivot lowered by its eye height"), Rabbit.Location.Get(FVector::ZeroVector), FVector(100.0, 200.0, 236.0));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentLocationTest_AnActorThatIsNoPawnGivesItsOwn, EcoSimTests::FTestBase, "EcoSim.Agents.Location.AnActorThatIsNoPawnGivesItsOwn", EcoSimTests::TestFlags)
 
 bool FEcoAgentLocationTest_AnActorThatIsNoPawnGivesItsOwn::RunTest(const FString& Parameters)

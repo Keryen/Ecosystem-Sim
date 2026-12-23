@@ -869,6 +869,33 @@ bool FEcoTargetAgentTest_SelectsFromWhereTheActionMovedIt::RunTest(const FString
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ARetrySelectsFromWhereTheActorIs, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ARetrySelectsFromWhereTheActorIs", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_ARetrySelectsFromWhereTheActorIs::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
+	Body->SetRootComponent(NewObject<USceneComponent>(Body));
+	const FVector PlantLocation(1000.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = PlantLocation });
+	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(PlantLocation, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
+	Rabbit.Locomotion = Legs.Get();
+	Rabbit.Actor = Body;
+	FEcoPlanScratch Scratch;
+
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("The first selection cannot tell, so the next update retries it"), EcoAgentUpdate::IsRetryingSelection(Rabbit));
+	Legs->ReachAnswers.Empty();
+	Body->SetActorLocation(FVector(600.0, 0.0, 0.0));
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("The retry measures from where the actor is at that update"),
+		Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::Chosen && FMath::IsNearlyEqual(Rabbit.TargetSelections[0].Distance, 400.0));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.CannotTellIsRetriedAtEveryUpdate", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString& Parameters)

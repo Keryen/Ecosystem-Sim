@@ -15,7 +15,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The effort trial of the piece-reviewer is done: high is the default (decisions.md).
 - M2.5.3.1.1 Target priority: each action ranks its targets (`FEcoAction::GetTargetPriority`, Enrique's design); the selection takes the highest, then the nearest. Reviewed (high): one bug, fixed, and three test gaps closed; its three questions are settled. The walk ranks by a curve the designer sets, `Priority By Distance`: a curve type, an input range and an output range (Enrique).
 - M2.5.3.1.2 The switch: while it walks, a creature changes to a target better by more than the goal's `Target Inertia` (1.5), in the same plan; `FEcoAction::AcceptsNewTarget` says which actions allow it, Move To Target among them. Reviewed (high): two bugs, fixed, and five test gaps closed. The inertia grows with each change of a walk, so turning back and forth ends, and a target out of reach has none (Enrique).
-- M2.5.3.1.3 Agent location: the agent's state holds where it stands, taken from its actor at each update and kept without one; it no longer comes from the locomotion (Enrique).
+- M2.5.3.1.3 Agent location: the agent's state holds where it stands, taken from its actor at each update and kept without one; it no longer comes from the locomotion (Enrique). Reviewed (high): no bugs, two test gaps closed, two questions open.
+- Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
@@ -23,7 +24,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.3.2 Failed targets.
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 435 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 437 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

@@ -113,8 +113,8 @@ struct FEcoTargetSelection
 	bool bIsAtTarget = false;
 
 	/**
-	 * Why none was chosen, as the debugger shows it: an EcoTargetFailure reason,
-	 * or the locomotion's reason with CannotTell; None when one was chosen.
+	 * Why none was chosen, as the debugger shows it: an EcoTargetFailure reason, EcoMoveFailure::NoLocomotion
+	 * with NoLocomotion, or the locomotion's reason with CannotTell; None when one was chosen.
 	 */
 	FName FailureReason;
 
