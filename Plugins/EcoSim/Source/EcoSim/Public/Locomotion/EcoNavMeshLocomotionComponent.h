@@ -149,6 +149,19 @@ private:
 	 */
 	FAIMoveRequest MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
 
+	/** Where a move that arrived was sent, and where the creature stopped. */
+	struct FArrival
+	{
+		/** The location its request gave; unset for a move to an actor. */
+		TOptional<FVector> Destination;
+
+		/** Where the creature stood when the move arrived. */
+		FVector StoppedAt = FVector::ZeroVector;
+	};
+
+	/** How far from where it stopped a creature still counts as standing there, in centimetres. */
+	static constexpr double StoppedTolerance = 50.0;
+
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
 
@@ -160,6 +173,12 @@ private:
 
 	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
 	FAIMoveRequest CurrentMoveRequest;
+
+	/** The location the move in progress was given, before the engine takes it to the NavMesh; unset for an actor. */
+	TOptional<FVector> CurrentDestination;
+
+	/** The latest move that arrived; unset before the first. */
+	TOptional<FArrival> LastArrival;
 
 	/**
 	 * The path of the move in progress, which the engine refills on each repath,

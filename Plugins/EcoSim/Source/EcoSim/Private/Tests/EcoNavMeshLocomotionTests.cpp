@@ -95,6 +95,7 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem::RunTest(const FStri
 
 	TestTrue(TEXT("In a world with no navigation system, a move fails at once instead of reading as arrived"), Status.State == EEcoMoveState::Failed);
 	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoNavigation);
+	TestFalse(TEXT("It is at no place, not even where it stands"), Legs->IsAt(FVector::ZeroVector));
 	return true;
 }
 

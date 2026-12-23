@@ -82,7 +82,7 @@ public:
 		return Answer ? *Answer : FEcoReachTest{ .Result = EEcoReach::Reachable };
 	}
 
-	/** Whether Point is within ArrivalDistance of where the test put the creature. */
+	/** Whether Point is within ArrivalDistance of Location, which only the test changes: no move of this one does. */
 	virtual bool IsAt(const FVector& Point) const override
 	{
 		return Location.IsSet() && FVector::Dist(*Location, Point) <= ArrivalDistance;
