@@ -61,10 +61,10 @@ struct ECOSIM_API FEcoGoalDefinition
 	/**
 	 * How much cheaper another way to this goal must be before the agent, on its way to a target, leaves its plan
 	 * for it: by more than this, in the unit of the actions' Cost, against what is left of its plan.
-	 * 0 changes to any cheaper way; higher values keep the agent on its way. Checked at each goal re-score.
+	 * Higher values keep the agent on its way. At least 0.1. Checked at each goal re-score.
 	 * Each change on the same way, of target or of plan, makes the next one harder: twice this value after one,
 	 * three times after two. Another target of the same Target Kinds is a matter for Target Inertia instead.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0.1"))
 	float CheaperPlanMargin = 0.5f;
 };

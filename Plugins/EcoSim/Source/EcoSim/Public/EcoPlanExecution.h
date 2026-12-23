@@ -111,8 +111,10 @@ namespace EcoPlanExecution
 	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
 	 * The search starts from the agent's facts now and plans with the targets the rest of the plan holds, so another
 	 * target of the same kinds never wins here; the other sets use the target last chosen for them,
-	 * or none if that one failed recently. The running action ends as aborted; nothing is recorded or discouraged,
-	 * and the goal and its held urgency stay. Call it after UpdatePlan and after any change of the plan's targets.
+	 * or none if that one failed recently. Its arrival facts say whether the agent stands at those held targets,
+	 * except that the running action has not arrived until it finishes.
+	 * The running action ends as aborted; nothing is recorded or discouraged, and the goal and its held urgency stay.
+	 * Call it after UpdatePlan and after any change of the plan's targets.
 	 * Simulation is passed to the action ended; null in world-free tests.
 	 * For an agent in a store, call it inside a hold, as Tick.
 	 */

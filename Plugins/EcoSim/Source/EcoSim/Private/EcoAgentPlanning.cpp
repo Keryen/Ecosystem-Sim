@@ -178,12 +178,24 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	for (int32 Index = 0; Index < Definitions.Goals.Num(); ++Index)
 	{
 		const FEcoGoalDefinition& Goal = Definitions.Goals[Index];
+
+		// A goal with no tag is named by its place in the list, as an empty action entry is.
+		const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
 		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
 		if (!bHasNeed)
 		{
-			// A goal with no tag is named by its place in the list, as an empty action entry is.
-			const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
+		}
+
+		// The details panel clamps both, so only code can set these.
+		if (Goal.TargetInertia < 1.f)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Target Inertia of %g, below 1, so the creature can leave a target for a worse one; set it to 1 or more."), *Name, Goal.TargetInertia);
+		}
+
+		if (Goal.CheaperPlanMargin <= 0.f)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Cheaper Plan Margin of %g, which does not grow with each change, so the creature can keep turning between two ways; set it above 0."), *Name, Goal.CheaperPlanMargin);
 		}
 
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts, ReportedUnknown) });

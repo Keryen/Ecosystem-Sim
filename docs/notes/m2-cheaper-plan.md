@@ -22,6 +22,8 @@ At each re-score that keeps the running plan, after `SwitchTargets` (`EcoPlanExe
 
 The debug view shows the cost left beside the plan, the cheapest other way when one was found, and the last time a cheaper plan replaced one.
 
+6. The search's arrival facts are about the targets the plan holds, not the ones last chosen, and a running walk has not arrived until it finishes (review of M2.5.4.1, Bug 1 and Question 1). Otherwise a creature passing beside another plant would eat its own from afar, and one behind a thin wall from its target would stop there.
+
 ## Questions (settled: Option 1 on each)
 
 **Question 1. Now, or with M2.7 Replanning triggers?**
@@ -62,6 +64,6 @@ The debug view shows the cost left beside the plan, the cheapest other way when 
 
 ## Pieces
 
-- M2.5.4.1 The comparison and the change of plan, with its benchmark. As built: `ChangeToCheaperPlan` in EcoPlanExecution.cpp, `Cheaper Plan Margin` on the goal. The search adds costs from the last action to the first and the cost left is added from the first, so a rounding error could make the same plan look cheaper with a margin of 0; the same steps never start again. The benchmark `EcoSim.Benchmark.Agent.CheaperPlan` (2026-12-23): the comparison adds 1.3 µs to a re-score with 10 actions and 3.5 µs with 50, so no search needs skipping; if it ever does, the search could stop at the cost to beat.
+- M2.5.4.1 The comparison and the change of plan, with its benchmark. As built: `ChangeToCheaperPlan` in EcoPlanExecution.cpp, `Cheaper Plan Margin` on the goal. The search adds costs from the last action to the first and the cost left is added from the first, so a rounding error could make the same plan look cheaper with a margin of 0; the same steps never start again. The benchmark `EcoSim.Benchmark.Agent.CheaperPlan` (2026-12-23): the comparison adds about 1 µs to a re-score with 10 actions, 3 µs with 50, and 12 µs with 50 of which some combine, so the search visits 69 nodes instead of 5 (the budget is 256). No search is skipped for now; if many agents make it matter, the search could stop at the cost to beat. `Cheaper Plan Margin` is at least 0.1 (Bug 2: a margin of 0 does not grow), and `Build` warns about one of 0 or less set from code (Question 3).
 - M2.5.4.2 Debug view.
 - M2.5.4.3 Guides: the Actions page's two ways, the Goals page, and the debug view's "the plan is not compared again while it runs".

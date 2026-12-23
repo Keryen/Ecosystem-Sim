@@ -9,7 +9,10 @@
 #include "EcoGoalSelection.h"
 #include "EcoPlanSearch.h"
 #include "EcoSimLog.h"
+#include "EcoWorldState.h"
+#include "Locomotion/EcoLocomotion.h"
 #include "Misc/Optional.h"
+#include "Targets/EcoTargetList.h"
 
 namespace
 {
@@ -476,6 +479,10 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 
 	// The rest of the plan is measured to the targets it holds. The search plans with them too,
 	// so another target of the same kinds cannot win here: SwitchTargets decides that, by priority.
+	// The agent's arrival facts are about the targets last chosen, so the search gets its own about the ones held.
+	FEcoWorldState Facts = State.Planning.Facts;
+	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+	const FEcoPlanAction& RunningAction = State.Planning.Actions[Plan.Cursor.GetCurrentAction()];
 	const TConstArrayView<FEcoActionIndex> StepsLeft = Plan.Cursor.GetActions().RightChop(Plan.Cursor.GetStep());
 	for (const FEcoActionIndex Action : StepsLeft)
 	{
@@ -494,6 +501,15 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		}
 
 		SetTargets[Set] = { .TargetHandle = HeldHandle, .Distance = *Distance };
+		for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+		{
+			if (Arrival.TargetKinds == Set)
+			{
+				// The running action has not arrived until it says so by finishing.
+				const bool bIsStillGoing = RunningAction.EffectsTrue.Contains(Arrival.Fact);
+				Facts.Set(Arrival.Fact, !bIsStillGoing && Locomotion && Locomotion->IsAt(Targets.Find(HeldHandle)->Location));
+			}
+		}
 	}
 
 	const FSearchInputs Inputs = MakeSearchInputs(State, SetTargets, Now, Simulation);
@@ -504,6 +520,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	}
 
 	FEcoPlanRequest Request = MakeRequest(State, Inputs);
+	Request.Current = Facts;
 	Request.Goal = State.Planning.Goals[Plan.Goal];
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
 

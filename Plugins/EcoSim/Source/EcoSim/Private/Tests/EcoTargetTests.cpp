@@ -1651,6 +1651,8 @@ bool FEcoTargetAgentTest_DestroyedActorIsALostTarget::RunTest(const FString& Par
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_AtFood, "Fact.Test.Target.AtFood");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_AtPond, "Fact.Test.Target.AtPond");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Washed, "Fact.Test.Target.Washed");
 
 	/** A walk to the nearest plant that takes one tick, whose arrival fact is AtFood. */
 	FEcoTestAction MakeGoToFood(FEcoTestActionCalls& Calls, const FEcoTargetList& Targets, UEcoFakeLocomotion& Legs)
@@ -2819,6 +2821,198 @@ bool FEcoCheaperPlanTest_AnAbortWhileLeavingDropsThePlan::RunTest(const FString&
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("An action that aborts its creature as it is left leaves it with no plan"),
 		Calls.Ends == 1 && Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.RunningPlan.Cursor.GetProgress() != EEcoPlanProgress::Running);
+	return true;
+}
+
+namespace
+{
+	/** A way to Kind that ends with Fact true, the walk's arrival fact, instead of feeding the agent. */
+	FEcoTestAction MakeWalkWithArrival(FEcoTestActionCalls& Calls, const FGameplayTag Kind, const FGameplayTag Fact)
+	{
+		FEcoTestAction Walk = MakeWayTo(Calls, Kind);
+		Walk.EffectsTrue.Reset();
+		Walk.ArrivalFact = Fact;
+		return Walk;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_BeingAtAnotherTargetIsNotArriving, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.BeingAtAnotherTargetIsNotArriving", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_BeingAtAnotherTargetIsNotArriving::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Held = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Meals;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkWithArrival(Walks, TAG_TargetTest_Plant, TAG_TargetTest_AtFood), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// As good as the one it goes to, so it is chosen for being nearer, but the plan keeps its own.
+	const FEcoTargetHandle Beside = Targets.Add(MakePlantAt(FVector(10.0, 0.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The creature stands at a plant its plan does not hold"), Rabbit.TargetSelections[0].TargetHandle == Beside && Rabbit.TargetSelections[0].bIsAtTarget);
+	TestTrue(TEXT("So it goes on walking to its own, and does not eat that one from here"), GetHeldTarget(Rabbit, 0) == Held && Walks.Ends == 0 && Meals.Starts == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_TheWalkDecidesWhenItArrives, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.TheWalkDecidesWhenItArrives", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_TheWalkDecidesWhenItArrives::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Meals;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkWithArrival(Walks, TAG_TargetTest_Plant, TAG_TargetTest_AtFood), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// Near its target in a straight line, as behind a thin wall its path goes round.
+	MoveAgent(Rabbit, *Legs, FVector(990.0, 0.0, 0.0));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The arrival fact is true while the walk goes on"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood)));
+	TestEqual(TEXT("The walk is not cut short for a plan without it"), Walks.Ends, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_LaterTargetsAreCheckedWhereTheyAre, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.LaterTargetsAreCheckedWhereTheyAre", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_LaterTargetsAreCheckedWhereTheyAre::RunTest(const FString& Parameters)
+{
+	// It fetches a plant, washes it at the pond it stands at and eats it; a sniff, once possible, replaces the fetch.
+	const auto MakeRabbit = [](UEcoFakeLocomotion& Legs, FEcoTestActionCalls& Calls)
+	{
+		FEcoTestAction Fetch = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Fetch.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+		FEcoTestAction Wash = MakeActionFor(Calls, TAG_TargetTest_Washed, 10, false);
+		Wash.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
+		Wash.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		Wash.PreconditionsTrue.AddTag(TAG_TargetTest_AtPond);
+		FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
+		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Washed);
+		FEcoTestAction Sniff = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 10, false);
+		Sniff.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+		return MakePlanningCreature(Legs, { Fetch, Wash, Eat, MakeWalkWithArrival(Calls, TAG_TargetTest_Water, TAG_TargetTest_AtPond), Sniff }, { TAG_TargetTest_Fed });
+	};
+	const auto AllowSniff = [](FEcoAgentState& Rabbit)
+	{
+		Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
+	};
+	constexpr FEcoActionIndex FetchIndex = 0;
+	constexpr FEcoActionIndex SniffIndex = 4;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+		Targets.Add(MakePondAt(FVector(0.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakeRabbit(*Legs, Calls);
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		AllowSniff(Rabbit);
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("At the pond its plan holds, the way that washes from here is cheaper by 1"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), SniffIndex);
+	}
+
+	{
+		Legs->Location = FVector::ZeroVector;
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+		const FEcoTargetHandle Held = Targets.Add(MakePondAt(FVector(0.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakeRabbit(*Legs, Calls);
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		MoveAgent(Rabbit, *Legs, FVector(0.0, 500.0, 0.0));
+		Targets.Add(MakePondAt(FVector(0.0, 500.0, 0.0)));
+		AllowSniff(Rabbit);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("At another pond it is not at its own, so that way needs a walk and is not cheaper"),
+			Rabbit.RunningPlan.Cursor.GetCurrentAction() == FetchIndex && GetHeldTarget(Rabbit, 1) == Held);
+	}
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ABetterTargetOfTheSameKindsComesFirst, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ABetterTargetOfTheSameKindsComesFirst", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_ABetterTargetOfTheSameKindsComesFirst::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction ToPlant = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	ToPlant.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return static_cast<float>(1.0 / Context.Distance); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { ToPlant, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
+	Targets.Add(MakePondAt(FVector(0.0, 300.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The pond is cheaper than the old plant, but the walk has turned to a nearer plant"),
+		Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && GetHeldTarget(Rabbit, 0) == Nearer && Calls.Ends == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ASecondChangeTakesTwiceTheMargin, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ASecondChangeTakesTwiceTheMargin", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_ASecondChangeTakesTwiceTheMargin::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1900.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	Targets.Add(MakePondAt(FVector(0.0, 1300.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A way 0.6 cheaper is taken first"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.TargetChanges == 1);
+
+	Targets.Add(MakePlantAt(FVector(250.0, 0.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("One 1.05 cheaper is taken next, and counts as the second change"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && Rabbit.RunningPlan.TargetChanges == 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ThePlansGoalDecides, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ThePlansGoalDecides", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_ThePlansGoalDecides::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Rested, TAG_TargetTest_Fed });
+	Rabbit.Definitions.Goals[0].CheaperPlanMargin = 100.f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestEqual(TEXT("Nothing makes the first goal's fact true, so the plan is the second's"), Rabbit.RunningPlan.Goal, 1);
+
+	Targets.Add(MakePondAt(FVector(0.0, 500.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The other way to that goal is taken, by that goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.Goal == 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_NoPlanIsNotACheaperOne, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.NoPlanIsNotACheaperOne", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_NoPlanIsNotACheaperOne::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, false);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls), Eat }, { TAG_TargetTest_Fed });
+	const FEcoFactId Rested = Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested);
+	Rabbit.Planning.Facts.Set(Rested, true);
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestTrue(TEXT("It walks"), Rabbit.RunningPlan.bActionStarted);
+
+	Rabbit.Planning.Facts.Set(Rested, false);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("When a search finds nothing, the walk goes on"), Rabbit.RunningPlan.Goal == 0 && Calls.Ends == 0);
 	return true;
 }
 

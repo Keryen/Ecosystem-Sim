@@ -553,4 +553,24 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.WarnsAboutGoalsThatChangeTooEasily", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily::RunTest(const FString& Parameters)
+{
+	FEcoGoalDefinition AtTheLimits;
+	AtTheLimits.TargetInertia = 1.f;
+	AtTheLimits.CheaperPlanMargin = 0.1f;
+	FEcoGoalDefinition TooLow;
+	TooLow.TargetInertia = 0.9f;
+	TooLow.CheaperPlanMargin = 0.f;
+	FEcoAgentDefinitions Definitions;
+	Definitions.Goals = { AtTheLimits, TooLow };
+
+	AddExpectedMessagePlain(TEXT("goal 1 in the list has a Target Inertia of 0.9, below 1"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("goal 1 in the list has a Cheaper Plan Margin of 0, which does not grow with each change"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Definitions);
+	return true;
+}
+
 #endif
