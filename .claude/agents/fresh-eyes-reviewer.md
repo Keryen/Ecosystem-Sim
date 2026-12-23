@@ -34,6 +34,8 @@ Now read `docs/decisions.md`, `docs/architecture.md`, the design notes in `docs/
 
 Also note where your pass-1 picture differed from the documented design: each difference is a finding about clarity.
 
+Last, for each finding about an algorithm or design that a note or decision credits to a reference, read the relevant part of that source in `docs/sources/` (git-ignored: open it by path). Trust the source over the team's summary of it. Say if the code or the note contradicts it, or if the source isn't there.
+
 ## Report
 
 Return every finding left after pass 2, most important first, then your open questions. Include findings you are unsure of and say how sure you are: the team checks each one against the code. For each finding:

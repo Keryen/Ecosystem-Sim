@@ -20,6 +20,7 @@ The prompt gives a commit range and the design note in `docs/notes/` that the pi
 2. The design note, and the code around each change: callers, callees, the types it touches, its tests.
 3. `docs/coding-standards.md` (error and misuse rules, test rules).
 4. For every engine API, macro or metadata the change relies on, read its source under `UE_ROOT`. Do not rely on memory or documentation for engine behaviour: call order, threading, lifetime, defaults, when callbacks fire.
+5. If the design note takes an algorithm, formula or number from a reference, check it against that source in `docs/sources/` (git-ignored: open it by path), not against the note's summary. If the source isn't there, say you did not check it.
 
 Do not read `docs/status.md`, `docs/open-questions.md`, `docs/audits/` or earlier review reports: they hold the team's earlier conclusions.
 
