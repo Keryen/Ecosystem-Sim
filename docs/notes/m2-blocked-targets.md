@@ -22,7 +22,7 @@ Known limits: with so many blocked targets that trying them takes longer than Fa
 ## Pieces
 
 - M2.5.5.1 Another target or way first (Bug 1, Questions 1 and 2, Gaps 1 to 3).
-- M2.5.5.2 A met goal's plan does not hold others back (Bug 2, Gaps 4 to 6).
+- M2.5.5.2 A met goal's plan does not hold others back (Bug 2, Gaps 4 to 6). Left to M2.8: an old action whose End changes a fact that the new plan relies on (part of Gap 5), since M2.8 decides when a plan is checked again.
 - M2.5.5.3 Movement queries: the engine's own path query for the reach test, the random point and the refusal (locomotion Option 2), a movement lock (Question 3), the missing warning (Bug 5), Gap 8.
 
 Bugs 3 and 4 (texts of the debug view) are part of M2.5.4.2.

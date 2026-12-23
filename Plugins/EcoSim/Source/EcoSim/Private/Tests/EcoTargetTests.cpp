@@ -1721,6 +1721,37 @@ bool FEcoTargetAgentTest_AGoalToBeThereIsMetOnArrival::RunTest(const FString& Pa
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AMetGoalHoldsNoOtherBack", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(1000.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Meals;
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Fallback;
+	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
+	Eat.bFails = true;
+	FEcoTestAction Walk = MakeActionFor(Walks, TAG_TargetTest_AtFood, 1000, true);
+	Walk.EffectsTrue.Reset();
+	Walk.ArrivalFact = TAG_TargetTest_AtFood;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, Walk, MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_AtFood, TAG_TargetTest_Fed });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.Definitions.Goals[2].Weight = 0.2f;
+
+	RunTargetFrames(Rabbit, Targets, 0, 15);
+	TestTrue(TEXT("The failed goal does not interrupt the walk"), Meals.Starts == 1 && Walks.Starts == 1 && Walks.Ends == 0);
+
+	// Another place of the same kind where the agent stands: the walk's goal is met while it still walks to the first.
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(10.0, 0.0, 0.0) });
+	Rabbit.NextEvaluationTime = 1.5;
+	RunTargetFrames(Rabbit, Targets, 15, 17);
+	TestTrue(TEXT("Once the walk's goal is met, the walk ends and the failed goal takes its turn"), Walks.Ends == 1 && Meals.Starts == 2);
+	TestEqual(TEXT("Before the fallback"), Fallback.Starts, 0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_TargetLostAfterArrivingSendsItToTheNext, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.TargetLostAfterArrivingSendsItToTheNext", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_TargetLostAfterArrivingSendsItToTheNext::RunTest(const FString& Parameters)
@@ -2584,6 +2615,33 @@ bool FEcoTargetSwitchTest_EachChangeMakesTheNextHarder::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_WhichChangesCount, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.WhichChangesCount", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_WhichChangesCount::RunTest(const FString& Parameters)
+{
+	const FVector FirstPlace(500.0, 0.0, 0.0);
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	const auto CountChanges = [&](const TFunctionRef<void(FEcoAgentState&, const FEcoTargetHandle&)> GiveUpFirst)
+	{
+		FEcoTargetList Targets;
+		const FEcoTargetHandle First = Targets.Add(MakePlantAt(FirstPlace));
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		const FEcoTargetHandle Second = Targets.Add(MakePlantAt(FVector(0.0, 900.0, 0.0)));
+		GiveUpFirst(Rabbit, First);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("The walk changes to the second target"), GetHeldTarget(Rabbit, 0) == Second && Calls.Starts == 1);
+		return Rabbit.RunningPlan.TargetChanges;
+	};
+
+	TestEqual(TEXT("Leaving a target that failed makes the next change harder"),
+		CountChanges([](FEcoAgentState& State, const FEcoTargetHandle& First) { State.RecordFailedTarget(First, 0, EcoMoveFailure::Stuck, 0.1); }), 1);
+	TestEqual(TEXT("Leaving one out of reach does not"),
+		CountChanges([&](FEcoAgentState&, const FEcoTargetHandle&) { Legs->ReachAnswers.Add(FirstPlace, { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath }); }), 0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_TurningBackAndForthEnds, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.TurningBackAndForthEnds", EcoSimTests::TestFlags)
 
 bool FEcoTargetSwitchTest_TurningBackAndForthEnds::RunTest(const FString& Parameters)
@@ -2975,6 +3033,33 @@ namespace
 		Walk.ArrivalFact = Fact;
 		return Walk;
 	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_TheOldActionMayRemoveTheNewTarget, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.TheOldActionMayRemoveTheNewTarget", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_TheOldActionMayRemoveTheNewTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls ToPlant;
+	FEcoTestActionCalls ToPond;
+	FEcoTargetHandle Pond;
+	FEcoTestAction WayToPlant = MakeWayTo(ToPlant, TAG_TargetTest_Plant);
+	WayToPlant.OnEnd = [&Targets, &Pond](FEcoActionContext&) { Targets.Remove(Pond); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { WayToPlant, MakeWayTo(ToPond, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	Pond = Targets.Add(MakePondAt(FVector(0.0, 300.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The plan changes to a target that the old action removed as it ended"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && !Targets.Find(Pond));
+
+	FEcoPlanScratch Scratch;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
+	TestEqual(TEXT("The new action never starts on it"), ToPond.Starts, 0);
+	TestTrue(TEXT("The agent goes back to what is left in the same update"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && GetHeldTarget(Rabbit, 0) == Plant);
+	TestTrue(TEXT("And nothing failed"), Rabbit.GoalMemory.LastPlanFailure.Goal == INDEX_NONE && Rabbit.FailedTargets.IsEmpty());
+	return true;
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_BeingAtAnotherTargetIsNotArriving, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.BeingAtAnotherTargetIsNotArriving", EcoSimTests::TestFlags)

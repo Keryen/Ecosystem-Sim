@@ -107,7 +107,8 @@ namespace EcoPlanExecution
 	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
 	 * Each action costs its Cost plus what its GetExtraCost returns, asked once per call, before any search.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
-	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
+	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it,
+	 * even one that failed recently.
 	 * If no goal scoring above 0 has a plan, the agent pursues no goal.
 	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.

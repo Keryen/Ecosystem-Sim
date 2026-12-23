@@ -439,8 +439,10 @@ void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratc
 
 void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation)
 {
+	// A plan whose goal is already met has nothing left to reach, so it holds back no goal that failed.
 	FEcoRunningPlan& Plan = State.RunningPlan;
-	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+	const bool bIsGoalMet = State.LastEvaluation.Ranked.ContainsByPredicate([&Plan](const FEcoGoalScore& Score) { return Score.Goal == Plan.Goal && Score.bIsMet; });
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running && !bIsGoalMet;
 
 	// An action that needs a target is left out unless the last selection for its kinds chose one.
 	// The costs are asked once, here, and serve every goal searched.
