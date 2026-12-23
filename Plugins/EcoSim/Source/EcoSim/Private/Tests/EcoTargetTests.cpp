@@ -1678,14 +1678,14 @@ namespace
 		return Walk;
 	}
 
-	/** Runs one update at the time of the creature's next re-score. */
+	/** Runs one update at the time of the agent's next re-score. */
 	void RunRescore(FEcoAgentState& State, const FEcoTargetList& Targets)
 	{
 		FEcoPlanScratch Scratch;
 		EcoAgentUpdate::Tick(State, Scratch, State.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
 	}
 
-	/** The target the creature's plan holds for the set of target kinds at Set; a default handle with none. */
+	/** The target the agent's plan holds for the set of target kinds at Set; a default handle with none. */
 	FEcoTargetHandle GetHeldTarget(const FEcoAgentState& State, const int32 Set)
 	{
 		return State.RunningPlan.TargetHandles.IsValidIndex(Set) ? State.RunningPlan.TargetHandles[Set] : FEcoTargetHandle();

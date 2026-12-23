@@ -2,29 +2,13 @@
 
 #include "Actions/EcoAction_MoveToTarget.h"
 
-#include "Curves/RichCurve.h"
 #include "EcoAbilitySystem.h"
 #include "EcoMoveEffect.h"
 #include "EcoSimSubsystem.h"
 #include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
-#include "Math/UnrealMathUtility.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction_MoveToTarget)
-
-FEcoAction_MoveToTarget::FEcoAction_MoveToTarget()
-{
-	// 100 / distance at each key, joined by straight lines. Flat before the first key,
-	// as targets within a metre are all as good as reached.
-	FRichCurve* const Curve = PriorityByDistance.GetRichCurve();
-	Curve->AddKey(100.f, 1.f);
-	Curve->AddKey(200.f, 0.5f);
-	Curve->AddKey(500.f, 0.2f);
-	Curve->AddKey(1000.f, 0.1f);
-	Curve->AddKey(2000.f, 0.05f);
-	Curve->AddKey(5000.f, 0.02f);
-	Curve->AddKey(10000.f, 0.01f);
-}
 
 const UScriptStruct* FEcoAction_MoveToTarget::GetInstanceDataType() const
 {
@@ -48,9 +32,7 @@ float FEcoAction_MoveToTarget::GetExtraCost(const FEcoActionCostContext& Context
 
 float FEcoAction_MoveToTarget::GetTargetPriority(const FEcoTargetPriorityContext& Context) const
 {
-	// With no keys the curve gives the second value: 1, which leaves the choice to the other actions.
-	const float Priority = PriorityByDistance.GetRichCurveConst()->Eval(static_cast<float>(Context.Distance), 1.f);
-	return FMath::Max(Priority, 0.f);
+	return PriorityByDistance.Evaluate(static_cast<float>(Context.Distance));
 }
 
 bool FEcoAction_MoveToTarget::AcceptsNewTarget() const

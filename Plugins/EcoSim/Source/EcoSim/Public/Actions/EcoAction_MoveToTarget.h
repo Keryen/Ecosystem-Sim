@@ -3,8 +3,8 @@
 #pragma once
 
 #include "ActiveGameplayEffectHandle.h"
-#include "Curves/CurveFloat.h"
 #include "EcoAction.h"
+#include "EcoPriorityCurve.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
 #include "Templates/SubclassOf.h"
@@ -38,9 +38,6 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 {
 	GENERATED_BODY()
 
-	/** Starts with a curve on which a target twice as far is about half as good, from 100 cm to 10000 cm. */
-	FEcoAction_MoveToTarget();
-
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual bool NeedsTarget() const override;
 	virtual FGameplayTag GetArrivalFact() const override;
@@ -54,22 +51,19 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	/**
 	 * How much each centimetre between the creature and its target adds to Cost, so the planner prefers plans whose
 	 * targets are nearer. 0 or more; 0 ignores distance.
-	 * It changes neither which goal the creature pursues nor which target is chosen: Priority By Distance does that.
+	 * It changes neither which goal is pursued nor which target is chosen: Priority By Distance chooses the target.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
 
 	/**
-	 * How good a target is at each distance; the creature goes for the best one it can reach.
-	 * Horizontal axis: the straight-line distance to the target, in centimetres.
-	 * Vertical axis: its priority, 0 or more; below 0 counts as 0.
+	 * How good a target is by its straight-line distance; the agent goes for the best one it can reach.
+	 * Input Range is the distance in centimetres, and Output Range the priority at each end of it.
 	 * Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
-	 * Equal priorities go to the nearest target, so where the curve is flat, distance only breaks ties.
-	 * With no keys, every distance has priority 1. Each key sets how the curve runs to the next one;
-	 * an external curve lets several actions share one.
+	 * Equal priorities go to the nearest target, so outside Input Range distance only breaks ties.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (XAxisName = "Distance (cm)", YAxisName = "Priority"))
-	FRuntimeFloatCurve PriorityByDistance;
+	UPROPERTY(EditAnywhere, Category = "Move To Target")
+	FEcoPriorityCurve PriorityByDistance = { .CurveType = EAlphaBlendOption::ExpOut, .InputRange = FFloatInterval(100.f, 2000.f), .OutputRange = FFloatInterval(1.f, 0.05f) };
 
 	/**
 	 * A fact, under Fact, that is true while the creature stands at the target chosen for this action's Target Kinds,

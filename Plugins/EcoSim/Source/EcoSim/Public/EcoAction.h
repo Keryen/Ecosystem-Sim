@@ -129,7 +129,7 @@ struct ECOSIM_API FEcoTargetPriorityContext
 	const FEcoAgentState& State;
 
 	/**
-	 * The target to rank, one of the action's Target Kinds: one within the creature's Sense Range,
+	 * The target to rank, one of the action's Target Kinds: one within the agent's Sense Range,
 	 * or the one its plan holds, which can be farther by now.
 	 */
 	const FEcoTarget& Target;
@@ -192,7 +192,7 @@ struct ECOSIM_API FEcoAction
 	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached.
 	 * Never below 0: a lower one counts as 0 and raises an ensure.
 	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
-	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the creature
+	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
 	 * is going to, at any distance, before it changes to another. Not asked when the action's Cost is 0 or less.
 	 */
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
@@ -202,7 +202,7 @@ struct ECOSIM_API FEcoAction
 	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
 	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
 	 * the goal's Target Inertia. The action must read Context.TargetHandle at each Tick instead of keeping it.
-	 * Only the first action of a plan with the same Target Kinds decides, so a target the creature went to stays.
+	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
 	 */
 	virtual bool AcceptsNewTarget() const;
 

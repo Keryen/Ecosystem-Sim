@@ -88,7 +88,7 @@ namespace
 	}
 
 	/**
-	 * Changes the targets of the creature's running plan to the ones just selected, for each set of target kinds whose
+	 * Changes the targets of the agent's running plan to the ones just selected, for each set of target kinds whose
 	 * first action in the plan has not finished and accepts a new target: freely before that action starts,
 	 * and once it runs only to a target better by more than the goal's Target Inertia. The plan itself stays.
 	 */
@@ -111,7 +111,7 @@ namespace
 			}
 
 			// The first action to work on the target decides for the later ones. Once it has finished,
-			// the creature is where it led, so they must keep that target.
+			// the agent is where it led, so they must keep that target.
 			const int32 FirstStep = Steps.IndexOfByPredicate([&State, Set](const FEcoActionIndex Action) { return State.Planning.ActionTargetKinds[Action] == Set; });
 			const int32 CurrentStep = Plan.Cursor.GetStep();
 			if (FirstStep < CurrentStep || !State.Definitions.Actions[Steps[FirstStep]].Get().AcceptsNewTarget())

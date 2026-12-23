@@ -161,7 +161,7 @@ struct ECOSIM_API FEcoTargetList
 	const FEcoTarget* Find(const FEcoTargetHandle& Handle) const;
 
 	/**
-	 * The distance in centimetres from where Locomotion says the creature stands to the target, measured in 3D
+	 * The distance in centimetres from where Locomotion says the agent stands to the target, measured in 3D
 	 * as Select measures it, at any range; unset if the target no longer exists or Locomotion cannot say.
 	 */
 	TOptional<double> Measure(const FEcoTargetHandle& Handle, const IEcoLocomotion& Locomotion) const;

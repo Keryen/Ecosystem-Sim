@@ -4,6 +4,7 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoGoalDefinition.h"
+#include "EcoPriorityCurve.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
 #include "Misc/AutomationTest.h"
@@ -126,5 +127,34 @@ bool FEcoActionTest_FactPickersOfferOnlyFacts::RunTest(const FString& Parameters
 }
 
 #endif
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PriorityCurveMapsItsRanges, EcoSimTests::FTestBase, "EcoSim.Actions.PriorityCurveMapsItsRanges", EcoSimTests::TestFlags)
+
+bool FEcoActionTest_PriorityCurveMapsItsRanges::RunTest(const FString& Parameters)
+{
+	FEcoPriorityCurve Curve{ .InputRange = FFloatInterval(100.f, 300.f), .OutputRange = FFloatInterval(2.f, 6.f) };
+	TestEqual(TEXT("The output's Min goes with the input's Min"), Curve.Evaluate(100.f), 2.f);
+	TestEqual(TEXT("Its Max with the input's Max"), Curve.Evaluate(300.f), 6.f);
+	TestEqual(TEXT("A straight line between them"), Curve.Evaluate(150.f), 3.f);
+	TestEqual(TEXT("Below the input, the output's Min"), Curve.Evaluate(-50.f), 2.f);
+	TestEqual(TEXT("Above it, the output's Max"), Curve.Evaluate(5000.f), 6.f);
+
+	Curve.OutputRange = FFloatInterval(6.f, 2.f);
+	TestEqual(TEXT("With Min above Max, the priority falls"), Curve.Evaluate(150.f), 5.f);
+	TestEqual(TEXT("Down to Max"), Curve.Evaluate(5000.f), 2.f);
+
+	Curve.CurveType = EAlphaBlendOption::ExpOut;
+	TestTrue(TEXT("Exponential Out changes most near the input's Min"), Curve.Evaluate(150.f) < 4.f && Curve.Evaluate(150.f) > 2.f);
+	Curve.CurveType = EAlphaBlendOption::ExpIn;
+	TestTrue(TEXT("Exponential In changes most near its Max"), Curve.Evaluate(250.f) > 4.f && Curve.Evaluate(250.f) < 6.f);
+	TestTrue(TEXT("Every curve type meets both ends"), Curve.Evaluate(100.f) == 6.f && Curve.Evaluate(300.f) == 2.f);
+
+	Curve.CurveType = EAlphaBlendOption::CircularIn;
+	TestTrue(TEXT("And stays at them outside the input range"), Curve.Evaluate(-5000.f) == 6.f && Curve.Evaluate(5000.f) == 2.f);
+
+	Curve.InputRange = FFloatInterval(200.f, 200.f);
+	TestTrue(TEXT("An input range of one value steps there"), Curve.Evaluate(199.f) == 6.f && Curve.Evaluate(200.f) == 2.f);
+	return true;
+}
 
 #endif
