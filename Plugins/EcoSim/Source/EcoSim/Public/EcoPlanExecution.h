@@ -41,8 +41,8 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/**
 	 * While the creature holds a plan, one per set of its target kinds, at the same index:
-	 * for each set the plan's actions use, the target chosen for it when the plan was made;
-	 * a default handle for the other sets. Empty otherwise.
+	 * for each set the plan's actions use, the target chosen for it when the plan was made, or the better one
+	 * EcoAgentUpdate::Tick changed it to since; a default handle for the other sets. Empty otherwise.
 	 */
 	TArray<FEcoTargetHandle> TargetHandles;
 

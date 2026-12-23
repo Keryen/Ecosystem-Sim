@@ -45,4 +45,12 @@ struct ECOSIM_API FEcoGoalDefinition
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0"))
 	float Weight = 1.f;
+
+	/**
+	 * How much better a new target must be before the creature changes to it while it goes to another for this goal:
+	 * more than this many times as good, as its actions rank targets. 1 changes to any better target;
+	 * higher values keep the creature on its way. Checked at each goal re-score.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "1"))
+	float TargetInertia = 1.5f;
 };

@@ -14,14 +14,15 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.9 Locomotion (Enrique: use what the engine has): the component stays without the engine's move task, which was tried and dropped; `DidMoveReachGoal` tells whether a move reached its goal (decisions.md).
 - The effort trial of the piece-reviewer is done: high is the default (decisions.md).
 - M2.5.3.1.1 Target priority: each action ranks its targets (`FEcoAction::GetTargetPriority`, Enrique's design); the selection takes the highest, then the nearest. Reviewed (high): one bug, fixed, and three test gaps closed; its three questions are settled. The walk ranks by a curve the designer edits, `Priority By Distance` (Enrique).
+- M2.5.3.1.2 The switch: while it walks, a creature changes to a target better by more than the goal's `Target Inertia` (1.5), in the same plan; `FEcoAction::AcceptsNewTarget` says which actions allow it, Move To Target among them.
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- M2.5.3.1.2, the switch (notes/m2-switching.md), once Enrique settles the note's open questions.
+- M2.5.3.2 Failed targets (notes/m2-switching.md, point 5).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 417 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 426 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

@@ -45,6 +45,11 @@ float FEcoAction::GetTargetPriority(const FEcoTargetPriorityContext& Context) co
 	return 1.f;
 }
 
+bool FEcoAction::AcceptsNewTarget() const
+{
+	return false;
+}
+
 FEcoActionResult FEcoAction::Start(FEcoActionContext& Context) const
 {
 	return FEcoActionResult::Running();

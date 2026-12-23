@@ -46,6 +46,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	virtual FGameplayTag GetArrivalFact() const override;
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override;
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override;
+	virtual bool AcceptsNewTarget() const override;
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
@@ -60,9 +61,10 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 
 	/**
 	 * How good a target is at each distance; the creature goes for the best one it can reach.
-	 * Horizontal axis: the straight-line distance to the target, in centimetres. Vertical axis: its priority, 0 or more;
-	 * below 0 counts as 0. Only the ratio between two priorities matters: at twice the priority, a target is twice
-	 * as good. Equal priorities go to the nearest target, so where the curve is flat, distance only breaks ties.
+	 * Horizontal axis: the straight-line distance to the target, in centimetres.
+	 * Vertical axis: its priority, 0 or more; below 0 counts as 0.
+	 * Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
+	 * Equal priorities go to the nearest target, so where the curve is flat, distance only breaks ties.
 	 * With no keys, every distance has priority 1. Each key sets how the curve runs to the next one;
 	 * an external curve lets several actions share one.
 	 */

@@ -102,6 +102,9 @@ struct FEcoTargetSelection
 	/** The distance in 3D from the creature to the chosen target, in centimetres. */
 	double Distance = 0.0;
 
+	/** How good GetPriority said the chosen target is; 1 when the selection had no GetPriority. */
+	float Priority = 0.f;
+
 	/** True when the creature already stands at the chosen target, as IEcoLocomotion::IsAt says. */
 	bool bIsAtTarget = false;
 

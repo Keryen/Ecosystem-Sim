@@ -1661,4 +1661,216 @@ bool FEcoTargetAgentTest_ACreatureAlreadyThereDoesNotWalk::RunTest(const FString
 	return true;
 }
 
+namespace
+{
+	/** A plant at Location. */
+	FEcoTarget MakePlantAt(const FVector& Location)
+	{
+		return { .Kind = TAG_TargetTest_Plant.GetTag(), .Location = Location };
+	}
+
+	/** A long walk to a plant that accepts a new one, ranks plants by 1 / distance and makes KnowsFood true. */
+	FEcoTestAction MakeLongWalk(FEcoTestActionCalls& Calls)
+	{
+		FEcoTestAction Walk = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1000, true);
+		Walk.bAcceptsNewTarget = true;
+		Walk.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return static_cast<float>(1.0 / Context.Distance); };
+		return Walk;
+	}
+
+	/** Runs one update at the time of the creature's next re-score. */
+	void RunRescore(FEcoAgentState& State, const FEcoTargetList& Targets)
+	{
+		FEcoPlanScratch Scratch;
+		EcoAgentUpdate::Tick(State, Scratch, State.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+	}
+
+	/** The target the creature's plan holds for the set of target kinds at Set; a default handle with none. */
+	FEcoTargetHandle GetHeldTarget(const FEcoAgentState& State, const int32 Set)
+	{
+		return State.RunningPlan.TargetHandles.IsValidIndex(Set) ? State.RunningPlan.TargetHandles[Set] : FEcoTargetHandle();
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_OnlyToAClearlyBetterTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.OnlyToAClearlyBetterTarget", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_OnlyToAClearlyBetterTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTargetHandle TickRead;
+	FEcoTestAction Walk = MakeLongWalk(Calls);
+	Walk.OnTick = [&TickRead](FEcoActionContext& Context) { TickRead = Context.TargetHandle; };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk }, { TAG_TargetTest_KnowsFood });
+	Rabbit.Definitions.Goals[0].TargetInertia = 2.f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestTrue(TEXT("The creature sets off for the only plant"), Calls.Starts == 1 && GetHeldTarget(Rabbit, 0) == First);
+
+	const FEcoTargetHandle TwiceAsNear = Targets.Add(MakePlantAt(FVector(0.0, 500.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A plant exactly as many times better as the inertia is selected"), Rabbit.TargetSelections[0].TargetHandle == TwiceAsNear);
+	TestTrue(TEXT("But the creature keeps going to the first"), GetHeldTarget(Rabbit, 0) == First);
+
+	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("It changes to one that beats the inertia"), GetHeldTarget(Rabbit, 0) == Nearer);
+	RunTargetFrames(Rabbit, Targets, 1000, 1001);
+	TestTrue(TEXT("The action reads the new target at its next tick"), TickRead == Nearer);
+	TestTrue(TEXT("In the same run of the same plan"), Calls.Starts == 1 && Calls.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_MeasuresTheOldTargetFromWhereTheCreatureIsNow, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.MeasuresTheOldTargetFromWhereTheCreatureIsNow", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_MeasuresTheOldTargetFromWhereTheCreatureIsNow::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// 100 cm from the first plant and 80 cm from the new one, which is far nearer than the first was at the start.
+	Legs->Location = FVector(900.0, 0.0, 0.0);
+	const FEcoTargetHandle Beside = Targets.Add(MakePlantAt(FVector(900.0, 80.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The new plant is a little better, so it is selected"), Rabbit.TargetSelections[0].TargetHandle == Beside);
+	TestTrue(TEXT("Almost there, the creature does not turn away for it"), GetHeldTarget(Rabbit, 0) == First);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_EveryActionOfTheSetRanksBothTargets, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.EveryActionOfTheSetRanksBothTargets", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_EveryActionOfTheSetRanksBothTargets::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Meals;
+	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_Fed, 1, true);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	Eat.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return Context.Target.Kind == TAG_TargetTest_Clover.GetTag() ? 2.f : 1.f; };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Walks), Eat }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(0.0, 900.0, 0.0) });
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Clover hardly nearer but worth twice as much to eat makes the walk change"), GetHeldTarget(Rabbit, 0) == Clover);
+
+	// Now the clover's worth protects it: nearer by more than the inertia, but not worth as much.
+	Targets.Add(MakePlantAt(FVector(0.0, 0.0, 500.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("And grass nearer by more than the inertia does not beat it"), GetHeldTarget(Rabbit, 0) == Clover);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_TheInertiaIsThePlansGoals, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.TheInertiaIsThePlansGoals", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_TheInertiaIsThePlansGoals::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	const auto Changes = [&](const float OtherGoalsInertia, const float PlansGoalsInertia)
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+
+		// Nothing makes the first goal's fact true, so the plan serves the second.
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_Rested, TAG_TargetTest_KnowsFood });
+		Rabbit.Definitions.Goals[0].TargetInertia = OtherGoalsInertia;
+		Rabbit.Definitions.Goals[1].TargetInertia = PlansGoalsInertia;
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 800.0, 0.0)));
+		RunRescore(Rabbit, Targets);
+		return GetHeldTarget(Rabbit, 0) == Nearer;
+	};
+
+	TestTrue(TEXT("With an inertia of 1, any better target will do"), Changes(100.f, 1.f));
+	TestFalse(TEXT("With a high one, the creature keeps its target, whatever the other goal's"), Changes(1.f, 100.f));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_AnActionThatDoesNotAcceptKeepsItsTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.AnActionThatDoesNotAcceptKeepsItsTarget", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_AnActionThatDoesNotAcceptKeepsItsTarget::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestAction Eat = MakeLongWalk(Calls);
+	Eat.bAcceptsNewTarget = false;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	Targets.Add(MakePlantAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A creature eating a plant does not change to another"), GetHeldTarget(Rabbit, 0) == First);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_ATargetTheCreatureWentToStays, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.ATargetTheCreatureWentToStays", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_ATargetTheCreatureWentToStays::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Meals;
+	FEcoTestAction Walk = MakeLongWalk(Walks);
+	Walk.TicksToFinish = 1;
+
+	// Accepts too, but only the first action on the plant decides.
+	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_Fed, 1000, true);
+	Eat.bAcceptsNewTarget = true;
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 4);
+	TestTrue(TEXT("The walk is over and the creature eats"), Walks.Ends == 1 && Meals.Starts == 1 && Meals.Ends == 0);
+	Targets.Add(MakePlantAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Once the walk is over, the plan keeps the plant it led to"), GetHeldTarget(Rabbit, 0) == First);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_AWalkNotStartedFollowsTheSelection, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.AWalkNotStartedFollowsTheSelection", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_AWalkNotStartedFollowsTheSelection::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 500.0, 0.0) });
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Drinks;
+	FEcoTestActionCalls Walks;
+	FEcoTestAction Drink = MakeActionFor(Drinks, TAG_TargetTest_Rested, 1000, false);
+	Drink.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
+	FEcoTestAction Walk = MakeLongWalk(Walks);
+	Walk.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Drink, Walk }, { TAG_TargetTest_KnowsFood });
+	Rabbit.Definitions.Goals[0].TargetInertia = 100.f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestTrue(TEXT("The creature drinks before its walk"), Drinks.Starts == 1 && Walks.Starts == 0);
+
+	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 100.0, 0.0) });
+	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(990.0, 0.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The walk to come takes any better plant, whatever the inertia"), GetHeldTarget(Rabbit, 1) == Nearer);
+	TestTrue(TEXT("The drink that runs keeps its pond"), GetHeldTarget(Rabbit, 0) == Pond);
+
+	Targets.Remove(Nearer);
+	const FEcoTargetHandle Farther = Targets.Add(MakePlantAt(FVector(995.0, 0.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A plant that is gone before its walk is replaced, without ending the plan"), GetHeldTarget(Rabbit, 1) == Farther && Drinks.Ends == 0);
+
+	Rabbit.Definitions.SenseRange = 600.f;
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("With none in range any more, the plan keeps the last one"), GetHeldTarget(Rabbit, 1) == Farther);
+	return true;
+}
+
 #endif

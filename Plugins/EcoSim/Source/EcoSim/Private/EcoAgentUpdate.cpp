@@ -2,13 +2,19 @@
 
 #include "EcoAgentUpdate.h"
 
+#include "Containers/ArrayView.h"
+#include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoAgentStore.h"
 #include "EcoGoalSelection.h"
+#include "EcoPlanCursor.h"
 #include "EcoPlanExecution.h"
 #include "EcoSimLog.h"
+#include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
+#include "Math/Vector.h"
 #include "Misc/AssertionMacros.h"
+#include "Misc/Optional.h"
 #include "Targets/EcoTargetList.h"
 
 namespace
@@ -71,6 +77,65 @@ namespace
 		State.UpdateArrivalFacts();
 		return bChanged;
 	}
+
+	/** How good the target at Handle is now for the set of target kinds at Set; 0 if it no longer exists. */
+	float AskHeldTargetPriority(const FEcoAgentState& State, const FEcoTargetHandle& Handle, const int32 Set, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
+	{
+		const FEcoTarget* const Target = Targets.Find(Handle);
+		const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+		const TOptional<FVector> From = Locomotion ? Locomotion->GetLocation() : TOptional<FVector>();
+		if (!Target || !From.IsSet())
+		{
+			return 0.f;
+		}
+
+		// Measured as the selection measures, so the two priorities compare.
+		const double Distance = FVector::Dist(*From, Target->Location);
+		return AskTargetPriority({ .State = State, .Target = *Target, .TargetHandle = Handle, .Distance = Distance, .Simulation = Simulation, .Now = Now }, Set);
+	}
+
+	/**
+	 * Changes the targets of the creature's running plan to the ones just selected, for each set of target kinds whose
+	 * first action in the plan has not finished and accepts a new target: freely before that action starts,
+	 * and once it runs only to a target better by more than the goal's Target Inertia. The plan itself stays.
+	 */
+	void SwitchTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		if (Plan.Cursor.GetProgress() != EEcoPlanProgress::Running)
+		{
+			return;
+		}
+
+		const TConstArrayView<FEcoActionIndex> Steps = Plan.Cursor.GetActions();
+		for (int32 Set = 0; Set < Plan.TargetHandles.Num(); ++Set)
+		{
+			const FEcoTargetSelection& Selection = State.TargetSelections[Set];
+			FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
+			if (!HeldHandle.IsSet() || Selection.Outcome != EEcoTargetSelectionOutcome::Chosen || Selection.TargetHandle == HeldHandle)
+			{
+				continue;
+			}
+
+			// The first action to work on the target decides for the later ones. Once it has finished,
+			// the creature is where it led, so they must keep that target.
+			const int32 FirstStep = Steps.IndexOfByPredicate([&State, Set](const FEcoActionIndex Action) { return State.Planning.ActionTargetKinds[Action] == Set; });
+			const int32 CurrentStep = Plan.Cursor.GetStep();
+			if (FirstStep < CurrentStep || !State.Definitions.Actions[Steps[FirstStep]].Get().AcceptsNewTarget())
+			{
+				continue;
+			}
+
+			const bool bHasStarted = FirstStep == CurrentStep && Plan.bActionStarted;
+			const float Inertia = State.Definitions.Goals[Plan.Goal].TargetInertia;
+			if (bHasStarted && Selection.Priority <= Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation))
+			{
+				continue;
+			}
+
+			HeldHandle = Selection.TargetHandle;
+		}
+	}
 }
 
 void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
@@ -99,6 +164,12 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
+
+		// After the plan is settled: a new one already holds the targets just selected, so only a kept one can change.
+		if (Targets)
+		{
+			SwitchTargets(State, *Targets, Now, Simulation);
+		}
 	}
 }
 

@@ -77,6 +77,11 @@ struct FEcoTestAction : public FEcoAction
 		return TargetPriority ? TargetPriority(Context) : FEcoAction::GetTargetPriority(Context);
 	}
 
+	virtual bool AcceptsNewTarget() const override
+	{
+		return bAcceptsNewTarget;
+	}
+
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
 	{
 		++Calls->Starts;
@@ -123,6 +128,9 @@ struct FEcoTestAction : public FEcoAction
 
 	/** How good it says a target is; the base action's answer if unset. */
 	TFunction<float(const FEcoTargetPriorityContext&)> TargetPriority;
+
+	/** Whether it takes a better target after its plan was made. */
+	bool bAcceptsNewTarget = false;
 
 	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;

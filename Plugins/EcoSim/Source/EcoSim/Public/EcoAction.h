@@ -79,8 +79,9 @@ struct ECOSIM_API FEcoActionContext
 	IEcoLocomotion* Locomotion = nullptr;
 
 	/**
-	 * The target the action works on: the one its plan holds for the action's Target Kinds, chosen when the plan was
-	 * made; a default handle for an action with no Target Kinds. Find the target through Simulation (FindTarget).
+	 * The target the action works on: the one its plan holds for the action's Target Kinds; a default handle
+	 * for an action with none. Find the target through Simulation (FindTarget). It stays the same while the action runs,
+	 * unless its AcceptsNewTarget is true: it can then be another at any Tick, and at End.
 	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
 	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
 	 * call, and the creature goes for another target with its goal not held back.
@@ -191,6 +192,15 @@ struct ECOSIM_API FEcoAction
 	 */
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
 
+	/**
+	 * Whether this action can change to a better target of its kinds after its plan was made; false unless overridden.
+	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
+	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
+	 * the goal's Target Inertia. The action must read Context.TargetHandle at each Tick instead of keeping it.
+	 * Only the first action of a plan with the same Target Kinds decides, so a target the creature went to stays.
+	 */
+	virtual bool AcceptsNewTarget() const;
+
 	/** Called once when the action begins. Return Running to be ticked, or finish at once. */
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const;
 
@@ -237,8 +247,9 @@ struct ECOSIM_API FEcoAction
 	/**
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
 	 * At each goal re-score the creature chooses a target whose kind is one of these or under one of them,
-	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds ranks targets otherwise.
-	 * Target itself matches every kind. While no target is chosen, the planner leaves this action out.
+	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds
+	 * ranks targets otherwise. Target itself matches every kind.
+	 * While no target is chosen, the planner leaves this action out.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))

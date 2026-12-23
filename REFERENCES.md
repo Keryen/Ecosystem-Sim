@@ -17,7 +17,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 ## Needs and goal choice
 
 - David "Rez" Graham, [*An Introduction to Utility Theory*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf) (Game AI Pro, ch. 9). Scoring which need becomes the goal.
-- Mike Lewis, [*Choosing Effective Utility-Based Considerations*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter13_Choosing_Effective_Utility-Based_Considerations.pdf) (Game AI Pro 3, ch. 13). Inputs normalised to 0–1 and remapped by a designer-editable response curve: the need's urgency curve.
+- Mike Lewis, [*Choosing Effective Utility-Based Considerations*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter13_Choosing_Effective_Utility-Based_Considerations.pdf) (Game AI Pro 3, ch. 13). Inputs normalised to 0–1 and remapped by a designer-editable response curve: the need's urgency curve, and how good a target is at each distance.
 - David "Rez" Graham, [*Efficient, Event-Based Simulations*](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter02_Efficient_Event_Based_Simulations.pdf) (Game AI Pro Online Edition 2021, ch. 2). Needs stored as a value and a rate, evaluated when read instead of updated every frame.
 - Richard Evans, [*Modeling Individual Personalities in The Sims 3*](https://www.youtube.com/watch?v=DVMs5_B611E) (GDC 2010). Tiered goal weights, so survival outranks everything else.
 - David "Rez" Graham, [*Practical Utility AI*](https://gdcvault.com/play/1034572) (GDC 2024). Re-score on a timer rather than every frame; choose the goal before its target.

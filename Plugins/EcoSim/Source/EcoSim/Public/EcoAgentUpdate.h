@@ -15,6 +15,8 @@ namespace EcoAgentUpdate
 	 * Runs one creature for one frame, in order: turns false the satisfied facts of needs that reached
 	 * their threshold (re-scoring now if any did), runs its plan, then, if its re-score is due, selects a target for
 	 * each of its target kinds from Targets, sets its arrival facts, re-scores its goals and updates its plan.
+	 * A plan kept at that re-score changes to a clearly better target if the action that goes to it accepts one
+	 * (FEcoAction::AcceptsNewTarget, FEcoGoalDefinition::TargetInertia).
 	 * While a kind reads CannotTell with a reason, every kind is selected again at each update,
 	 * and a changed outcome makes the re-score due now.
 	 * Running the plan first lets a plan that ends this frame be replaced in the same frame;

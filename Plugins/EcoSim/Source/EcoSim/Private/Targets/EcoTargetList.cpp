@@ -170,6 +170,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 			Selection.Outcome = EEcoTargetSelectionOutcome::Chosen;
 			Selection.TargetHandle = Handle;
 			Selection.Distance = Candidate.Distance;
+			Selection.Priority = Candidate.Priority;
 			Selection.bIsAtTarget = Locomotion.IsAt(Candidate.Location);
 			Selection.FailureReason = NAME_None;
 			return Selection;

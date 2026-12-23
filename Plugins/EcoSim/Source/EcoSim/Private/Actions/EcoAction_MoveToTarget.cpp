@@ -53,6 +53,11 @@ float FEcoAction_MoveToTarget::GetTargetPriority(const FEcoTargetPriorityContext
 	return FMath::Max(Priority, 0.f);
 }
 
+bool FEcoAction_MoveToTarget::AcceptsNewTarget() const
+{
+	return true;
+}
+
 FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) const
 {
 	// No move ordered yet, so the tick below orders the first.

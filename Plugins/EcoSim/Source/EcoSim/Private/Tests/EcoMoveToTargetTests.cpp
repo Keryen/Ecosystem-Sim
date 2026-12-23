@@ -16,6 +16,8 @@
 #include "EcoTestEffect.h"
 #include "EcoTestLocomotion.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
@@ -636,6 +638,39 @@ bool FEcoMoveToTargetTest_StaysUntilItsTargetIsGoneOnTheNavMesh::RunTest(const F
 	Simulation->RemoveTarget(Near);
 	TestTrue(TEXT("Once the target is gone, it walks to the other one"), NavWorld.TickUntil(HasArrived(2), 10.0));
 	TestTrue(TEXT("And stands there"), FVector::Dist2D(Legs->GetLocation().Get(FVector::ZeroVector), Far) < 150.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ChangesToANearerTargetOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ChangesToANearerTargetOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoMoveToTargetTest_ChangesToANearerTargetOnTheNavMesh::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoSimSubsystem* const Simulation = World.GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	const FVector Beside(0.0, 200.0, 0.0);
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(-600.0, 0.0, 0.0) });
+	FEcoAgentDefinitions Definitions;
+	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
+	FEcoGoalDefinition& BeAtFood = Definitions.Goals.AddDefaulted_GetRef();
+	BeAtFood.Tag = TAG_MoveToTargetTest_GoalEat;
+	BeAtFood.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+
+	// Slow, so a re-score comes long before it arrives.
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
+	CastChecked<ACharacter>(Legs->GetOwner())->GetCharacterMovement()->MaxWalkSpeed = 100.f;
+	Simulation->AddAgent(Definitions, Legs);
+	TestTrue(TEXT("The creature sets off for the only plant"), NavWorld.TickUntil([Legs] { return Legs->GetLatestMove().IsValid(); }, 5.0));
+
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Beside });
+	TestTrue(TEXT("It arrives after a plant grew much nearer"), NavWorld.TickUntil([Legs] { return Legs->GetStatus(Legs->GetLatestMove()).State == EEcoMoveState::Arrived; }, 10.0));
+	TestTrue(TEXT("At that plant"), FVector::Dist2D(Legs->GetLocation().Get(FVector::ZeroVector), Beside) < 150.0);
+	TestEqual(TEXT("With one more move order, for the change"), Legs->GetLatestMove().Value, 2u);
 	return true;
 }
 
