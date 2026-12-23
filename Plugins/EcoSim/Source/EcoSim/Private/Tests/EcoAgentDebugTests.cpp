@@ -168,7 +168,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
-	// As for a creature none of whose actions has Target Kinds.
+	// As for an agent none of whose actions has Target Kinds.
 	Rabbit.RunningPlan.LeftOutActions.Reset();
 	const FEcoAgentDebugInfo NoneLeftOut = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	if (TestEqual(TEXT("With none left out, the same actions are listed"), NoneLeftOut.OtherActions.Num(), 2))
@@ -320,7 +320,7 @@ bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
 
 namespace
 {
-	/** A creature sensing 20 m whose actions name NumSets sets of kinds: the plant first, then water and puddles. */
+	/** An agent sensing 20 m whose actions name NumSets sets of kinds: the plant first, then water and puddles. */
 	FEcoAgentState MakeCreatureWithTargetKinds(const int32 NumSets)
 	{
 		FEcoAgentState Rabbit;

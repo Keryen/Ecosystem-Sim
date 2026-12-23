@@ -36,7 +36,7 @@ namespace
 	}
 
 	/**
-	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact (from
+	 * Sets what an agent believes when it is added: its starting facts, and each need's satisfied fact (from
 	 * NeedSatisfiedFacts, one per need) while the need starts below its threshold. Tags the registry does not know are
 	 * ignored. Reports two true facts in one exclusive group.
 	 */
@@ -90,7 +90,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	{
 		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
 
-		// Added before the check, so an empty slot keeps its place and planner indices match the creature's actions.
+		// Added before the check, so an empty slot keeps its place and planner indices match the agent's actions.
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
 		int32& ActionTargetKind = ActionTargetKinds.Add_GetRef(INDEX_NONE);
 		const FEcoAction* const Action = Slot.GetPtr();
@@ -105,7 +105,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		if (Action->Cost <= 0.f)
 		{
 			// The planner also warns at every search it skips the action in;
-			// this one gives the cost, when the creature is set up.
+			// this one gives the cost, when the agent is set up.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 

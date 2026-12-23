@@ -12,7 +12,7 @@ class FArchive;
 struct FEcoAgentState;
 struct FEcoTargetList;
 
-/** One need of a creature, as the debugger shows it. */
+/** One need of an agent, as the debugger shows it. */
 struct ECOSIM_API FEcoNeedDebugLine
 {
 	/** The need's tag name. */
@@ -28,7 +28,7 @@ struct ECOSIM_API FEcoNeedDebugLine
 	bool operator==(const FEcoNeedDebugLine& Other) const = default;
 };
 
-/** One goal of a creature at its last re-score, as the debugger shows it. */
+/** One goal of an agent at its last re-score, as the debugger shows it. */
 struct ECOSIM_API FEcoGoalDebugLine
 {
 	/** The goal's tag name, or "(goal N, no tag)" for an untagged goal. */
@@ -47,7 +47,7 @@ struct ECOSIM_API FEcoGoalDebugLine
 	/** True when the urgency is held by the running plan and the need's own is lower, as in FEcoGoalScore. */
 	bool bIsUrgencyHeld = false;
 
-	/** True for the goal the creature is pursuing. */
+	/** True for the goal the agent is pursuing. */
 	bool bIsCurrent = false;
 
 	/** True when every fact the goal requires holds, which is why it scores 0. */
@@ -60,7 +60,7 @@ struct ECOSIM_API FEcoGoalDebugLine
 	bool operator==(const FEcoGoalDebugLine& Other) const = default;
 };
 
-/** One action of a creature and what it cost, as the debugger shows it. */
+/** One action of an agent and what it cost, as the debugger shows it. */
 struct ECOSIM_API FEcoActionCostDebugLine
 {
 	/** The action's name. */
@@ -76,7 +76,7 @@ struct ECOSIM_API FEcoActionCostDebugLine
 	bool operator==(const FEcoActionCostDebugLine& Other) const = default;
 };
 
-/** One set of a creature's target kinds, as the debugger shows it. */
+/** One set of an agent's target kinds, as the debugger shows it. */
 struct ECOSIM_API FEcoTargetDebugLine
 {
 	/** The set's kind tag names, separated by commas. */
@@ -86,7 +86,7 @@ struct ECOSIM_API FEcoTargetDebugLine
 	bool bChosen = false;
 
 	/**
-	 * That selection in words: the target, its distance then and whether the creature stood at it,
+	 * That selection in words: the target, its distance then and whether the agent stood at it,
 	 * or why none was chosen, with its numbers.
 	 */
 	FString Selection;
@@ -105,7 +105,7 @@ struct ECOSIM_API FEcoTargetDebugLine
 };
 
 /**
- * A creature's needs, goals, plan, targets and last failure in readable form: tag names and numbers,
+ * An agent's needs, goals, plan, targets and last failure in readable form: tag names and numbers,
  * never raw ids. A new field here or in the line structs must also go in its operator<< below,
  * and be set in the SurvivesSerialization test, or networked viewers get it empty.
  */
@@ -132,24 +132,24 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** Index into PlanSteps of the running step; INDEX_NONE with no running plan. */
 	int32 CurrentStep = INDEX_NONE;
 
-	/** The creature's actions that are not in the running plan, in its list's order; empty with no running plan. */
+	/** The agent's actions that are not in the running plan, in its list's order; empty with no running plan. */
 	TArray<FEcoActionCostDebugLine> OtherActions;
 
-	/** Why the creature has no running plan, in words; empty while it has one. */
+	/** Why the agent has no running plan, in words; empty while it has one. */
 	FString NoPlanReason;
 
-	/** How far the creature senses targets, in centimetres. */
+	/** How far the agent senses targets, in centimetres. */
 	float SenseRange = 0.f;
 
-	/** One line per set of the creature's target kinds, in the order its planning data lists them; empty with none. */
+	/** One line per set of the agent's target kinds, in the order its planning data lists them; empty with none. */
 	TArray<FEcoTargetDebugLine> Targets;
 
 	/**
-	 * True while the creature selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says.
+	 * True while the agent selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says.
 	 */
 	bool bRetryingSelection = false;
 
-	/** Id of the latest move the creature's locomotion took; 0 before the first, or with no locomotion. */
+	/** Id of the latest move the agent's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
 	/**
@@ -159,7 +159,7 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString MoveStatus;
 
 	/**
-	 * The creature's last failed plan: its goal and action by name,
+	 * The agent's last failed plan: its goal and action by name,
 	 * the reason, and how long ago; FailedGoal is empty if none failed.
 	 */
 	FString FailedGoal;
@@ -189,7 +189,7 @@ ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 namespace EcoDebug
 {
 	/**
-	 * Describes a creature at Now for the debug tools,
+	 * Describes an agent at Now for the debug tools,
 	 * naming its targets from Targets. Reads only; usable without a world.
 	 */
 	ECOSIM_API FEcoAgentDebugInfo DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets);

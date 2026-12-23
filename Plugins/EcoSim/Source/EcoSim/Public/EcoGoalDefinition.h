@@ -17,7 +17,7 @@ struct ECOSIM_API FEcoGoalDefinition
 
 	/**
 	 * How pressing the goal is now, from 0 to 1: the urgency of its driving need, 1 for a goal with no need (so its
-	 * score is its weight), or 0 if the creature does not have the need. The goal's score is this times Weight.
+	 * score is its weight), or 0 if the agent does not have the need. The goal's score is this times Weight.
 	 */
 	float GetUrgency(const FEcoAgentState& State, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now) const;
 
@@ -26,8 +26,8 @@ struct ECOSIM_API FEcoGoalDefinition
 	FGameplayTag Tag;
 
 	/**
-	 * Facts the creature's plan must make true to reach this goal, usually its need's satisfied fact. Require what the
-	 * goal achieves, not where the creature stands: a location fact stops holding as soon as the creature walks away.
+	 * Facts the agent's plan must make true to reach this goal, usually its need's satisfied fact. Require what the
+	 * goal achieves, not where the agent stands: a location fact stops holding as soon as the agent walks away.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Fact"))
 	FGameplayTagContainer RequiredFacts;
@@ -40,7 +40,7 @@ struct ECOSIM_API FEcoGoalDefinition
 	FGameplayTag Need;
 
 	/**
-	 * How much this goal matters compared with the creature's other goals; its score is its need's urgency times this.
+	 * How much this goal matters compared with the agent's other goals; its score is its need's urgency times this.
 	 * Use tiers: survival goals about ten times the weight of everyday ones.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0"))

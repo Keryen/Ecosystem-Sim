@@ -11,7 +11,7 @@
 
 class AActor;
 
-/** Where a creature should go and how close counts as there. */
+/** Where an agent should go and how close counts as there. */
 struct FEcoMoveRequest
 {
 	/**
@@ -51,7 +51,7 @@ private:
 	bool bHasTargetActor = false;
 };
 
-/** A point a creature can reach, or why none was found. */
+/** A point an agent can reach, or why none was found. */
 struct FEcoReachablePoint
 {
 	/** The point found; unset when none was. */
@@ -61,20 +61,20 @@ struct FEcoReachablePoint
 	FName FailureReason;
 };
 
-/** Whether a creature can walk to a point. */
+/** Whether an agent can walk to a point. */
 enum class EEcoReach : uint8
 {
-	/** A path takes the creature there. */
+	/** A path takes the agent there. */
 	Reachable,
 
-	/** No path takes the creature to this point; other points may still be reachable. */
+	/** No path takes the agent to this point; other points may still be reachable. */
 	Unreachable,
 
 	/** No point can be tested now, whatever the point; the reason says why. */
 	CannotTell
 };
 
-/** Whether a creature can walk to a point, and why not when it cannot. */
+/** Whether an agent can walk to a point, and why not when it cannot. */
 struct FEcoReachTest
 {
 	/** The answer. */
@@ -91,7 +91,7 @@ class UEcoLocomotion : public UInterface
 };
 
 /**
- * Moves a creature on request; implemented by a component on its actor. Orders are polled by id: a new order replaces
+ * Moves an agent on request; implemented by a component on its actor. Orders are polled by id: a new order replaces
  * the running one, and an id keeps reading its final status until a newer order replaces it.
  */
 class ECOSIM_API IEcoLocomotion
@@ -123,9 +123,9 @@ public:
 	virtual FEcoMoveId GetLatestMove() const = 0;
 
 	/**
-	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat,
+	 * A random point the agent can walk to, within Radius centimetres of where it stands, measured flat,
 	 * and never one a move with the locomotion's default arrival would reach without a step: an action may count
-	 * every arrival as progress, so such a point would keep the creature standing still with nothing failing. A radius
+	 * every arrival as progress, so such a point would keep the agent standing still with nothing failing. A radius
 	 * of 0 or less finds none, and one smaller than that arrival finds none either. When it finds none it says why:
 	 * NoReachablePoint (nothing found, which with a small radius can be a missed search rather than an area with no
 	 * room), or the locomotion's own reason. Not const, so a locomotion can warn about its setup as MoveTo does.
@@ -133,7 +133,7 @@ public:
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 
 	/**
-	 * Whether a path takes the creature from where it stands to Location, not how long it is. A cheap answer, so a move
+	 * Whether a path takes the agent from where it stands to Location, not how long it is. A cheap answer, so a move
 	 * to a point found reachable may still fail; see the locomotion. Unreachable comes with this point's reason;
 	 * CannotTell with the reason no point can be tested now, so a caller testing several points can stop at the first;
 	 * both need a reason, which the debugger shows. Not const, so a locomotion can warn about its setup as MoveTo does;
@@ -142,7 +142,7 @@ public:
 	virtual FEcoReachTest CanReach(const FVector& Location) = 0;
 
 	/**
-	 * Whether the creature already stands at Location: a move there with the locomotion's default arrival would arrive
+	 * Whether the agent already stands at Location: a move there with the locomotion's default arrival would arrive
 	 * without a step.
 	 * False when the locomotion cannot tell, without a warning.
 	 */

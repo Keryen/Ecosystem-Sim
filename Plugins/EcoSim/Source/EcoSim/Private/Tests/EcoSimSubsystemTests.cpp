@@ -26,7 +26,7 @@ bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Para
 		return true;
 	}
 
-	// Referenced only by the creature: a need's curve asset, an asset its action uses and one its running action holds.
+	// Referenced only by the agent: a need's curve asset, an asset its action uses and one its running action holds.
 	const TWeakObjectPtr<UCurveFloat> UrgencyCurve = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> ActionAsset = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> HeldAsset = NewObject<UCurveFloat>(GetTransientPackage());

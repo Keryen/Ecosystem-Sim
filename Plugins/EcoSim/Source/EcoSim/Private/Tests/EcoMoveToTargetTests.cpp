@@ -286,7 +286,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	TestEqual(TEXT("Arriving takes the effect away"), CountEffects(), 0);
 	TestFalse(TEXT("And its tag with it"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 
-	// As when the creature's locomotion is destroyed while it walks.
+	// As when the agent's locomotion is destroyed while it walks.
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	GoToFood.Start(Context);
 	TestEqual(TEXT("Another walk applies it again"), CountEffects(), 1);
@@ -297,7 +297,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	Context.Locomotion = Legs;
 	GoToFood.MoveEffect = UEcoTestTimedEffect::StaticClass();
 
-	// The component can belong to another actor than the creature it acts for.
+	// The component can belong to another actor than the agent it acts for.
 	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
 	ASC.InitAbilityActorInfo(ASC.GetOwner(), Body);
 	AddExpectedMessagePlain(FString::Printf(TEXT("%s's Move Effect EcoTestTimedEffect is not Infinite"), *Body->GetActorNameOrLabel()), ELogVerbosity::Warning);

@@ -27,7 +27,7 @@ namespace
 	/** FrameSeconds as the float frame time the update takes, like the engine's DeltaSeconds. */
 	constexpr float FrameDelta = static_cast<float>(FrameSeconds);
 
-	/** Updates the creature once per frame, from frame First up to but not including frame Last. */
+	/** Updates the agent once per frame, from frame First up to but not including frame Last. */
 	void RunFrames(FEcoAgentState& State, FEcoPlanScratch& Scratch, const int32 First, const int32 Last)
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
@@ -189,7 +189,7 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 namespace
 {
 	/**
-	 * Adds a creature to Store that follows a plan of one test action
+	 * Adds an agent to Store that follows a plan of one test action
 	 * taking TicksToFinish ticks and making Fed true; it never re-scores.
 	 */
 	FEcoAgentHandle AddCreatureRunningAction(FEcoAgentStore& Store, FEcoTestActionCalls& Calls, const int32 TicksToFinish)
@@ -211,19 +211,19 @@ namespace
 		return Handle;
 	}
 
-	/** The creature's test action, to give it callbacks. */
+	/** The agent's test action, to give it callbacks. */
 	FEcoTestAction& GetTestAction(FEcoAgentStore& Store, const FEcoAgentHandle& Handle)
 	{
 		return Store.Find(Handle)->Definitions.Actions[0].GetMutable<FEcoTestAction>();
 	}
 
-	/** A callback that removes the creature Handle names from Store, as an action killing or eating it would. */
+	/** A callback that removes the agent Handle names from Store, as an action killing or eating it would. */
 	TFunction<void(FEcoActionContext&)> MakeRemoval(FEcoAgentStore& Store, const FEcoAgentHandle Handle)
 	{
 		return [&Store, Handle](FEcoActionContext& Context) { EcoAgentUpdate::Remove(Store, Handle, Context.Now, nullptr); };
 	}
 
-	/** Updates every creature in Store for frame Frame, as the subsystem's tick does. */
+	/** Updates every agent in Store for frame Frame, as the subsystem's tick does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
 		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr); });
@@ -290,7 +290,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 1);
 		GetTestAction(Store, Rabbit).*Case.Callback = MakeRemoval(Store, Rabbit);
 
-		// The creature's state is wiped when the loop ends, so its facts are read right after its own update.
+		// The agent's state is wiped when the loop ends, so its facts are read right after its own update.
 		bool bFedEver = false;
 		const auto TickAndWatchFed = [&Store, &Scratch, &bFedEver](const int32 Frame)
 		{
@@ -328,7 +328,7 @@ bool FEcoAgentUpdateTest_ActionRemovingAnotherCreature::RunTest(const FString& P
 		FEcoPlanScratch Scratch;
 		FEcoTestActionCalls FoxCalls;
 		FEcoTestActionCalls RabbitCalls;
-		// Slots are updated in the order the creatures were added.
+		// Slots are updated in the order the agents were added.
 		FEcoAgentHandle Rabbit;
 		FEcoAgentHandle Fox;
 		if (bRabbitFirst)
@@ -389,7 +389,7 @@ bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
 		TickStore(Store, Scratch, 0);
 
-		// Each one's End removes the other, as two creatures that kill each other would.
+		// Each one's End removes the other, as two agents that kill each other would.
 		GetTestAction(Store, Fox).OnEnd = MakeRemoval(Store, Rabbit);
 		GetTestAction(Store, Rabbit).OnEnd = MakeRemoval(Store, Fox);
 		if (bInsideLoop)
@@ -496,7 +496,7 @@ bool FEcoAgentUpdateTest_NestedRemovalsBothSucceed::RunTest(const FString& Param
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
 		TickStore(Store, Scratch, 0);
 
-		// The rabbit's End removes the rabbit again, as an action that kills its own creature would.
+		// The rabbit's End removes the rabbit again, as an action that kills its own agent would.
 		bool bInnerRemoved = false;
 		GetTestAction(Store, Rabbit).OnEnd = [&Store, &bInnerRemoved, Rabbit](FEcoActionContext& Context) { bInnerRemoved = EcoAgentUpdate::Remove(Store, Rabbit, Context.Now, nullptr); };
 		bool bOuterRemoved = false;
@@ -570,7 +570,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 		bKitFoundAfterRemoval = Store.Find(Kit) != nullptr;
 	};
 
-	// The same loop TickStore runs, also noting every creature it visits.
+	// The same loop TickStore runs, also noting every agent it visits.
 	TArray<FEcoAgentHandle> Visited;
 	Store.ForEach([&](FEcoAgentState& State)
 	{
@@ -587,7 +587,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 namespace
 {
 	/**
-	 * Swallows the ensure a removal raises when it cannot free a creature inside
+	 * Swallows the ensure a removal raises when it cannot free an agent inside
 	 * one of its action calls; not counted, as an ensure fires once per session.
 	 */
 	bool IsWaitingRemoval(const FEnsureHandlerArgs& Args)
@@ -595,7 +595,7 @@ namespace
 		return FCString::Strstr(Args.Message, TEXT("waits for the next hold to free it")) != nullptr;
 	}
 
-	/** Runs one loop over Store, as the subsystem's tick does, and returns the creatures it visited. */
+	/** Runs one loop over Store, as the subsystem's tick does, and returns the agents it visited. */
 	TArray<FEcoAgentHandle> TickStoreNotingVisits(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
 		TArray<FEcoAgentHandle> Visited;

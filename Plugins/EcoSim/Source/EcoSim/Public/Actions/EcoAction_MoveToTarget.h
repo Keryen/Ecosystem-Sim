@@ -12,7 +12,7 @@
 
 class UGameplayEffect;
 
-/** What one creature's Move To Target remembers while it runs. */
+/** What one agent's Move To Target remembers while it runs. */
 USTRUCT()
 struct ECOSIM_API FEcoMoveToTargetInstanceData
 {
@@ -24,7 +24,7 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId MoveId;
 
-	/** The Move Effect applied to the creature; names no effect while it stands still. */
+	/** The Move Effect applied to the agent; names no effect while it stands still. */
 	FActiveGameplayEffectHandle MoveEffectHandle;
 };
 
@@ -49,7 +49,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
 
 	/**
-	 * How much each centimetre between the creature and its target adds to Cost, so the planner prefers plans whose
+	 * How much each centimetre between the agent and its target adds to Cost, so the planner prefers plans whose
 	 * targets are nearer. 0 or more; 0 ignores distance.
 	 * It changes neither which goal is pursued nor which target is chosen: Priority By Distance chooses the target.
 	 */
@@ -66,23 +66,23 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	FEcoPriorityCurve PriorityByDistance = { .CurveType = EAlphaBlendOption::ExpOut, .InputRange = FFloatInterval(100.f, 2000.f), .OutputRange = FFloatInterval(1.f, 0.05f) };
 
 	/**
-	 * A fact, under Fact, that is true while the creature stands at the target chosen for this action's Target Kinds,
+	 * A fact, under Fact, that is true while the agent stands at the target chosen for this action's Target Kinds,
 	 * and false while it does not or while none is chosen. Give it as a precondition to the actions done at the target.
 	 * This action makes it true, so it needs no entry in Effects True. It is set again at each goal re-score, whatever
 	 * other effects or the starting facts say. Each different set of Target Kinds needs a fact of its own.
-	 * Put the facts of different places in one of the creature's Exclusive Fact Groups: without it, a plan that walks
-	 * on to a second place counts the creature as still at the first, and can use the wrong one.
-	 * If empty, the creature does not know when it is already there.
+	 * Put the facts of different places in one of the agent's Exclusive Fact Groups: without it, a plan that walks
+	 * on to a second place counts the agent as still at the first, and can use the wrong one.
+	 * If empty, the agent does not know when it is already there.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (Categories = "Fact"))
 	FGameplayTag ArrivalFact;
 
 	/**
-	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted
-	 * tags tell other systems, such as the animation, that the creature is walking and how. Set its Duration Policy
+	 * A Gameplay Effect the agent has while it walks, removed as soon as it stops; none if empty. Its granted
+	 * tags tell other systems, such as the animation, that the agent is walking and how. Set its Duration Policy
 	 * to Infinite, so that it lasts as long as the walk; the log warns otherwise. If other systems apply the same
 	 * effect, give it no stack limit: at the limit this walk adds no stack, but still removes one when it ends.
-	 * The creature needs an Ability System Component when it begins play; without one the log warns.
+	 * The agent needs an Ability System Component when it begins play; without one the log warns.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target")
 	TSubclassOf<UGameplayEffect> MoveEffect;

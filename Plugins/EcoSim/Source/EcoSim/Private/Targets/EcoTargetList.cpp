@@ -175,7 +175,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 			Selection.FailureReason = NAME_None;
 			return Selection;
 		case EEcoReach::CannotTell:
-			// About the creature, not this target, so every other target would give the same answer.
+			// About the agent, not this target, so every other target would give the same answer.
 			Selection.Outcome = EEcoTargetSelectionOutcome::CannotTell;
 			Selection.FailureReason = Reach.FailureReason;
 			return Selection;

@@ -45,7 +45,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) cons
 	// No move ordered yet, so the tick below orders the first.
 	const FEcoActionResult Result = Tick(Context, 0.f);
 
-	// Only once it walks: not when the creature is already there or the move was refused.
+	// Only once it walks: not when the agent is already there or the move was refused.
 	if (Result.Status == EEcoActionStatus::Running)
 	{
 		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
@@ -84,7 +84,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		Data.MoveId = Context.Locomotion->MoveTo(Request);
 	}
 
-	// Read right after an order too: a creature already there has arrived, and a refused move has failed.
+	// Read right after an order too: an agent already there has arrived, and a refused move has failed.
 	const FEcoMoveStatus Status = Context.Locomotion->GetStatus(Data.MoveId);
 	switch (Status.State)
 	{

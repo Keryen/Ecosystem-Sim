@@ -12,7 +12,7 @@
 namespace
 {
 	/**
-	 * True when goal Goal requires at least one fact and the creature believes all of them;
+	 * True when goal Goal requires at least one fact and the agent believes all of them;
 	 * false for a goal planning does not know.
 	 */
 	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
@@ -102,7 +102,7 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 	const FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 
-	// Reset keeps the capacity, so a creature's evaluation stops allocating once it has held all its goals.
+	// Reset keeps the capacity, so an agent's evaluation stops allocating once it has held all its goals.
 	TArray<FEcoGoalScore>& Ranked = OutEvaluation.Ranked;
 	Ranked.Reset(Goals.Num());
 	for (int32 Index = 0; Index < Goals.Num(); ++Index)
@@ -159,7 +159,7 @@ void EcoGoals::RequestEvaluation(FEcoAgentState& State, const double Now)
 
 double EcoGoals::GetFirstEvaluationDelay(const int32 Slot, const float Interval)
 {
-	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of creatures.
+	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of agents.
 	constexpr double GoldenRatioFraction = 0.6180339887498949;
 	return FMath::Frac(Slot * GoldenRatioFraction) * Interval;
 }

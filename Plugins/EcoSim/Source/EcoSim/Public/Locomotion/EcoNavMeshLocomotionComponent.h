@@ -20,10 +20,10 @@ struct FPathFollowingResult;
 /** Reasons a move fails that only this locomotion reports. */
 namespace EcoNavMeshFailure
 {
-	/** The creature is not a pawn possessed by an AI controller, or lost its controller during the move. */
+	/** The agent is not a pawn possessed by an AI controller, or lost its controller during the move. */
 	ECOSIM_API extern const FName NoController;
 
-	/** The creature's pawn has no movement component its AI controller can drive. */
+	/** The agent's pawn has no movement component its AI controller can drive. */
 	ECOSIM_API extern const FName NoMovement;
 
 	/** The world has no navigation system, so the engine cannot find paths in it. */
@@ -36,13 +36,13 @@ namespace EcoNavMeshFailure
 	ECOSIM_API extern const FName NoNavMesh;
 
 	/**
-	 * The creature stands where its NavMesh does not reach (too far above, below or beside it,
+	 * The agent stands where its NavMesh does not reach (too far above, below or beside it,
 	 * or on ground its controller's filter forbids), so no path can start from there.
 	 */
 	ECOSIM_API extern const FName OffNavMesh;
 
 	/**
-	 * The point to reach lies where the creature's NavMesh does not reach (beyond the NavMesh's Default Query Extent,
+	 * The point to reach lies where the agent's NavMesh does not reach (beyond the NavMesh's Default Query Extent,
 	 * by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids),
 	 * so no path can end there. Put the target's pivot on walkable ground.
 	 */
@@ -50,7 +50,7 @@ namespace EcoNavMeshFailure
 }
 
 /**
- * Moves a ground creature on the NavMesh through its AI controller. Add it to the creature's pawn, which needs an AI
+ * Moves a ground agent on the NavMesh through its AI controller. Add it to the agent's pawn, which needs an AI
  * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component the controller can drive.
  * The pawn sets its own speed.
  */
@@ -79,7 +79,7 @@ public:
 	/**
 	 * Asks what a new move asks before it starts: whether the location, taken to the NavMesh, is within reach.
 	 * A walk can end a little short of that when its path has a corner or the border of a nav area just before
-	 * the location, so a creature that has just arrived there can read as not being at it.
+	 * the location, so an agent that has just arrived there can read as not being at it.
 	 */
 	virtual bool IsAt(const FVector& Location) const override;
 
@@ -90,10 +90,10 @@ public:
 	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);
 
 	/**
-	 * How close counts as arrived when an action doesn't say: the gap in centimetres between the creature's body
+	 * How close counts as arrived when an action doesn't say: the gap in centimetres between the agent's body
 	 * (its centre, with Use Agent Radius off) and its destination. A target Character is reached at its feet,
 	 * another pawn at its pivot lowered by its Base Eye Height, and any other actor at its pivot;
-	 * that point must be within about the moving creature's half-height above or below its feet.
+	 * that point must be within about the moving agent's half-height above or below its feet.
 	 * Bumping into a target also counts as arrived, unless the target has moved where no path reaches it.
 	 * For an actor whose pivot is off walkable ground, move to a chosen point on the ground.
 	 */
@@ -101,7 +101,7 @@ public:
 	float DefaultAcceptanceRadius = 50.f;
 
 	/**
-	 * Whether arrival counts the creature's size: on, the acceptance radius is measured from the edge of its body
+	 * Whether arrival counts the agent's size: on, the acceptance radius is measured from the edge of its body
 	 * (its capsule's radius); off, from its centre, so it walks closer by its radius. Only arrival: how far paths
 	 * keep from walls is the NavMesh's agent radius, in Project Settings > Navigation System > Supported Agents.
 	 */
@@ -120,7 +120,7 @@ private:
 	UFUNCTION()
 	void OnTargetEndPlay(AActor* Actor, EEndPlayReason::Type Reason);
 
-	/** Fails the current move when the creature's pawn loses its AI controller. */
+	/** Fails the current move when the agent's pawn loses its AI controller. */
 	UFUNCTION()
 	void OnControllerChanged(APawn* Pawn, AController* OldController, AController* NewController);
 
@@ -137,7 +137,7 @@ private:
 	void StopControllerMove();
 
 	/**
-	 * Why the creature cannot move or find points, warned once per reason;
+	 * Why the agent cannot move or find points, warned once per reason;
 	 * None when it is set up right. Pawn is the owner as a pawn, Controller its AI controller.
 	 */
 	FName CheckSetup(const APawn* Pawn, const AAIController* Controller);
@@ -172,7 +172,7 @@ private:
 	/** The pawn listened to for changing controller while a move is in progress. */
 	TWeakObjectPtr<APawn> BoundPawn;
 
-	/** Problems already warned about, so a creature set up wrong warns once instead of at every move. */
+	/** Problems already warned about, so an agent set up wrong warns once instead of at every move. */
 	TSet<FName> WarnedProblems;
 
 	/** True once the pawn was found to have a movement component, which it is assumed to keep. */

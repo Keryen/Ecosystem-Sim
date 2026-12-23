@@ -517,7 +517,7 @@ bool FEcoAgentPlanningTest_ActionCostingNothingIsReported::RunTest(const FString
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Graze));
 
-	// Reported when the creature is added, naming the action, rather than only by the planner's ensure during a search.
+	// Reported when the agent is added, naming the action, rather than only by the planner's ensure during a search.
 	AddExpectedMessagePlain(TEXT("action Graze costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -544,7 +544,7 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	Rabbit.Goals.Add(MakeStayHydrated());
 	Rabbit.Goals.Add_GetRef(MakeStayHydrated()).Need = TAG_PlanningTest_Thirst;
 
-	// Each goal driven by a need the creature lacks is reported, by its tag or, with none, by its place in the list. A
+	// Each goal driven by a need the agent lacks is reported, by its tag or, with none, by its place in the list. A
 	// report on the other two would be an unexpected warning, which this project's tests do not yet fail on.
 	AddExpectedMessagePlain(TEXT("goal Goal.Test.Planning.Drink is driven by Need.Test.Planning.Thirst, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);

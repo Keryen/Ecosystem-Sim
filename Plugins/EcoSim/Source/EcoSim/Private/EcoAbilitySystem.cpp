@@ -12,7 +12,7 @@
 
 namespace
 {
-	/** The creature's actor, the one its locomotion belongs to; null if it has no locomotion or no actor. */
+	/** The agent's actor, the one its locomotion belongs to; null if it has no locomotion or no actor. */
 	const AActor* FindActor(const FEcoActionContext& Context)
 	{
 		const UObject* const Locomotion = Cast<UObject>(Context.Locomotion);
@@ -55,7 +55,7 @@ void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGam
 	const FActiveGameplayEffectHandle RemovedHandle = Handle;
 	Handle = FActiveGameplayEffectHandle();
 
-	// Through the creature's component, not the handle's:
+	// Through the agent's component, not the handle's:
 	// the engine raises an ensure for a handle whose component is gone.
 	UAbilitySystemComponent* const ASC = Find(Context);
 	if (ASC && RemovedHandle.IsValid())

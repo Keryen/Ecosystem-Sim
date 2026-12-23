@@ -34,14 +34,14 @@ namespace EcoSimTests
 
 		/**
 		 * Also a strip of the engine's obstacle area across the whole ground,
-		 * past where creatures start, which a creature whose filter excludes the area cannot cross.
+		 * past where agents start, which an agent whose filter excludes the area cannot cross.
 		 */
 		WithStrip,
 	};
 
 	/**
 	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap
-	 * no creature crosses, and a NavMesh built over both. It gives the navigation system what a level gives it:
+	 * no agent crosses, and a NavMesh built over both. It gives the navigation system what a level gives it:
 	 * ground, a NavMesh of the project's class and generation, static or dynamic,
 	 * and a bounds volume (sized by a collision box, since it has no editor brush); then it builds.
 	 * Assumes the engine's default navigation settings in what matters here: NavMeshes created automatically, built
@@ -156,13 +156,13 @@ namespace EcoSimTests
 			return FVector(GroundHalfSize + IslandGap + IslandHalfSize, 0.0, 0.0);
 		}
 
-		/** The centre of the patch's top: it starts 2 m from the ground's centre, where creatures start. */
+		/** The centre of the patch's top: it starts 2 m from the ground's centre, where agents start. */
 		static FVector PatchCentre()
 		{
 			return FVector(200.0 + PatchHalfSize, 0.0, 0.0);
 		}
 
-		/** The centre of the strip's top: it crosses the ground 10 m from its centre, where creatures start. */
+		/** The centre of the strip's top: it crosses the ground 10 m from its centre, where agents start. */
 		static FVector StripCentre()
 		{
 			return FVector(1000.0, 0.0, 0.0);

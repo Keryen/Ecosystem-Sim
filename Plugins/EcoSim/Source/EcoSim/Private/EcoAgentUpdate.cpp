@@ -49,7 +49,7 @@ namespace
 	}
 
 	/**
-	 * Selects a target for each of the creature's sets of kinds, ranked by the actions of the set,
+	 * Selects a target for each of the agent's sets of kinds, ranked by the actions of the set,
 	 * and sets its arrival facts by them; returns true if any set's outcome differs from the last selection.
 	 */
 	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
@@ -180,7 +180,7 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	// Before the goals are scored, so that a goal requiring an arrival fact is scored with where the creature is now.
+	// Before the goals are scored, so that a goal requiring an arrival fact is scored with where the agent is now.
 	if (Targets && !bRetry && EcoGoals::IsDue(State, Now))
 	{
 		SelectTargets(State, *Targets, Now, Simulation);
@@ -211,11 +211,11 @@ bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle,
 	bool bWasFound = false;
 	bool bRemoved = false;
 
-	// Changes the creature's End asks for wait until the outermost
+	// Changes the agent's End asks for wait until the outermost
 	// removal or loop returns, so its slot never moves under it.
 	Store.HoldChanges([&]
 	{
-		// A creature added during this hold is not found yet,
+		// An agent added during this hold is not found yet,
 		// so it has no action to end, but Store.Remove still cancels it.
 		FEcoAgentState* const State = Store.Find(Handle);
 		bWasFound = State != nullptr;

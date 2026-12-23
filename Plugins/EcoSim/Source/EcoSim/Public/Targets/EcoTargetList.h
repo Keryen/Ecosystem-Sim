@@ -34,7 +34,7 @@ struct ECOSIM_API FEcoTargetHandle
 	uint32 Generation = 0;
 };
 
-/** Something creatures can go to and use, as plain data that outlives its actor. */
+/** Something agents can go to and use, as plain data that outlives its actor. */
 struct ECOSIM_API FEcoTarget
 {
 	/** What kind of target it is, a tag under Target; actions name the kind they need. */
@@ -59,13 +59,13 @@ namespace EcoTargetFailure
 	/** The world has no target of the kinds asked for: none placed, or their target components name other kinds. */
 	ECOSIM_API extern const FName NoneOfKind;
 
-	/** Targets of those kinds exist, but none is closer than the creature's Sense Range. */
+	/** Targets of those kinds exist, but none is closer than the agent's Sense Range. */
 	ECOSIM_API extern const FName NoneInRange;
 
-	/** Targets of those kinds are in range, but the creature can reach none of them. */
+	/** Targets of those kinds are in range, but the agent can reach none of them. */
 	ECOSIM_API extern const FName NoneReachable;
 
-	/** The creature's locomotion said a target was out of reach, or that it could not test any, without saying why. */
+	/** The agent's locomotion said a target was out of reach, or that it could not test any, without saying why. */
 	ECOSIM_API extern const FName MissingReason;
 }
 
@@ -90,11 +90,11 @@ enum class EEcoTargetSelectionOutcome : uint8
 	/** Targets of those kinds are in range, but none is reachable. */
 	NoneReachable,
 
-	/** The creature's locomotion could not test any target now; worth selecting again soon. */
+	/** The agent's locomotion could not test any target now; worth selecting again soon. */
 	CannotTell
 };
 
-/** The target a creature chose for a kind, or why it chose none. */
+/** The target an agent chose for a kind, or why it chose none. */
 struct FEcoTargetSelection
 {
 	/** How the selection ended; callers branch on this, not on the reason. */
@@ -103,13 +103,13 @@ struct FEcoTargetSelection
 	/** The chosen target; set only when Outcome is Chosen. */
 	FEcoTargetHandle TargetHandle;
 
-	/** The distance in 3D from the creature to the chosen target, in centimetres. */
+	/** The distance in 3D from the agent to the chosen target, in centimetres. */
 	double Distance = 0.0;
 
 	/** How good GetPriority said the chosen target is; 1 when the selection had no GetPriority. */
 	float Priority = 0.f;
 
-	/** True when the creature already stands at the chosen target, as IEcoLocomotion::IsAt says. */
+	/** True when the agent already stands at the chosen target, as IEcoLocomotion::IsAt says. */
 	bool bIsAtTarget = false;
 
 	/**

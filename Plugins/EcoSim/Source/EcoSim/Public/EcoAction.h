@@ -34,7 +34,7 @@ enum class EEcoActionEnd : uint8
 	/** It failed. */
 	Failed,
 
-	/** It was stopped before finishing: the creature changed goal or was removed, or its target no longer exists. */
+	/** It was stopped before finishing: the agent changed goal or was removed, or its target no longer exists. */
 	Aborted,
 };
 
@@ -57,17 +57,17 @@ struct ECOSIM_API FEcoActionResult
 	FName Reason;
 };
 
-/** What an action may read and change while it runs on one creature. */
+/** What an action may read and change while it runs on one agent. */
 struct ECOSIM_API FEcoActionContext
 {
-	/** The creature running the action. */
+	/** The agent running the action. */
 	FEcoAgentState& State;
 
-	/** The action's data for this creature, of the type its GetInstanceDataType returns; empty if it needs none. */
+	/** The action's data for this agent, of the type its GetInstanceDataType returns; empty if it needs none. */
 	FInstancedStruct& InstanceData;
 
 	/**
-	 * The subsystem running the creature, to find or remove creatures
+	 * The subsystem running the agent, to find or remove agents
 	 * (State.Handle names this one); null in world-free tests.
 	 */
 	UEcoSimSubsystem* Simulation = nullptr;
@@ -75,7 +75,7 @@ struct ECOSIM_API FEcoActionContext
 	/** Simulation time now, in seconds. */
 	double Now = 0.0;
 
-	/** What moves the creature; null if it has none or it is gone. Valid only during this call: never keep it. */
+	/** What moves the agent; null if it has none or it is gone. Valid only during this call: never keep it. */
 	IEcoLocomotion* Locomotion = nullptr;
 
 	/**
@@ -85,7 +85,7 @@ struct ECOSIM_API FEcoActionContext
 	 * it can then be another at any Tick, and at End.
 	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
 	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
-	 * call, and the creature goes for another target with its goal not held back.
+	 * call, and the agent goes for another target with its goal not held back.
 	 */
 	FEcoTargetHandle TargetHandle;
 
@@ -97,10 +97,10 @@ struct ECOSIM_API FEcoActionContext
 	}
 };
 
-/** What an action may read to say what it costs now. It must change nothing: the creature is only planning. */
+/** What an action may read to say what it costs now. It must change nothing: the agent is only planning. */
 struct ECOSIM_API FEcoActionCostContext
 {
-	/** The creature planning. */
+	/** The agent planning. */
 	const FEcoAgentState& State;
 
 	/**
@@ -109,10 +109,10 @@ struct ECOSIM_API FEcoActionCostContext
 	 */
 	FEcoTargetHandle TargetHandle;
 
-	/** The straight-line distance from the creature to that target, in centimetres; 0 with no target. */
+	/** The straight-line distance from the agent to that target, in centimetres; 0 with no target. */
 	double TargetDistance = 0.0;
 
-	/** The subsystem running the creature, to find the target (FindTarget); null in world-free tests. */
+	/** The subsystem running the agent, to find the target (FindTarget); null in world-free tests. */
 	const UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
@@ -123,7 +123,7 @@ struct ECOSIM_API FEcoActionCostContext
 struct ECOSIM_API FEcoTargetPriorityContext
 {
 	/**
-	 * The creature choosing. Its target selections and arrival facts are being renewed,
+	 * The agent choosing. Its target selections and arrival facts are being renewed,
 	 * so they can still be those of the last selection.
 	 */
 	const FEcoAgentState& State;
@@ -137,10 +137,10 @@ struct ECOSIM_API FEcoTargetPriorityContext
 	/** That target's handle. */
 	FEcoTargetHandle TargetHandle;
 
-	/** The straight-line distance from the creature to the target, in centimetres. */
+	/** The straight-line distance from the agent to the target, in centimetres. */
 	double Distance = 0.0;
 
-	/** The subsystem running the creature; null in world-free tests. */
+	/** The subsystem running the agent; null in world-free tests. */
 	const UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
@@ -148,7 +148,7 @@ struct ECOSIM_API FEcoTargetPriorityContext
 };
 
 /**
- * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
+ * Something an agent can do. Stateless: one action struct serves every agent of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
  * executor calls Start once, Tick every frame while it reports Running, and End once however it ends while the world
  * runs. End is not guaranteed when the world ends, and a direct FEcoAgentStore::Remove never calls it. Hidden from the
@@ -161,17 +161,17 @@ struct ECOSIM_API FEcoAction
 
 	virtual ~FEcoAction() = default;
 
-	/** Type of the data this action keeps per creature while it runs, or nullptr if it needs none. */
+	/** Type of the data this action keeps per agent while it runs, or nullptr if it needs none. */
 	virtual const UScriptStruct* GetInstanceDataType() const;
 
 	/**
 	 * Whether this action type cannot work without a target; false unless overridden. The log then warns
-	 * about one with no Target Kinds when its creature is added, as it would never get a target.
+	 * about one with no Target Kinds when its agent is added, as it would never get a target.
 	 */
 	virtual bool NeedsTarget() const;
 
 	/**
-	 * A fact that is true while the creature stands at the target chosen for this action's Target Kinds; none unless
+	 * A fact that is true while the agent stands at the target chosen for this action's Target Kinds; none unless
 	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
 	 * The action needs Target Kinds, or no selection sets it, and must go to the target's Location, not to its actor.
 	 */
@@ -186,7 +186,7 @@ struct ECOSIM_API FEcoAction
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
 
 	/**
-	 * How good a target is for this action; the creature chooses the target with the highest priority it can reach.
+	 * How good a target is for this action; the agent chooses the target with the highest priority it can reach.
 	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
 	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
 	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached.
@@ -252,7 +252,7 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
-	 * At each goal re-score the creature chooses a target whose kind is one of these or under one of them,
+	 * At each goal re-score the agent chooses a target whose kind is one of these or under one of them,
 	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds
 	 * ranks targets otherwise. Target itself matches every kind.
 	 * While no target is chosen, the planner leaves this action out.

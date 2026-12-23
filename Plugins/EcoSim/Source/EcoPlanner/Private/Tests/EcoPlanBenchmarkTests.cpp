@@ -211,7 +211,7 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Alert = 11;
 	constexpr FEcoFactId Groomed = 12;
 
-	// Shaped like a creature: exclusive locations, a burrow to enter and leave, and one action much cheaper than
+	// Shaped like an agent: exclusive locations, a burrow to enter and leave, and one action much cheaper than
 	// the rest, which weakens the heuristic. Each action that moves makes the other locations false.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { KnowsWater, Outside }, .EffectsTrue = { AtWater }, .EffectsFalse = { AtBurrow, AtFood, AtShade }, .Cost = 5.f },

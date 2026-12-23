@@ -81,7 +81,7 @@ namespace
 		return bIsRunningPlansGoal ? TEXT("following its plan") : TEXT("");
 	}
 
-	/** Why a creature with no running plan has none, in words. */
+	/** Why an agent with no running plan has none, in words. */
 	FString DescribeNoPlan(const FEcoAgentState& State)
 	{
 		if (State.Definitions.Goals.IsEmpty())
@@ -103,7 +103,7 @@ namespace
 
 	/**
 	 * A target by its actor's name, "(no actor)" or "(removed)"; with an actor 1 cm or more from where the target is
-	 * stored, that distance too, since creatures go to the stored location.
+	 * stored, that distance too, since agents go to the stored location.
 	 */
 	FString DescribeTarget(const FEcoTargetList& Targets, const FEcoTargetHandle& Handle)
 	{
@@ -195,7 +195,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 
 		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
 		{
-			// An empty entry of the creature's list has no name, and no plan can use it.
+			// An empty entry of the agent's list has no name, and no plan can use it.
 			if (Actions.Contains(Action) || State.Planning.Actions[Action].DebugName.IsNone())
 			{
 				continue;

@@ -150,7 +150,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery),
 	// so a point found here is one its MoveTo reaches; the engine searches outwards
-	// from the creature's polygon, so the point is connected. CheckSetup has found the NavMesh.
+	// from the agent's polygon, so the point is connected. CheckSetup has found the NavMesh.
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Pawn->GetNavAgentLocation();
 	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
@@ -167,7 +167,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else if (PathFollowingComponent && PathFollowingComponent->HasReached(MakeAIMoveRequest(FAIMoveRequest(Origin + FVector(Radius, 0.0, 0.0)), ArrivalRadius, *Controller)))
 	{
-		// The creature already counts as at the circle's edge, so at every point in it: each would end a default move
+		// The agent already counts as at the circle's edge, so at every point in it: each would end a default move
 		// without a step, and the search below would skip them all.
 		static const FName WithinArrival(TEXT("RadiusWithinArrival"));
 		if (!WarnedProblems.Contains(WithinArrival))
@@ -178,9 +178,9 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else
 	{
-		// Pathfinding finds the creature's polygon only within the NavMesh's default query extent (InitPathfinding),
+		// Pathfinding finds the agent's polygon only within the NavMesh's default query extent (InitPathfinding),
 		// but the random point search looks any distance above or below it,
-		// so it starts from the creature's projected position.
+		// so it starts from the agent's projected position.
 		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
 		FNavLocation Start;
 		if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
@@ -190,7 +190,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 
 		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle),
 		// so on large flat polygons a small circle is often missed: on open ground one query misses 300 cm
-		// about half the time, 1000 cm 1 in 100. A point the creature already stands at, as the engine's
+		// about half the time, 1000 cm 1 in 100. A point the agent already stands at, as the engine's
 		// already-at-goal check on a default move says, would end that move without a step, so it is skipped too.
 		constexpr int32 Attempts = 8;
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
@@ -452,7 +452,7 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	else if (!GetWorld()->GetNavigationSystem())
 	{
 		// Without one, the engine's MoveTo replaces the destination with the world origin:
-		// a creature standing there reads as arrived, and anywhere else the move fails with no reason given.
+		// an agent standing there reads as arrived, and anywhere else the move fails with no reason given.
 		Reason = EcoNavMeshFailure::NoNavigation;
 		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}

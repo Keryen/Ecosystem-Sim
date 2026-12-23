@@ -72,7 +72,7 @@ bool FEcoAbilitySystemTest_RemovingAfterTheActorIsGone::RunTest(const FString& P
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("The effect is applied"), Effect.IsValid());
 
-	// As when a creature is destroyed while it walks, before its action ends.
+	// As when an agent is destroyed while it walks, before its action ends.
 	ASC.GetOwner()->Destroy();
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestFalse(TEXT("Removing its effect is safe and resets the handle"), Effect.IsValid());

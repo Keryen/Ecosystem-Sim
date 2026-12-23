@@ -34,7 +34,7 @@ struct FEcoTestActionCalls
 	bool bCallInsideCall = false;
 };
 
-/** A test action's per-creature data: the ticks it has run. Hidden from the editor's struct pickers. */
+/** A test action's per-agent data: the ticks it has run. Hidden from the editor's struct pickers. */
 USTRUCT(meta = (Hidden))
 struct FEcoTestActionInstanceData
 {
@@ -120,7 +120,7 @@ struct FEcoTestAction : public FEcoAction
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
 
-	/** The fact that says the creature is at its target; none if unset. */
+	/** The fact that says the agent is at its target; none if unset. */
 	FGameplayTag ArrivalFact;
 
 	/** What it adds to its cost in a search; nothing if unset. */
@@ -132,7 +132,7 @@ struct FEcoTestAction : public FEcoAction
 	/** Whether it takes a better target after its plan was made. */
 	bool bAcceptsNewTarget = false;
 
-	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
+	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its agent); none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;
 	TFunction<void(FEcoActionContext&)> OnTick;
 	TFunction<void(FEcoActionContext&)> OnEnd;

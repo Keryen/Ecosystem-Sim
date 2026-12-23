@@ -271,7 +271,7 @@ bool FEcoTargetComponentTest_NoKindIsNoTarget::RunTest(const FString& Parameters
 
 namespace
 {
-	/** A creature standing at the origin, for the selector tests. */
+	/** An agent standing at the origin, for the selector tests. */
 	TStrongObjectPtr<UEcoFakeLocomotion> MakeCreatureAtOrigin()
 	{
 		TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
@@ -576,7 +576,7 @@ bool FEcoTargetListTest_AddRefusesAnEmptyKind::RunTest(const FString& Parameters
 
 namespace
 {
-	/** A creature with one test action per kind, built for planning; an empty kind gives an action with no target. */
+	/** An agent with one test action per kind, built for planning; an empty kind gives an action with no target. */
 	FEcoAgentState MakeCreatureWithKinds(const TArray<FGameplayTag>& Kinds)
 	{
 		FEcoAgentState State;
@@ -591,7 +591,7 @@ namespace
 		return State;
 	}
 
-	/** Simulation seconds between two frames in the creature tests. */
+	/** Simulation seconds between two frames in the agent tests. */
 	constexpr float TargetTestFrame = 0.1f;
 
 }
@@ -884,7 +884,7 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	const double Interval = Rabbit.Definitions.GoalSelection.EvaluationSeconds;
 	FEcoPlanScratch Scratch;
 
-	// A creature still falling after it spawned stands off its NavMesh.
+	// An agent still falling after it spawned stands off its NavMesh.
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
 	{
@@ -902,7 +902,7 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	TestEqual(TEXT("A re-score due while it still cannot tell selects once, not twice"), Legs->ReachQueries.Num(), 3);
 	TestEqual(TEXT("And the re-score happens on its schedule"), Rabbit.NextEvaluationTime, 2.0 * Interval);
 
-	// The creature lands.
+	// The agent lands.
 	Legs->ReachAnswers.Empty();
 	const double Landing = Interval + 0.1;
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing, TargetTestFrame, nullptr, &Targets);
@@ -1609,7 +1609,7 @@ namespace
 		return GoToFood;
 	}
 
-	/** Eats a plant for 10 ticks, once the creature is at the food. */
+	/** Eats a plant for 10 ticks, once the agent is at the food. */
 	FEcoTestAction MakeEatAtFood(FEcoTestActionCalls& Calls)
 	{
 		FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
@@ -1617,7 +1617,7 @@ namespace
 		return Eat;
 	}
 
-	/** Updates the creature every 0.1 s from frame First up to but not including frame Last. */
+	/** Updates the agent every 0.1 s from frame First up to but not including frame Last. */
 	void RunTargetFrames(FEcoAgentState& State, const FEcoTargetList& Targets, const int32 First, const int32 Last)
 	{
 		FEcoPlanScratch Scratch;

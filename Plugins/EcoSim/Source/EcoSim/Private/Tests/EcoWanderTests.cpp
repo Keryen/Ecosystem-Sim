@@ -256,7 +256,7 @@ bool FEcoWanderTest_OtherFailuresFailAtOnce::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A move something else ended fails the action at once"), Interrupted.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the move's reason"), Interrupted.Reason, EcoMoveFailure::Interrupted);
 
-	// A reason of the locomotion's own, as the NavMesh one gives for a creature set up wrong.
+	// A reason of the locomotion's own, as the NavMesh one gives for an agent set up wrong.
 	const FName NoController(TEXT("NoController"));
 	Legs->Points.Add(FEcoReachablePoint{ .FailureReason = NoController });
 	Data.InitializeAs(Wander.GetInstanceDataType());

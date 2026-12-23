@@ -148,7 +148,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 	}
 
-	// The id shows a new order replacing the last one, which the creature's movement may not.
+	// The id shows a new order replacing the last one, which the agent's movement may not.
 	if (Info.MoveId == 0)
 	{
 		CanvasContext.Printf(TEXT("{white}Move  {grey}%s"), *Info.MoveStatus);

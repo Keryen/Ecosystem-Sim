@@ -82,7 +82,7 @@ public:
 		return Location.IsSet() && FVector::Dist(*Location, Point) <= ArrivalDistance;
 	}
 
-	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
+	/** Ends the move with this id as arrived, as a real locomotion does when the agent gets there. */
 	void Arrive(const FEcoMoveId Id)
 	{
 		Tracker.Arrive(Id);
@@ -100,7 +100,7 @@ public:
 	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
 	FName Refusal;
 
-	/** True to end every accepted order as arrived as soon as it is given, as when the creature is already there. */
+	/** True to end every accepted order as arrived as soon as it is given, as when the agent is already there. */
 	bool bArrivesAtOnce = false;
 
 	/** The id each order received, in the same order as Requests. */

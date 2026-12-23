@@ -12,7 +12,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// These run in worlds without a NavMesh, so every move fails before the creature takes a step;
+// These run in worlds without a NavMesh, so every move fails before the agent takes a step;
 // moves that succeed are tested in a world with a NavMesh.
 
 namespace
@@ -33,7 +33,7 @@ bool FEcoNavMeshLocomotionTest_FailsWithoutAIController::RunTest(const FString& 
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rock);
 	Legs->RegisterComponent();
 
-	// Warned once per creature, however often it is ordered to move.
+	// Warned once per agent, however often it is ordered to move.
 	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	MoveToPoint(*Legs, FarAway);
 	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));

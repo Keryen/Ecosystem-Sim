@@ -13,7 +13,7 @@ namespace
 	/**
 	 * The need that Action leaves at or above its threshold although its true effects include that need's satisfied
 	 * fact, or INDEX_NONE. Such a success counts as failed: the next update would turn the fact false again and the
-	 * creature would plan the same action in a loop.
+	 * agent would plan the same action in a loop.
 	 */
 	int32 FindNeedLeftUnrelieved(const FEcoAgentState& State, const FEcoPlanAction& Action, const double Now)
 	{
@@ -46,7 +46,7 @@ namespace
 		}
 	}
 
-	/** Fails the creature's plan for Reason: records the failure, discourages its goal and asks for a re-score now. */
+	/** Fails the agent's plan for Reason: records the failure, discourages its goal and asks for a re-score now. */
 	void FailPlan(FEcoAgentState& State, const FName Reason, const double Now)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
@@ -56,7 +56,7 @@ namespace
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	/** Drops the creature's plan and goal; its action must already have ended. */
+	/** Drops the agent's plan and goal; its action must already have ended. */
 	void DropPlan(FEcoAgentState& State)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
@@ -119,7 +119,7 @@ namespace
 	}
 
 	/**
-	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
+	 * Ends the running action with How and drops its data. Returns true if the agent was aborted before or during
 	 * End; its plan is then dropped and the caller must ignore the action's result.
 	 */
 	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now, UEcoSimSubsystem* const Simulation)
@@ -140,7 +140,7 @@ namespace
 		return false;
 	}
 
-	/** Ends the creature's running action as aborted, as EndAction; returns false at once if no action has started. */
+	/** Ends the agent's running action as aborted, as EndAction; returns false at once if no action has started. */
 	bool AbortRunningAction(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		const FEcoRunningPlan& Plan = State.RunningPlan;
@@ -155,14 +155,14 @@ namespace
 	}
 
 	/**
-	 * Ends the creature's plan because its current action's target no longer exists: ends the action as aborted if it
-	 * had started, and asks for a re-score now. Not a failure: nothing is discouraged, and the creature keeps its goal.
+	 * Ends the agent's plan because its current action's target no longer exists: ends the action as aborted if it
+	 * had started, and asks for a re-score now. Not a failure: nothing is discouraged, and the agent keeps its goal.
 	 */
 	void EndPlanForLostTarget(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		const FEcoLostTarget Lost{ .Goal = State.RunningPlan.Goal, .Action = State.RunningPlan.Cursor.GetCurrentAction(), .Time = Now };
 
-		// An action that aborts its creature while ending has already dropped the plan and the goal.
+		// An action that aborts its agent while ending has already dropped the plan and the goal.
 		if (AbortRunningAction(State, Now, Simulation))
 		{
 			return;
@@ -220,7 +220,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 		Plan.bInActionCall = false;
 
-		// The action aborted its own creature, so its result no longer counts: it only ends, as aborted.
+		// The action aborted its own agent, so its result no longer counts: it only ends, as aborted.
 		if (Plan.bAbortDeferred)
 		{
 			EndAction(State, *Action, EEcoActionEnd::Aborted, Now, Simulation);
@@ -280,7 +280,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.Current = State.Planning.Facts;
 	Request.Actions = State.Planning.Actions;
 
-	// An action that needs a target is left out unless the last selection for its kinds chose one. A creature with no
+	// An action that needs a target is left out unless the last selection for its kinds chose one. An agent with no
 	// target kinds leaves nothing out, so its flags stay empty and allocate nothing.
 	// The costs are asked once, here, and serve every goal searched.
 	const int32 NumActions = State.Planning.Actions.Num();
@@ -303,7 +303,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	Request.LeftOutActions = LeftOutActions;
 	Request.Costs = Costs;
 
-	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
+	// Ranked best first, so the first goal with a plan is the best one the agent can pursue.
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
 	{
 		if (Score.Score <= 0.f)
@@ -327,7 +327,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// A goal that failed recently may take over a free creature but not interrupt its plan,
+		// A goal that failed recently may take over a free agent but not interrupt its plan,
 		// so a goal that keeps failing cannot restart another forever.
 		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
@@ -350,7 +350,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		Score.PlanStatus = Result.Status;
 		if (Result.Status == EEcoPlanSearchStatus::Found)
 		{
-			// An action that aborts its creature while ending leaves it without a plan, not with the new one.
+			// An action that aborts its agent while ending leaves it without a plan, not with the new one.
 			if (AbortRunningAction(State, Now, Simulation))
 			{
 				return;

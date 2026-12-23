@@ -33,7 +33,7 @@ namespace
 		return TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Action);
 	}
 
-	/** A creature with Actions and one goal, following a plan that runs every action in order. */
+	/** An agent with Actions and one goal, following a plan that runs every action in order. */
 	FEcoAgentState MakeCreatureFollowingPlan(TArray<TInstancedStruct<FEcoAction>> Actions)
 	{
 		FEcoAgentState Rabbit;
@@ -201,7 +201,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFai
 
 bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Parameters)
 {
-	// Building the creature warns about the empty entry, as it would for a designer's species.
+	// Building the agent warns about the empty entry, as it would for a designer's species.
 	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
 
@@ -239,7 +239,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Thirst, "Need.Test.Execution.Thirst");
 
 	/**
-	 * A creature whose thirst sits near Thirst, with Hydrated as its satisfied fact (threshold 0.5)
+	 * An agent whose thirst sits near Thirst, with Hydrated as its satisfied fact (threshold 0.5)
 	 * and false, following a plan of one Drink that succeeds on its first tick and makes Hydrated true.
 	 */
 	FEcoAgentState MakeCreatureDrinking(FEcoTestActionCalls& Calls, const float Thirst)
@@ -320,7 +320,7 @@ namespace
 		return Action;
 	}
 
-	/** A creature with Goals and Actions, its goals scored and ranked at time 0. */
+	/** An agent with Goals and Actions, its goals scored and ranked at time 0. */
 	FEcoAgentState MakeCreatureChoosingGoal(TArray<FEcoGoalDefinition> Goals, TArray<TInstancedStruct<FEcoAction>> Actions, const FGameplayTagContainer& StartingFacts = FGameplayTagContainer())
 	{
 		FEcoAgentState Rabbit;
@@ -332,14 +332,14 @@ namespace
 		return Rabbit;
 	}
 
-	/** How planning for Goal ended at the creature's last re-score; unset if it was not planned. */
+	/** How planning for Goal ended at the agent's last re-score; unset if it was not planned. */
 	TOptional<EEcoPlanSearchStatus> GetPlanStatus(const FEcoAgentState& State, const int32 Goal)
 	{
 		const FEcoGoalScore* const Score = State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Entry) { return Entry.Goal == Goal; });
 		return Score ? Score->PlanStatus : TOptional<EEcoPlanSearchStatus>();
 	}
 
-	/** Why Goal was not searched at the creature's last re-score; None if it was searched or never reached. */
+	/** Why Goal was not searched at the agent's last re-score; None if it was searched or never reached. */
 	EEcoGoalSkip GetSkip(const FEcoAgentState& State, const int32 Goal)
 	{
 		const FEcoGoalScore* const Score = State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Entry) { return Entry.Goal == Goal; });
@@ -745,12 +745,12 @@ namespace
 		return FCString::Strstr(Args.Message, TEXT("an extra cost cannot be below 0")) != nullptr;
 	}
 
-	/** The indices of the walks MakeCreatureWithTwoFoods gives its creature. */
+	/** The indices of the walks MakeCreatureWithTwoFoods gives its agent. */
 	constexpr FEcoActionIndex GoToCloverIndex = 1;
 	constexpr FEcoActionIndex GoToBushIndex = 3;
 
 	/**
-	 * A hungry creature with two ways to eat, each a walk with a cost of 1, plus its travel cost if bTravelCosts, then
+	 * A hungry agent with two ways to eat, each a walk with a cost of 1, plus its travel cost if bTravelCosts, then
 	 * a meal at the same target with its Cost alone: 1 for the clover, 2 for the bush. The clover is set 0 and the bush
 	 * set 1; each meal comes before its walk in the list. It plans at once, its targets the given distances away in cm.
 	 */
@@ -1005,7 +1005,7 @@ bool FEcoPlanExecutionTest_ExtraCostNeverMakesAnActionUsable::RunTest(const FStr
 	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
 	Forage.GetMutable().Cost = 5.f;
 
-	// Reported when the creature is built and at each search; the planner names the cost as the action's own.
+	// Reported when the agent is built and at each search; the planner names the cost as the action's own.
 	AddExpectedMessagePlain(TEXT("action Free costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("action Free costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("action Negative costs -1.00, so the planner never uses it"), ELogVerbosity::Warning);
@@ -1026,7 +1026,7 @@ namespace
 		return UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Execution.Numbered.%02d"), Number)));
 	}
 
-	/** How a goal's planning went at a creature's first re-score, and whether the next one searched it again. */
+	/** How a goal's planning went at an agent's first re-score, and whether the next one searched it again. */
 	struct FTwoRescores
 	{
 		TOptional<EEcoPlanSearchStatus> FirstStatus;
@@ -1034,7 +1034,7 @@ namespace
 	};
 
 	/**
-	 * Re-scores a creature with Goal and Actions twice, its plant 500 cm away and then SecondDistance; nothing else
+	 * Re-scores an agent with Goal and Actions twice, its plant 500 cm away and then SecondDistance; nothing else
 	 * changes. Every action works on that plant and has a travel cost.
 	 */
 	FTwoRescores RescoreTwice(const FEcoGoalDefinition& Goal, TArray<TInstancedStruct<FEcoAction>> Actions, const double SecondDistance)
@@ -1139,7 +1139,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Explored, "Fact.Test.Execution.Explored");
 
-	/** Gives the creature a need at Value and a goal of weight 1 driven by it, requiring the need's satisfied fact. */
+	/** Gives the agent a need at Value and a goal of weight 1 driven by it, requiring the need's satisfied fact. */
 	void AddNeedWithGoal(FEcoAgentState& State, const FGameplayTag Need, const FGameplayTag SatisfiedFact, const float Value)
 	{
 		FEcoNeedDefinition& Definition = State.Definitions.Needs.AddDefaulted_GetRef();
@@ -1152,7 +1152,7 @@ namespace
 	}
 
 	/**
-	 * A creature whose goal 0 is driven by thirst at Thirst,
+	 * An agent whose goal 0 is driven by thirst at Thirst,
 	 * with a Drink of three ticks that makes Hydrated true. Its planning data is not built yet.
 	 */
 	FEcoAgentState MakeThirstyCreature(FEcoTestActionCalls& Drink, const float Thirst)
@@ -1164,7 +1164,7 @@ namespace
 	}
 
 	/**
-	 * Builds the creature's planning data, chooses its goal at time 0 and runs its plan's first action for one tick.
+	 * Builds the agent's planning data, chooses its goal at time 0 and runs its plan's first action for one tick.
 	 */
 	void StartFirstPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch)
 	{
@@ -1175,7 +1175,7 @@ namespace
 		EcoPlanExecution::Tick(State, 0.5, 0.1f, nullptr, nullptr);
 	}
 
-	/** Re-scores the creature's goals at Now and updates its plan. */
+	/** Re-scores the agent's goals at Now and updates its plan. */
 	void Rescore(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now)
 	{
 		EcoGoals::RequestEvaluation(State, Now);
@@ -1183,7 +1183,7 @@ namespace
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, nullptr);
 	}
 
-	/** Goal's entry in the creature's last evaluation. */
+	/** Goal's entry in the agent's last evaluation. */
 	const FEcoGoalScore& GetScore(const FEcoAgentState& State, const int32 Goal)
 	{
 		return *State.LastEvaluation.Ranked.FindByPredicate([Goal](const FEcoGoalScore& Score) { return Score.Goal == Goal; });
@@ -1365,7 +1365,7 @@ bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString&
 
 namespace
 {
-	/** Aborts the creature the action runs on from inside the action, as removing its own creature would. */
+	/** Aborts the agent the action runs on from inside the action, as removing its own agent would. */
 	void AbortOwnCreature(FEcoActionContext& Context)
 	{
 		EcoPlanExecution::Abort(Context.State, Context.Now, nullptr);
@@ -1580,7 +1580,7 @@ bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameter
 namespace
 {
 	/**
-	 * A creature following a one-action plan that finishes in Start, noting the locomotion Start and End were given.
+	 * An agent following a one-action plan that finishes in Start, noting the locomotion Start and End were given.
 	 */
 	FEcoAgentState MakeCreatureNotingLocomotion(FEcoTestActionCalls& Calls, IEcoLocomotion*& AtStart, IEcoLocomotion*& AtEnd)
 	{

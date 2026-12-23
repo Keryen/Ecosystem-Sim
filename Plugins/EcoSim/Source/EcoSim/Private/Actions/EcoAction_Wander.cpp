@@ -54,7 +54,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 			Data.MoveId = Locomotion->MoveTo(Request);
 			Data.bPausing = false;
 
-			// Not for a refused move, which the next tick reads as failed: the creature never walks.
+			// Not for a refused move, which the next tick reads as failed: the agent never walks.
 			if (Locomotion->GetStatus(Data.MoveId).State == EEcoMoveState::Moving)
 			{
 				Data.MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
@@ -73,7 +73,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 			return FEcoActionResult::Running();
 		}
 
-		// The move ended, however it did, so the creature no longer walks.
+		// The move ended, however it did, so the agent no longer walks.
 		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 		if (Status.State == EEcoMoveState::Arrived)
 		{
@@ -86,7 +86,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		Failure = Status.FailureReason;
 	}
 
-	// Another point may fix these; any other reason means something else drives the creature or it is set up wrong.
+	// Another point may fix these; any other reason means something else drives the agent or it is set up wrong.
 	const bool bAnotherPointMayWork = Failure == EcoMoveFailure::NoReachablePoint || Failure == EcoMoveFailure::NoPath || Failure == EcoMoveFailure::Stuck;
 	++Data.FailuresInRow;
 	if (!bAnotherPointMayWork || Data.FailuresInRow >= MaxFailuresInRow)

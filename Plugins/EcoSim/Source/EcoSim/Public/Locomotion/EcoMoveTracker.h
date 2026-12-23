@@ -29,7 +29,7 @@ struct ECOSIM_API FEcoMoveTracker
 
 	/**
 	 * If Id is the current move and still moving, ends it as stopped and returns true, so the caller halts the
-	 * creature; otherwise does nothing and returns false. A default id names no move and is ignored, since an action
+	 * agent; otherwise does nothing and returns false. A default id names no move and is ignored, since an action
 	 * that never ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
 	 */
 	bool Stop(const FEcoMoveId Id);
@@ -46,7 +46,7 @@ struct ECOSIM_API FEcoMoveTracker
 	/** The latest move's id, running or ended; a default id before the first. */
 	FEcoMoveId GetLatest() const;
 
-	/** Names the creature in refusal warnings, so the log says whose locomotion lost a move's id. */
+	/** Names the agent in refusal warnings, so the log says whose locomotion lost a move's id. */
 	void SetOwnerName(const FString& Name);
 
 private:
@@ -62,6 +62,6 @@ private:
 	/** The latest move's status. */
 	FEcoMoveStatus LatestStatus;
 
-	/** The creature named in refusal warnings; empty names none. */
+	/** The agent named in refusal warnings; empty names none. */
 	FString OwnerName;
 };

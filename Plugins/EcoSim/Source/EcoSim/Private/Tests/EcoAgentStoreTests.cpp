@@ -314,7 +314,7 @@ bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FSt
 		++Visits;
 		if (&State == Store.Find(First))
 		{
-			// Born while the first creature updates; the free slot after it must not be reused this tick.
+			// Born while the first agent updates; the free slot after it must not be reused this tick.
 			Store.Add({}, 0.0);
 		}
 	});
@@ -399,7 +399,7 @@ namespace
 		TSet<UObject*> Reported;
 	};
 
-	/** A creature kind whose one need reads its urgency from Curve. */
+	/** An agent kind whose one need reads its urgency from Curve. */
 	FEcoAgentDefinitions MakeDefinitionsUsing(UCurveFloat* const Curve)
 	{
 		FEcoAgentDefinitions Definitions;

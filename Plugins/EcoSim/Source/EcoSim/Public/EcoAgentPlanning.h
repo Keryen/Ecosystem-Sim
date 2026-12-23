@@ -11,7 +11,7 @@
 
 struct FEcoAgentDefinitions;
 
-/** A fact that is true while the creature stands at the target chosen for one set of target kinds. */
+/** A fact that is true while the agent stands at the target chosen for one set of target kinds. */
 struct FEcoArrivalFact
 {
 	/** The fact; always one the registry knows. */
@@ -21,10 +21,10 @@ struct FEcoArrivalFact
 	int32 TargetKinds = INDEX_NONE;
 };
 
-// TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4)
-// adds the shared asset; only Facts stays per creature.
+// TODO(Enrique) - build once per species instead of per agent when the species-as-data task (M4)
+// adds the shared asset; only Facts stays per agent.
 /**
- * A creature's actions and goals as the planner reads them, and the facts the creature believes. Built from its
+ * An agent's actions and goals as the planner reads them, and the facts the agent believes. Built from its
  * definitions when it is added: every tag its actions and goals mention becomes a fact.
  */
 struct ECOSIM_API FEcoAgentPlanning
@@ -35,10 +35,10 @@ struct ECOSIM_API FEcoAgentPlanning
 	 */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
-	/** Every fact the creature's actions and goals mention, in the order they are first mentioned. */
+	/** Every fact the agent's actions and goals mention, in the order they are first mentioned. */
 	FEcoFactRegistry Registry;
 
-	/** What the creature believes now, one bit per fact of Registry. */
+	/** What the agent believes now, one bit per fact of Registry. */
 	FEcoWorldState Facts;
 
 	/**
@@ -57,7 +57,7 @@ struct ECOSIM_API FEcoAgentPlanning
 	TArray<FEcoFactId> NeedSatisfiedFacts;
 
 	/**
-	 * Every set of target kinds the creature's actions name,
+	 * Every set of target kinds the agent's actions name,
 	 * once each (the same tags in any order are one set), first mention first.
 	 */
 	TArray<FGameplayTagContainer> TargetKinds;
@@ -65,6 +65,6 @@ struct ECOSIM_API FEcoAgentPlanning
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
 
-	/** Every arrival fact the creature's actions name, once each, with the set of target kinds it follows. */
+	/** Every arrival fact the agent's actions name, once each, with the set of target kinds it follows. */
 	TArray<FEcoArrivalFact> ArrivalFacts;
 };

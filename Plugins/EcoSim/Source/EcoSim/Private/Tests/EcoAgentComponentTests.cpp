@@ -115,7 +115,7 @@ bool FEcoAgentComponentTest_SubsystemRescoresGoals::RunTest(const FString& Param
 	AgentComponent->Goals[1].Need = TAG_AgentComponentTest_Thirst.GetTag();
 	AgentComponent->RegisterComponent();
 
-	// One second is longer than the default re-scoring interval, whatever the creature's stagger.
+	// One second is longer than the default re-scoring interval, whatever the agent's stagger.
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
 
 	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
@@ -147,7 +147,7 @@ bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& 
 	AgentComponent->Goals.AddDefaulted(3);
 	AgentComponent->RegisterComponent();
 
-	// A designer editing the playing creature in the details panel, freeing the arrays it was added with.
+	// A designer editing the playing agent in the details panel, freeing the arrays it was added with.
 	AgentComponent->Needs.Empty();
 	AgentComponent->Goals.Empty();
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);

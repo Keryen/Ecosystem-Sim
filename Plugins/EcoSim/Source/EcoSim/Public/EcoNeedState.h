@@ -5,7 +5,7 @@
 #include "Misc/Optional.h"
 
 /**
- * One creature's need: a deficit from 0 (satisfied) to 1 (desperate) that changes at a constant rate.
+ * One agent's need: a deficit from 0 (satisfied) to 1 (desperate) that changes at a constant rate.
  * Stores the value at its last change and computes the value when read, so it needs no tick.
  * Times are simulation time in seconds (UEcoSimSubsystem::GetTimeSeconds) and must not go back before the last change.
  */
