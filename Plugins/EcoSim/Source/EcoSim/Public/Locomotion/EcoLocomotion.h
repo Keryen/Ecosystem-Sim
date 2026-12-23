@@ -145,4 +145,11 @@ public:
 	 * it must not add or remove targets, as target selection calls it while going through them.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) = 0;
+
+	/**
+	 * Whether the creature already stands at Location: a move there with the locomotion's default arrival would arrive
+	 * without a step. It must agree with MoveTo, or a creature that has arrived is sent to the same place again.
+	 * False when the locomotion cannot tell, without a warning.
+	 */
+	virtual bool IsAt(const FVector& Location) const = 0;
 };

@@ -845,4 +845,74 @@ bool FEcoNavMeshWorldTest_ReachTestLooksAsHighAsPathfinding::RunTest(const FStri
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsAtAgreesWithMoves, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsAtAgreesWithMoves", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_IsAtAgreesWithMoves::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	// Nothing ticks, so the creature stays where it is and a move there ends at once only if it already stands there.
+	// A radius of 50 from its body ends 87.4 cm from its centre; a raised point is taken down to the NavMesh.
+	for (const bool bUseAgentRadius : { true, false })
+	{
+		Legs->bUseAgentRadius = bUseAgentRadius;
+		for (const double Height : { 0.0, 200.0, 300.0 })
+		{
+			for (const double Distance : { 0.0, 45.0, 55.0, 80.0, 95.0, 400.0 })
+			{
+				const FVector Point(Distance, 0.0, Height);
+				const FEcoMoveId Id = MoveToPoint(*Legs, Point);
+				const bool bArrivesAtOnce = Legs->GetStatus(Id).State == EEcoMoveState::Arrived;
+				Legs->Stop(Id);
+
+				const bool bExpected = Height < 250.0 && Distance <= (bUseAgentRadius ? 50.0 + ReachRadius : 50.0);
+				const FString Case = FString::Printf(TEXT("%.0f cm away, %.0f cm up, agent radius %s"), Distance, Height, bUseAgentRadius ? TEXT("on") : TEXT("off"));
+				TestEqual(*FString::Printf(TEXT("A move ends without a step only within its arrival: %s"), *Case), bArrivesAtOnce, bExpected);
+				TestEqual(*FString::Printf(TEXT("IsAt says the same: %s"), *Case), Legs->IsAt(Point), bExpected);
+			}
+		}
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsAtOnceArrived, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsAtOnceArrived", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_IsAtOnceArrived::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+
+	// As the pivot of a tall target: higher above the ground than the engine's reach test accepts by itself.
+	const FVector TreeTop(800.0, 300.0, 200.0);
+	TestFalse(TEXT("It is not at a place it has yet to walk to"), Legs->IsAt(TreeTop));
+
+	const FEcoMoveId Id = MoveToPoint(*Legs, TreeTop);
+	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
+	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	TestTrue(TEXT("It is at the place as soon as its move there arrives"), Legs->IsAt(TreeTop));
+
+	NavWorld.TickFor(1.0);
+	TestTrue(TEXT("And still is once it has come to rest"), Legs->IsAt(TreeTop));
+
+	const FEcoMoveId Away = MoveToPoint(*Legs, FVector(0.0, 0.0, 0.0));
+	TestTrue(TEXT("The move away ends"), NavWorld.TickUntil(Ended(*Legs, Away), 10.0));
+	TestFalse(TEXT("It is no longer there after walking away"), Legs->IsAt(TreeTop));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsNotAtAPlaceFarBelow, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsNotAtAPlaceFarBelow", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_IsNotAtAPlaceFarBelow::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+
+	// Its feet 2 m above the ground; nothing ticks, so it does not fall.
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 200.0));
+
+	TestFalse(TEXT("A creature well above a place is not at it, though no distance away measured flat"), Legs->IsAt(FVector::ZeroVector));
+	return true;
+}
+
 #endif

@@ -275,6 +275,28 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 	return FEcoReachTest{ .Result = EEcoReach::Reachable };
 }
 
+bool UEcoNavMeshLocomotionComponent::IsAt(const FVector& Location) const
+{
+	const APawn* const Pawn = Cast<APawn>(GetOwner());
+	const AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
+	const UPathFollowingComponent* const PathFollowingComponent = Controller ? Controller->GetPathFollowingComponent() : nullptr;
+	UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!PathFollowingComponent || !Navigation)
+	{
+		return false;
+	}
+
+	// The same steps as the engine's already-at-goal check (AAIController::MoveTo): the point is taken to the NavMesh,
+	// then tested flat and by height. A point well above the ground would fail the height test if tested as it is.
+	FNavLocation OnNavMesh;
+	if (!Navigation->ProjectPointToNavigation(Location, OnNavMesh, INVALID_NAVEXTENT, &Controller->GetNavAgentPropertiesRef()))
+	{
+		return false;
+	}
+
+	return PathFollowingComponent->HasReached(MakeAIMoveRequest(FAIMoveRequest(OnNavMesh.Location), FMath::Max(DefaultAcceptanceRadius, 0.f), *Controller));
+}
+
 FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowingResult& Result)
 {
 	switch (Result.Code)

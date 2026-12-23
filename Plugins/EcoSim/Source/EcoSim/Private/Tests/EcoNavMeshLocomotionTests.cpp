@@ -267,6 +267,7 @@ bool FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell::RunTest(c
 
 	TestTrue(TEXT("It cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
 	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoController);
+	TestFalse(TEXT("No move of its would arrive, so it is at no place, not even where it stands"), Legs->IsAt(FarAway));
 	return true;
 }
 
@@ -282,6 +283,7 @@ bool FEcoNavMeshLocomotionTest_ReachTestWithoutNavMeshCannotTell::RunTest(const 
 
 	TestTrue(TEXT("With a navigation system but no NavMesh, it cannot tell"), Reach.Result == EEcoReach::CannotTell);
 	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoNavMesh);
+	TestFalse(TEXT("It is at no place, not even where it stands"), Legs->IsAt(FVector::ZeroVector));
 	return true;
 }
 

@@ -82,6 +82,7 @@ public:
 	 * with a filter of the controller's own, it searches a full path.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
+	virtual bool IsAt(const FVector& Location) const override;
 
 	/**
 	 * How this locomotion reads the result the engine's path following ends a move with:

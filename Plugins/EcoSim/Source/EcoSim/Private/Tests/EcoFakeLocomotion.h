@@ -82,6 +82,12 @@ public:
 		return Answer ? *Answer : FEcoReachTest{ .Result = EEcoReach::Reachable };
 	}
 
+	/** Whether Point is within ArrivalDistance of where the test put the creature. */
+	virtual bool IsAt(const FVector& Point) const override
+	{
+		return Location.IsSet() && FVector::Dist(*Location, Point) <= ArrivalDistance;
+	}
+
 	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
 	void Arrive(const FEcoMoveId Id)
 	{
@@ -117,6 +123,9 @@ public:
 
 	/** Where the creature stands; unset gives no location. */
 	TOptional<FVector> Location;
+
+	/** How close to a point counts as being there, in centimetres. */
+	double ArrivalDistance = 50.0;
 
 	/** The reach test's answer for each point the test sets; points not here are reachable. */
 	TMap<FVector, FEcoReachTest> ReachAnswers;
