@@ -189,7 +189,8 @@ struct ECOSIM_API FEcoAction
 	 * How good a target is for this action; the agent chooses the target with the highest priority it can reach.
 	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
 	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
-	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached.
+	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached. Priorities rank
+	 * the targets no action of the agent failed on recently; those it did come after them, ranked the same way.
 	 * Never below 0: a lower one counts as 0 and raises an ensure.
 	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
 	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
@@ -201,7 +202,8 @@ struct ECOSIM_API FEcoAction
 	 * Whether this action can change to a better target of its kinds after its plan was made; false unless overridden.
 	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
 	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
-	 * the goal's Target Inertia, or when the current one is out of reach.
+	 * the goal's Target Inertia, or when the current one is out of reach. One an action failed on recently
+	 * is worse than any that did not.
 	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
 	 */

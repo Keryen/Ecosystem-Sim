@@ -1923,6 +1923,59 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_TwoFailedOnesKeepTheInertia, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.TwoFailedOnesKeepTheInertia", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_TwoFailedOnesKeepTheInertia::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	Rabbit.RecordFailedTarget(First, 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle Second = Targets.Add(MakePlantAt(FVector(0.0, 900.0, 0.0)));
+	Rabbit.RecordFailedTarget(Second, 0.1);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Of two failed targets, a little better is not enough to change during a walk"), Rabbit.TargetSelections[0].TargetHandle == Second && GetHeldTarget(Rabbit, 0) == First);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_ANewTargetInItsSlotDidNotFail, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.ANewTargetInItsSlotDidNotFail", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_ANewTargetInItsSlotDidNotFail::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Failed = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+	Targets.Remove(Failed);
+	const FEcoTargetHandle Regrown = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	const TArray<FEcoFailedTarget> FailedTargets{ { .TargetHandle = Failed } };
+
+	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), FVector::ZeroVector, *Legs, TestRange,
+		[](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; }, FailedTargets);
+	TestTrue(TEXT("A new target in the failed one's slot is as good as any"), Regrown.Index == Failed.Index && Selection.TargetHandle == Regrown && !Selection.bFailedRecently);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AnAbortIsNoFailure, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AnAbortIsNoFailure", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_AnAbortIsNoFailure::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	EcoPlanExecution::Abort(Rabbit, 0.2, nullptr);
+	TestTrue(TEXT("The target of an aborted action did not fail"), Calls.LastEnd == EEcoActionEnd::Aborted && Calls.Ends == 1 && Rabbit.FailedTargets.IsEmpty());
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsForgottenAfterDiscouragementSeconds", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds::RunTest(const FString& Parameters)
