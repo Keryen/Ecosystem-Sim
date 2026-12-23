@@ -69,11 +69,10 @@ const FEcoTarget* FEcoTargetList::Find(const FEcoTargetHandle& Handle) const
 	return Slot.bInUse && Slot.Generation == Handle.Generation ? &Slot.Target : nullptr;
 }
 
-TOptional<double> FEcoTargetList::Measure(const FEcoTargetHandle& Handle, const IEcoLocomotion& Locomotion) const
+TOptional<double> FEcoTargetList::Measure(const FEcoTargetHandle& Handle, const FVector& From) const
 {
 	const FEcoTarget* const Target = Find(Handle);
-	const TOptional<FVector> From = Locomotion.GetLocation();
-	return Target && From.IsSet() ? FVector::Dist(*From, Target->Location) : TOptional<double>();
+	return Target ? FVector::Dist(From, Target->Location) : TOptional<double>();
 }
 
 int32 FEcoTargetList::Num() const
@@ -81,7 +80,7 @@ int32 FEcoTargetList::Num() const
 	return Slots.Num() - FreeSlots.Num();
 }
 
-FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority) const
+FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority) const
 {
 	// For warnings: the actor a locomotion component is on, or the locomotion object itself.
 	const auto CreatureName = [&Locomotion]()
@@ -96,12 +95,6 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind };
-	}
-
-	const TOptional<FVector> From = Locomotion.GetLocation();
-	if (!From.IsSet())
-	{
-		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
 	}
 
 	// The candidates in slot order, copied with their priorities, so the reach tests below read nothing from the slots.
@@ -127,7 +120,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, I
 		}
 
 		++OfKind;
-		const double Distance = FVector::Dist(*From, Slot.Target.Location);
+		const double Distance = FVector::Dist(From, Slot.Target.Location);
 		if (Distance < SenseRange)
 		{
 			const float Priority = GetPriority({ .Index = Index, .Generation = Slot.Generation }, Slot.Target, Distance);

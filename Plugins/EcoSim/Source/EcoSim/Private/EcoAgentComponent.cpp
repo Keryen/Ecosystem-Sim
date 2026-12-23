@@ -26,7 +26,7 @@ void UEcoAgentComponent::BeginPlay()
 	{
 		// Both looked for only here, as finding a component is too slow for every use of it.
 		const AActor* const Owner = GetOwner();
-		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups, StartingFacts, SenseRange }, Owner->FindComponentByInterface<IEcoLocomotion>(), UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Owner));
+		AgentHandle = Simulation->AddAgent({ Needs, Goals, GoalSelection, Actions, ExclusiveFactGroups, StartingFacts, SenseRange }, Owner->FindComponentByInterface<IEcoLocomotion>(), UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Owner), Owner);
 	}
 }
 

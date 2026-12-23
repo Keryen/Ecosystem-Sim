@@ -219,37 +219,6 @@ bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LocationIsAtTheFeet, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LocationIsAtTheFeet", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_LocationIsAtTheFeet::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World, FarAway);
-	const ACharacter* const Rabbit = CastChecked<ACharacter>(Legs->GetOwner());
-
-	const TOptional<FVector> Location = Legs->GetLocation();
-	if (TestTrue(TEXT("A creature has a location"), Location.IsSet()))
-	{
-		const FVector Feet = Rabbit->GetActorLocation() - FVector(0.0, 0.0, Rabbit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-		TestEqual(TEXT("A Character's is at its feet, where its moves start, not its capsule's centre"), *Location, Feet);
-	}
-
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LocationOfANonPawnIsUnset, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LocationOfANonPawnIsUnset", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_LocationOfANonPawnIsUnset::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	AActor* const Rock = TestWorld.World->SpawnActor<AActor>(FarAway, FRotator::ZeroRotator);
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rock);
-	Legs->RegisterComponent();
-
-	TestFalse(TEXT("On an actor that is not a pawn, the locomotion has no location"), Legs->GetLocation().IsSet());
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.ReachTestWithoutAIControllerCannotTell", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell::RunTest(const FString& Parameters)
@@ -258,8 +227,6 @@ bool FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell::RunTest(c
 	APawn* const Statue = TestWorld.World->SpawnActor<APawn>(FarAway, FRotator::ZeroRotator);
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
 	Legs->RegisterComponent();
-
-	TestTrue(TEXT("A pawn with no AI controller still has a location"), Legs->GetLocation().IsSet());
 
 	// Warned once, shared with moves and point queries.
 	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);

@@ -3,6 +3,9 @@
 #include "EcoAgentState.h"
 #include "Containers/UnrealString.h"
 #include "EcoSimLog.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "Templates/Casts.h"
 #include "UObject/UObjectGlobals.h"
 
 void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
@@ -71,5 +74,14 @@ void FEcoAgentState::UpdateArrivalFacts()
 	{
 		const bool bIsThere = TargetSelections.IsValidIndex(Arrival.TargetKinds) && TargetSelections[Arrival.TargetKinds].bIsAtTarget;
 		Planning.Facts.Set(Arrival.Fact, bIsThere);
+	}
+}
+
+void FEcoAgentState::UpdateLocation()
+{
+	if (const AActor* const ShownBy = Actor.Get())
+	{
+		const APawn* const Pawn = Cast<APawn>(ShownBy);
+		Location = Pawn ? Pawn->GetNavAgentLocation() : ShownBy->GetActorLocation();
 	}
 }

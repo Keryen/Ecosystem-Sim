@@ -48,12 +48,12 @@ struct ECOSIM_API FEcoTarget
 };
 
 /**
- * Why a creature chose no target of a kind, as the debugger shows it;
- * when its locomotion could not test any target, its own reason is used.
+ * Why an agent chose no target of a kind, as the debugger shows it. An agent with no locomotion gives
+ * EcoMoveFailure::NoLocomotion, and one whose locomotion could not test any target gives the locomotion's own reason.
  */
 namespace EcoTargetFailure
 {
-	/** The creature's locomotion cannot say where the creature stands. */
+	/** The agent has no location: no actor shows it, and nothing set where it is. */
 	ECOSIM_API extern const FName NoLocation;
 
 	/** The world has no target of the kinds asked for: none placed, or their target components name other kinds. */
@@ -75,7 +75,10 @@ enum class EEcoTargetSelectionOutcome : uint8
 	/** A target was chosen. */
 	Chosen,
 
-	/** The creature's locomotion cannot say where it stands. */
+	/** The agent has no locomotion, so it can reach no target. */
+	NoLocomotion,
+
+	/** The agent has no location to measure from. */
 	NoLocation,
 
 	/** The world has no target of the kinds asked for. */
@@ -161,10 +164,10 @@ struct ECOSIM_API FEcoTargetList
 	const FEcoTarget* Find(const FEcoTargetHandle& Handle) const;
 
 	/**
-	 * The distance in centimetres from where Locomotion says the agent stands to the target, measured in 3D
-	 * as Select measures it, at any range; unset if the target no longer exists or Locomotion cannot say.
+	 * The distance in centimetres from From to the target, measured in 3D as Select measures it, at any range;
+	 * unset if the target no longer exists.
 	 */
-	TOptional<double> Measure(const FEcoTargetHandle& Handle, const IEcoLocomotion& Locomotion) const;
+	TOptional<double> Measure(const FEcoTargetHandle& Handle, const FVector& From) const;
 
 	/** Number of targets in the list. */
 	int32 Num() const;
@@ -174,8 +177,8 @@ struct ECOSIM_API FEcoTargetList
 
 	/**
 	 * Chooses the target GetPriority ranks highest among those whose kind is one of Kinds or under one of them,
-	 * closer than SenseRange (measured in 3D, not flat) to where Locomotion says the creature stands,
-	 * that Locomotion can reach. Equal priorities go to the nearest, and equal distances to the lower slot,
+	 * closer than SenseRange (measured in 3D, not flat) to From, where the agent stands, that Locomotion can reach.
+	 * Equal priorities go to the nearest, and equal distances to the lower slot,
 	 * so the same state gives the same choice; without GetPriority the nearest is chosen.
 	 * Reachability is tested highest priority first, until a target is reachable or Locomotion cannot tell for any.
 	 * GetPriority must not add or remove targets. A new target only: keeping a plan's current target
@@ -183,7 +186,7 @@ struct ECOSIM_API FEcoTargetList
 	 * of Unreachable or CannotTell without a reason is refused with a warning and an ensure; the answer still counts,
 	 * with MissingReason as its reason. Locomotion is not const, as its reach test can warn about its setup.
 	 */
-	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, IEcoLocomotion& Locomotion, const float SenseRange,
+	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange,
 		const FGetPriority GetPriority = [](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; }) const;
 
 private:

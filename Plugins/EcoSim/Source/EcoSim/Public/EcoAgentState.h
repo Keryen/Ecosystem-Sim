@@ -13,11 +13,14 @@
 #include "EcoPlanExecution.h"
 #include "GameplayTagContainer.h"
 #include "Locomotion/EcoLocomotion.h"
+#include "Math/Vector.h"
+#include "Misc/Optional.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Targets/EcoTargetList.h"
 #include "UObject/WeakInterfacePtr.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 
+class AActor;
 class FReferenceCollector;
 class UAbilitySystemComponent;
 
@@ -90,6 +93,12 @@ struct ECOSIM_API FEcoAgentState
 	void UpdateArrivalFacts();
 
 	/**
+	 * Sets Location to where Actor stands: a pawn's nav agent location (a Character's feet, another pawn's pivot
+	 * lowered by its Base Eye Height), any other actor's own location. With no actor, Location stays as it is.
+	 */
+	void UpdateLocation();
+
+	/**
 	 * Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them.
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
@@ -117,6 +126,15 @@ struct ECOSIM_API FEcoAgentState
 
 	/** Simulation time of the next goal re-score. */
 	double NextEvaluationTime = 0.0;
+
+	/** The actor that shows the agent; unset or gone for an agent with no actor. Weak, like Locomotion. */
+	TWeakObjectPtr<const AActor> Actor;
+
+	/**
+	 * Where the agent stands on the ground, as of its last update; unset if it never had an actor and nothing set it.
+	 * It outlives the actor, so an agent that is not shown is still somewhere.
+	 */
+	TOptional<FVector> Location;
 
 	/**
 	 * What moves the creature, a component on its actor;

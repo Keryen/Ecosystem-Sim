@@ -138,6 +138,7 @@ namespace
 			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
 		case EEcoTargetSelectionOutcome::CannotTell:
 			return FString::Printf(TEXT("CannotTell, %s"), *Reason);
+		case EEcoTargetSelectionOutcome::NoLocomotion:
 		case EEcoTargetSelectionOutcome::NoLocation:
 		case EEcoTargetSelectionOutcome::NoneOfKind:
 			break;

@@ -68,12 +68,6 @@ public:
 		return Next;
 	}
 
-	/** The location the test set. */
-	virtual TOptional<FVector> GetLocation() const override
-	{
-		return Location;
-	}
-
 	/** Records Point and gives the answer the test set for it in ReachAnswers; Reachable for any other point. */
 	virtual FEcoReachTest CanReach(const FVector& Point) override
 	{
@@ -121,7 +115,7 @@ public:
 	/** Every radius the point query was asked with, oldest first. */
 	TArray<float> PointRadii;
 
-	/** Where the creature stands; unset gives no location. */
+	/** Where the agent stands, for IsAt; unset is at no point. Tests set the state's own Location with it. */
 	TOptional<FVector> Location;
 
 	/** How close to a point counts as being there, in centimetres. */

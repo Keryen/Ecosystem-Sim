@@ -1,11 +1,14 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "Components/CapsuleComponent.h"
+#include "Components/SceneComponent.h"
 #include "EcoAgentState.h"
 #include "EcoAgentStore.h"
 #include "EcoAgentUpdate.h"
 #include "EcoPlanTypes.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
+#include "GameFramework/Character.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Tests/EnsureScope.h"
@@ -838,6 +841,54 @@ bool FEcoAgentUpdateTest_StillInCallAtSecondApplyIsKeptAgain::RunTest(const FStr
 
 	TickStore(Store, Scratch, 2);
 	TestEqual(TEXT("The next loop frees the fox"), Store.Add(FEcoAgentDefinitions(), 0.3).Index, Fox.Index);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt, EcoSimTests::FTestBase, "EcoSim.Agents.Location.FollowsItsActorAndOutlivesIt", EcoSimTests::TestFlags)
+
+bool FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	ACharacter* const Body = TestWorld.World->SpawnActor<ACharacter>(FVector(100.0, 200.0, 300.0), FRotator::ZeroRotator);
+	const FVector ToFeet(0.0, 0.0, -Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	FEcoAgentState Rabbit;
+	Rabbit.Actor = Body;
+	FEcoPlanScratch Scratch;
+	const auto LocationAfterUpdate = [&](const double Now)
+	{
+		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, FrameDelta, nullptr, nullptr);
+		return Rabbit.Location.Get(FVector::ZeroVector);
+	};
+
+	TestEqual(TEXT("A Character's is at its feet, where its moves start, not its capsule's centre"), LocationAfterUpdate(0.0), Body->GetActorLocation() + ToFeet);
+	Body->SetActorLocation(FVector(-400.0, 0.0, 300.0));
+	const FVector Last = Body->GetActorLocation() + ToFeet;
+	TestEqual(TEXT("Each update takes it again"), LocationAfterUpdate(0.1), Last);
+
+	Body->Destroy();
+	TestEqual(TEXT("With the actor gone, the agent stays where it was"), LocationAfterUpdate(0.2), Last);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentLocationTest_AnActorThatIsNoPawnGivesItsOwn, EcoSimTests::FTestBase, "EcoSim.Agents.Location.AnActorThatIsNoPawnGivesItsOwn", EcoSimTests::TestFlags)
+
+bool FEcoAgentLocationTest_AnActorThatIsNoPawnGivesItsOwn::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const FVector Place(100.0, 200.0, 300.0);
+	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
+	Body->SetRootComponent(NewObject<USceneComponent>(Body));
+	Body->SetActorLocation(Place);
+
+	FEcoAgentStore Store;
+	const FEcoAgentHandle Added = Store.Add({}, 0.0, nullptr, nullptr, Body);
+	FEcoAgentHandle AddedInHold;
+	Store.HoldChanges([&Store, &AddedInHold, Body] { AddedInHold = Store.Add({}, 0.0, nullptr, nullptr, Body); });
+	const FEcoAgentHandle WithNoActor = Store.Add({}, 0.0);
+
+	TestEqual(TEXT("An added agent has its actor's location at once"), Store.Find(Added)->Location.Get(FVector::ZeroVector), Place);
+	TestEqual(TEXT("Also when its add waited"), Store.Find(AddedInHold)->Location.Get(FVector::ZeroVector), Place);
+	TestFalse(TEXT("One with no actor has none until something sets it"), Store.Find(WithNoActor)->Location.IsSet());
 	return true;
 }
 

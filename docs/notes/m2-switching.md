@@ -20,7 +20,7 @@ Settled by Enrique on 2026-12-23 (his own design on point 2, Claude's leans on t
 
 ## Pieces
 
-- M2.5.3.1 Switching: M2.5.3.1.1 Target priority (the function, and selection by it); M2.5.3.1.2 the switch (points 1, 3 and 4).
+- M2.5.3.1 Switching: M2.5.3.1.1 Target priority (the function, and selection by it); M2.5.3.1.2 the switch (points 1, 3 and 4); M2.5.3.1.3 Agent location (below).
 - M2.5.3.2 Failed targets (point 5).
 - M2.5.3.3 Debug view: the last switch, with both priorities; how a chosen target was ranked.
 - M2.5.3.4 Guides.
@@ -35,4 +35,13 @@ Review of M2.5.3.1.1 (piece-reviewer, high, 2026-12-23): one bug, fixed: an acti
 - Question 1, whose priorities rank a set: every action's of the set, also those of other goals, as built.
 - Question 2, a better but farther target makes its own walk cost more, so a set can lose to another set: accepted and explained in the guide (M2.5.3.4); looked at again in M2.5.4.
 - Question 3, the walk's priority kept growing down to 1 cm: now the designer's curve (point 2).
-- Question 4 (Enrique, 2026-12-23, open): whether the agent's location should come from the locomotion, as since 2026-12-14, or from the actor or the agent's own state.
+- Question 4 (Enrique, 2026-12-23), whether the agent's location should come from the locomotion, as since 2026-12-14: no, from the agent's own state (M2.5.3.1.3).
+
+## M2.5.3.1.3 Agent location
+
+- What: `FEcoAgentState` holds the agent's `Location` and a weak `Actor`, the one that shows it. `UpdateLocation` copies where the actor stands when there is one: a pawn's nav agent location (`APawn::GetNavAgentLocation`, a Character's feet), another actor's own location. With no actor the stored location stays.
+- Why: an agent off-screen has no pawn but is still somewhere, and measuring a target has nothing to do with how the agent moves (Enrique). It is also what the architecture says: ecological state lives in plain structs, and actors are views onto it.
+- When: once when the agent is added, then once per update after the running action's tick, before targets are selected, so a selection measures from where the agent is now.
+- The locomotion keeps what depends on how the agent moves: moving, whether it can reach a place, whether it already stands there, a random reachable point.
+- `Select` and `Measure` take the location. An agent with no locomotion gets its own outcome, `NoLocomotion`, instead of `NoLocation`; not `CannotTell`, which is retried at every update.
+- Others: `GetActorLocation` for every actor (a Character's capsule centre, not its feet); reading the pawn at each use, which gives nothing off-screen; leaving it on the locomotion, where a second kind of locomotion must write it again.

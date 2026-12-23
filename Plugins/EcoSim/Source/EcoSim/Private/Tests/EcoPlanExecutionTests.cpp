@@ -539,7 +539,7 @@ bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& 
 	EcoPlanExecution::UpdatePlan(NothingSelected, Scratch, 0.0, nullptr);
 	TestEqual(TEXT("Before any selection, the action that needs a plant is left out, so the costlier forage is planned"), NothingSelected.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
 
-	for (const EEcoTargetSelectionOutcome Outcome : { EEcoTargetSelectionOutcome::NoLocation, EEcoTargetSelectionOutcome::NoneOfKind,
+	for (const EEcoTargetSelectionOutcome Outcome : { EEcoTargetSelectionOutcome::NoLocomotion, EEcoTargetSelectionOutcome::NoLocation, EEcoTargetSelectionOutcome::NoneOfKind,
 		EEcoTargetSelectionOutcome::NoneInRange, EEcoTargetSelectionOutcome::NoneReachable, EEcoTargetSelectionOutcome::CannotTell })
 	{
 		FEcoAgentState NoneChosen = MakeRabbit();

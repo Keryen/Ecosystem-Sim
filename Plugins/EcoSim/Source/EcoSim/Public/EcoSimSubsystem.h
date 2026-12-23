@@ -26,8 +26,10 @@ public:
 	 * until the next tick or RemoveAgent after that call returns; its handle finds nothing until then.
 	 * Locomotion is what moves the creature, a component on its actor; a creature that never moves has none.
 	 * ASC is its actor's Ability System Component, which its actions apply effects to; none if it uses no GAS.
+	 * Actor is the one that shows the agent, whose location the agent takes at each update; without one, the location
+	 * is what the caller sets in the agent's state, and an agent with none selects no targets.
 	 */
-	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr);
+	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr, const AActor* const Actor = nullptr);
 
 	/**
 	 * Removes the creature, first ending its running action as aborted so the action can release what it holds.

@@ -65,10 +65,20 @@ namespace
 				return AskTargetPriority({ .State = State, .Target = Target, .TargetHandle = Handle, .Distance = Distance, .Simulation = Simulation, .Now = Now }, Index);
 			};
 
-			// With no locomotion the creature cannot say where it stands, as a locomotion that cannot would say.
-			const FEcoTargetSelection Selection = Locomotion
-				? Targets.Select(Kinds[Index], *Locomotion, State.Definitions.SenseRange, GetPriority)
-				: FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
+			FEcoTargetSelection Selection;
+			if (!Locomotion)
+			{
+				Selection = { .Outcome = EEcoTargetSelectionOutcome::NoLocomotion, .FailureReason = EcoMoveFailure::NoLocomotion };
+			}
+			else if (!State.Location.IsSet())
+			{
+				Selection = { .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
+			}
+			else
+			{
+				Selection = Targets.Select(Kinds[Index], *State.Location, *Locomotion, State.Definitions.SenseRange, GetPriority);
+			}
+
 			bChanged |= Selection.Outcome != State.TargetSelections[Index].Outcome;
 			State.TargetSelections[Index] = Selection;
 		}
@@ -77,11 +87,13 @@ namespace
 		return bChanged;
 	}
 
-	/** How good the target at Handle is now for the set of target kinds at Set; 0 if it no longer exists. */
+	/**
+	 * How good the target at Handle is now for the set of target kinds at Set; 0 if it no longer exists.
+	 * The agent must have a location, as one that just selected a target has.
+	 */
 	float AskHeldTargetPriority(const FEcoAgentState& State, const FEcoTargetHandle& Handle, const int32 Set, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
-		const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-		const TOptional<double> Distance = Locomotion ? Targets.Measure(Handle, *Locomotion) : TOptional<double>();
+		const TOptional<double> Distance = Targets.Measure(Handle, *State.Location);
 		return Distance.IsSet()
 			? AskTargetPriority({ .State = State, .Target = *Targets.Find(Handle), .TargetHandle = Handle, .Distance = *Distance, .Simulation = Simulation, .Now = Now }, Set)
 			: 0.f;
@@ -156,6 +168,9 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 	}
 
 	EcoPlanExecution::Tick(State, Now, DeltaSeconds, Simulation, Targets);
+
+	// After the action, which may have moved the agent, so targets are measured from where it is now.
+	State.UpdateLocation();
 
 	// While retrying, every kind is selected again at each update,
 	// and a changed outcome re-scores now, reusing this selection.

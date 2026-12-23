@@ -7,6 +7,7 @@
 #include "EcoAgentState.h"
 #include "Templates/Function.h"
 
+class AActor;
 class FReferenceCollector;
 class UAbilitySystemComponent;
 
@@ -28,8 +29,9 @@ struct ECOSIM_API FEcoAgentStore
 	 * removed inside one of its own action calls waits to be freed (see Remove), until a hold frees it. Locomotion
 	 * is what moves the creature and ASC its actor's Ability System Component, both kept in its state,
 	 * also when the add waits; a creature that never moves has no Locomotion, and one that uses no GAS no ASC.
+	 * Actor is the one that shows the agent, which gives it its location; none leaves the location unset.
 	 */
-	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr);
+	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr, const AActor* const Actor = nullptr);
 
 	/**
 	 * Removes the creature; true if this call removed it. While changes are held it is no longer found,
@@ -111,12 +113,15 @@ private:
 		/** Its actor's Ability System Component, if any. */
 		TWeakObjectPtr<UAbilitySystemComponent> ASC;
 
+		/** The actor that shows it, if any. */
+		TWeakObjectPtr<const AActor> Actor;
+
 		/** True if it was removed while its add waited, so it is never created. */
 		bool bCancelled = false;
 	};
 
 	/** Puts a creature in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
-	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC);
+	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC, const TWeakObjectPtr<const AActor>& Actor);
 
 	/** Empties a creature's slot, invalidates its handles and makes it free. */
 	void Vacate(const int32 Index);

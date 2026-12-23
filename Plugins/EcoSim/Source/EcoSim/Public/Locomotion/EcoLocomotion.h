@@ -133,11 +133,6 @@ public:
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
 
 	/**
-	 * Where the creature stands on the ground, the point its moves start from; unset when the locomotion cannot say.
-	 */
-	virtual TOptional<FVector> GetLocation() const = 0;
-
-	/**
 	 * Whether a path takes the creature from where it stands to Location, not how long it is. A cheap answer, so a move
 	 * to a point found reachable may still fail; see the locomotion. Unreachable comes with this point's reason;
 	 * CannotTell with the reason no point can be tested now, so a caller testing several points can stop at the first;

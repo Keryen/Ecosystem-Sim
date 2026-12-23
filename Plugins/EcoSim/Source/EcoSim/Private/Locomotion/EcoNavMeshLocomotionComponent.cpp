@@ -213,14 +213,6 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	return FEcoReachablePoint{ .FailureReason = EcoMoveFailure::NoReachablePoint };
 }
 
-TOptional<FVector> UEcoNavMeshLocomotionComponent::GetLocation() const
-{
-	// The pawn's own, as everywhere in this locomotion: the controller's reads (0,0,0) without a pawn,
-	// and while it possesses one, until it sets it (AController::OnPossess calls PossessedBy before SetPawn).
-	const APawn* const Pawn = Cast<APawn>(GetOwner());
-	return Pawn ? Pawn->GetNavAgentLocation() : TOptional<FVector>();
-}
-
 FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 {
 	const APawn* const Pawn = Cast<APawn>(GetOwner());

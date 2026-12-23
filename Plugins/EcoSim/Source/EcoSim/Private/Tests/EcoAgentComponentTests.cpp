@@ -190,6 +190,7 @@ bool FEcoAgentComponentTest_FindsCreatureLocomotion::RunTest(const FString& Para
 	{
 		TestTrue(TEXT("A creature moves with the locomotion component on its actor"), RabbitState->Locomotion.Get() == Legs);
 		TestNull(TEXT("One with none has no locomotion"), PlantState->Locomotion.Get());
+		TestTrue(TEXT("Each agent takes its location from the actor its component is on"), RabbitState->Actor.Get() == Rabbit && PlantState->Actor.Get() == Plant);
 	}
 	return true;
 }

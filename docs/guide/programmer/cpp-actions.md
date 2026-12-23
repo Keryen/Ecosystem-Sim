@@ -136,7 +136,9 @@ An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (
 - **`Stop(Id)`** stops the move if it is still the running one. Call it in `End`, however the action ended: it ignores a move that has already ended, and a default id from an action that never ordered one.
 - **`FindRandomReachablePoint(Radius)`** returns a point the creature can walk to, or the reason there is none.
 - **`IsAt(Location)`** says whether the creature already stands there: a move with the default acceptance radius would arrive without a step. It is false when the locomotion cannot tell.
-- **`GetLocation()`** and **`CanReach(Location)`** say where the creature stands and whether a path takes it to a point. EcoSim asks both when it chooses targets.
+- **`CanReach(Location)`** says whether a path takes the creature to a point. EcoSim asks it when it chooses targets.
+
+Where the creature stands is not the locomotion's to say: read `Context.State.Location`, which EcoSim takes from the creature's actor once per update, after the running action's `Tick` (a Character's feet). It has no value for a creature that never had an actor, unless your code set it.
 
 Go Home walks to a point set on the action, `Burrow`, and keeps the move's id in its instance data (an `FEcoMoveId MoveId`, see [Per-creature data](#per-creature-data)):
 
@@ -291,7 +293,6 @@ A locomotion moves creatures some other way: flying, swimming, a crowd system. I
 - **`EndPlay`** fails a running move with `Interrupted` and halts the creature, since nobody tracks the move any more.
 - **`GetLatestMove`** returns `Tracker.GetLatest()`. The debug view reads it.
 - **`FindRandomReachablePoint`** must never return a point the creature would reach without a step. Actions such as Wander count every arrival as progress: a move that arrives where the creature stands resets their failure count, so the creature would stand still forever with nothing failing. Return no point instead, with `NoReachablePoint` or a reason of your own.
-- **`GetLocation`** returns where the creature stands on the ground, the point its moves start from (the NavMesh locomotion gives a Character's feet). Return no location when you cannot say.
 - **`CanReach`** answers whether a path takes the creature to a point, not how long it is. Return `Unreachable` with the point's reason (`NoPath`, or one of your own), and `CannotTell` with your reason when no point can be tested now (a setup problem, a creature standing where no path can start), so the caller stops at the first instead of testing every point. Both need a reason; an answer without one is refused with a warning and an ensure, and the debug view shows `MissingReason`. Keep it cheap: a caller may test several points in a row. Never add or remove targets from it: target selection calls it while going through them.
 - **`IsAt`** answers whether a move to a point with your default arrival would arrive without a step. Use the same test as your `MoveTo`: if they disagree, a creature that has arrived reads as not there and walks again. Return false when you cannot tell, without a warning.
 - **Reasons of your own** go in a namespace of `FName`s, as `EcoNavMeshFailure` does, with a comment that tells designers what to check: the debug view shows the name, and the guide's [Why a move fails](../designer/movement.md#why-a-move-fails) covers only the built-in ones. Actions fail at once on reasons they don't know.
@@ -316,7 +317,7 @@ The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the ful
   Agent->Actions = RabbitActions;
   Agent->RegisterComponent(); // Adds the creature now, or when Rabbit begins play if it has not yet
   ```
-- **Adding a creature without the component.** `AddAgent(Definitions, Locomotion, ASC)` takes an `FEcoAgentDefinitions` (`EcoAgentState.h`) with the same fields as the component's properties, and optionally what moves the creature and its Ability System Component. Your code then owns the creature: call `RemoveAgent` when its actor goes, or it lives on without one. The debug view finds creatures through the Eco Agent component, so it cannot show this one.
+- **Adding a creature without the component.** `AddAgent(Definitions, Locomotion, ASC, Actor)` takes an `FEcoAgentDefinitions` (`EcoAgentState.h`) with the same fields as the component's properties, and optionally what moves the creature, its Ability System Component and the actor that shows it. The creature takes its location from that actor at each update, and keeps the last one when the actor goes. With no actor, set `Location` in the state `FindAgent` returns; with neither, it chooses no targets (**NoLocation**). Your code then owns the creature: call `RemoveAgent` when its actor goes, or it lives on without one. The debug view finds creatures through the Eco Agent component, so it cannot show this one.
 - **When it exists.** `AddAgent` called from an action returns the new creature's handle at once, but the creature exists, and `FindAgent` finds it, only once the subsystem's update for this frame ends. The one exception is an `End` run by a `RemoveAgent` called outside the update: a creature it adds exists once that removal returns.
 - **Giving it actions.** `Actions`, on the component and in the definitions, holds a copy of each action. Name the action's type in `Make`; without it, `Make(Graze)` can copy only the `FEcoAction` part, and the creature gets an action that does nothing:
 

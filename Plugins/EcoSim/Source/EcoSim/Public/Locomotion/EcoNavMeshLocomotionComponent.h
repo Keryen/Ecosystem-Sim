@@ -69,12 +69,6 @@ public:
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override;
 
 	/**
-	 * The pawn's own nav agent location: a Character's feet,
-	 * another pawn's pivot lowered by its Base Eye Height; unset on an actor that is not a pawn.
-	 */
-	virtual TOptional<FVector> GetLocation() const override;
-
-	/**
 	 * Tests a path on the NavMesh and with the filter the controller's moves use.
 	 * With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters,
 	 * which is cheaper but skips the node budget a move's search has, so a move may still fail NoPath;
