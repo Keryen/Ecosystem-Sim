@@ -4,7 +4,6 @@
 #include "EcoTestLocomotion.h"
 #include "EcoTestNavigation.h"
 #include "GameFramework/Character.h"
-#include "GameFramework/CharacterMovementComponent.h"
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -863,9 +862,6 @@ bool FEcoNavMeshWorldTest_IsAtAgreesWithANewOrder::RunTest(const FString& Parame
 			for (const double Distance : { 0.0, 45.0, 55.0, 80.0, 95.0, 400.0 })
 			{
 				const FVector Point(Distance, 0.0, Height);
-
-				// Asked before the move, as the place a move arrived at counts without being measured.
-				const bool bIsAt = Legs->IsAt(Point);
 				const FEcoMoveId Id = MoveToPoint(*Legs, Point);
 				const bool bArrivesAtOnce = Legs->GetStatus(Id).State == EEcoMoveState::Arrived;
 				Legs->Stop(Id);
@@ -873,7 +869,7 @@ bool FEcoNavMeshWorldTest_IsAtAgreesWithANewOrder::RunTest(const FString& Parame
 				const bool bExpected = Height < 250.0 && Distance <= (bUseAgentRadius ? 50.0 + ReachRadius : 50.0);
 				const FString Case = FString::Printf(TEXT("%.0f cm away, %.0f cm up, agent radius %s"), Distance, Height, bUseAgentRadius ? TEXT("on") : TEXT("off"));
 				TestEqual(*FString::Printf(TEXT("A move ends without a step only within its arrival: %s"), *Case), bArrivesAtOnce, bExpected);
-				TestEqual(*FString::Printf(TEXT("IsAt says the same: %s"), *Case), bIsAt, bExpected);
+				TestEqual(*FString::Printf(TEXT("IsAt says the same: %s"), *Case), Legs->IsAt(Point), bExpected);
 			}
 		}
 	}
@@ -924,109 +920,6 @@ bool FEcoNavMeshWorldTest_IsNotAtAPlaceFarBelow::RunTest(const FString& Paramete
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 200.0));
 
 	TestFalse(TEXT("A creature well above a place is not at it, though no distance away measured flat"), Legs->IsAt(FVector::ZeroVector));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsAtWhereverAMoveArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsAtWhereverAMoveArrives", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_IsAtWhereverAMoveArrives::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
-
-	// The patch starts about 2 m along x. The engine ends a walk within reach of the last path point before the goal
-	// when the two are close: here the patch's border, or, for the creature that may not enter it, the end of the path.
-	for (const TSubclassOf<AAIController> ControllerClass : { TSubclassOf<AAIController>(AAIController::StaticClass()), TSubclassOf<AAIController>(AEcoTestObstacleAvoidingController::StaticClass()) })
-	{
-		const FString Creature = GetNameSafe(ControllerClass);
-		int32 ShortOfReach = 0;
-		for (const double X : { 200.0, 215.0, 230.0, 245.0 })
-		{
-			UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(-200.0, 0.0), ControllerClass);
-			const FVector Place(X, 0.0, 0.0);
-			const FEcoMoveId Id = MoveToPoint(*Legs, Place);
-			NavWorld.TickUntil(Ended(*Legs, Id), 10.0);
-			if (Legs->GetStatus(Id).State == EEcoMoveState::Arrived)
-			{
-				const double Distance = FVector::Dist2D(Where(*Legs->GetOwner()), Place);
-				ShortOfReach += Distance > 50.0 + ReachRadius ? 1 : 0;
-				TestTrue(*FString::Printf(TEXT("%s, whose move to x %.0f arrived %.0f cm from it, is there"), *Creature, X, Distance), Legs->IsAt(Place));
-				TestFalse(TEXT("But not at a place beyond, where no move of its arrived"), Legs->IsAt(Place + FVector(100.0, 0.0, 0.0)));
-
-				NavWorld.TickFor(0.5);
-				TestTrue(TEXT("It still is at rest"), Legs->IsAt(Place));
-
-				const FVector AtRest = Legs->GetOwner()->GetActorLocation();
-				Legs->GetOwner()->SetActorLocation(AtRest - FVector(40.0, 0.0, 0.0));
-				TestTrue(TEXT("Nudged by less than 50 cm, it still is"), Legs->IsAt(Place));
-				Legs->GetOwner()->SetActorLocation(AtRest - FVector(65.0, 0.0, 0.0));
-				TestFalse(TEXT("Pushed farther than that and out of reach, it is not"), Legs->IsAt(Place));
-				Legs->GetOwner()->SetActorLocation(StandingAt(-200.0, 0.0));
-				TestFalse(TEXT("No longer once it is somewhere else"), Legs->IsAt(Place));
-			}
-
-			Legs->GetOwner()->Destroy();
-		}
-
-		TestTrue(*FString::Printf(TEXT("%s ended some of these moves farther than its reach, or this shows nothing"), *Creature), ShortOfReach > 0);
-	}
-
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsAtAfterAMoveWithItsOwnRadius, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsAtAfterAMoveWithItsOwnRadius", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_IsAtAfterAMoveWithItsOwnRadius::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	FEcoMoveRequest KeepAway;
-	KeepAway.Location = FVector(1000.0, 0.0, 0.0);
-	KeepAway.AcceptanceRadius = 400.f;
-
-	const FEcoMoveId Id = Legs->MoveTo(KeepAway);
-	NavWorld.TickUntil(Ended(*Legs, Id), 10.0);
-	TestTrue(TEXT("The move arrives at its own radius"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("The creature is where its move was sent, however close that move had to get"), Legs->IsAt(KeepAway.Location));
-
-	// Ordered from where it already is within that radius, the move ends inside MoveTo.
-	KeepAway.Location = FVector(990.0, 0.0, 0.0);
-	TestFalse(TEXT("Not at a place it was never sent to"), Legs->IsAt(KeepAway.Location));
-	TestTrue(TEXT("A move there arrives without a step"), Legs->GetStatus(Legs->MoveTo(KeepAway)).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("Then it is there too"), Legs->IsAt(KeepAway.Location));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsNotAtAPlaceItsMoveFailedToReach, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsNotAtAPlaceItsMoveFailedToReach", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_IsNotAtAPlaceItsMoveFailedToReach::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	Legs->GetOwner()->FindComponentByClass<UCharacterMovementComponent>()->MaxWalkSpeed = 0.f;
-
-	const FVector Place(600.0, 0.0, 0.0);
-	const FEcoMoveId Id = MoveToPoint(*Legs, Place);
-	TestTrue(TEXT("The move of a creature that cannot walk ends"), NavWorld.TickUntil(Ended(*Legs, Id), 15.0));
-	TestEqual(TEXT("As stuck"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Stuck);
-	TestFalse(TEXT("Where a move failed is not where it was sent"), Legs->IsAt(Place));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_IsAtAfterAMoveToAnActor, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.IsAtAfterAMoveToAnActor", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_IsAtAfterAMoveToAnActor::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	AStaticMeshActor* const Carrot = NavWorld.TestWorld.World->SpawnActor<AStaticMeshActor>(FVector(600.0, 0.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest ToCarrot;
-	ToCarrot.SetTargetActor(Carrot);
-
-	const FEcoMoveId Id = Legs->MoveTo(ToCarrot);
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("It is where the actor stands"), Legs->IsAt(Carrot->GetActorLocation()));
-	TestFalse(TEXT("A move to an actor names no location, so none is remembered, the world's origin included"), Legs->IsAt(FVector::ZeroVector));
 	return true;
 }
 

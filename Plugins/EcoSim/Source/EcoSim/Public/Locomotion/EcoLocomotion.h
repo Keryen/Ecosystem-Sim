@@ -148,8 +148,7 @@ public:
 
 	/**
 	 * Whether the creature already stands at Location: a move there with the locomotion's default arrival would arrive
-	 * without a step, or its last move was there and arrived, and it has not left since. True as soon as a move there
-	 * arrives, however close it ended, or the creature is sent to the same place again and again.
+	 * without a step.
 	 * False when the locomotion cannot tell, without a warning.
 	 */
 	virtual bool IsAt(const FVector& Location) const = 0;

@@ -69,7 +69,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		AcceptanceRadius = 0.f;
 	}
 
-	const TOptional<FVector> Destination = Request.HasTargetActor() ? TOptional<FVector>() : Request.Location;
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
@@ -77,7 +76,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	{
 	case EPathFollowingRequestResult::AlreadyAtGoal:
 		Tracker.Arrive(Id);
-		LastArrival = FArrival{ .Destination = Destination, .StoppedAt = Pawn->GetNavAgentLocation() };
 		break;
 	case EPathFollowingRequestResult::RequestSuccessful:
 		// The request can end inside MoveTo after its id was stored, on a path update or a custom nav link starting its
@@ -90,7 +88,6 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 			CurrentMoveId = Id;
 			CurrentRequestId = Result.MoveId;
 			CurrentMoveRequest = MoveRequest;
-			CurrentDestination = Destination;
 			CurrentMovePath = PathFollowingComponent->GetPath();
 			MovingController = Controller;
 		}
@@ -289,15 +286,6 @@ bool UEcoNavMeshLocomotionComponent::IsAt(const FVector& Location) const
 		return false;
 	}
 
-	// The engine can end a walk farther from its goal than the check below accepts: within reach of the last path point
-	// before it, a corner or the border of a nav area. A request can also have a wider radius of its own.
-	// So the place its last move arrived at counts until the creature leaves where it stopped.
-	const bool bArrivedThere = LastArrival.IsSet() && LastArrival->Destination == Location;
-	if (bArrivedThere && FVector::Dist(LastArrival->StoppedAt, Pawn->GetNavAgentLocation()) <= StoppedTolerance)
-	{
-		return true;
-	}
-
 	// The same steps as the engine's already-at-goal check (AAIController::MoveTo): the point is taken to the NavMesh,
 	// then tested flat and by height. A point well above the ground would fail the height test if tested as it is.
 	FNavLocation OnNavMesh;
@@ -381,11 +369,6 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 	}
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMoveId) : Tracker.Fail(CurrentMoveId, Final.FailureReason);
-	const APawn* const Pawn = Cast<APawn>(GetOwner());
-	if (bEnded && Final.State == EEcoMoveState::Arrived && Pawn)
-	{
-		LastArrival = FArrival{ .Destination = CurrentDestination, .StoppedAt = Pawn->GetNavAgentLocation() };
-	}
 
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
 	{

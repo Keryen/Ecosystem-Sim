@@ -5,17 +5,17 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 
 **Done**
-- M2.5.2.6.1 Standing at a place (7e82534, 1a4b42b): `IEcoLocomotion::IsAt`. Reviewed (high and extra-high; two bugs with one cause, fixed): a walk can end short of its target's reach, so the place the last move arrived at counts until the creature leaves it.
-- M2.5.2.6.2 Arrival fact (aec56c1): `Arrival Fact` on Move To Target, true while the creature stands at the target chosen for the action's Target Kinds; targets are selected before goals are scored. Reviewed (high and extra-high; no bug reachable with the built-in actions): six test gaps closed, four questions open.
+- M2.5.2.6.1 Standing at a place (7e82534, 1a4b42b): `IEcoLocomotion::IsAt`. Reviewed (high and extra-high; two bugs with one cause, fixed): a walk can end short of its target's reach, so the place the last move arrived at counts until the creature leaves it. That memory was removed later the same day (Enrique; decisions.md): `IsAt` is the engine's own check, and stopping short is a known limit.
+- M2.5.2.6.2 Arrival fact (aec56c1): `Arrival Fact` on Move To Target, true while the creature stands at the target chosen for the action's Target Kinds; targets are selected before goals are scored. Reviewed (high and extra-high; no bug reachable with the built-in actions): six test gaps closed, three questions open.
 - M2.5.2.6.3 Debug view (dd84523): a target line says "at it", with the arrival facts and their values under it. Reviewed (high; no bugs): one test gap and the guide's wording. Checked on screen on the local map.
 - The effort trial of the piece-reviewer is done (decisions.md); Enrique decides the default.
 
-**Open questions**: four on the arrival fact and one for M2.6 (open-questions.md).
+**Open questions**: three on the arrival fact and one for M2.6 (open-questions.md).
 
 **Next task**
 - M2.5.2.7 Guides (notes/m2-costs.md).
 
-**Numbers**: 415 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 411 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

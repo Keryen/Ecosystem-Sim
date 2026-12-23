@@ -82,6 +82,12 @@ public:
 	 * with a filter of the controller's own, it searches a full path.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
+
+	/**
+	 * Asks what a new move asks before it starts: whether the location, taken to the NavMesh, is within reach.
+	 * A walk can end a little short of that when its path has a corner or the border of a nav area just before
+	 * the location, so a creature that has just arrived there can read as not being at it.
+	 */
 	virtual bool IsAt(const FVector& Location) const override;
 
 	/**
@@ -149,19 +155,6 @@ private:
 	 */
 	FAIMoveRequest MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const;
 
-	/** Where a move that arrived was sent, and where the creature stopped. */
-	struct FArrival
-	{
-		/** The location its request gave; unset for a move to an actor. */
-		TOptional<FVector> Destination;
-
-		/** Where the creature stood when the move arrived. */
-		FVector StoppedAt = FVector::ZeroVector;
-	};
-
-	/** How far from where it stopped a creature still counts as standing there, in centimetres. */
-	static constexpr double StoppedTolerance = 50.0;
-
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
 
@@ -173,12 +166,6 @@ private:
 
 	/** The engine request of the latest move the controller took, for the already-at-goal check when it ends. */
 	FAIMoveRequest CurrentMoveRequest;
-
-	/** The location the move in progress was given, before the engine takes it to the NavMesh; unset for an actor. */
-	TOptional<FVector> CurrentDestination;
-
-	/** The latest move that arrived; unset before the first. */
-	TOptional<FArrival> LastArrival;
 
 	/**
 	 * The path of the move in progress, which the engine refills on each repath,
