@@ -22,7 +22,7 @@ Settled by Enrique on 2026-12-23 (his own design on point 2, Claude's leans on t
 
 - M2.5.3.1 Switching: M2.5.3.1.1 Target priority (the function, and selection by it); M2.5.3.1.2 the switch (points 1, 3 and 4); M2.5.3.1.3 Agent location (below).
 - M2.5.3.2 Failed targets (point 5).
-- M2.5.3.3 Debug view: the last switch, with both priorities; how a chosen target was ranked.
+- M2.5.3.3 Debug view: the last switch, with both priorities; how a chosen target was ranked, and whether it failed recently.
 - M2.5.3.4 Guides.
 
 M2.5.3.1.2 as built: `SwitchTargets` in EcoAgentUpdate.cpp runs at each re-score, right after the plan is updated, with the targets just selected. For each set of the plan it finds the first action that uses it: a finished one, or one whose `AcceptsNewTarget` is false, keeps the target; one not started takes the selected target; a running one takes it only when its priority is more than `Target Inertia` times the current target's, both measured from where the creature stands now. The plan, its costs and its running action stay; Move To Target orders a new move when its target changes. A selected target the plan does not take can still set the arrival fact, as before.
@@ -49,3 +49,12 @@ Review of M2.5.3.1.1 (piece-reviewer, high, 2026-12-23): one bug, fixed: an acti
 Review (piece-reviewer, high, 2026-12-23): no bugs. Fixed: two test gaps (a pawn that is no Character; a retried selection measured from the actor's new place), the comment on `FailureReason`, the guide on an agent added from an action. A NavMesh locomotion on an actor that is no pawn now reads `CannotTell` with `NoController`, retried at every update, where it read `NoLocation`. Open for Enrique:
 - Question 1: `AddAgent` with a locomotion but no actor compiles and says nothing, yet the agent's location is missing or never moves. Claude's lean: Option 1, a warning when the locomotion is an actor component and no actor is given. Option 2: take the actor from that component's owner. Option 3: make the actor a required argument.
 - Question 2: an agent with no actor added from an action can get its location only once its add is applied. Claude's lean: Option 1, leave it until off-screen agents are built. Option 2: a starting location in `AddAgent` now.
+
+## M2.5.3.2 Failed targets
+
+- What: `FEcoAgentState::FailedTargets` keeps each target whose action failed, with the time. `EcoPlanExecution::Tick` records it when an action fails, whatever the reason; `SelectTargets` forgets it after `Discouragement Seconds`.
+- `Select` ranks the targets of that list after all others, by priority among themselves, and says when the chosen one is of the list (`bFailedRecently`), for the switch and the debug view.
+- One list per agent, not per set of kinds: a blocked way is blocked for every action.
+- The switch follows the same order: a target tried last never draws the agent away from another it can still reach, and an agent retrying one leaves it for any other, whatever the inertia.
+- Known limits: a failure that is not the target's doing (another system took the move) counts too; when every target in reach has failed, the one with the highest priority is retried until another is forgotten.
+- Others: a priority of 0 for failed targets, which an action can also give and which would hide the reason; trying the oldest failure first; forgetting a target once an action on it succeeds, which a walk that arrives before each failed meal would do every time.

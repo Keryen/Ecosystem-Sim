@@ -85,3 +85,20 @@ void FEcoAgentState::UpdateLocation()
 		Location = Pawn ? Pawn->GetNavAgentLocation() : ShownBy->GetActorLocation();
 	}
 }
+
+void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const double Now)
+{
+	FailedTargets.RemoveAll([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
+	FailedTargets.Add({ .TargetHandle = TargetHandle, .Time = Now });
+}
+
+void FEcoAgentState::ForgetOldFailedTargets(const double Now)
+{
+	const double Seconds = Definitions.GoalSelection.DiscouragementSeconds;
+	FailedTargets.RemoveAll([Now, Seconds](const FEcoFailedTarget& Failed) { return Now - Failed.Time >= Seconds; });
+}
+
+bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const
+{
+	return FailedTargets.ContainsByPredicate([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
+}

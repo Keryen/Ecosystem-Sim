@@ -258,6 +258,11 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 		if (!bSucceeded)
 		{
+			if (TargetHandle.IsSet())
+			{
+				State.RecordFailedTarget(TargetHandle, Now);
+			}
+
 			FailPlan(State, Result.Reason, Now);
 			return;
 		}

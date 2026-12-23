@@ -98,6 +98,15 @@ struct ECOSIM_API FEcoAgentState
 	 */
 	void UpdateLocation();
 
+	/** Notes that an action working on the target failed at Now; a later failure replaces an earlier one. */
+	void RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const double Now);
+
+	/** Forgets the targets whose failure is Discouragement Seconds old or older at Now. */
+	void ForgetOldFailedTargets(const double Now);
+
+	/** True while the target is in FailedTargets. */
+	bool HasFailedRecently(const FEcoTargetHandle& TargetHandle) const;
+
 	/**
 	 * Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them.
 	 */
@@ -156,4 +165,7 @@ struct ECOSIM_API FEcoAgentState
 
 	/** The last selection for each of Planning.TargetKinds, at the same index; empty before the first. */
 	TArray<FEcoTargetSelection> TargetSelections;
+
+	/** The targets an action of the agent failed on, tried last until forgotten (ForgetOldFailedTargets). */
+	TArray<FEcoFailedTarget> FailedTargets;
 };

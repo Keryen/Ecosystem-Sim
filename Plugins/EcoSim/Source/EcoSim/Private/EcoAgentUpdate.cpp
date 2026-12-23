@@ -54,6 +54,7 @@ namespace
 	 */
 	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
+		State.ForgetOldFailedTargets(Now);
 		const TArray<FGameplayTagContainer>& Kinds = State.Planning.TargetKinds;
 		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 		bool bChanged = State.TargetSelections.Num() != Kinds.Num();
@@ -76,7 +77,7 @@ namespace
 			}
 			else
 			{
-				Selection = Targets.Select(Kinds[Index], *State.Location, *Locomotion, State.Definitions.SenseRange, GetPriority);
+				Selection = Targets.Select(Kinds[Index], *State.Location, *Locomotion, State.Definitions.SenseRange, GetPriority, State.FailedTargets);
 			}
 
 			bChanged |= Selection.Outcome != State.TargetSelections[Index].Outcome;
@@ -111,7 +112,8 @@ namespace
 	 * Changes the targets of the agent's running plan to the ones just selected, for each set of target kinds whose
 	 * first action in the plan has not finished and accepts a new target. Before that action starts it changes freely.
 	 * Once it runs, only to a target better by more than the goal's Target Inertia, which grows with each change,
-	 * or when it can no longer reach the current one. The plan itself stays.
+	 * or when it can no longer reach the current one. A target that failed recently loses to any that did not.
+	 * The plan itself stays.
 	 */
 	void SwitchTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
@@ -145,7 +147,14 @@ namespace
 			{
 				// Twice the goal's inertia after one change, three times after two.
 				const float Inertia = State.Definitions.Goals[Plan.Goal].TargetInertia * (1 + Plan.TargetChanges);
-				if (Selection.Priority > Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation))
+
+				// A target that failed recently is worse than any that did not;
+				// priorities decide only when both did or neither did.
+				const bool bHeldFailedRecently = State.HasFailedRecently(HeldHandle);
+				const bool bIsClearlyBetter = Selection.bFailedRecently == bHeldFailedRecently
+					? Selection.Priority > Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation)
+					: bHeldFailedRecently;
+				if (bIsClearlyBetter)
 				{
 					++Plan.TargetChanges;
 				}

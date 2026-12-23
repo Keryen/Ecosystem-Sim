@@ -3,6 +3,7 @@
 #pragma once
 
 #include "Containers/Array.h"
+#include "Containers/ArrayView.h"
 #include "GameplayTagContainer.h"
 #include "Math/Vector.h"
 #include "Misc/Optional.h"
@@ -94,6 +95,16 @@ enum class EEcoTargetSelectionOutcome : uint8
 	CannotTell
 };
 
+/** A target an agent's action failed on. */
+struct FEcoFailedTarget
+{
+	/** The target. */
+	FEcoTargetHandle TargetHandle;
+
+	/** Simulation time of its latest failure. */
+	double Time = 0.0;
+};
+
 /** The target an agent chose for a kind, or why it chose none. */
 struct FEcoTargetSelection
 {
@@ -108,6 +119,9 @@ struct FEcoTargetSelection
 
 	/** How good GetPriority said the chosen target is; 1 when the selection had no GetPriority. */
 	float Priority = 0.f;
+
+	/** True when the chosen target is one an action failed on recently, chosen because no other can be reached. */
+	bool bFailedRecently = false;
 
 	/** True when the agent already stands at the chosen target, as IEcoLocomotion::IsAt says. */
 	bool bIsAtTarget = false;
@@ -180,14 +194,16 @@ struct ECOSIM_API FEcoTargetList
 	 * closer than SenseRange (measured in 3D, not flat) to From, where the agent stands, that Locomotion can reach.
 	 * Equal priorities go to the nearest, and equal distances to the lower slot,
 	 * so the same state gives the same choice; without GetPriority the nearest is chosen.
-	 * Reachability is tested highest priority first, until a target is reachable or Locomotion cannot tell for any.
+	 * The targets in FailedTargets come after all others, whatever their priority.
+	 * Reachability is tested in that order, until a target is reachable or Locomotion cannot tell for any.
 	 * GetPriority must not add or remove targets. A new target only: keeping a plan's current target
 	 * is the caller's rule. An empty Kinds is refused with a warning and an ensure, as NoneOfKind. A reach answer
 	 * of Unreachable or CannotTell without a reason is refused with a warning and an ensure; the answer still counts,
 	 * with MissingReason as its reason. Locomotion is not const, as its reach test can warn about its setup.
 	 */
 	FEcoTargetSelection Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange,
-		const FGetPriority GetPriority = [](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; }) const;
+		const FGetPriority GetPriority = [](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; },
+		const TConstArrayView<FEcoFailedTarget> FailedTargets = {}) const;
 
 private:
 	/** One target's place in the list. */

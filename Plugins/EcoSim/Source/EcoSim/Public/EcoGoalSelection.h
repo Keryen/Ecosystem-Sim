@@ -39,7 +39,8 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 
 	/**
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
-	 * is 1, it cannot interrupt what the agent is doing. 0 means failures are not held against it.
+	 * is 1, it cannot interrupt what the agent is doing. The target of the failed action is tried last for as long.
+	 * 0 means failures are not held against either.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;

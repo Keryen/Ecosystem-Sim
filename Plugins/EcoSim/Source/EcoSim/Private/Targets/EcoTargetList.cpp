@@ -80,7 +80,7 @@ int32 FEcoTargetList::Num() const
 	return Slots.Num() - FreeSlots.Num();
 }
 
-FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority) const
+FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority, const TConstArrayView<FEcoFailedTarget> FailedTargets) const
 {
 	// For warnings: the actor a locomotion component is on, or the locomotion object itself.
 	const auto CreatureName = [&Locomotion]()
@@ -106,6 +106,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 		FVector Location;
 		double Distance;
 		float Priority;
+		bool bFailedRecently;
 	};
 	TArray<FCandidate, TInlineAllocator<32>> Candidates;
 	int32 OfKind = 0;
@@ -123,8 +124,10 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 		const double Distance = FVector::Dist(From, Slot.Target.Location);
 		if (Distance < SenseRange)
 		{
-			const float Priority = GetPriority({ .Index = Index, .Generation = Slot.Generation }, Slot.Target, Distance);
-			Candidates.Add({ .Index = Index, .Generation = Slot.Generation, .Location = Slot.Target.Location, .Distance = Distance, .Priority = Priority });
+			const FEcoTargetHandle Handle{ .Index = Index, .Generation = Slot.Generation };
+			const float Priority = GetPriority(Handle, Slot.Target, Distance);
+			const bool bFailedRecently = FailedTargets.ContainsByPredicate([&Handle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == Handle; });
+			Candidates.Add({ .Index = Index, .Generation = Slot.Generation, .Location = Slot.Target.Location, .Distance = Distance, .Priority = Priority, .bFailedRecently = bFailedRecently });
 		}
 		else if (Distance < NearestOutOfRange)
 		{
@@ -142,9 +145,14 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeHandle = NearestOutOfRangeHandle };
 	}
 
-	// Highest priority first, then nearest; a stable sort keeps equal distances in slot order.
+	// Failed ones last, then highest priority first, then nearest; a stable sort keeps equal distances in slot order.
 	Candidates.StableSort([](const FCandidate& A, const FCandidate& B)
 	{
+		if (A.bFailedRecently != B.bFailedRecently)
+		{
+			return B.bFailedRecently;
+		}
+
 		return A.Priority != B.Priority ? A.Priority > B.Priority : A.Distance < B.Distance;
 	});
 
@@ -171,6 +179,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 			Selection.TargetHandle = Handle;
 			Selection.Distance = Candidate.Distance;
 			Selection.Priority = Candidate.Priority;
+			Selection.bFailedRecently = Candidate.bFailedRecently;
 			Selection.bIsAtTarget = Locomotion.IsAt(Candidate.Location);
 			Selection.FailureReason = NAME_None;
 			return Selection;
