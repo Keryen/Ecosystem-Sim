@@ -2,6 +2,8 @@
 
 #include "Actions/EcoAction_MoveToTarget.h"
 #include "Actions/EcoAction_Wander.h"
+#include "Curves/CurveFloat.h"
+#include "Curves/RichCurve.h"
 #include "EcoAction.h"
 #include "EcoAgentPlanning.h"
 #include "EcoAgentState.h"
@@ -336,10 +338,43 @@ bool FEcoMoveToTargetTest_NearerTargetsRankHigher::RunTest(const FString& Parame
 	FEcoAction_MoveToTarget GoToFood;
 	const auto PriorityAt = [&](const double Distance) { return GoToFood.GetTargetPriority({ .State = Rabbit, .Target = Clover, .Distance = Distance }); };
 
-	TestEqual(TEXT("Half as far is twice as good"), PriorityAt(250.0) / PriorityAt(500.0), 2.f);
-	TestTrue(TEXT("Where the creature stands, the priority is still a number"), FMath::IsFinite(PriorityAt(0.0)) && PriorityAt(0.0) >= PriorityAt(1.0));
+	TestEqual(TEXT("Half as far is twice as good"), PriorityAt(500.0) / PriorityAt(1000.0), 2.f);
+	TestEqual(TEXT("Up to a hundred metres"), PriorityAt(5000.0) / PriorityAt(10000.0), 2.f);
+	TestEqual(TEXT("Within a metre, every target is as good"), PriorityAt(0.0), PriorityAt(100.0));
 	GoToFood.CostPerDistance = 0.f;
 	TestTrue(TEXT("Whatever distance costs, nearer is better"), PriorityAt(250.0) > PriorityAt(500.0));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_TheCurveSetsThePriority, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.TheCurveSetsThePriority", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_TheCurveSetsThePriority::RunTest(const FString& Parameters)
+{
+	const FEcoAgentState Rabbit;
+	const FEcoTarget Clover;
+	FEcoAction_MoveToTarget GoToFood;
+	const auto PriorityAt = [&](const double Distance) { return GoToFood.GetTargetPriority({ .State = Rabbit, .Target = Clover, .Distance = Distance }); };
+
+	// A creature that prefers targets at middle distance, on a curve that goes below 0 far away.
+	FRichCurve* const Curve = GoToFood.PriorityByDistance.GetRichCurve();
+	Curve->Reset();
+	Curve->AddKey(0.f, 1.f);
+	Curve->AddKey(1000.f, 3.f);
+	Curve->AddKey(2000.f, -1.f);
+	TestEqual(TEXT("The designer's curve gives the priority"), PriorityAt(1000.0), 3.f);
+	TestEqual(TEXT("Between two keys too"), PriorityAt(500.0), 2.f);
+	TestEqual(TEXT("Below 0 counts as 0"), PriorityAt(2000.0), 0.f);
+
+	Curve->SetKeyInterpMode(Curve->GetFirstKeyHandle(), RCIM_Constant);
+	TestEqual(TEXT("The first key's curve type sets how the priority runs to the next"), PriorityAt(500.0), 1.f);
+
+	Curve->Reset();
+	TestEqual(TEXT("With no keys, distance does not matter"), PriorityAt(1000.0), 1.f);
+
+	const TStrongObjectPtr<UCurveFloat> Shared(NewObject<UCurveFloat>());
+	Shared->FloatCurve.AddKey(0.f, 7.f);
+	GoToFood.PriorityByDistance.ExternalCurve = Shared.Get();
+	TestEqual(TEXT("A shared curve asset is used when set"), PriorityAt(1000.0), 7.f);
 	return true;
 }
 

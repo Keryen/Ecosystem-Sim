@@ -3,6 +3,7 @@
 #pragma once
 
 #include "ActiveGameplayEffectHandle.h"
+#include "Curves/CurveFloat.h"
 #include "EcoAction.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
@@ -37,6 +38,9 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 {
 	GENERATED_BODY()
 
+	/** Starts with a curve on which a target twice as far is half as good, from 100 cm to 10000 cm. */
+	FEcoAction_MoveToTarget();
+
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual bool NeedsTarget() const override;
 	virtual FGameplayTag GetArrivalFact() const override;
@@ -49,10 +53,21 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	/**
 	 * How much each centimetre between the creature and its target adds to Cost, so the planner prefers plans whose
 	 * targets are nearer. 0 or more; 0 ignores distance.
-	 * It changes neither which goal the creature pursues nor which target is chosen.
+	 * It changes neither which goal the creature pursues nor which target is chosen: Priority By Distance does that.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
+
+	/**
+	 * How good a target is at each distance; the creature goes for the best one it can reach.
+	 * Horizontal axis: the straight-line distance to the target, in centimetres. Vertical axis: its priority, 0 or more;
+	 * below 0 counts as 0. Only the ratio between two priorities matters: at twice the priority, a target is twice
+	 * as good. Equal priorities go to the nearest target, so where the curve is flat, distance only breaks ties.
+	 * With no keys, every distance has priority 1. Each key sets how the curve runs to the next one;
+	 * an external curve lets several actions share one.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (XAxisName = "Distance (cm)", YAxisName = "Priority"))
+	FRuntimeFloatCurve PriorityByDistance;
 
 	/**
 	 * A fact, under Fact, that is true while the creature stands at the target chosen for this action's Target Kinds,
