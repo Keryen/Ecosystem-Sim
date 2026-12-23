@@ -1752,6 +1752,26 @@ bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parame
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AnotherGoalMetChangesNothing, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AnotherGoalMetChangesNothing", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_AnotherGoalMetChangesNothing::RunTest(const FString& Parameters)
+{
+	const FEcoTargetList Targets;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Meals;
+	FEcoTestActionCalls Rest;
+	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
+	Eat.bFails = true;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rest, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed, TAG_TargetTest_AtFood });
+	Rabbit.Definitions.Goals[0].Weight = 20.f;
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood), true);
+
+	RunTargetFrames(Rabbit, Targets, 0, 30);
+	TestTrue(TEXT("With a third goal met, the running action goes on"), Rest.Starts == 1 && Rest.Ends == 0);
+	TestTrue(TEXT("And the failed goal is still held back"), Meals.Starts == 1 && Rabbit.LastEvaluation.Ranked[0].Goal == 0 && Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::HeldBackWhileBusy);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_TargetLostAfterArrivingSendsItToTheNext, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.TargetLostAfterArrivingSendsItToTheNext", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_TargetLostAfterArrivingSendsItToTheNext::RunTest(const FString& Parameters)
@@ -2240,7 +2260,31 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	QuickWay.Cost = 50.f;
 	FEcoAgentState Fox = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), QuickWay }, Fallback);
 	RunTargetFrames(Fox, Targets, 0, 30);
-	TestTrue(TEXT("Once another way has worked, the goal is not failing any more"), QuickCalls.Ends == 1 && Fox.FailedTargets.Num() == 1 && Fox.GoalMemory.GetSecondsFailing(0, 3.0) == 0.0);
+	TestTrue(TEXT("Once another way has met the goal, it is not failing any more"), QuickCalls.Ends == 1 && Fox.FailedTargets.Num() == 1 && Fox.GoalMemory.GetSecondsFailing(0, 3.0) == 0.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AMetGoalStartsAfresh, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AMetGoalStartsAfresh", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_AMetGoalStartsAfresh::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls OtherCalls;
+	FEcoTestActionCalls Fallback;
+	TArray<FEcoTargetHandle> Tried;
+	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_KnowsFood, 1000000, false);
+	OtherWay.Cost = 50.f;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), OtherWay }, Fallback);
+	RunTargetFrames(Rabbit, Targets, 0, 30);
+	TestTrue(TEXT("The goal failed on its target and goes the other way"), OtherCalls.Starts == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) > 2.0);
+
+	// Met by something else than its plan, which never finishes.
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood), true);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Once it is met, its next failure is the first of a new row"), OtherCalls.Ends == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 4.0) == 0.0);
 	return true;
 }
 
@@ -2374,6 +2418,7 @@ bool FEcoTargetSwitchTest_EachSetKeepsItsLastSwitch::RunTest(const FString& Para
 		return true;
 	}
 
+	TestEqual(TEXT("Only the change of the walk under way makes the next one harder"), Rabbit.RunningPlan.TargetChanges, 1);
 	TestTrue(TEXT("The walk to come changed its pond"), Switches[1].OldTargetHandle == FarPond && Switches[1].NewTargetHandle == NearPond && Switches[1].Reason == EEcoTargetSwitchReason::NotStarted);
 	TestTrue(TEXT("Which leaves the switch of the walk under way"), Switches[0].OldTargetHandle == FarPlant && Switches[0].NewTargetHandle == NearPlant && Switches[0].Reason == EEcoTargetSwitchReason::Better);
 	return true;

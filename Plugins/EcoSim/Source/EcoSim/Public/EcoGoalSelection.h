@@ -95,7 +95,7 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Stops holding Goal's latest failure against it. It still waits to retry (IsWaitingToRetry). */
 	void LiftDiscouragement(const int32 Goal);
 
-	/** Notes that a plan for Goal completed, which ends its row of lifted failures; a discouragement it has stays. */
+	/** Notes that Goal is met, which ends its row of lifted failures; a discouragement it has stays. */
 	void RecordSuccess(const int32 Goal);
 
 	/**

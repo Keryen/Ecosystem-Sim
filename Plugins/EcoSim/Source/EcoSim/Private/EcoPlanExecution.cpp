@@ -399,7 +399,6 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		Plan.TargetChanges = 0;
 		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)
 		{
-			State.GoalMemory.RecordSuccess(Plan.Goal);
 			EcoGoals::RequestEvaluation(State, Now);
 		}
 	}
@@ -439,10 +438,20 @@ void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratc
 
 void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation)
 {
-	// A plan whose goal is already met has nothing left to reach, so it holds back no goal that failed.
+	// However a goal came to be met, its failures before no longer count as in a row with later ones.
 	FEcoRunningPlan& Plan = State.RunningPlan;
-	const bool bIsGoalMet = State.LastEvaluation.Ranked.ContainsByPredicate([&Plan](const FEcoGoalScore& Score) { return Score.Goal == Plan.Goal && Score.bIsMet; });
-	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running && !bIsGoalMet;
+	bool bIsPlansGoalMet = false;
+	for (const FEcoGoalScore& Score : State.LastEvaluation.Ranked)
+	{
+		if (Score.bIsMet)
+		{
+			State.GoalMemory.RecordSuccess(Score.Goal);
+			bIsPlansGoalMet |= Score.Goal == Plan.Goal;
+		}
+	}
+
+	// A plan whose goal is already met has nothing left to reach, so it holds back no goal that failed.
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running && !bIsPlansGoalMet;
 
 	// An action that needs a target is left out unless the last selection for its kinds chose one.
 	// The costs are asked once, here, and serve every goal searched.

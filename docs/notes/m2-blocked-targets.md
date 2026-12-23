@@ -12,12 +12,12 @@ Settled by Enrique on 2026-12-23, who took Claude's leans on the audit of 9faecf
 ## Settled
 
 1. **When the hold-back is decided:** once, in the update of the failure, after the targets are selected again and before the goals are scored. Scores and the other rules stay as they were. Others: at each re-score, one more search each time; longer default times, which only move the limit.
-2. **For how long:** once a goal has failed on targets for Failed Target Seconds in a row, the next failure holds it back as any other does. A completed plan for the goal, or a hold-back, ends the row. Otherwise a goal whose targets are all blocked would interrupt every other plan forever (point 30), since the first target is forgotten and counts as untried again.
+2. **For how long:** once a goal has failed on targets for Failed Target Seconds in a row, the next failure holds it back as any other does. The goal being met, however it came to be, or a hold-back ends the row. Otherwise a goal whose targets are all blocked would interrupt every other plan forever (point 30), since the first target is forgotten and counts as untried again.
 3. **A walk to a failed target** is left for any plan that uses none, without comparing costs, as `SwitchTargets` leaves a failed target for any other. Other: only for a cheaper one, which keeps an agent on a blocked way.
 4. **The warning about Failed Target Seconds not longer than Discouragement Seconds is removed:** a goal no longer waits out a hold-back between one target and the next. A short time only holds the goal back sooner (point 2).
 5. **While the locomotion cannot tell** what is within reach in the update of the failure, the goal is not held back: there may be another target. Other: deciding at the first selection that can tell.
 
-Known limits: with so many blocked targets that trying them takes longer than Failed Target Seconds, the first is forgotten and tried again before the last. A goal that outranks the others interrupts them once per target it still has to try, and once more if the last one is gone when its turn comes: it then goes back to a failed one (review, Question 1; accepted, since point 2 limits it).
+Known limits: a goal that failed less than one re-score interval before another goal's plan ends still waits, and a fallback that starts meanwhile holds it back (review of M2.5.5.2, Question 1; the cost point 30 accepts). With so many blocked targets that trying them takes longer than Failed Target Seconds, the first is forgotten and tried again before the last. A goal that outranks the others interrupts them once per target it still has to try, and once more if the last one is gone when its turn comes: it then goes back to a failed one (review, Question 1; accepted, since point 2 limits it).
 
 ## Pieces
 

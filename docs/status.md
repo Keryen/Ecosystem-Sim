@@ -25,7 +25,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Reviewer agents check references against the original sources (decisions.md).
 - Audit of 9faecf3..7b4d80e (four reviewers: decision logic, edges, design, engine reuse): five bugs, eight test gaps, eight design questions and a design critique, each checked against the code. Enrique took Claude's leans. It opens M2.5.5 Blocked targets (notes/m2-blocked-targets.md).
 - M2.5.5.1 Another target or way first: a blocked target no longer holds its goal back while another target or another way to the goal is left. Reviewed (high): two bugs, fixed (a goal whose targets are all blocked could interrupt every other plan forever; a locomotion that cannot tell counted as nothing left), one test corrected, its two questions settled, a narrow third bug left as an open question.
-- M2.5.5.2 A met goal's plan holds no other goal back (Bug 2 of the audit), with tests for which target changes count and for an old action that removes the new plan's target.
+- M2.5.5.2 A met goal's plan holds no other goal back (Bug 2 of the audit), with tests for which target changes count and for an old action that removes the new plan's target. Reviewed (high): no bug in it, one beside it fixed (a goal met without its plan finishing kept its old failures), two test gaps closed, its question accepted as a known limit.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
@@ -36,7 +36,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Postponed (Enrique): the study and quiz of M2.5.3 (close-task skill, from step 2: the reading guide).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 479 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
+**Numbers**: 481 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 
