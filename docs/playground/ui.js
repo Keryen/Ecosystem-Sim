@@ -247,7 +247,7 @@ var CSS = [
 ".pg-seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.pg-seg button{appearance:none;font:inherit;font-size:.9rem;min-height:38px;min-width:44px;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}.pg-seg button:last-child{border-right:0}.pg-seg button[aria-pressed=true]{background:var(--sunk);color:var(--ink);font-weight:600}",
 ".pg-clock{font-variant-numeric:tabular-nums;font-weight:600;margin-left:auto;white-space:nowrap}",
 ".pg-main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}",
-".pg-glance{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:0 0 12px}",
+".pg-glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}",
 ".pg-tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px 6px;display:grid;gap:2px;min-width:0}",
 ".pg-tile.bad{border-color:var(--warn)}",
 ".pg-tile-h{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--muted)}",
