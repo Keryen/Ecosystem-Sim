@@ -201,7 +201,8 @@ struct ECOSIM_API FEcoAction
 	 * Whether this action can change to a better target of its kinds after its plan was made; false unless overridden.
 	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
 	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
-	 * the goal's Target Inertia, or when the current one is out of reach. The action must read Context.TargetHandle at each Tick instead of keeping it.
+	 * the goal's Target Inertia, or when the current one is out of reach.
+	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
 	 */
 	virtual bool AcceptsNewTarget() const;
