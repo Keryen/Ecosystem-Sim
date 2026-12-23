@@ -23,9 +23,16 @@ Actions that go somewhere (wandering, walking to water, fleeing) move the creatu
 An action can send the creature to an actor, such as a carrot or another rabbit, instead of a point. The creature follows the actor as it moves.
 
 - A Character is reached at its feet, another pawn at its pivot lowered by its **Base Eye Height**, and any other actor at its pivot: keep the pivot near the ground. A point more than about the moving creature's half-height above or below its feet is never reached, and the move ends as **Stuck**; how far is too far depends on the creature's size.
-- Bumping into the actor also counts as arrived, unless the actor has moved where no path reaches it: then only the acceptance radius counts (see **NoPath** below).
+- Bumping into the actor also counts as arrived, unless the actor has moved where no path reaches it (see **NoPath** below).
 - For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
 - If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
+
+## Arriving at a target
+
+**Move To Target** goes to where its target is stored, a point, not to the target's actor. The creature stands at the target when a new move there would arrive without a step: the point, taken to the NavMesh, is within the **Default Acceptance Radius**, measured flat, and within about the creature's half-height above or below its feet. This is what sets the action's **Arrival Fact** and what the debug view shows as **at it**.
+
+- **It is measured in a straight line**, not along the path. A creature on one side of a thin wall can count as at a target on the other side. Keep targets farther from walls than the creature's arrival distance (its **Default Acceptance Radius**, plus 1.1 times its capsule radius with **Use Agent Radius** on).
+- **A walk can end slightly short.** When the path turns a corner, or crosses the border of a nav area, just before the target, the creature can arrive without counting as at the target at the next re-score. An action done at the target still runs as planned. A goal that requires only the Arrival Fact would order the walk again and again, one more reason not to use one.
 
 ## Telling the animation how it moves
 
@@ -46,7 +53,7 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 
 | Reason | What happened | What to check |
 |---|---|---|
-| **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead, except when the way is cut off during the move (a creature it follows moves out of reach, or a dynamic NavMesh cuts off the destination): then it walks as close as it can, and the move fails there, unless it got within the acceptance radius, which counts as arrived. A target that leaves the NavMesh entirely fails the move at once, where the creature stands. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
+| **NoPath** | No path on the NavMesh reaches the destination, such as an island or a fenced field. The creature does not walk to the nearest point instead, except when the way is cut off during the move (a creature it follows moves out of reach, or a dynamic NavMesh cuts off the destination): then it walks as close as it can, and the move fails there. A target that leaves the NavMesh entirely fails the move at once, where the creature stands. | The NavMesh view (**P**): is the destination on green ground connected to the creature's? |
 | **Stuck** | The creature stopped making progress before arriving. | Something blocking the path, or a target actor whose pivot is too high above the ground (see [Arriving at an actor](#arriving-at-an-actor)). |
 | **NoReachablePoint** | A search for a point within a radius found none the creature can walk to. The area may be boxed in, or the search missed: it samples a few spots, so it often misses with a radius below about 300 cm on open ground, and almost always with a radius just above the creature's arrival distance, since only the thin ring beyond it holds points. | The radius (see [Wander](actions.md#wander)), and the NavMesh view around the creature. |
 | **OffNavMesh** | A search for a point found the creature standing where its NavMesh does not reach: too far above or below it, beside it, or on ground its AI controller's navigation filter forbids. | Where the creature stands in the NavMesh view (**P**). A creature spawned in the air reads this until it lands, and so does one whose NavMesh is built during play, or only around invokers, until the NavMesh reaches it. |

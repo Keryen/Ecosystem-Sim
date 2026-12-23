@@ -27,7 +27,7 @@ Plan for Goal.Drink  (cost 2.63 when made)
 > Drink  1.00
 Targets  (sense range 20.0 m; chosen at the last re-score)
   Target.Water  BP_Pond_2, 0.9 m, at it  (plan)
-    Fact.AtWater true
+    Fact.Location.Water true
   Target.Plant.Clover, Target.Plant.Grass  NoneReachable, nearest BP_Clover_4: NoPath, 2 tested
   Target.Burrow  NoneOfKind
 Move 12  Arrived

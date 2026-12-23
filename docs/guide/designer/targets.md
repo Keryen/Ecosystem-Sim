@@ -35,6 +35,8 @@ An action that works on a target names its kinds in **Target Kinds** (see [Actio
 - **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
 - Leave Target Kinds empty for an action with no target, such as Wait or Wander.
 
+To walk a creature to its target, use **Move To Target** (see [Walking to a target, then using it](actions.md#walking-to-a-target-then-using-it)).
+
 ## How a creature chooses
 
 At each goal re-score, for each different set of kinds its actions name, the creature chooses the target:
@@ -51,6 +53,16 @@ At each goal re-score, for each different set of kinds its actions name, the cre
 **A plan keeps the targets it was made with** until it ends: a nearer target that appears later does not change where the creature is going. The next plan uses the targets chosen at the re-score that made it.
 
 **While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature chooses targets before it plans.
+
+## When a target disappears
+
+A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. The creature notices once the action it is on works on that target; an earlier action of the plan finishes first. Then:
+
+- The plan ends. Its running action is stopped and changes no facts.
+- This is not a failure: the goal is not held back, and it is still favoured as the goal the creature was pursuing.
+- The creature chooses goals and targets again at once, so it usually sets off for the next nearest target.
+
+The debug view shows it as the **Last lost target**.
 
 ## Why no target is chosen
 
