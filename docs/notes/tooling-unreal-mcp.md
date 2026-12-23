@@ -16,7 +16,7 @@ Considered on 2026-12-07; in use since 2026-12-23, first for the on-screen check
 **How it is set up.**
 - In 5.9 `ModelContextProtocol` and `AllToolsets` are enabled by default, so neither `EcoSimHost.uproject` nor `EcoSim.uplugin` names them. Only the server is off by default.
 - The per-user `Saved/Config/WindowsEditor/EditorPerProjectUserSettings.ini` starts it with the editor (`bAutoStartServer=True`), and `.mcp.json` points Claude Code to it. Neither is in git.
-- `Content/LocalChecks/` holds the maps for on-screen checks and is not in git. `DebugView`: a creature, a plant and water, with the tests' tags.
+- `Content/LocalChecks/` holds the maps for on-screen checks and is not in git. `DebugView`: a creature, a plant and water, with the tests' tags. `FailedTargets`: a plant behind a wall the NavMesh does not know, a far one, and one a script can move close.
 
 **What to know for on-screen checks.**
 - The Gameplay Debugger's text is drawn on a layer the capture tools leave out: capture the game window through Windows instead. `gdt.Enable 1` opens the debugger, `gdt.EnableCategoryName <name> 0` hides a category.

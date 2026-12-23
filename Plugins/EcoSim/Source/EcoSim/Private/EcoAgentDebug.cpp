@@ -124,14 +124,15 @@ namespace
 		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
 	}
 
-	/** A selection in words: the target chosen and its distance then, or why none was, with the numbers behind it. */
+	/** A selection in words: the target chosen and how it ranked, or why none was, with the numbers behind it. */
 	FString DescribeSelection(const FEcoTargetList& Targets, const FEcoTargetSelection& Selection)
 	{
 		const FString Reason = Selection.FailureReason.ToString();
 		switch (Selection.Outcome)
 		{
 		case EEcoTargetSelectionOutcome::Chosen:
-			return FString::Printf(TEXT("%s, %.1f m%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""));
+			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
+				Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""), Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""));
 		case EEcoTargetSelectionOutcome::NoneInRange:
 			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
 		case EEcoTargetSelectionOutcome::NoneReachable:
@@ -145,6 +146,24 @@ namespace
 		}
 
 		return Reason;
+	}
+
+	/** Why a running plan changed a target, in words. */
+	FString DescribeSwitchReason(const FEcoTargetSwitch& Switch)
+	{
+		switch (Switch.Reason)
+		{
+		case EEcoTargetSwitchReason::Better:
+			return FString::Printf(TEXT("more than %.3g times as good"), Switch.Inertia);
+		case EEcoTargetSwitchReason::OldFailedRecently:
+			return TEXT("the old one failed recently");
+		case EEcoTargetSwitchReason::OldOutOfReach:
+			return TEXT("the old one is out of reach");
+		case EEcoTargetSwitchReason::NotStarted:
+			break;
+		}
+
+		return TEXT("not on its way yet");
 	}
 }
 
@@ -245,6 +264,13 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 	}
 
+	Info.FailedTargetSeconds = State.Definitions.FailedTargetSeconds;
+	Info.FailedTargets.Reserve(State.FailedTargets.Num());
+	for (const FEcoFailedTarget& Failed : State.FailedTargets)
+	{
+		Info.FailedTargets.Add({ DescribeTarget(Targets, Failed.TargetHandle), GetActionName(State, Failed.Action), Failed.Reason.ToString(), FMath::Max(Now - Failed.Time, 0.0) });
+	}
+
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 	const FEcoMoveId MoveId = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
 	Info.MoveId = MoveId.Value;
@@ -290,6 +316,15 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
 	}
 
+	const FEcoTargetSwitch& Switch = State.LastTargetSwitch;
+	if (Switch.OldTargetHandle.IsSet())
+	{
+		Info.SwitchedFrom = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.OldTargetHandle), Switch.OldPriority);
+		Info.SwitchedTo = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.NewTargetHandle), Switch.NewPriority);
+		Info.SwitchReason = DescribeSwitchReason(Switch);
+		Info.SecondsSinceSwitch = FMath::Max(Now - Switch.Time, 0.0);
+	}
+
 	return Info;
 }
 
@@ -313,14 +348,21 @@ FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 	return Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
 }
 
+FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
+{
+	return Ar << Line.Target << Line.Action << Line.Reason << Line.SecondsSinceFailure;
+}
+
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
+	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
-	return Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
+	Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
+	return Ar << Info.SwitchedFrom << Info.SwitchedTo << Info.SwitchReason << Info.SecondsSinceSwitch;
 }
 
 #endif

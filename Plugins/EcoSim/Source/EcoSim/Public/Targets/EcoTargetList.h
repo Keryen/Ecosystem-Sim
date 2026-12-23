@@ -4,6 +4,7 @@
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
+#include "EcoPlanAction.h"
 #include "GameplayTagContainer.h"
 #include "Math/Vector.h"
 #include "Misc/Optional.h"
@@ -101,7 +102,54 @@ struct FEcoFailedTarget
 	/** The target. */
 	FEcoTargetHandle TargetHandle;
 
+	/** The action that failed on it last, as an index into the agent's actions. */
+	FEcoActionIndex Action = INDEX_NONE;
+
+	/** Why that action failed, as it reported it. */
+	FName Reason;
+
 	/** Simulation time of its latest failure. */
+	double Time = 0.0;
+};
+
+/** Why a running plan changed one of its targets for another. */
+enum class EEcoTargetSwitchReason : uint8
+{
+	/** The new one was better by more than the inertia. */
+	Better,
+
+	/** The old one had failed recently and the new one had not. */
+	OldFailedRecently,
+
+	/** The agent could no longer reach the old one. */
+	OldOutOfReach,
+
+	/** The action that goes to it had not started, so the plan follows each selection. */
+	NotStarted
+};
+
+/** The last time a running plan changed one of its targets for another, kept for the debugger. */
+struct FEcoTargetSwitch
+{
+	/** The target the plan held; unset until a plan changes one. */
+	FEcoTargetHandle OldTargetHandle;
+
+	/** The target it holds instead. */
+	FEcoTargetHandle NewTargetHandle;
+
+	/** How good the old target was at the switch, as the agent's actions rank it; 0 if it no longer existed. */
+	float OldPriority = 0.f;
+
+	/** How good the new target was then. */
+	float NewPriority = 0.f;
+
+	/** Why the plan changed it. */
+	EEcoTargetSwitchReason Reason = EEcoTargetSwitchReason::Better;
+
+	/** With Better, how many times as good as the old one the new one had to be; 0 otherwise. */
+	float Inertia = 0.f;
+
+	/** Simulation time of the switch. */
 	double Time = 0.0;
 };
 

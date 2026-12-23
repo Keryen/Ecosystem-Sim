@@ -86,8 +86,8 @@ struct ECOSIM_API FEcoTargetDebugLine
 	bool bChosen = false;
 
 	/**
-	 * That selection in words: the target, its distance then and whether the agent stood at it,
-	 * or why none was chosen, with its numbers.
+	 * That selection in words: the target, its distance and priority then, whether the agent stood at it
+	 * and whether it had failed recently; or why none was chosen, with its numbers.
 	 */
 	FString Selection;
 
@@ -102,6 +102,25 @@ struct ECOSIM_API FEcoTargetDebugLine
 
 	/** True if every field matches. */
 	bool operator==(const FEcoTargetDebugLine& Other) const = default;
+};
+
+/** One target an agent tries last because it failed, as the debugger shows it. */
+struct ECOSIM_API FEcoFailedTargetDebugLine
+{
+	/** The target, by its actor's name. */
+	FString Target;
+
+	/** The name of the action that failed on it last. */
+	FString Action;
+
+	/** Why that action failed. */
+	FString Reason;
+
+	/** How long ago, in seconds of simulation time. */
+	double SecondsSinceFailure = 0.0;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoFailedTargetDebugLine& Other) const = default;
 };
 
 /**
@@ -149,6 +168,12 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	 */
 	bool bRetryingSelection = false;
 
+	/** How long the agent tries a failed target last, in seconds of simulation time. */
+	float FailedTargetSeconds = 0.f;
+
+	/** The targets it tries last, the latest failure last; one past its time stays until the next selection. */
+	TArray<FEcoFailedTargetDebugLine> FailedTargets;
+
 	/** Id of the latest move the agent's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
@@ -175,6 +200,15 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString LostTargetAction;
 	double SecondsSinceLostTarget = 0.0;
 
+	/**
+	 * The last target a running plan changed for another: both with their priorities then,
+	 * why it changed, and how long ago; SwitchedFrom is empty if none did.
+	 */
+	FString SwitchedFrom;
+	FString SwitchedTo;
+	FString SwitchReason;
+	double SecondsSinceSwitch = 0.0;
+
 	/** True if every field matches. */
 	bool operator==(const FEcoAgentDebugInfo& Other) const = default;
 };
@@ -184,6 +218,7 @@ ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
 namespace EcoDebug

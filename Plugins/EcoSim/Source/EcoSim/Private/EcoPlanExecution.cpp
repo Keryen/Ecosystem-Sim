@@ -261,7 +261,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			// Only when the action blames its target: any other failure would happen at the next target too.
 			if (Result.bTargetFailed && TargetHandle.IsSet())
 			{
-				State.RecordFailedTarget(TargetHandle, Now);
+				State.RecordFailedTarget(TargetHandle, Index, Result.Reason, Now);
 			}
 
 			FailPlan(State, Result.Reason, Now);

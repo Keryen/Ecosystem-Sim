@@ -148,6 +148,15 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 	}
 
+	if (!Info.FailedTargets.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s)"), Info.FailedTargetSeconds);
+		for (const FEcoFailedTargetDebugLine& Failed : Info.FailedTargets)
+		{
+			CanvasContext.Printf(TEXT("  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Failed.Target, *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);
+		}
+	}
+
 	// The id shows a new order replacing the last one, which the agent's movement may not.
 	if (Info.MoveId == 0)
 	{
@@ -166,6 +175,11 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	if (!Info.LostTargetGoal.IsEmpty())
 	{
 		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
+	}
+
+	if (!Info.SwitchedFrom.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Last switch  {orange}%s{grey} to {green}%s{grey}, %s, %.1f s ago"), *Info.SwitchedFrom, *Info.SwitchedTo, *Info.SwitchReason, Info.SecondsSinceSwitch);
 	}
 
 	// Last, as it is the longest list and the least often needed: what runs off the screen is this.

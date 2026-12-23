@@ -101,8 +101,11 @@ struct ECOSIM_API FEcoAgentState
 	 */
 	void UpdateLocation();
 
-	/** Notes that the target failed an action at Now; a later failure replaces an earlier one. */
-	void RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const double Now);
+	/**
+	 * Notes that the target failed Action (an index into the agent's actions) at Now, for Reason;
+	 * a later failure replaces an earlier one.
+	 */
+	void RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const FEcoActionIndex Action, const FName Reason, const double Now);
 
 	/** Forgets the targets whose failure is Failed Target Seconds old or older at Now. */
 	void ForgetOldFailedTargets(const double Now);
@@ -171,4 +174,7 @@ struct ECOSIM_API FEcoAgentState
 
 	/** The targets that failed an action of the agent, tried last until forgotten (ForgetOldFailedTargets). */
 	TArray<FEcoFailedTarget> FailedTargets;
+
+	/** The last target a running plan changed for another. */
+	FEcoTargetSwitch LastTargetSwitch;
 };

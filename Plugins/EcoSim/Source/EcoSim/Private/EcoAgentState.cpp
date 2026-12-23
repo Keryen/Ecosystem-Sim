@@ -86,10 +86,10 @@ void FEcoAgentState::UpdateLocation()
 	}
 }
 
-void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const double Now)
+void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const FEcoActionIndex Action, const FName Reason, const double Now)
 {
 	FailedTargets.RemoveAll([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
-	FailedTargets.Add({ .TargetHandle = TargetHandle, .Time = Now });
+	FailedTargets.Add({ .TargetHandle = TargetHandle, .Action = Action, .Reason = Reason, .Time = Now });
 }
 
 void FEcoAgentState::ForgetOldFailedTargets(const double Now)

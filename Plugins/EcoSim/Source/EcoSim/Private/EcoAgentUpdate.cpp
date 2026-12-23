@@ -113,7 +113,7 @@ namespace
 	 * first action in the plan has not finished and accepts a new target. Before that action starts it changes freely.
 	 * Once it runs, only to a target better by more than the goal's Target Inertia, which grows with each change,
 	 * or when it can no longer reach the current one. Before and after, a target that failed recently loses to any
-	 * that did not and can still be reached. The plan itself stays.
+	 * that did not and can still be reached. The plan itself stays. Each change is kept in LastTargetSwitch.
 	 */
 	void SwitchTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
@@ -143,6 +143,8 @@ namespace
 			}
 
 			const bool bHeldFailedRecently = State.HasFailedRecently(HeldHandle);
+			const float HeldPriority = AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation);
+			FEcoTargetSwitch Switch{ .OldTargetHandle = HeldHandle, .NewTargetHandle = Selection.TargetHandle, .OldPriority = HeldPriority, .NewPriority = Selection.Priority, .Time = Now };
 			const bool bHasStarted = FirstStep == CurrentStep && Plan.bActionStarted;
 			if (bHasStarted)
 			{
@@ -151,24 +153,34 @@ namespace
 
 				// A target that failed recently is worse than any that did not;
 				// priorities decide only when both did or neither did.
-				const bool bIsClearlyBetter = Selection.bFailedRecently == bHeldFailedRecently
-					? Selection.Priority > Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation)
-					: bHeldFailedRecently;
+				const bool bPrioritiesDecide = Selection.bFailedRecently == bHeldFailedRecently;
+				const bool bIsClearlyBetter = bPrioritiesDecide ? Selection.Priority > Inertia * HeldPriority : bHeldFailedRecently;
 				if (bIsClearlyBetter)
 				{
 					++Plan.TargetChanges;
+					Switch.Reason = bPrioritiesDecide ? EEcoTargetSwitchReason::Better : EEcoTargetSwitchReason::OldFailedRecently;
+					Switch.Inertia = bPrioritiesDecide ? Inertia : 0.f;
 				}
 				else if (CanStillReach(State, HeldHandle, Targets))
 				{
 					continue;
+				}
+				else
+				{
+					Switch.Reason = EEcoTargetSwitchReason::OldOutOfReach;
 				}
 			}
 			else if (Selection.bFailedRecently && !bHeldFailedRecently && CanStillReach(State, HeldHandle, Targets))
 			{
 				continue;
 			}
+			else
+			{
+				Switch.Reason = EEcoTargetSwitchReason::NotStarted;
+			}
 
 			HeldHandle = Selection.TargetHandle;
+			State.LastTargetSwitch = Switch;
 		}
 	}
 }

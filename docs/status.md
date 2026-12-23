@@ -17,15 +17,16 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.3.1.2 The switch: while it walks, a creature changes to a target better by more than the goal's `Target Inertia` (1.5), in the same plan; `FEcoAction::AcceptsNewTarget` says which actions allow it, Move To Target among them. Reviewed (high): two bugs, fixed, and five test gaps closed. The inertia grows with each change of a walk, so turning back and forth ends, and a target out of reach has none (Enrique).
 - M2.5.3.1.3 Agent location: the agent's state holds where it stands, taken from its actor at each update and kept without one; it no longer comes from the locomotion (Enrique). Reviewed (high): no bugs, two test gaps closed, its questions settled.
 - M2.5.3.2 Failed targets: a target an action blames for its failure (`FEcoActionResult::TargetFailed`) is tried last for `Failed Target Seconds`, also when switching during a walk. Reviewed (high): one bug, fixed (Enrique: only failures the action blames on the target count), three test gaps closed, its question settled.
+- M2.5.3.3 Debug view: a chosen target's priority and whether it failed recently, the list of failed targets (action, reason, how long ago), and the last switch with both priorities and why. Checked on screen.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- M2.5.3.3 Debug view, with a list of the failed targets (action, reason, how long ago); then M2.5.3.4 Guides.
+- M2.5.3.4 Guides.
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 448 tests passing; 6 benchmarks not run, last results from 2026-12-22.
+**Numbers**: 450 tests passing; 6 benchmarks not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 
