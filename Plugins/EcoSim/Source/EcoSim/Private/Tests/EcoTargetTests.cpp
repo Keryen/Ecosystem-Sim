@@ -1972,4 +1972,102 @@ bool FEcoTargetListTest_MeasuresAsTheSelectionDoes::RunTest(const FString& Param
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_EachChangeMakesTheNextHarder, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.EachChangeMakesTheNextHarder", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_EachChangeMakesTheNextHarder::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	Rabbit.Definitions.Goals[0].TargetInertia = 1.5f;
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoTargetHandle TwiceAsGood = Targets.Add(MakePlantAt(FVector(0.0, 500.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The first change takes the goal's inertia"), GetHeldTarget(Rabbit, 0) == TwiceAsGood);
+
+	const FEcoTargetHandle TwiceAsGoodAgain = Targets.Add(MakePlantAt(FVector(0.0, 250.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The second takes twice that, so the same gain is not enough"), Rabbit.TargetSelections[0].TargetHandle == TwiceAsGoodAgain && GetHeldTarget(Rabbit, 0) == TwiceAsGood);
+
+	const FEcoTargetHandle FourTimesAsGood = Targets.Add(MakePlantAt(FVector(0.0, 125.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A larger one is"), GetHeldTarget(Rabbit, 0) == FourTimesAsGood);
+
+	// The same walk in a new plan, from a place where the nearest plant is far.
+	EcoPlanExecution::Abort(Rabbit, Rabbit.NextEvaluationTime, nullptr);
+	Legs->Location = FVector(0.0, 2000.0, 0.0);
+	RunRescore(Rabbit, Targets);
+	RunRescore(Rabbit, Targets);
+	const FEcoTargetHandle Close = Targets.Add(MakePlantAt(FVector(0.0, 1200.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A new walk starts from the goal's inertia again"), Calls.Starts == 2 && GetHeldTarget(Rabbit, 0) == Close);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_TurningBackAndForthEnds, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.TurningBackAndForthEnds", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_TurningBackAndForthEnds::RunTest(const FString& Parameters)
+{
+	const FVector LeftPlace(-1000.0, 0.0, 0.0);
+	const FVector RightPlace(1000.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Left = Targets.Add(MakePlantAt(LeftPlace));
+	Targets.Add(MakePlantAt(RightPlace));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// The way to each plant leads past the other one, which is then more than twice as near.
+	int32 Changes = 0;
+	int32 LastChange = 0;
+	for (int32 Rescore = 1; Rescore <= 20; ++Rescore)
+	{
+		const FEcoTargetHandle Before = GetHeldTarget(Rabbit, 0);
+		Legs->Location = (Before == Left ? RightPlace : LeftPlace) * 0.4;
+		RunRescore(Rabbit, Targets);
+		if (GetHeldTarget(Rabbit, 0) != Before)
+		{
+			++Changes;
+			LastChange = Rescore;
+		}
+	}
+
+	TestTrue(TEXT("The agent changes its mind, then settles"), Changes == 1 && LastChange == 1);
+	TestTrue(TEXT("In the same walk"), Calls.Starts == 1 && Calls.Ends == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_ATargetOutOfReachIsGivenUp, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.ATargetOutOfReachIsGivenUp", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_ATargetOutOfReachIsGivenUp::RunTest(const FString& Parameters)
+{
+	const FVector FirstPlace(1000.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FirstPlace));
+	const FEcoTargetHandle Worse = Targets.Add(MakePlantAt(FVector(0.0, 1200.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	const int32 TestsBefore = Legs->ReachQueries.Num();
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("While its own target is selected, it is not tested again"), GetHeldTarget(Rabbit, 0) == First && Legs->ReachQueries.Num() == TestsBefore + 1);
+
+	Legs->ReachAnswers.Add(FirstPlace, { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Once out of reach, it is left for one that is worse"), GetHeldTarget(Rabbit, 0) == Worse);
+	TestTrue(TEXT("In the same walk"), Calls.Starts == 1 && Calls.Ends == 0);
+
+	// Back in reach and a little better than the new one, about which the locomotion now cannot tell.
+	Legs->ReachAnswers.Reset();
+	Legs->ReachAnswers.Add(FVector(0.0, 1200.0, 0.0), { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Not knowing whether it can be reached is no reason to leave it"), Rabbit.TargetSelections[0].TargetHandle == First && GetHeldTarget(Rabbit, 0) == Worse);
+	return true;
+}
+
 #endif

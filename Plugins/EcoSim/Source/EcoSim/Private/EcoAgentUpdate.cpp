@@ -87,10 +87,19 @@ namespace
 			: 0.f;
 	}
 
+	/** Whether the target at Handle exists and the agent's locomotion does not say it is out of reach. */
+	bool CanStillReach(const FEcoAgentState& State, const FEcoTargetHandle& Handle, const FEcoTargetList& Targets)
+	{
+		const FEcoTarget* const Target = Targets.Find(Handle);
+		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+		return Target && Locomotion && Locomotion->CanReach(Target->Location).Result != EEcoReach::Unreachable;
+	}
+
 	/**
 	 * Changes the targets of the agent's running plan to the ones just selected, for each set of target kinds whose
-	 * first action in the plan has not finished and accepts a new target: freely before that action starts,
-	 * and once it runs only to a target better by more than the goal's Target Inertia. The plan itself stays.
+	 * first action in the plan has not finished and accepts a new target. Before that action starts it changes freely.
+	 * Once it runs, only to a target better by more than the goal's Target Inertia, which grows with each change,
+	 * or when it can no longer reach the current one. The plan itself stays.
 	 */
 	void SwitchTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
@@ -120,10 +129,18 @@ namespace
 			}
 
 			const bool bHasStarted = FirstStep == CurrentStep && Plan.bActionStarted;
-			const float Inertia = State.Definitions.Goals[Plan.Goal].TargetInertia;
-			if (bHasStarted && Selection.Priority <= Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation))
+			if (bHasStarted)
 			{
-				continue;
+				// Twice the goal's inertia after one change, three times after two.
+				const float Inertia = State.Definitions.Goals[Plan.Goal].TargetInertia * (1 + Plan.TargetChanges);
+				if (Selection.Priority > Inertia * AskHeldTargetPriority(State, HeldHandle, Set, Targets, Now, Simulation))
+				{
+					++Plan.TargetChanges;
+				}
+				else if (CanStillReach(State, HeldHandle, Targets))
+				{
+					continue;
+				}
 			}
 
 			HeldHandle = Selection.TargetHandle;

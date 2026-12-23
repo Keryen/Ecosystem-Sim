@@ -214,6 +214,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		{
 			Plan.InstanceData.InitializeAs(Action->GetInstanceDataType());
 			Plan.bActionStarted = true;
+			Plan.TargetChanges = 0;
 			Result = Action->Start(Context);
 		}
 

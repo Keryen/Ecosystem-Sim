@@ -49,6 +49,12 @@ struct ECOSIM_API FEcoRunningPlan
 	/** True from the moment the cursor's current action starts until it ends. */
 	bool bActionStarted = false;
 
+	/**
+	 * How many times the running action has changed to a better target. Each change makes the next one harder
+	 * (FEcoGoalDefinition::TargetInertia), so an agent does not keep turning back and forth between two targets.
+	 */
+	int32 TargetChanges = 0;
+
 	/** The running action's data, of the type the action declares; empty while no action runs or if it needs none. */
 	FInstancedStruct InstanceData;
 
