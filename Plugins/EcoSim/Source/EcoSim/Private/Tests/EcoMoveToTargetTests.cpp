@@ -175,6 +175,7 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	GoToFood.End(Rooted, EEcoActionEnd::Failed);
 
 	FEcoActionContext Aimless{ Rabbit, Data, Simulation, 0.0, Legs.Get() };
+	TestFalse(TEXT("Having nothing to walk with is not the target's fault"), GoToFood.Start(Rooted).bTargetFailed);
 	TestEqual(TEXT("With no target it fails, saying so"), GoToFood.Start(Aimless).Reason, EcoMoveFailure::NoTarget);
 
 	FEcoActionContext TooLate{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Eaten };
@@ -194,6 +195,7 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	const FEcoActionResult Blocked = GoToFood.Tick(Context, 0.1f);
 	TestTrue(TEXT("A move that fails fails the action"), Blocked.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the move's reason"), Blocked.Reason, EcoMoveFailure::Stuck);
+	TestTrue(TEXT("Blaming the target it got stuck on the way to"), Blocked.bTargetFailed);
 	TestEqual(TEXT("And no second try"), Legs->Requests.Num(), 1);
 
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
@@ -201,6 +203,12 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	const FEcoActionResult Refused = GoToFood.Start(Context);
 	TestTrue(TEXT("A move refused as it is ordered fails the action in the same call"), Refused.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the refusal's reason"), Refused.Reason, EcoMoveFailure::NoPath);
+	TestTrue(TEXT("Blaming the target no path leads to"), Refused.bTargetFailed);
+
+	Data.InitializeAs(GoToFood.GetInstanceDataType());
+	Legs->Refusal = EcoMoveFailure::Interrupted;
+	const FEcoActionResult Interrupted = GoToFood.Start(Context);
+	TestTrue(TEXT("A move something else ended fails the action without blaming the target"), Interrupted.Status == EEcoActionStatus::Failed && !Interrupted.bTargetFailed);
 	return true;
 }
 

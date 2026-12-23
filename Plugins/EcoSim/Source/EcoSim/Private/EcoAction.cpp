@@ -20,6 +20,13 @@ FEcoActionResult FEcoActionResult::Failed(const FName Reason)
 	return { EEcoActionStatus::Failed, Reason };
 }
 
+FEcoActionResult FEcoActionResult::TargetFailed(const FName Reason)
+{
+	FEcoActionResult Result = Failed(Reason);
+	Result.bTargetFailed = true;
+	return Result;
+}
+
 const UScriptStruct* FEcoAction::GetInstanceDataType() const
 {
 	return nullptr;

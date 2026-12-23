@@ -1018,9 +1018,9 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SenseRangeReachesTheCreature, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SenseRangeReachesTheCreature", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_TargetSettingsReachTheCreature, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.TargetSettingsReachTheCreature", EcoSimTests::TestFlags)
 
-bool FEcoTargetAgentTest_SenseRangeReachesTheCreature::RunTest(const FString& Parameters)
+bool FEcoTargetAgentTest_TargetSettingsReachTheCreature::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
 	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
@@ -1032,10 +1032,12 @@ bool FEcoTargetAgentTest_SenseRangeReachesTheCreature::RunTest(const FString& Pa
 	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
 	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(Rabbit);
 	AgentComponent->SenseRange = 500.f;
+	AgentComponent->FailedTargetSeconds = 45.f;
 	AgentComponent->RegisterComponent();
 
 	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
 	TestTrue(TEXT("The component's Sense Range is the creature's"), State && State->Definitions.SenseRange == 500.f);
+	TestTrue(TEXT("And its Failed Target Seconds"), State && State->Definitions.FailedTargetSeconds == 45.f);
 	return true;
 }
 
@@ -1945,6 +1947,7 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 	TArray<FEcoTargetHandle> Tried;
 	FEcoTestAction Blocked = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, true);
 	Blocked.bFails = true;
+	Blocked.bBlamesTarget = true;
 	Blocked.OnStart = [&Tried](FEcoActionContext& Context) { Tried.Add(Context.TargetHandle); };
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Blocked }, { TAG_TargetTest_KnowsFood });
 
@@ -2010,9 +2013,9 @@ bool FEcoTargetFailedTest_AnAbortIsNoFailure::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsForgottenAfterDiscouragementSeconds", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsForgottenAfterFailedTargetSeconds", EcoSimTests::TestFlags)
 
-bool FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds::RunTest(const FString& Parameters)
+bool FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Near = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -2021,7 +2024,7 @@ bool FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds::RunTest(const F
 	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
 	Rabbit.Locomotion = Legs.Get();
 	Rabbit.Location = Legs->Location;
-	Rabbit.Definitions.GoalSelection.DiscouragementSeconds = 10.f;
+	Rabbit.Definitions.FailedTargetSeconds = 10.f;
 	const auto SelectedAt = [&](const double Now)
 	{
 		FEcoPlanScratch Scratch;
@@ -2033,14 +2036,43 @@ bool FEcoTargetFailedTest_IsForgottenAfterDiscouragementSeconds::RunTest(const F
 	Rabbit.RecordFailedTarget(Near, 1.0);
 	Rabbit.RecordFailedTarget(Near, 2.0);
 	TestEqual(TEXT("A later failure on the same target replaces the earlier one"), Rabbit.FailedTargets.Num(), 1);
-	TestTrue(TEXT("Until Discouragement Seconds after the latest failure, another is chosen"), SelectedAt(11.9) == Far);
+	TestTrue(TEXT("Until Failed Target Seconds after the latest failure, another is chosen"), SelectedAt(11.9) == Far);
 	TestTrue(TEXT("Then the failed one is as good as before"), SelectedAt(12.0) == Near && Rabbit.FailedTargets.IsEmpty());
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyAFailureOnATargetIsRemembered, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyAFailureOnATargetIsRemembered", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsRememberedPastTheHoldBack, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsRememberedPastTheHoldBack", EcoSimTests::TestFlags)
 
-bool FEcoTargetFailedTest_OnlyAFailureOnATargetIsRemembered::RunTest(const FString& Parameters)
+bool FEcoTargetFailedTest_IsRememberedPastTheHoldBack::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("Unless set, a failed target is remembered longer than its goal is held back"), FEcoAgentDefinitions().FailedTargetSeconds > FEcoGoalSelectionSettings().DiscouragementSeconds);
+	TestEqual(TEXT("On the agent component too"), GetDefault<UEcoAgentComponent>()->FailedTargetSeconds, FEcoAgentDefinitions().FailedTargetSeconds);
+
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const FEcoTargetHandle Second = Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls WanderCalls;
+	TArray<FEcoTargetHandle> Tried;
+	FEcoTestAction Blocked = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, true);
+	Blocked.bFails = true;
+	Blocked.bBlamesTarget = true;
+	Blocked.OnStart = [&Tried](FEcoActionContext& Context) { Tried.Add(Context.TargetHandle); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Blocked, MakeActionFor(WanderCalls, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed });
+
+	// The wander takes over while the failed goal is held back, and that goal comes back once it may interrupt.
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.Definitions.Goals[1].Weight = 0.2f;
+	RunTargetFrames(Rabbit, Targets, 0, 320);
+	TestTrue(TEXT("The wander runs in between"), WanderCalls.Starts >= 1);
+	TestTrue(TEXT("The goal's second try goes to the other target"), Tried == TArray<FEcoTargetHandle>{ First, Second });
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyABlamedTargetIsRemembered", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -2050,9 +2082,17 @@ bool FEcoTargetFailedTest_OnlyAFailureOnATargetIsRemembered::RunTest(const FStri
 	RunTargetFrames(Eater, Targets, 0, 5);
 	TestTrue(TEXT("Not the target of an action that succeeded"), Meals.LastEnd == EEcoActionEnd::Succeeded && Meals.Ends == 1 && Eater.FailedTargets.IsEmpty());
 
+	FEcoTestActionCalls BadMeals;
+	FEcoTestAction BrokenEat = MakeActionFor(BadMeals, TAG_TargetTest_Fed, 1, true);
+	BrokenEat.bFails = true;
+	FEcoAgentState Hungry = MakePlanningCreature(*Legs, { BrokenEat }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Hungry, Targets, 0, 5);
+	TestTrue(TEXT("Nor the target of an action that failed without blaming it"), BadMeals.LastEnd == EEcoActionEnd::Failed && BadMeals.Ends >= 1 && Hungry.FailedTargets.IsEmpty());
+
 	FEcoTestActionCalls Naps;
 	FEcoTestAction Nap = MakeActionFor(Naps, TAG_TargetTest_Fed, 1, false);
 	Nap.bFails = true;
+	Nap.bBlamesTarget = true;
 	FEcoAgentState Sleeper = MakePlanningCreature(*Legs, { Nap }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Sleeper, Targets, 0, 5);
 	TestTrue(TEXT("Nor anything for a failed action that works on none"), Naps.LastEnd == EEcoActionEnd::Failed && Naps.Ends >= 1 && Sleeper.FailedTargets.IsEmpty());

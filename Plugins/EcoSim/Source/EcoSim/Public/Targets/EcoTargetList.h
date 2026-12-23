@@ -95,7 +95,7 @@ enum class EEcoTargetSelectionOutcome : uint8
 	CannotTell
 };
 
-/** A target an agent's action failed on. */
+/** A target an agent's action failed on, for a cause that lies with the target (FEcoActionResult::TargetFailed). */
 struct FEcoFailedTarget
 {
 	/** The target. */
@@ -120,7 +120,7 @@ struct FEcoTargetSelection
 	/** How good GetPriority said the chosen target is; 1 when the selection had no GetPriority. */
 	float Priority = 0.f;
 
-	/** True when the chosen target is one an action failed on recently, chosen because no other can be reached. */
+	/** True when the chosen target is one that failed recently, chosen because no other can be reached. */
 	bool bFailedRecently = false;
 
 	/** True when the agent already stands at the chosen target, as IEcoLocomotion::IsAt says. */

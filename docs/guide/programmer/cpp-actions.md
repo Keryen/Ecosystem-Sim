@@ -82,8 +82,9 @@ The creature's plan is a list of actions run in order. For each one:
 | `Running()` | Ticked again next frame. |
 | `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame. After the last one, the creature picks a goal again at once. |
 | `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. The failed goal is held back for a while, and the debug view shows the reason as the creature's last failure. |
+| `TargetFailed(Reason)` | The same as `Failed(Reason)`, and the creature also tries the action's target last for its **Failed Target Seconds** (see [Working on a target](#working-on-a-target)). |
 
-A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designers in the debug view, so pick one a designer can act on. `Failed` must always get one.
+A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
 
 An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
@@ -242,6 +243,7 @@ FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float Del
 - **`FindTarget`** (on `Context.Simulation`, the `UEcoSimSubsystem`) returns the target's `Kind`, `Location` and `Actor` (weak), or null once the target has been removed.
 - **A target that disappears is not your action's failure.** EcoSim checks that the target exists before every `Start` and `Tick`. Once it is gone (its actor destroyed or streamed out, or removed by another creature's action), the plan ends instead: a started action gets `End(Aborted)`, the goal is not held back, and the creature chooses again at once. So `Start` and `Tick` find the target, unless your own call has just removed it, the action has no Target Kinds, or a test runs without a world. `End` may find nothing.
 - **Using the target up.** If your action removes its target (destroys its actor, or calls `RemoveTarget`) and its job is done, return Succeeded. If its job is not done, return Running, not Failed: the plan then ends as above before the next `Tick`, and the creature goes for another target with its goal not held back. Such an action should be the last of its plan to name those kinds: a later one with the same kinds finds the target gone, and the plan ends there.
+- **Say when the target is the problem.** Return `FEcoActionResult::TargetFailed(Reason)` when the cause lies with this target and another may do, as Move To Target does for `NoPath` and `Stuck`. The creature then tries that target last for its **Failed Target Seconds**. Return `Failed(Reason)` for anything else (no locomotion, a missing need, a mistake in the action's setup), and when unsure: the next target would fail the same way, and blaming the targets one by one would hide the real problem.
 - **Keep the handle, not the pointer.** The pointer can die when a target is added or removed, which other creatures' actions do between two of your calls. Call `FindTarget` again in each call that needs the target.
 - **Go to `Location`, not to the actor.** Creatures go where the target is stored, and designers keep it current with **Update Location**. A move to the stored location shows a forgotten Update Location where the creature walks, instead of hiding it behind a correct arrival.
 - **Actions share a target by naming the same set of kinds.** EcoSim chooses one target per different set, so a move and an eat that name the same kinds get the same handle. An action cannot read another set's target.
@@ -347,7 +349,7 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 
 | Message starts with | What it means | What to do |
 |---|---|---|
-| `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
+| `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` or `TargetFailed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
 | `EcoSim: action <action> costs <n>, so the planner never uses it`, with `EcoPlanner: action <action> costs <n> (its own cost), so this search never uses it; a cost must be above 0` (*ensure*, from the planner) | The action's Cost is 0 or less. The editor doesn't allow that (its minimum is 0.01), so it comes from a C++ default or from code setting it. | Give Cost a value above 0. |
 | `EcoSim: action <action> returned an extra cost of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetExtraCost` returned a value below 0. | Return 0 or more (see [What an action costs](#what-an-action-costs)). |
 | `EcoSim: action <action> needs a target but has no Target Kinds` | The action type's `NeedsTarget` returns true, but the action on this creature names no kinds, so it never gets a target. | Fill in the action's **Target Kinds**. |

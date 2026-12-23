@@ -50,7 +50,12 @@ bool FEcoActionTest_FailureCarriesItsReason::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("A failure reports Failed"), Gone.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("And says why, for the debugger"), Gone.Reason, FName(TEXT("TargetGone")));
+	TestFalse(TEXT("Without blaming the target"), Gone.bTargetFailed);
 	TestTrue(TEXT("A success has no reason"), Done.Reason.IsNone());
+
+	const FEcoActionResult Blocked = FEcoActionResult::TargetFailed(TEXT("NoPath"));
+	TestTrue(TEXT("A failure of the target is a failure that blames it"), Blocked.Status == EEcoActionStatus::Failed && Blocked.bTargetFailed);
+	TestEqual(TEXT("With its reason too"), Blocked.Reason, FName(TEXT("NoPath")));
 	return true;
 }
 

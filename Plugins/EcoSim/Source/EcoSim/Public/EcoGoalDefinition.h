@@ -51,8 +51,9 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * more than this many times as good, as its actions rank targets. 1 changes to any better target;
 	 * higher values keep the agent on its way. Checked at each goal re-score.
 	 * Each change on the same way makes the next one harder: twice this value after one, three times after two.
-	 * Whatever this value, a target the agent can no longer reach is left at once, as is one an action failed on
-	 * recently when another can be reached; and one that failed recently is never better than one that did not.
+	 * Whatever this value, a target the agent can no longer reach is left at once, as is one that failed recently
+	 * (see Failed Target Seconds) when another can be reached; and one that failed recently is never better
+	 * than one that did not.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "1"))
 	float TargetInertia = 1.5f;

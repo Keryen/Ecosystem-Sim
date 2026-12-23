@@ -94,7 +94,7 @@ void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, co
 
 void FEcoAgentState::ForgetOldFailedTargets(const double Now)
 {
-	const double Seconds = Definitions.GoalSelection.DiscouragementSeconds;
+	const double Seconds = Definitions.FailedTargetSeconds;
 	FailedTargets.RemoveAll([Now, Seconds](const FEcoFailedTarget& Failed) { return Now - Failed.Time >= Seconds; });
 }
 

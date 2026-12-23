@@ -114,6 +114,9 @@ struct FEcoTestAction : public FEcoAction
 	/** Fails with FailureReason instead of succeeding. */
 	bool bFails = false;
 
+	/** Blames its target for that failure. */
+	bool bBlamesTarget = false;
+
 	/** The reason it fails with when bFails is set; None tests an action that gives no reason. */
 	FName FailureReason = TEXT("TestFailure");
 
@@ -179,7 +182,7 @@ private:
 	{
 		if (bFails)
 		{
-			return FEcoActionResult::Failed(FailureReason);
+			return bBlamesTarget ? FEcoActionResult::TargetFailed(FailureReason) : FEcoActionResult::Failed(FailureReason);
 		}
 
 		if (FEcoNeedState* const Need = Context.State.FindNeed(NeedToRelieve))

@@ -50,11 +50,21 @@ struct ECOSIM_API FEcoActionResult
 	/** Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why. */
 	static FEcoActionResult Failed(const FName Reason);
 
+	/**
+	 * Cannot finish on this target, because of Reason, though another may do: the agent tries this one last for
+	 * its Failed Target Seconds. Only for a cause that lies with the target; for any other, or when unsure, use
+	 * Failed, which the agent does not hold against the target. The same as Failed for an action with no target.
+	 */
+	static FEcoActionResult TargetFailed(const FName Reason);
+
 	/** Running, succeeded or failed. */
 	EEcoActionStatus Status = EEcoActionStatus::Running;
 
 	/** Why it failed; None otherwise. */
 	FName Reason;
+
+	/** True when the cause of the failure lies with the target, as TargetFailed says. */
+	bool bTargetFailed = false;
 };
 
 /** What an action may read and change while it runs on one agent. */
@@ -189,8 +199,8 @@ struct ECOSIM_API FEcoAction
 	 * How good a target is for this action; the agent chooses the target with the highest priority it can reach.
 	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
 	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
-	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached. Priorities rank
-	 * the targets no action of the agent failed on recently; those it did come after them, ranked the same way.
+	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached. Targets that failed
+	 * recently (FEcoActionResult::TargetFailed) come after all others, ranked among themselves the same way.
 	 * Never below 0: a lower one counts as 0 and raises an ensure.
 	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
 	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
@@ -202,8 +212,8 @@ struct ECOSIM_API FEcoAction
 	 * Whether this action can change to a better target of its kinds after its plan was made; false unless overridden.
 	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
 	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
-	 * the goal's Target Inertia, or when the current one is out of reach. One an action failed on recently
-	 * is worse than any that did not.
+	 * the goal's Target Inertia, or when the current one is out of reach. One that failed recently
+	 * (FEcoActionResult::TargetFailed) is worse than any that did not.
 	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
 	 */

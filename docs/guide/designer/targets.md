@@ -49,6 +49,9 @@ At each goal re-score, for each different set of kinds its actions name, the cre
 | Property (Eco Agent component) | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
+| **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature's **Discouragement Seconds** (see [Goals](goals.md)): a failed goal can wait that long behind another, and would then try the same target again. 0 forgets it at once. Read once, when the creature begins play. | 60 |
+
+**A target that failed is tried last.** When Move To Target finds no path to its target, or gets stuck on the way, the creature goes to another target of those kinds if it can reach one, even a farther one, for **Failed Target Seconds**. If it can reach no other, it tries the same one again. A failure with another cause, such as a creature with no AI controller, is not held against the target.
 
 **A plan keeps the targets it was made with** until it ends: a nearer target that appears later does not change where the creature is going. The next plan uses the targets chosen at the re-score that made it.
 
