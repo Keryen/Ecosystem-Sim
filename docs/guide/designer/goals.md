@@ -5,7 +5,7 @@ A goal is something a creature tries to achieve: drink, eat, rest, explore. Need
 ## How a creature chooses
 
 - Each goal is driven by one need (Drink by thirst, Eat by hunger). Its **score** is that need's urgency times the goal's **weight**. See [Needs](needs.md) for how urgency comes from a need.
-- The goal with the **highest score wins**, if the planner finds a way to reach it; otherwise the creature tries the next goal down. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
+- The goal with the **highest score wins**, if the planner finds a way to reach it; otherwise the creature tries the next goal down. Of two equal scores, the goal listed first ranks first. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
 - A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal. A fallback with no Required Facts makes the creature idle until its next re-score.
 - **Goals already reached.** A goal whose Required Facts all hold is met and scores 0, so the creature turns to something else. It competes again once one of those facts turns false, for example when its need grows past the threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)). A goal with no Required Facts is never met.
 - **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
@@ -16,15 +16,15 @@ A goal is something a creature tries to achieve: drink, eat, rest, explore. Need
 
 ### A worked example
 
-A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.4 and its hunger urgency 0.3.
+A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.6 and its hunger urgency 0.55, and both needs are past their **Satisfied Threshold** (0.5 by default); below it their goals would be met and score 0.
 
 | Goal | Score |
 |---|---|
-| Drink | 0.4 × 10 = 4 |
-| Eat | 0.3 × 10 = 3 |
+| Drink | 0.6 × 10 = 6 |
+| Eat | 0.55 × 10 = 5.5 |
 | Explore | 0.2 |
 
-The rabbit goes to drink. While it does, Drink gets the inertia bonus (4 × 1.25 = 5), so hunger has to climb above 0.5 before Eat takes over. That stays true while it drinks: thirst falls, but Drink keeps scoring at least 5 until its plan ends.
+The rabbit goes to drink. While it does, Drink gets the inertia bonus (6 × 1.25 = 7.5), so hunger has to climb above 0.75 before Eat takes over. That stays true while it drinks: thirst falls, but Drink keeps scoring at least 7.5 until its plan ends.
 
 ## Setting up goals
 

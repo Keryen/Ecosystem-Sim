@@ -6,7 +6,7 @@ A **target** is something a creature goes to and uses: a clover patch, a pond, a
 
 1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
 2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
-3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below).
+3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature goes to the nearest it can reach.
 
 | Property | What it does | Default |
 |---|---|---|
@@ -19,7 +19,7 @@ A target exists from the moment its actor begins play until it ends play: destro
 A target stays where its actor was when the component began play, which is before the actor's own **Event BeginPlay**. Creatures go to that stored location, not to the actor, so after moving the actor, call **Update Location** on its Eco Target component. This covers:
 
 - moving the actor in its own Event BeginPlay, or any time later from a Blueprint;
-- a physics body that falls or rolls when play starts: bind its **On Component Sleep** event and call Update Location there, once it has settled;
+- a physics body that falls or rolls when play starts: turn on **Generate Wake Events** on the body (an advanced property under Physics, off by default), then bind its **On Component Sleep** event and call Update Location there, once it has settled;
 - an actor attached to something that moves: call Update Location once the parent has settled. If it rarely settles, leave at least 10 seconds between calls.
 
 A creature already walking there with **Move To Target** turns to the new place. Until the next call, creatures go to the last stored place. Each change finds the path again and restarts the check for a blocked creature, which takes about 5 seconds: with calls closer together than that, a blocked creature never fails as **Stuck** and keeps trying.

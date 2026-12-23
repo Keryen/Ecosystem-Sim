@@ -10,9 +10,9 @@ A fact is a yes-or-no statement the creature believes, named by a gameplay tag u
 - **Goals** require facts (see [Goals](goals.md)).
 - **Needs** turn their satisfied fact false when they grow past a threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)).
 
-A creature can use at most 64 different facts across its actions and goals. A fact past that limit is reported in the log, and the action or goal using it can never be planned.
+A creature can use at most 64 different facts across its actions and goals. A fact past that limit is reported in the log, and no plan can use an action that needs it true or reach a goal that requires it.
 
-Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`.
+Create fact tags in **Project Settings > Gameplay Tags**, under `Fact`. The pickers for an action's preconditions and effects and for a goal's Required Facts show every tag of the project: pick only tags under `Fact`. Any other tag is taken as a fact too, with no warning, and usually leaves the goal without a plan.
 
 ## Adding actions to a creature
 
@@ -36,7 +36,7 @@ Every action type has these:
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 
-An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
 
 How far below the threshold the action leaves the need decides how soon the creature does it again, since the need has to grow back to the threshold first. With the default 180 seconds to desperate, a need grows 0.1 every 18 seconds: a Drink that stops 0.01 under a threshold of 0.5 is repeated in under 2 seconds, while one that brings thirst down to 0 lasts the creature 90 seconds.
 
@@ -44,7 +44,7 @@ How far below the threshold the action leaves the need decides how soon the crea
 
 | Type | What it does |
 |---|---|
-| **Wait** | Waits for **Seconds** of simulation time, then succeeds. 0 succeeds at once. |
+| **Wait** | Waits for **Seconds** of simulation time (2 by default), then succeeds. 0 succeeds at once. |
 | **Wander** | Walks to a random point nearby, rests, and repeats. It never succeeds. See [Wander](#wander). |
 | **Move To Target** | Walks to the target chosen for its **Target Kinds**, and succeeds when it arrives. See [Move To Target](#move-to-target). |
 
@@ -101,6 +101,30 @@ About the Arrival Fact:
 
 What counts as standing at a target is in [Arriving at a target](movement.md#arriving-at-a-target).
 
+#### Two ways to reach one goal
+
+To let a creature choose between two kinds of food by cost, give each kind its own walk and its own action, with their own **Target Kinds** and **Arrival Fact**. Both eating actions make `Fact.Fed` true:
+
+| | Cost | Target Kinds | Arrival Fact, or the precondition that names it |
+|---|---|---|---|
+| Go To Clover (Move To Target) | 1, plus distance | `Target.Plant.Clover` | `Fact.Location.Clover` |
+| Eat Clover | 1 | `Target.Plant.Clover` | `Fact.Location.Clover` |
+| Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` | `Fact.Location.Grass` |
+| Eat Grass, less nourishing | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
+
+Add up each way. The cheaper one is the plan:
+
+| | Clover | Grass | The creature eats |
+|---|---|---|---|
+| Clover 15 m away, grass 3 m | (1 + 1.5) + 1 = 3.5 | (1 + 0.3) + 2 = 3.3 | Grass |
+| Clover 10 m away, grass 3 m | (1 + 1) + 1 = 3 | (1 + 0.3) + 2 = 3.3 | Clover |
+
+- **One pair of actions that names both kinds** makes no such choice: it always goes to the nearest plant.
+- **Distance adds at most Sense Range times Cost Per Distance** to a walk, 2 with the defaults. Between ways with one walk each, a larger difference in Cost always decides.
+- **Every distance is measured from where the creature stands when it plans**, even for the second walk of a plan that visits two places.
+- **Between plans of equal cost**, the one with fewer actions wins.
+- **A plan has at most 8 actions.** A goal that needs more reads **no plan short enough** in the debug view.
+
 #### When the walk fails
 
 A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
@@ -117,7 +141,7 @@ Some facts replace each other: a creature that walks to the food is no longer at
 
 - An action that makes `Fact.Location.Water` true also makes every other `Fact.Location` fact false, without you listing them in its Effects False.
 - A new location fact joins the group on its own, because it sits under the same parent.
-- Two starting facts in one group are reported in the log, since they exclude each other.
+- Two facts of one group that start true are reported in the log, since they exclude each other. A need's Satisfied Fact can be one of them, as it starts true on its own.
 - Two **Arrival Facts** of one group can both be true, when the creature stands at both their targets, such as food growing beside the water.
 
 The parent tag itself is not a fact; use the tags under it.
@@ -134,13 +158,17 @@ The [debug view](../debugging/debug-view.md) shows the plan a creature is follow
 
 ## Messages in the log
 
-These appear when a creature begins play. The fact limit, empty entries and starting facts are explained in their sections above.
+All but the last appear when a creature begins play. They name the action, fact or need, but not the creature: to find it, play with one kind of creature at a time. Messages marked *ensure* also log `Ensure condition failed` with a list of code calls, once per session; the message beside it is what matters.
 
 | Message | What it means | What to do |
 |---|---|---|
-| `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one. Its plans fail as **NoTarget**. | Fill in the action's **Target Kinds**. |
+| `EcoSim: action <n> in the list is empty, …` | An entry of **Actions** has no type. The number is the one the list shows, starting at 0. | Pick a type, or remove the entry. |
+| `EcoSim: fact <fact> kept as an unknown fact; …` (*ensure*) | The creature's actions and goals use more than 64 different facts, and this one did not fit. | Use fewer facts. |
+| `EcoSim: fact <fact> and another fact start true in one exclusive group; …` (*ensure*) | Two facts that exclude each other are both true at the start. | Leave one out of **Starting Facts**. If one is a need's **Satisfied Fact**, move it out of the group. |
+| `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one and fails each time: Move To Target as **NoTarget**, a programmer's action with a reason of its own. | Fill in the action's **Target Kinds**. |
 | `EcoSim: action <action> gives other Target Kinds the arrival fact <fact>, …` | Two walks with different Target Kinds name the same **Arrival Fact**. The fact follows only the kinds named in the message. | Give each different set of Target Kinds a fact of its own. |
 | `EcoSim: need <need> has the Satisfied Fact <fact>, which is also an action's arrival fact, …` | The need and the creature's position keep overwriting the same fact. | Give the need and the walk different facts. |
+| `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | Make the action last longer or relieve more. |
 
 ## What comes next
 

@@ -24,7 +24,7 @@ An action can send the creature to an actor, such as a carrot or another rabbit,
 
 - A Character is reached at its feet, another pawn at its pivot lowered by its **Base Eye Height**, and any other actor at its pivot: keep the pivot near the ground. A point more than about the moving creature's half-height above or below its feet is never reached, and the move ends as **Stuck**; how far is too far depends on the creature's size.
 - Bumping into the actor also counts as arrived, unless the actor has moved where no path reaches it (see **NoPath** below).
-- For a place rather than a thing, such as a pond, the action moves to a chosen point on its shore. That is more precise than the pond's actor, whose pivot may be in the middle of the water.
+- For a place rather than a thing, such as a pond, an action should move to a point on its shore, as the pond's pivot may be in the middle of the water. **Move To Target** does so when the shore has targets of its own (see [Making an actor a target](targets.md#making-an-actor-a-target)).
 - If the actor is destroyed or streamed out during the move, the move fails as **TargetGone** and the creature stops.
 
 ## Arriving at a target
