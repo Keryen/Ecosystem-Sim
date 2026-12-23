@@ -462,11 +462,17 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	TestEqual(TEXT("And its fact is false"), Info.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater false")));
 	TestTrue(TEXT("A set no arrival fact follows names none"), Info.Targets[2].ArrivalFacts.IsEmpty());
 
-	// A move that ends makes its fact true before the next selection.
+	// A move that succeeds makes its fact true before the next selection.
 	Rabbit.Planning.Facts.Set(AtWater, true);
 	const FEcoAgentDebugInfo Arrived = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
 	TestEqual(TEXT("The fact is shown as the creature believes it now"), Arrived.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater true")));
 	TestEqual(TEXT("While the target is shown as the selection found it"), Arrived.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m")));
+
+	// An action that makes it false does so before the next selection too.
+	Rabbit.Planning.Facts.Set(AtPlant, false);
+	const FEcoAgentDebugInfo Left = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	TestEqual(TEXT("A fact turned false reads false"), Left.Targets[0].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtPlant false, Fact.Test.AgentDebug.BesidePlant true")));
+	TestEqual(TEXT("Though the selection found the creature at the target"), Left.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, at it")));
 	return true;
 }
 

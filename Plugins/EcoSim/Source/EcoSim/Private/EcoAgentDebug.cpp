@@ -232,7 +232,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 	}
 
-	// The value now, not the selection's: a move that ends makes its fact true before the next selection.
+	// The value now, not the selection's: an action that succeeds changes facts before the next selection.
 	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
 	{
 		if (Info.Targets.IsValidIndex(Arrival.TargetKinds))
