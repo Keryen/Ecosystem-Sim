@@ -70,11 +70,12 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 ### Move To Target
 
-Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**.
+Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**. On the way it can change to a clearly better target of the same kinds (see [Changing target on the way](targets.md#changing-target-on-the-way)).
 
 | Property | What it does | Default |
 |---|---|---|
-| **Cost Per Distance** | What each centimetre between the creature and its target, in a straight line, adds to **Cost**, so the planner prefers plans whose targets are nearer. At 0.001, 10 m add 1, as much as one more action with the default Cost. 0 ignores distance. It changes neither which goal the creature pursues nor which target is chosen, always the nearest it can reach. | 0.001 |
+| **Cost Per Distance** | What each centimetre between the creature and its target, in a straight line, adds to **Cost**, so the planner prefers plans whose targets are nearer. At 0.001, 10 m add 1, as much as one more action with the default Cost. 0 ignores distance. It changes neither which goal the creature pursues nor which target is chosen: Priority By Distance does that. | 0.001 |
+| **Priority By Distance** | How good a target is by its straight-line distance: a curve type, a range of distances and the priority at each end. The creature goes to the target with the highest priority it can reach. See [What makes a target better](targets.md#what-makes-a-target-better). | The nearer, the better |
 | **Arrival Fact** | A fact that is true while the creature stands at the target. The actions done there need it. See below. | None |
 | **Move Effect** | A Gameplay Effect the creature has while it walks; its tags tell the animation and other systems. See [Telling the animation how it moves](movement.md#telling-the-animation-how-it-moves). | None |
 
@@ -119,7 +120,8 @@ Add up each way. The cheaper one is the plan:
 | Clover 15 m away, grass 3 m | (1 + 1.5) + 1 = 3.5 | (1 + 0.3) + 2 = 3.3 | Grass |
 | Clover 10 m away, grass 3 m | (1 + 1) + 1 = 3 | (1 + 0.3) + 2 = 3.3 | Clover |
 
-- **One pair of actions that names both kinds** makes no such choice: it always goes to the nearest plant.
+- **One pair of actions that names both kinds** makes no such choice: it goes to the plant with the highest priority, normally the nearest, whatever its kind.
+- **Each way costs what the target chosen for it costs.** The creature first chooses the best target of each set of kinds, then the planner compares the ways. When something other than distance ranks the targets, such as a programmer's action that prefers richer plants, a better plant farther away makes its own way cost more, and another way can win because of it.
 - **Distance adds at most Sense Range times Cost Per Distance** to a walk, 2 with the defaults. Between ways with one walk each, a larger difference in Cost always decides.
 - **Every distance is measured from where the creature stands when it plans**, even for the second walk of a plan that visits two places.
 - **Between plans of equal cost**, the one with fewer actions wins.
@@ -127,7 +129,7 @@ Add up each way. The cheaper one is the plan:
 
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature also tries that target last for a while (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 

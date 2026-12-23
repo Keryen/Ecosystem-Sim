@@ -1,12 +1,12 @@
 # Targets
 
-A **target** is something a creature goes to and uses: a clover patch, a pond, a burrow. Any actor becomes a target with an **Eco Target** component. Actions name the **kinds** of target they work on, and each creature chooses, for each of them, the nearest target it can reach within its **Sense Range**.
+A **target** is something a creature goes to and uses: a clover patch, a pond, a burrow. Any actor becomes a target with an **Eco Target** component. Actions name the **kinds** of target they work on, and each creature chooses, for each of them, the best target it can reach within its **Sense Range**: the nearest, unless you or a programmer rank them another way.
 
 ## Making an actor a target
 
 1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
 2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
-3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature goes to the nearest it can reach.
+3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature then goes to the best of them it can reach, normally the nearest.
 
 | Property | What it does | Default |
 |---|---|---|
@@ -31,7 +31,7 @@ The [debug view](../debugging/debug-view.md) shows how far a target's actor stan
 An action that works on a target names its kinds in **Target Kinds** (see [Action properties](actions.md#action-properties)):
 
 - A target counts if its Kind is one of the action's kinds or under one of them: `Target.Plant` takes `Target.Plant.Clover`. `Target` alone takes every target.
-- With several kinds, the creature picks the nearest target of any of them. One action naming every kind a creature eats picks the nearest food; separate actions per kind each pick the nearest of their own.
+- With several kinds, the creature picks the best target of any of them. One action naming every kind a creature eats picks one food among them all; separate actions per kind each pick the best of their own, and the planner compares their costs (see [Two ways to reach one goal](actions.md#two-ways-to-reach-one-goal)).
 - **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
 - Leave Target Kinds empty for an action with no target, such as Wait or Wander.
 
@@ -43,27 +43,77 @@ At each goal re-score, for each different set of kinds its actions name, the cre
 
 1. whose Kind matches the set,
 2. that is closer than its **Sense Range**, measured in a straight line from where it stands, height included,
-3. that it can reach, which its locomotion tests from the nearest candidate outward,
-4. and is nearest. Equal distances always go the same way, so the same situation gives the same choice.
+3. that has not failed recently, if it can reach one that has not (see [Targets that failed](#targets-that-failed)),
+4. that has the highest **priority** (see [What makes a target better](#what-makes-a-target-better)), and of equal ones, the nearest. A full tie always goes the same way, so the same situation gives the same choice,
+5. and that it can reach: its locomotion tests the targets in that order and stops at the first within reach.
 
 | Property (Eco Agent component) | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
 | **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature's **Discouragement Seconds** (see [Goals](goals.md)): a failed goal can wait that long behind another, and would then try the same target again. 0 forgets it at once. Read once, when the creature begins play. | 60 |
 
-**A target that failed is tried last.** When Move To Target finds no path to its target, or gets stuck on the way, the creature goes to another target of those kinds if it can reach one, even a farther one, for **Failed Target Seconds**. If it can reach no other, it tries the same one again. A failure with another cause, such as a creature with no AI controller, is not held against the target.
-
-**A plan keeps the targets it was made with** until it ends: a nearer target that appears later does not change where the creature is going. The next plan uses the targets chosen at the re-score that made it.
-
 **While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature chooses targets before it plans.
+
+### What makes a target better
+
+A target's **priority** says how good it is for the creature: a number, 0 or more, that its actions give. Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
+
+Of the built-in actions, only **Move To Target** ranks targets, by distance, with its **Priority By Distance**:
+
+| Property | What it does | Default |
+|---|---|---|
+| **Curve Type** | How the priority goes from one end of Output Range to the other as the distance crosses Input Range. Linear changes it evenly; Exponential Out changes it most near the start of the range. | Exponential Out |
+| **Input Range** | The distances between which the priority changes, in centimetres. Outside them it stays at the nearer end's priority. | 100 to 2000 |
+| **Output Range** | The priority at each end: Min goes with Input Range's Min, Max with its Max. Min can be above Max, for a priority that falls with distance. | 1 to 0.05 |
+
+With the defaults the priority is 1 up to 1 m, 0.27 at 5 m, 0.09 at 10 m and 0.05 at 20 m, so the nearest target always wins.
+
+- **Fit Input Range to the Sense Range.** Beyond its Max every target has the same priority. The creature still chooses the nearest, but on its way it never changes to another at the same priority.
+- **Keep Output Range above 0.** A target at 0 comes after every other that has not failed, and Target Inertia (below) cannot hold a creature to it, as any priority above 0 beats 0 times the inertia.
+- **Every action that names the set ranks it**, also those of other goals, and their priorities are multiplied. Two walks with the same Target Kinds, a slow and a fast one, count distance twice. It leaves the order as it was, but makes the creature change targets more easily. To count it once, set the Output Range of one of them to 1 and 1.
+
+What to use for the choice you want:
+
+| You want | Do this |
+|---|---|
+| The nearest target of several kinds | One walk and one action that name all the kinds. |
+| One kind preferred over another, unless it is much farther | A walk and an action for each kind, with different costs (see [Two ways to reach one goal](actions.md#two-ways-to-reach-one-goal)). |
+| The richest, ripest or safest target of the same kinds | A programmer's action that ranks targets by it (see [How good a target is](../programmer/cpp-actions.md#how-good-a-target-is)). Its priority is multiplied by the walk's, so distance still counts. |
+
+### Changing target on the way
+
+A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
+
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until the plan ends. So a creature does not keep turning back and forth between two targets;
+- **it can no longer reach its own**, whatever the inertia;
+- **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
+
+With the default Priority By Distance and Target Inertia:
+
+| Distance left to its target | It changes to one closer than | After a first change, only to one closer than |
+|---|---|---|
+| 20 m | 11 m | 7.2 m |
+| 10 m | 7.8 m | 5.2 m |
+| 5 m | 3.7 m | 1.6 m |
+| 2 m | It keeps its own | It keeps its own |
+
+- **Only the target changes.** The plan goes on with its goal, its actions and their kinds, so a creature on its way to clover does not turn to grass that another action names.
+- **Once it arrives, it keeps the target.** The actions done there use the one it walked to, even if a better one appears.
+- **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score, unless that one failed recently and the plan's own is still within reach.
+
+### Targets that failed
+
+When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failed Target Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one. If it can reach no other, it tries the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
+
+A failure with another cause, such as a creature with no AI controller, is not held against the target. The debug view lists the targets a creature remembers under **Failed targets**.
 
 ## When a target disappears
 
 A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. The creature notices once the action it is on works on that target; an earlier action of the plan finishes first. Then:
 
 - The plan ends. Its running action is stopped and changes no facts.
-- This is not a failure: the goal is not held back, and it is still favoured as the goal the creature was pursuing.
-- The creature chooses goals and targets again at once, so it usually sets off for the next nearest target.
+- This is not a failure: the goal is not held back, the target is not remembered as failed, and it is still favoured as the goal the creature was pursuing.
+- The creature chooses goals and targets again at once, so it usually sets off for the next best target.
 
 The debug view shows it as the **Last lost target**.
 

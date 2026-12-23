@@ -137,7 +137,7 @@ An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (
 - **`Stop(Id)`** stops the move if it is still the running one. Call it in `End`, however the action ended: it ignores a move that has already ended, and a default id from an action that never ordered one.
 - **`FindRandomReachablePoint(Radius)`** returns a point the creature can walk to, or the reason there is none.
 - **`IsAt(Location)`** says whether the creature already stands there: a move with the default acceptance radius would arrive without a step. It is false when the locomotion cannot tell.
-- **`CanReach(Location)`** says whether a path takes the creature to a point. EcoSim asks it when it chooses targets.
+- **`CanReach(Location)`** says whether a path takes the creature to a point. EcoSim asks it when it chooses targets, and before a creature leaves one it is walking to.
 
 Where the creature stands is not the locomotion's to say: read `Context.State.Location`, which EcoSim takes from the creature's actor once per update, after the running action's `Tick` (a Character's feet). It has no value for a creature that never had an actor, unless your code set it.
 
@@ -209,7 +209,7 @@ If your module uses the ability system's own types, add `GameplayAbilities` to i
 
 An action that works on a target names its kinds in `TargetKinds`, a tag container under `Target` that designers fill as **Target Kinds** (see the designer guide's [Targets](../designer/targets.md)). While the creature has chosen no target of those kinds, the planner leaves the action out, so a running action with Target Kinds always gets a target's handle.
 
-`Context.TargetHandle` is that target's handle, an `FEcoTargetHandle` (`Targets/EcoTargetList.h`), filled by EcoSim before every `Start`, `Tick` and `End`; a default handle for an action with no Target Kinds. It is the target the creature's plan was made with, and it does not change while the plan runs, even when a nearer target appears.
+`Context.TargetHandle` is that target's handle, an `FEcoTargetHandle` (`Targets/EcoTargetList.h`), filled by EcoSim before every `Start`, `Tick` and `End`; a default handle for an action with no Target Kinds. It is the target the creature's plan holds, and it stays the same while your action runs, unless your action accepts new targets (see [Walking to the target](#walking-to-the-target)).
 
 ```cpp
 // Eats a whole plant in one bite. Includes EcoAgentState.h, EcoSimSubsystem.h, GameFramework/Actor.h and Locomotion/EcoMoveTypes.h.
@@ -264,7 +264,8 @@ FGameplayTag FMyAction_Sneak::GetArrivalFact() const
 EcoSim counts that fact among the action's true effects, and at each goal re-score sets it to whether the creature stands at the target chosen for the action's Target Kinds, as `IsAt` says. So the action must have Target Kinds, go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the fact turns false at the next re-score.
 
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the creature arrives at the old place.
-- **The distance is not in its cost** unless you override `GetExtraCost` (below).
+- **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target it started with. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
+- **The distance is not in its cost** unless you override `GetExtraCost`, **nor in its choice of target** unless you override `GetTargetPriority` (both below). Without the second, every target is equally good to the walk: the creature still goes to the nearest, but does not change to a nearer one on the way.
 
 ## What an action costs
 
@@ -284,6 +285,35 @@ The context gives the creature's `State`, the `TargetHandle` chosen for the acti
 - **One answer serves every goal**, so it cannot depend on the goal or on the plan's other actions.
 - **It is not asked** while the action is left out for lack of a target, or when its Cost is 0 or less, which no extra cost makes usable.
 - **It is on the scale of Cost.** An extra 1 weighs as much as one more action with the default Cost. The [debug view](../debugging/debug-view.md) shows both parts of each action's cost.
+
+## How good a target is
+
+The creature chooses the target with the highest **priority** it can reach (see the designer guide's [What makes a target better](../designer/targets.md#what-makes-a-target-better)). An action says how good a target is for it by overriding `GetTargetPriority`, which returns 1 for every target unless overridden. Move To Target ranks by distance; an action that uses the target ranks by what the target gives:
+
+```cpp
+// In the header, which includes EcoPriorityCurve.h:
+/** How good a plant is by the food it holds. */
+UPROPERTY(EditAnywhere, Category = "Eat")
+FEcoPriorityCurve PriorityByFood = { .InputRange = FFloatInterval(0.f, 10.f), .OutputRange = FFloatInterval(0.1f, 1.f) };
+
+// In the .cpp file:
+float FMyAction_Eat::GetTargetPriority(const FEcoTargetPriorityContext& Context) const
+{
+	const AMyPlant* const Plant = Cast<AMyPlant>(Context.Target.Actor.Get());
+	return Plant ? PriorityByFood.Evaluate(Plant->Food) : 0.f; // Not a plant: comes last
+}
+```
+
+`FEcoPriorityCurve` (`EcoPriorityCurve.h`) gives designers a curve type, an input range and an output range, and `Evaluate` turns a value into a priority. By default it maps 0 to 1 onto 0 to 1 in a straight line. Any function that returns 0 or more works as well.
+
+The context gives the `Target` to rank and its `TargetHandle`, the creature's `State`, the straight-line `Distance` to the target in centimetres, `Simulation` (null in a test without a world) and `Now`. It is read-only: change nothing, and add or remove no targets.
+
+- **The priorities of every action with the same Target Kinds are multiplied**, as one target serves them all. With the walk's `Priority By Distance` and the eat above, a plant is ranked by its food for the distance. An action of another goal that names the same kinds counts too.
+- **Only the ratio between two targets matters**, so 1 for every target leaves the choice to the other actions.
+- **Never return less than 0.** A lower value counts as 0, with a warning and an ensure. A target at 0 comes after the others, but is still chosen when the creature can reach no other. It also loses its **Target Inertia**: 0 times anything is 0.
+- **Keep it cheap.** It is asked for every target of those kinds within the Sense Range at each goal re-score, and at each update while the locomotion cannot tell what it can reach.
+- **It is asked about the target the plan holds at any distance**, also past the Sense Range, before the creature changes to another.
+- **Priority or cost?** Priority chooses between targets of one set of kinds; it never reaches the planner. The planner compares ways to a goal by cost, each with the target already chosen for it. So a better target farther away makes its walk dearer. If it should also win against another way to the goal, return less from `GetExtraCost` for a better target; its context has that target's handle.
 
 ## Writing a locomotion
 
@@ -352,6 +382,7 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 | `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` or `TargetFailed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
 | `EcoSim: action <action> costs <n>, so the planner never uses it`, with `EcoPlanner: action <action> costs <n> (its own cost), so this search never uses it; a cost must be above 0` (*ensure*, from the planner) | The action's Cost is 0 or less. The editor doesn't allow that (its minimum is 0.01), so it comes from a C++ default or from code setting it. | Give Cost a value above 0. |
 | `EcoSim: action <action> returned an extra cost of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetExtraCost` returned a value below 0. | Return 0 or more (see [What an action costs](#what-an-action-costs)). |
+| `EcoSim: action <action> gave a target a priority of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetTargetPriority` returned a value below 0. | Return 0 or more (see [How good a target is](#how-good-a-target-is)). |
 | `EcoSim: action <action> needs a target but has no Target Kinds` | The action type's `NeedsTarget` returns true, but the action on this creature names no kinds, so it never gets a target. | Fill in the action's **Target Kinds**. |
 | `EcoSim: action <action> has the arrival fact <fact> but no Target Kinds` | The action type gives an arrival fact without needing a target, and the action names no kinds. Once the action makes the fact true, nothing makes it false when the creature leaves. | Fill in **Target Kinds**, and return true from `NeedsTarget` if the type cannot work without them. |
 | `EcoSim: Sense Range is <n> cm, below 0, …` | Code gave a creature a negative Sense Range. The editor doesn't allow that. It senses nothing, as with 0; there is no unlimited range. | Give it a range in centimetres, 0 or more. |

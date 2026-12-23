@@ -79,3 +79,9 @@ Review (piece-reviewer, high, 2026-12-23; it also covered the `TargetFailed` cha
 - Question 1: a log warning when the agent is added with targets and `Failed Target Seconds` not longer than `Discouragement Seconds`; not for 0, nor when goals are not held back. Other: only the tooltips.
 - Question 2: a chosen target's line names the nearest target ranked above it and out of reach, with the reason. Others: also the numbers when the plan keeps its target because of the inertia, if tuning it proves hard without them; leaving both to M3's history view.
 - Question 3: one last switch per set of kinds, under its Targets line, so a set whose action has not started does not overwrite the switch of the walk under way. Others: only switches of an action under way; one with the action's name.
+
+## M2.5.3.4 Guides
+
+- What: the designer Targets page says what makes a target better, when a creature changes target on the way and what it does with one that failed; the Actions page has `Priority By Distance` and what a way costs when its target is not the nearest; the Goals page has `Target Inertia`; the C++ page has `GetTargetPriority`, `FEcoPriorityCurve`, `AcceptsNewTarget` and the warning on a priority below 0. Gone: "always the nearest", and a plan that keeps its targets until it ends.
+- Priority or cost, said on both pages: priority chooses between the targets of one set of kinds, cost between ways to a goal, each with its target already chosen.
+- The distances in the table on changing target come from the default curve and inertia; they change if either default does.
