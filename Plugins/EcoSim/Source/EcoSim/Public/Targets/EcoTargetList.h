@@ -128,7 +128,7 @@ enum class EEcoTargetSwitchReason : uint8
 	NotStarted
 };
 
-/** The last time a running plan changed one of its targets for another, kept for the debugger. */
+/** The last time a running plan changed its target for a set of kinds for another, kept for the debugger. */
 struct FEcoTargetSwitch
 {
 	/** The target the plan held; unset until a plan changes one. */
