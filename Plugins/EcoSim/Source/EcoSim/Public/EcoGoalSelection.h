@@ -247,6 +247,9 @@ namespace EcoGoals
 	/** The best-ranked goal scoring above 0, or INDEX_NONE if none does. */
 	ECOSIM_API int32 ChooseGoal(const FEcoGoalEvaluation& Evaluation);
 
+	/** Whether the creature's re-score is due at Now. */
+	ECOSIM_API bool IsDue(const FEcoAgentState& State, const double Now);
+
 	/**
 	 * If the creature's re-score is due at Now: scores its goals, keeps the evaluation, pursues the chosen goal and
 	 * schedules the next re-score one interval later. Returns whether it re-scored.

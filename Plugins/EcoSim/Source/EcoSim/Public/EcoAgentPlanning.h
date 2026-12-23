@@ -11,6 +11,16 @@
 
 struct FEcoAgentDefinitions;
 
+/** A fact that is true while the creature stands at the target chosen for one set of target kinds. */
+struct FEcoArrivalFact
+{
+	/** The fact; always one the registry knows. */
+	FEcoFactId Fact = INDEX_NONE;
+
+	/** The set's index in FEcoAgentPlanning::TargetKinds. */
+	int32 TargetKinds = INDEX_NONE;
+};
+
 // TODO(Enrique) - build once per species instead of per creature when the species-as-data task (M4)
 // adds the shared asset; only Facts stays per creature.
 /**
@@ -54,4 +64,7 @@ struct ECOSIM_API FEcoAgentPlanning
 
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
+
+	/** Every arrival fact the creature's actions name, once each, with the set of target kinds it follows. */
+	TArray<FEcoArrivalFact> ArrivalFacts;
 };

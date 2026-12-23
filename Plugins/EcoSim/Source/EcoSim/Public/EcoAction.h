@@ -141,6 +141,12 @@ struct ECOSIM_API FEcoAction
 	virtual bool NeedsTarget() const;
 
 	/**
+	 * A fact that is true while the creature stands at the target chosen for this action's Target Kinds; none unless
+	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
+	 */
+	virtual FGameplayTag GetArrivalFact() const;
+
+	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
 	 * ensure. Asked once per goal re-score, whether or not a search follows, so keep it cheap. The answer serves every
 	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for

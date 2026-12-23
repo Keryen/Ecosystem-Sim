@@ -101,6 +101,9 @@ struct FEcoTargetSelection
 	/** The distance in 3D from the creature to the chosen target, in centimetres. */
 	double Distance = 0.0;
 
+	/** True when the creature already stands at the chosen target, so a move to it would arrive without a step. */
+	bool bIsAtTarget = false;
+
 	/**
 	 * Why none was chosen, as the debugger shows it: an EcoTargetFailure reason,
 	 * or the locomotion's reason with CannotTell; None when one was chosen.

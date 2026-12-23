@@ -11,7 +11,7 @@
 namespace
 {
 	/**
-	 * Selects a target for each of the creature's kinds;
+	 * Selects a target for each of the creature's kinds and sets its arrival facts by them;
 	 * returns true if any kind's outcome differs from the last selection.
 	 */
 	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets)
@@ -30,6 +30,7 @@ namespace
 			State.TargetSelections[Index] = Selection;
 		}
 
+		State.UpdateArrivalFacts();
 		return bChanged;
 	}
 }
@@ -51,13 +52,14 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
+	// Before the goals are scored, so that a goal requiring an arrival fact is scored with where the creature is now.
+	if (Targets && !bRetry && EcoGoals::IsDue(State, Now))
+	{
+		SelectTargets(State, *Targets);
+	}
+
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{
-		if (Targets && !bRetry)
-		{
-			SelectTargets(State, *Targets);
-		}
-
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
 	}
 }

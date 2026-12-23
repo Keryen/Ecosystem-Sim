@@ -39,6 +39,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual bool NeedsTarget() const override;
+	virtual FGameplayTag GetArrivalFact() const override;
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override;
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
@@ -51,6 +52,16 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 */
 	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
+
+	/**
+	 * A fact, under Fact, that is true while the creature stands at the target chosen for this action's Target Kinds,
+	 * and false while it does not or while none is chosen. Give it as a precondition to the actions done at the target.
+	 * This action makes it true, so it needs no entry in Effects True. It is set again at each goal re-score, whatever
+	 * other effects or the starting facts say. Each different set of Target Kinds needs a fact of its own.
+	 * If empty, the creature does not know when it is already there.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (Categories = "Fact"))
+	FGameplayTag ArrivalFact;
 
 	/**
 	 * A Gameplay Effect the creature has while it walks, removed as soon as it stops; none if empty. Its granted

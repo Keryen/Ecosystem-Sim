@@ -133,9 +133,14 @@ int32 EcoGoals::ChooseGoal(const FEcoGoalEvaluation& Evaluation)
 	return bHasUrgentGoal ? Evaluation.Ranked[0].Goal : INDEX_NONE;
 }
 
+bool EcoGoals::IsDue(const FEcoAgentState& State, const double Now)
+{
+	return Now >= State.NextEvaluationTime;
+}
+
 bool EcoGoals::UpdateIfDue(FEcoAgentState& State, const double Now)
 {
-	if (Now < State.NextEvaluationTime)
+	if (!IsDue(State, Now))
 	{
 		return false;
 	}

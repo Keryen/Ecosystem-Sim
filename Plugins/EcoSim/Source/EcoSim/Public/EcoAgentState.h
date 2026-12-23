@@ -81,6 +81,12 @@ struct ECOSIM_API FEcoAgentState
 	bool UpdateSatisfiedFacts(const double Now);
 
 	/**
+	 * Sets each arrival fact true if the creature stands at the target chosen for its kinds, by TargetSelections,
+	 * and false otherwise, as when none is chosen.
+	 */
+	void UpdateArrivalFacts();
+
+	/**
 	 * Reports the objects its definitions and its running action's data refer to, so the garbage collector keeps them.
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);

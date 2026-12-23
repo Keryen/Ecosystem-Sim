@@ -131,6 +131,27 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		{
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs a target but has no Target Kinds, so it never gets one; name the kinds of target it works on."), *PlanAction.DebugName.ToString());
 		}
+
+		const FGameplayTag ArrivalTag = Action->GetArrivalFact();
+		if (ArrivalTag.IsValid())
+		{
+			const FEcoFactId Fact = RegisterFacts(Registry, FGameplayTagContainer(ArrivalTag), ReportedUnknown)[0];
+			PlanAction.EffectsTrue.AddUnique(Fact);
+
+			// Without target kinds there is no selection to follow, and an unknown fact can never be set.
+			if (ActionTargetKind != INDEX_NONE && Fact != INDEX_NONE)
+			{
+				const FEcoArrivalFact* const Known = ArrivalFacts.FindByPredicate([Fact](const FEcoArrivalFact& Arrival) { return Arrival.Fact == Fact; });
+				if (!Known)
+				{
+					ArrivalFacts.Add({ .Fact = Fact, .TargetKinds = ActionTargetKind });
+				}
+				else if (Known->TargetKinds != ActionTargetKind)
+				{
+					UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s gives other Target Kinds the arrival fact %s, which already follows %s; it keeps following only those. Give each different set of Target Kinds a fact of its own."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString(), *TargetKinds[Known->TargetKinds].ToStringSimple());
+				}
+			}
+		}
 	}
 
 	// A range below 0 senses nothing, as 0 does; set from C++, it may have been meant as no limit.

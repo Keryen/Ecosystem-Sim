@@ -64,3 +64,12 @@ bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 
 	return bAnyTurnedFalse;
 }
+
+void FEcoAgentState::UpdateArrivalFacts()
+{
+	for (const FEcoArrivalFact& Arrival : Planning.ArrivalFacts)
+	{
+		const bool bIsThere = TargetSelections.IsValidIndex(Arrival.TargetKinds) && TargetSelections[Arrival.TargetKinds].bIsAtTarget;
+		Planning.Facts.Set(Arrival.Fact, bIsThere);
+	}
+}

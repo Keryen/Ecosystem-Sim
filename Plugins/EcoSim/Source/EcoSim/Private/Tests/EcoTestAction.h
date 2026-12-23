@@ -62,6 +62,11 @@ struct FEcoTestAction : public FEcoAction
 		return FEcoTestActionInstanceData::StaticStruct();
 	}
 
+	virtual FGameplayTag GetArrivalFact() const override
+	{
+		return ArrivalFact;
+	}
+
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override
 	{
 		return ExtraCost ? ExtraCost(Context) : 0.f;
@@ -104,6 +109,9 @@ struct FEcoTestAction : public FEcoAction
 
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
+
+	/** The fact that says the creature is at its target; none if unset. */
+	FGameplayTag ArrivalFact;
 
 	/** What it adds to its cost in a search; nothing if unset. */
 	TFunction<float(const FEcoActionCostContext&)> ExtraCost;

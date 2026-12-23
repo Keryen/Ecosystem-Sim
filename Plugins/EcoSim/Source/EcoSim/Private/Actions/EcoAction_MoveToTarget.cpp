@@ -20,6 +20,11 @@ bool FEcoAction_MoveToTarget::NeedsTarget() const
 	return true;
 }
 
+FGameplayTag FEcoAction_MoveToTarget::GetArrivalFact() const
+{
+	return ArrivalFact;
+}
+
 float FEcoAction_MoveToTarget::GetExtraCost(const FEcoActionCostContext& Context) const
 {
 	return static_cast<float>(CostPerDistance * Context.TargetDistance);

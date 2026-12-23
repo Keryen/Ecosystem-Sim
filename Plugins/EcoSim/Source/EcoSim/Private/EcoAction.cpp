@@ -30,6 +30,11 @@ bool FEcoAction::NeedsTarget() const
 	return false;
 }
 
+FGameplayTag FEcoAction::GetArrivalFact() const
+{
+	return FGameplayTag();
+}
+
 float FEcoAction::GetExtraCost(const FEcoActionCostContext& Context) const
 {
 	return 0.f;
