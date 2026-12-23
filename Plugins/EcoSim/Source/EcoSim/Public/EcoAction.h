@@ -143,6 +143,7 @@ struct ECOSIM_API FEcoAction
 	/**
 	 * A fact that is true while the creature stands at the target chosen for this action's Target Kinds; none unless
 	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
+	 * The action needs Target Kinds, or no selection sets it, and must go to the target's Location, not to its actor.
 	 */
 	virtual FGameplayTag GetArrivalFact() const;
 

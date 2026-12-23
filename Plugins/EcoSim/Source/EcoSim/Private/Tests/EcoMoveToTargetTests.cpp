@@ -388,6 +388,13 @@ bool FEcoMoveToTargetTest_ArrivalFactIsAnEffect::RunTest(const FString& Paramete
 	TestEqual(TEXT("And the others of its exclusive group false"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtWater });
 	TestEqual(TEXT("Also listed as an effect, it counts once"), Planning.Actions[1].EffectsTrue, TArray<FEcoFactId>{ AtWater });
 	TestEqual(TEXT("A move without one has no effect of its own"), Planning.Actions[2].EffectsTrue.Num(), 0);
+	if (TestEqual(TEXT("Each arrival fact is kept once"), Planning.ArrivalFacts.Num(), 2))
+	{
+		TestTrue(TEXT("The food's follows the plants"), Planning.ArrivalFacts[0].Fact == AtFood && Planning.ArrivalFacts[0].TargetKinds == Planning.ActionTargetKinds[0]);
+		TestTrue(TEXT("The water's follows the water"), Planning.ArrivalFacts[1].Fact == AtWater && Planning.ArrivalFacts[1].TargetKinds == Planning.ActionTargetKinds[1]);
+		TestTrue(TEXT("Which are two different sets"), Planning.ActionTargetKinds[0] != Planning.ActionTargetKinds[1]);
+	}
+
 	return true;
 }
 
@@ -412,6 +419,29 @@ bool FEcoMoveToTargetTest_OneArrivalFactForTwoSetsIsReported::RunTest(const FStr
 	if (TestEqual(TEXT("A move to other kinds does not get the same fact too"), Planning.ArrivalFacts.Num(), 1))
 	{
 		TestEqual(TEXT("It keeps following the first kinds that named it"), Planning.ArrivalFacts[0].TargetKinds, 0);
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactWithNoKindsFollowsNothing, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactWithNoKindsFollowsNothing", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ArrivalFactWithNoKindsFollowsNothing::RunTest(const FString& Parameters)
+{
+	FEcoAction_MoveToTarget GoNowhere;
+	GoNowhere.Label = TEXT("GoNowhere");
+	GoNowhere.ArrivalFact = TAG_MoveToTargetTest_AtFood;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoNowhere));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
+	AddExpectedMessagePlain(TEXT("action GoNowhere needs a target but has no Target Kinds"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+
+	// The second move must not be reported as naming other kinds: that warning would fail the test.
+	Planning.Build(Rabbit);
+	if (TestEqual(TEXT("A move with no kinds has no selection for its fact to follow"), Planning.ArrivalFacts.Num(), 1))
+	{
+		TestEqual(TEXT("So the fact follows the move that has them"), Planning.ArrivalFacts[0].TargetKinds, Planning.ActionTargetKinds[1]);
 	}
 
 	return true;

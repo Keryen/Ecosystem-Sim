@@ -47,7 +47,10 @@ struct ECOSIM_API FEcoAgentDefinitions
 	/** The creature's actions; action indices elsewhere refer to positions in this array. */
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
-	/** Parent tags whose child facts are mutually exclusive: of the facts under each, at most one is true at a time. */
+	/**
+	 * Parent tags whose child facts are mutually exclusive: an action that makes one true makes the others false.
+	 * Two arrival facts are both true while the creature stands at both their targets.
+	 */
 	FGameplayTagContainer ExclusiveFactGroups;
 
 	/** Facts the creature believes when it is added; facts no action or goal mentions are ignored. */

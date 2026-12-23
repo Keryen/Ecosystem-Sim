@@ -58,9 +58,10 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Facts that cannot be true together. Each tag here names a group: of the facts under it,
-	 * at most one is true at a time: an action that makes one of them true also makes the others false,
-	 * without listing them. Read once, when the creature starts playing.
+	 * Facts that exclude each other. Each tag here names a group:
+	 * an action that makes one of the facts under it true also makes the others false, without listing them.
+	 * Two Arrival Facts are both true while the creature stands at both their targets.
+	 * Read once, when the creature starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
