@@ -41,7 +41,8 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	/**
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
 	 * is 1, it cannot interrupt what the agent is doing. 0 means failures are not held against the goal.
-	 * A failure because of a target is not either, while the goal has a plan that uses no target that failed recently.
+	 * A failure because of a target is not either if, at that moment, the goal has another target or way to try;
+	 * for at most Failed Target Seconds in a row.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
@@ -93,6 +94,15 @@ struct ECOSIM_API FEcoGoalMemory
 
 	/** Stops holding Goal's latest failure against it. It still waits to retry (IsWaitingToRetry). */
 	void LiftDiscouragement(const int32 Goal);
+
+	/** Notes that a plan for Goal completed, which ends its row of lifted failures; a discouragement it has stays. */
+	void RecordSuccess(const int32 Goal);
+
+	/**
+	 * Seconds from the first to Now of Goal's failures in a row, its latest one and the lifted ones before it;
+	 * 0 for a goal that never failed or whose row a success ended.
+	 */
+	double GetSecondsFailing(const int32 Goal, const double Now) const;
 
 	/**
 	 * Goal's discouragement at Now: Settings.FailureDiscouragement
@@ -148,6 +158,9 @@ private:
 	{
 		/** Simulation time of the failure. */
 		double Time = NeverFailed;
+
+		/** Simulation time of the first failure of its row: this one, or the first of the lifted ones before it. */
+		double RowStart = NeverFailed;
 
 		/** False once its discouragement was lifted. */
 		bool bDiscourages = true;

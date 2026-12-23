@@ -24,7 +24,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.4.1 Cheaper plan, the comparison and the change: on its way, a creature leaves its plan for another way to the same goal that costs clearly less than what is left (`EcoPlanExecution::ChangeToCheaperPlan`; `Cheaper Plan Margin` on the goal). Enrique took Claude's leans on the note's five questions (decisions.md). Reviewed (high): two bugs, fixed (an arrival fact about another target let a creature eat from afar; a margin of 0 never grew), four test gaps closed, its three questions settled.
 - Reviewer agents check references against the original sources (decisions.md).
 - Audit of 9faecf3..7b4d80e (four reviewers: decision logic, edges, design, engine reuse): five bugs, eight test gaps, eight design questions and a design critique, each checked against the code. Enrique took Claude's leans. It opens M2.5.5 Blocked targets (notes/m2-blocked-targets.md).
-- M2.5.5.1 Another target or way first: a blocked target no longer holds its goal back while another target or another way to the goal is left.
+- M2.5.5.1 Another target or way first: a blocked target no longer holds its goal back while another target or another way to the goal is left. Reviewed (high): two bugs, fixed (a goal whose targets are all blocked could interrupt every other plan forever; a locomotion that cannot tell counted as nothing left), one test corrected, its two questions settled, a narrow third bug left as an open question.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).

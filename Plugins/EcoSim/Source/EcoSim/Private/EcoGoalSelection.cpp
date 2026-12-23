@@ -39,7 +39,9 @@ void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 		LastFailures.SetNum(Goal + 1);
 	}
 
-	LastFailures[Goal] = { .Time = Now };
+	FGoalFailure& Failure = LastFailures[Goal];
+	const double RowStart = Failure.bDiscourages ? Now : Failure.RowStart;
+	Failure = { .Time = Now, .RowStart = RowStart };
 }
 
 void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
@@ -48,6 +50,20 @@ void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
 	{
 		LastFailures[Goal].bDiscourages = false;
 	}
+}
+
+void FEcoGoalMemory::RecordSuccess(const int32 Goal)
+{
+	if (LastFailures.IsValidIndex(Goal) && !LastFailures[Goal].bDiscourages)
+	{
+		LastFailures[Goal] = FGoalFailure();
+	}
+}
+
+double FEcoGoalMemory::GetSecondsFailing(const int32 Goal, const double Now) const
+{
+	const bool bHasFailed = LastFailures.IsValidIndex(Goal) && LastFailures[Goal].RowStart != NeverFailed;
+	return bHasFailed ? Now - LastFailures[Goal].RowStart : 0.0;
 }
 
 float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const

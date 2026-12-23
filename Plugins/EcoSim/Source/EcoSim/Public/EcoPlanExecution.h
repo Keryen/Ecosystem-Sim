@@ -34,7 +34,7 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<float> ActionCosts;
 
 	/**
-	 * True at the index of each action that search left out for want of a target.
+	 * True at the index of each action that search left out: it had no target, or only one that failed recently.
 	 * Kept for the debugger. Empty with no plan, or when no action of the agent has Target Kinds.
 	 */
 	TArray<bool> LeftOutActions;
@@ -89,9 +89,9 @@ namespace EcoPlanExecution
 
 	/**
 	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
-	 * if a plan for it uses none of the targets that failed recently.
+	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell what is in reach.
 	 * The goal then waits one re-score interval, but may interrupt another plan as if it had not failed.
-	 * Does nothing at any other time, or if the target is not remembered.
+	 * Does nothing at any other time, or once the goal has failed in this way for Failed Target Seconds in a row.
 	 * Call it after targets are selected and before goals are scored.
 	 */
 	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation);

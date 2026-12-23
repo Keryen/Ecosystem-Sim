@@ -399,6 +399,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		Plan.TargetChanges = 0;
 		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)
 		{
+			State.GoalMemory.RecordSuccess(Plan.Goal);
 			EcoGoals::RequestEvaluation(State, Now);
 		}
 	}
@@ -407,10 +408,23 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation)
 {
 	// The failed plan is still the agent's only in the update of its failure, until UpdatePlan replaces or drops it.
-	// A target that is not remembered would be chosen again, so its failure counts as any other.
 	const FEcoRunningPlan& Plan = State.RunningPlan;
-	if (Plan.Cursor.GetProgress() != EEcoPlanProgress::Failed || !State.HasFailedRecently(State.GoalMemory.LastPlanFailure.BlamedTargetHandle))
+	if (Plan.Cursor.GetProgress() != EEcoPlanProgress::Failed || !State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet())
 	{
+		return;
+	}
+
+	// Once the first target of the row is forgotten it counts as untried again,
+	// so without this limit a goal whose targets are all blocked would interrupt every other plan forever.
+	if (State.GoalMemory.GetSecondsFailing(Plan.Goal, Now) >= State.Definitions.FailedTargetSeconds)
+	{
+		return;
+	}
+
+	// While the locomotion cannot tell what is within reach, there may be another target.
+	if (State.TargetSelections.ContainsByPredicate([](const FEcoTargetSelection& Selection) { return Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell; }))
+	{
+		State.GoalMemory.LiftDiscouragement(Plan.Goal);
 		return;
 	}
 
@@ -433,13 +447,15 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	const FSearchInputs Inputs = MakeSearchInputs(State, FindChosenTargets(State), Now, Simulation);
 
 	// Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
-	TArray<FSearchInputs, TInlineAllocator<2>> Searches;
-	if (HasFailedTarget(State, Inputs.Targets))
+	const bool bHasFailedTarget = HasFailedTarget(State, Inputs.Targets);
+	const FSearchInputs InputsNotFailed = bHasFailedTarget ? LeaveOutFailedTargets(State, Inputs) : FSearchInputs();
+	TArray<const FSearchInputs*, TInlineAllocator<2>> Searches;
+	if (bHasFailedTarget)
 	{
-		Searches.Add(LeaveOutFailedTargets(State, Inputs));
+		Searches.Add(&InputsNotFailed);
 	}
 
-	Searches.Add(Inputs);
+	Searches.Add(&Inputs);
 
 	// Ranked best first, so the first goal with a plan is the best one the agent can pursue.
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
@@ -483,9 +499,9 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		for (const FSearchInputs& Search : Searches)
+		for (const FSearchInputs* const Search : Searches)
 		{
-			FEcoPlanRequest Request = MakeRequest(State, Search);
+			FEcoPlanRequest Request = MakeRequest(State, *Search);
 			Request.Goal = State.Planning.Goals[Score.Goal];
 			const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
 			Score.PlanStatus = Result.Status;
@@ -500,7 +516,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 				return;
 			}
 
-			FollowPlan(State, Score.Goal, Result.ActionIndices, Search);
+			FollowPlan(State, Score.Goal, Result.ActionIndices, *Search);
 			Plan.HeldUrgency = Score.Urgency;
 			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
