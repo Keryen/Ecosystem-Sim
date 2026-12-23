@@ -28,6 +28,7 @@ public:
 	 * ASC is its actor's Ability System Component, which its actions apply effects to; none if it uses no GAS.
 	 * Actor is the one that shows the agent, whose location the agent takes at each update; without one, the location
 	 * is what the caller sets in the agent's state, and an agent with none selects no targets.
+	 * A locomotion that is an actor component, without Actor, raises a warning and an ensure; the agent is still added.
 	 */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr, const AActor* const Actor = nullptr);
 

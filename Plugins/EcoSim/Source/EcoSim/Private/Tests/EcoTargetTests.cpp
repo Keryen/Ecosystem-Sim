@@ -1875,6 +1875,40 @@ bool FEcoTargetSwitchTest_AFailedTargetLosesToAnyOther::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_AWalkNotStartedKeepsOffFailedTargets, EcoSimTests::FTestBase, "EcoSim.Targets.Switch.AWalkNotStartedKeepsOffFailedTargets", EcoSimTests::TestFlags)
+
+bool FEcoTargetSwitchTest_AWalkNotStartedKeepsOffFailedTargets::RunTest(const FString& Parameters)
+{
+	const FVector FirstPlace(1000.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FirstPlace));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Rests;
+	FEcoTestActionCalls Walks;
+	FEcoTestAction Walk = MakeLongWalk(Walks);
+	Walk.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Rests, TAG_TargetTest_Rested, 1000, false), Walk }, { TAG_TargetTest_KnowsFood });
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	// The planned target is out of the agent's senses, so only the failed one is left to select.
+	const FEcoTargetHandle Failed = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
+	Rabbit.RecordFailedTarget(Failed, 0.1);
+	Rabbit.Definitions.SenseRange = 500.f;
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The failed target is selected"), Rests.Starts == 1 && Walks.Starts == 0 && Rabbit.TargetSelections[0].TargetHandle == Failed);
+	TestTrue(TEXT("The walk to come keeps the target it can still reach"), GetHeldTarget(Rabbit, 0) == First);
+
+	Legs->ReachAnswers.Add(FirstPlace, { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Once that is out of reach, it takes the failed one"), GetHeldTarget(Rabbit, 0) == Failed);
+
+	const FEcoTargetHandle AlsoFailed = Targets.Add(MakePlantAt(FVector(0.0, 390.0, 0.0)));
+	Rabbit.RecordFailedTarget(AlsoFailed, 0.1);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Between two failed ones it follows the selection freely"), GetHeldTarget(Rabbit, 0) == AlsoFailed);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsSelectedLast, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsSelectedLast", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_IsSelectedLast::RunTest(const FString& Parameters)

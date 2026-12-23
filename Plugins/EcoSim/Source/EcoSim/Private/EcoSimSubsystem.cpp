@@ -1,13 +1,24 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoSimSubsystem.h"
+#include "Components/ActorComponent.h"
 #include "EcoAgentUpdate.h"
+#include "EcoSimLog.h"
 #include "Engine/World.h"
+#include "GameFramework/Actor.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoSimSubsystem)
 
 FEcoAgentHandle UEcoSimSubsystem::AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion, UAbilitySystemComponent* const ASC, const AActor* const Actor)
 {
+	const UActorComponent* const Component = Cast<UActorComponent>(Locomotion);
+	if (Component && !Actor)
+	{
+		const FString Message = FString::Printf(TEXT("EcoSim: an agent moved by a component of %s was added without an actor, so its location does not follow it; pass the actor to AddAgent."), *GetNameSafe(Component->GetOwner()));
+		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
+
 	return Agents.Add(Definitions, GetTimeSeconds(), Locomotion, ASC, Actor);
 }
 
