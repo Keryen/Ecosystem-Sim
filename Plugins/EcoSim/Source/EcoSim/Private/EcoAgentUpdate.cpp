@@ -7,13 +7,16 @@
 #include "EcoGoalSelection.h"
 #include "EcoPlanExecution.h"
 #include "EcoSimLog.h"
+#include "Math/UnrealMathUtility.h"
+#include "Misc/AssertionMacros.h"
 #include "Targets/EcoTargetList.h"
 
 namespace
 {
 	/**
 	 * How good the target in Context is for the set of target kinds at Set: the priorities that every action of the set
-	 * gives it, multiplied. One below 0 is reported and counts as 0.
+	 * gives it, multiplied. One below 0 is reported and counts as 0. An action the planner cannot use,
+	 * with a Cost of 0 or less, is not asked.
 	 */
 	float AskTargetPriority(const FEcoTargetPriorityContext& Context, const int32 Set)
 	{
@@ -21,7 +24,7 @@ namespace
 		float Priority = 1.f;
 		for (FEcoActionIndex Index = 0; Index < Planning.ActionTargetKinds.Num(); ++Index)
 		{
-			if (Planning.ActionTargetKinds[Index] != Set)
+			if (Planning.ActionTargetKinds[Index] != Set || Planning.Actions[Index].Cost <= 0.f)
 			{
 				continue;
 			}

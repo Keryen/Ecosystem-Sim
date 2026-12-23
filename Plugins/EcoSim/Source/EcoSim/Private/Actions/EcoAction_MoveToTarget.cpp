@@ -7,6 +7,7 @@
 #include "EcoSimSubsystem.h"
 #include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
+#include "Math/UnrealMathUtility.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction_MoveToTarget)
 

@@ -23,3 +23,8 @@ Settled by Enrique on 2026-12-23 (his own design on point 2, Claude's leans on t
 - M2.5.3.2 Failed targets (point 5).
 - M2.5.3.3 Debug view: the last switch, with both priorities; how a chosen target was ranked.
 - M2.5.3.4 Guides.
+
+Review of M2.5.3.1.1 (piece-reviewer, high, 2026-12-23): one bug, fixed: an action with a Cost of 0 or less, which no plan can use, still ranked its set's targets. Three test gaps closed: the neutral default, a priority of 0 (comes last, still chosen), what the retried selection passes. Open for Enrique:
+- Question 1, whose priorities rank a set: every action's of the set, also those of other goals (as built), or the plan's.
+- Question 2, a better but farther target makes its own walk cost more, so a set can lose to another set.
+- Question 3, the walk's priority keeps growing down to 1 cm, inside the distance where the creature already counts as there.

@@ -120,7 +120,10 @@ struct ECOSIM_API FEcoActionCostContext
 /** What an action may read to say how good a target is. It must change nothing, and add or remove no targets. */
 struct ECOSIM_API FEcoTargetPriorityContext
 {
-	/** The creature choosing. */
+	/**
+	 * The creature choosing. Its target selections and arrival facts are being renewed,
+	 * so they can still be those of the last selection.
+	 */
 	const FEcoAgentState& State;
 
 	/** The target to rank, one of the action's Target Kinds within the creature's Sense Range. */
@@ -181,8 +184,10 @@ struct ECOSIM_API FEcoAction
 	 * How good a target is for this action; the creature chooses the target with the highest priority it can reach.
 	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
 	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
-	 * targets matters. Never below 0: a lower one counts as 0 and raises an ensure.
-	 * Asked at each goal re-score for every target of the kinds within Sense Range, so keep it cheap.
+	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached.
+	 * Never below 0: a lower one counts as 0 and raises an ensure.
+	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
+	 * the locomotion cannot tell what it can reach, so keep it cheap. Not asked when the action's Cost is 0 or less.
 	 */
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
 

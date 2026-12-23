@@ -560,6 +560,9 @@ bool FEcoTargetSelectionTest_PriorityComesBeforeDistance::RunTest(const FString&
 	TestEqual(TEXT("The selection keeps its distance"), Best.Distance, 300.0);
 	TestTrue(TEXT("Only it was tested"), Legs->ReachQueries == TArray<FVector>{ FVector(300.0, 0.0, 0.0) });
 
+	const auto PreferNone = [](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 0.f; };
+	TestTrue(TEXT("A priority of 0 only comes last: with nothing better, the nearest is still chosen"), Targets.Select(Kinds, *Legs, TestRange, PreferNone).TargetHandle == Near);
+
 	Legs->ReachAnswers.Add(FVector(300.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath });
 	TestTrue(TEXT("Out of reach, the other clover is next"), Targets.Select(Kinds, *Legs, TestRange, PreferClover).TargetHandle == FarClover);
 
@@ -1085,7 +1088,10 @@ bool FEcoTargetAgentTest_ActionsOfASetRankItsTargetsTogether::RunTest(const FStr
 		Hide.TargetPriority = [Grass](const FEcoTargetPriorityContext& Context) { return Context.TargetHandle == Grass ? 1000.f : 1.f; };
 
 		FEcoAgentState Rabbit;
-		Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Hide), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Walk), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat) };
+		// Ranks nothing itself, so the others decide as if it were not there.
+		FEcoTestAction Rest;
+		Rest.TargetKinds = Walk.TargetKinds;
+		Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Hide), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Walk), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Rest) };
 		Rabbit.Planning.Build(Rabbit.Definitions);
 		Rabbit.Locomotion = Legs.Get();
 		FEcoPlanScratch Scratch;
@@ -1107,12 +1113,14 @@ bool FEcoTargetAgentTest_PriorityIsAskedAboutTheTarget::RunTest(const FString& P
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(0.0, 300.0, 400.0) });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(FVector(0.0, 300.0, 400.0), { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
 
 	FEcoAgentState Rabbit;
 	int32 Asked = 0;
+	double Now = 5.0;
 	FEcoTestAction Eat;
 	Eat.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
-	Eat.TargetPriority = [this, &Rabbit, &Asked, Clover, Simulation](const FEcoTargetPriorityContext& Context)
+	Eat.TargetPriority = [this, &Rabbit, &Asked, &Now, Clover, Simulation](const FEcoTargetPriorityContext& Context)
 	{
 		++Asked;
 		TestTrue(TEXT("The action sees the creature choosing"), &Context.State == &Rabbit);
@@ -1120,15 +1128,45 @@ bool FEcoTargetAgentTest_PriorityIsAskedAboutTheTarget::RunTest(const FString& P
 		TestEqual(TEXT("The target itself"), Context.Target.Kind, TAG_TargetTest_Clover.GetTag());
 		TestEqual(TEXT("Its distance, height included"), Context.Distance, 500.0);
 		TestTrue(TEXT("The subsystem"), Context.Simulation == Simulation);
-		TestEqual(TEXT("And the time"), Context.Now, 5.0);
+		TestEqual(TEXT("And the time"), Context.Now, Now);
 		return 1.f;
 	};
 	Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat) };
 	Rabbit.Planning.Build(Rabbit.Definitions);
 	Rabbit.Locomotion = Legs.Get();
 	FEcoPlanScratch Scratch;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 5.0, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
 	TestEqual(TEXT("It is asked once for the only target"), Asked, 1);
+
+	Now = 5.1;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	TestEqual(TEXT("And again, about the same, when the selection is retried between re-scores"), Asked, 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AnActionNoPlanCanUseRanksNothing, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AnActionNoPlanCanUseRanksNothing", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_AnActionNoPlanCanUseRanksNothing::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Grass = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+
+	FEcoTestAction Eat;
+	Eat.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
+	FEcoTestAction Free = Eat;
+	Free.Label = TEXT("Free");
+	Free.Cost = 0.f;
+	Free.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return Context.Target.Kind == TAG_TargetTest_Clover.GetTag() ? 10.f : 1.f; };
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Free) };
+	AddExpectedMessagePlain(TEXT("action Free costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
+	Rabbit.Planning.Build(Rabbit.Definitions);
+	Rabbit.Locomotion = Legs.Get();
+	FEcoPlanScratch Scratch;
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	TestTrue(TEXT("Its wish for clover does not count, so the nearest plant is chosen"), Rabbit.TargetSelections[0].TargetHandle == Grass);
 	return true;
 }
 
