@@ -1,5 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "Actions/EcoAction_MoveToTarget.h"
 #include "Actions/EcoAction_Wait.h"
 #include "EcoAction.h"
 #include "EcoAgentPlanning.h"
@@ -574,3 +575,102 @@ bool FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily::RunTest(const FSt
 }
 
 #endif
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Burrow, "Target.Test.Planning.Burrow");
+
+	/** A walk to a target of Kind that ends with Arrival true. */
+	TInstancedStruct<FEcoAction> MakeWalk(const FGameplayTag Kind, const FGameplayTag Arrival)
+	{
+		FEcoAction_MoveToTarget Walk;
+		Walk.TargetKinds = FGameplayTagContainer(Kind);
+		Walk.ArrivalFact = Arrival;
+		return TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk);
+	}
+
+	/** An action that needs Needed true and makes Made true. */
+	FEcoAction MakeStep(const FGameplayTag Needed, const FGameplayTag Made)
+	{
+		FEcoAction Step;
+		Step.PreconditionsTrue.AddTag(Needed);
+		Step.EffectsTrue.AddTag(Made);
+		return Step;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansFollowTheChain, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalMeansFollowTheChain", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Parameters)
+{
+	// Listed last step first and first step last, so one pass over the actions in either order is not enough.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_Thirsty, TAG_PlanningTest_Hydrated)));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_AtWater));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_AtWater, TAG_PlanningTest_Thirsty)));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_AtBurrow, TAG_PlanningTest_Asleep)));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_AtBurrow));
+	FEcoGoalDefinition Sleep;
+	Sleep.RequiredFacts.AddTag(TAG_PlanningTest_Asleep);
+	FEcoGoalDefinition Fallback;
+	Rabbit.Goals = { MakeStayHydrated(), Sleep, Fallback };
+
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const int32 Water = Planning.ActionTargetKinds[1];
+	const int32 Burrow = Planning.ActionTargetKinds[4];
+	if (!TestEqual(TEXT("One entry per goal"), Planning.GoalMeans.Num(), 3))
+	{
+		return false;
+	}
+
+	TestTrue(TEXT("Every step of the way to the goal, and no other"), Planning.GoalMeans[0].Actions == TArray<bool>{ true, true, true, false, false });
+	TestTrue(TEXT("With the only kinds they go to"), Planning.GoalMeans[0].TargetKinds == TArray<int32>{ Water });
+	TestTrue(TEXT("Another goal has its own steps"), Planning.GoalMeans[1].Actions == TArray<bool>{ false, false, false, true, true });
+	TestTrue(TEXT("And its own kinds"), Planning.GoalMeans[1].TargetKinds == TArray<int32>{ Burrow });
+	TestTrue(TEXT("A goal that requires nothing uses nothing"), !Planning.GoalMeans[2].Actions.Contains(true) && Planning.GoalMeans[2].TargetKinds.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalMeansCountFactsNeededFalse", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString& Parameters)
+{
+	// Resting needs the agent neither thirsty nor at the food, nor at the water.
+	// Only going to the burrow makes "at the food" false, as both are places of one group.
+	FEcoAction Rest;
+	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_Thirsty);
+	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_AtFood);
+	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_AtWater);
+	Rest.EffectsTrue.AddTag(TAG_PlanningTest_Asleep);
+	FEcoAction Sip;
+	Sip.EffectsFalse.AddTag(TAG_PlanningTest_Thirsty);
+	FEcoAction FreeSip = Sip;
+	FreeSip.Label = TEXT("FreeSip");
+	FreeSip.Cost = 0.f;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Rest));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Sip));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(FreeSip));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_AtBurrow));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_AtWater));
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+	FEcoGoalDefinition Sleep;
+	Sleep.RequiredFacts.AddTag(TAG_PlanningTest_Asleep);
+	Rabbit.Goals = { Sleep };
+
+	AddExpectedMessagePlain(TEXT("action FreeSip costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoGoalMeans& Means = Planning.GoalMeans[0];
+	TestTrue(TEXT("An action that makes a fact false helps one that needs it false"), Means.Actions[1]);
+	TestFalse(TEXT("One the planner cannot use does not"), Means.Actions[2]);
+	TestTrue(TEXT("Nor is one left out that does it through an exclusive group"), Means.Actions[3]);
+	TestFalse(TEXT("Going to the water does not help an action that must not be there"), Means.Actions[4]);
+	TestTrue(TEXT("But whether the agent is there must be known, so its kinds count"),
+		Means.TargetKinds == TArray<int32>{ Planning.ActionTargetKinds[3], Planning.ActionTargetKinds[4] });
+	return true;
+}
+

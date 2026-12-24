@@ -1,6 +1,6 @@
 # M2.15 Targets chosen goal by goal
 
-Draft of 2026-12-24, waiting for Enrique's answers to the three questions. Enrique decided the change itself: goals are scored first, then targets are chosen for one goal at a time. Changes "When selection runs" in m2-targets.md and "Targets are selected before goals are scored" in m2-costs.md. Sources re-read by Claude on 2026-12-24: the notes on Graham, Practical Utility AI (choose the action first, then its target: more complex, but can be faster); Orkin, Three States and a Plan, Difference #3 (what is expensive to know is asked on demand, only when necessary). Orkin also shows the other side: targeting systems outside the planner choose the target in focus. That stays: the selector is still outside the search and runs before it.
+Draft of 2026-12-24: Enrique took Option 1 on Questions 2 and 3 the same day; Question 1 is open, and M2.15.3 waits for it. Enrique decided the change itself: goals are scored first, then targets are chosen for one goal at a time. Changes "When selection runs" in m2-targets.md and "Targets are selected before goals are scored" in m2-costs.md. Sources re-read by Claude on 2026-12-24: the notes on Graham, Practical Utility AI (choose the action first, then its target: more complex, but can be faster); Orkin, Three States and a Plan, Difference #3 (what is expensive to know is asked on demand, only when necessary). Orkin also shows the other side: targeting systems outside the planner choose the target in focus. That stays: the selector is still outside the search and runs before it.
 
 ## Design note (what and why)
 
@@ -54,12 +54,12 @@ No new setting. The debug view must say which sets were not looked for, and why 
 ## Pieces
 
 - M2.15.1 Benchmark: what looking for targets costs today (below).
-- M2.15.2 The sets each goal can use: worked out in `Build`, with tests. Nothing uses them yet.
+- M2.15.2 The actions and sets each goal can use: worked out in `Build` (`FEcoAgentPlanning::GoalMeans`). Nothing uses them yet. A set also counts when the goal, or an action it can use, needs its arrival fact, true or false, even if no action of the goal goes there.
 - M2.15.3 Goal by goal: the new order of the update, with rules 2 to 4. The benchmark again.
 - M2.15.4 Debug view (Question 3), checked on screen.
 - M2.15.5 Guides: Targets, the debug view and the C++ page.
 
-Built in a worktree of its own (branch `m2.15-target-selection`) while M2.11 goes on in the main folder. The scenarios of M2.11 are run on both before it is merged.
+Built in the main folder beside M2.11, which goes on in another chat (Enrique). The scenarios of M2.11 are run before and after M2.15.3.
 
 ## Left out
 
