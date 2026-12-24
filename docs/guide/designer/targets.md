@@ -7,6 +7,7 @@ A **target** is something a creature goes to and uses: a clover patch, a pond, a
 1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
 2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
 3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature then goes to the best of them it can reach, normally the nearest.
+4. **Check it.** Play, and select in the [debug view](../debugging/debug-view.md) a creature that needs this kind now, such as a thirsty one for water. Its Targets section names the target it chose. **not looked for** says nothing about your target, only that the creature has no use for one yet.
 
 | Property | What it does | Default |
 |---|---|---|
@@ -24,7 +25,7 @@ A target stays where its actor was when the component began play, which is befor
 
 A creature already walking there with **Move To Target** turns to the new place. Until the next call, creatures go to the last stored place. Each change finds the path again and restarts the check for a blocked creature, which takes about 5 seconds: with calls closer together than that, a blocked creature never fails as **Stuck** and keeps trying.
 
-The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more.
+The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more, for the targets it names, such as the one chosen.
 
 ## Actions that need a target
 
@@ -92,7 +93,7 @@ What to use for the choice you want:
 
 A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
 
-- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two. Leaving a plan for a cheaper one counts as a change too, and the count goes on in the new plan; it starts again when a walk arrives or the creature makes a new plan for any other reason. So a creature does not keep turning back and forth between two targets;
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two. Leaving a plan for a cheaper one counts as a change too, and the count goes on in the new plan. Leaving a target it can no longer reach, or changing before it sets off, does not count; it starts again when a walk arrives or the creature makes a new plan for any other reason. So a creature does not keep turning back and forth between two targets;
 - **it can no longer reach its own**, whatever the inertia;
 - **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
 
@@ -143,7 +144,7 @@ The debug view's Targets section shows, for each set, the target chosen or the r
 
 | Reason | What happened | What to check |
 |---|---|---|
-| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and the goals' **Required Facts**. |
+| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and the goals' **Required Facts**. For a walk, check that its **Arrival Fact** is set, and that the action done at the target has it in **Preconditions True**. |
 | **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
 | **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view names the nearest and gives its distance, and how far its actor stands from the stored location if it moved. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
 | **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |

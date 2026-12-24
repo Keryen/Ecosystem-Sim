@@ -26,11 +26,12 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.11.5 Another target at once: when a target fails and another target or way is left, the agent goes for it in the same update, instead of starting a Wander for half a second. Checked on screen on the same map. Three mutations (183 to 185), each caught. Reviewed (high): no bug; two test gaps closed (another way is also taken at once; a test of the time limit had stopped testing it), two texts fixed, one gap and one question in open-questions.md. Mutations 186 and 187, each caught.
 - M2.15 Targets chosen goal by goal (Enrique's idea; notes/m2-target-selection.md), in another chat. M2.15.1 to M2.15.3: goals are scored first, then an agent looks for targets only for the goal it is about to plan. An agent with its needs met re-scores in 0.35 to 0.55 µs instead of 14.7 to 370. Each piece reviewed (high), no bug left; mutations caught.
 - M2.15.4 Debug view: a target line not looked for says what became of the best goal that can use it, in grey; Other actions lists only what the plan's goal can use. Checked on screen on two local maps. Reviewed (high): Bug 1, older than the piece (a goal with no Required Facts read "no goal above 0 has a plan"), Gap 1 and Text 1 fixed. Seven mutations (181 to 187 of that chat), each caught.
+- M2.15.5 Guides: when a creature looks for targets, and what "not looked for" means; the Sense Range tooltip. Guide test (`guide-reader`): eleven of its twelve findings applied, none a bug; the last is an open question (two target components on one actor). M2.15 has all its pieces.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.15.5 Guides: Targets, the debug view and the C++ page; then close M2.15.
+- M2.15: its study, audit and quiz (close-task skill).
 - M2.11: close it (close-task skill).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.

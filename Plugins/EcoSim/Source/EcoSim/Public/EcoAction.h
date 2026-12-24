@@ -196,11 +196,11 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
-	 * ensure. Asked at a goal re-score that gets to a goal this action can serve, whether or not a search follows,
-	 * and once more there while the agent could leave its plan for a cheaper one, so keep it cheap.
-	 * That second time, an action the plan uses is asked about the target the plan holds, so the answer must fall
-	 * as the action gets nearer its end. The answer serves every goal, so it cannot depend on the goal
-	 * or on the plan's other actions. Not asked while the action is left out for lack of a target,
+	 * ensure. Asked at a goal re-score that is about to plan a goal this action can serve, whether or not a search
+	 * follows, so keep it cheap. Also asked there for the goal whose plan is kept, while the agent could leave that
+	 * plan for a cheaper one: an action the plan uses is then asked about the target the plan holds,
+	 * so the answer must fall as the action gets nearer its end.
+	 * The answer serves every goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for lack of a target,
 	 * nor when its Cost is 0 or less, which no extra cost makes usable.
 	 */
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
