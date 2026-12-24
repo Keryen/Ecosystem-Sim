@@ -84,7 +84,7 @@ What to use for the choice you want:
 
 A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
 
-- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until that walk ends. So a creature does not keep turning back and forth between two targets;
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until that walk ends. Leaving a plan for a cheaper one counts as a change too. So a creature does not keep turning back and forth between two targets;
 - **it can no longer reach its own**, whatever the inertia;
 - **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
 
@@ -97,7 +97,7 @@ With the default Priority By Distance and Target Inertia:
 | 5 m | 3.7 m | 1.6 m |
 | 2 m | It keeps its own | It keeps its own |
 
-- **Only the target changes.** The plan goes on with its goal, its actions and their kinds, so a creature on its way to clover does not turn to grass that another action names.
+- **Only the target changes.** The plan goes on with its goal, its actions and their kinds. Turning from clover to grass that another walk names is a change of plan, decided by cost: see [Changing to a cheaper way](actions.md#changing-to-a-cheaper-way).
 - **Once it arrives, it keeps the target.** The actions done there use the one it walked to, even if a better one appears.
 - **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score. The one exception is a target that failed recently, which does not replace one that has not and is still within reach.
 - **The curve matters as much as the inertia.** The inertia compares priorities, so a flatter Priority By Distance makes changes rarer, and the table above holds only for the default curve. With an Output Range of 1 and 1 the creature still sets off for the nearest target, but distance never makes it change on the way.

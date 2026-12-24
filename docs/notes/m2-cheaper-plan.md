@@ -71,4 +71,4 @@ The debug view shows the cost left beside the plan, the cheapest other way when 
   - The last change of plan keeps a line of its own, as the last switch and the last failure do. Other: one list of recent events for all of them, left to M3's history view, which needs it for every decision.
   - Bug 3: the plan also keeps which actions were left out because their target failed recently, apart from those with no target. Bug 4: right after a change, the goal's line says that the plan changed, and why.
   - Review (2026-12-24): the cost left counts the way to a target that failed recently (Bug 1). The view does not say that the rest of a plan no longer reaches its goal: left to M2.8, which checks the steps left (Question 1; open-questions.md).
-- M2.5.4.3 Guides: the Actions page's two ways, the Goals page, and the debug view's "the plan is not compared again while it runs".
+- M2.5.4.3 Guides: Changing to a cheaper way on the Actions page, `Cheaper Plan Margin` on the Goals page, the Targets page's change of kind, and what `AcceptsNewTarget` and `GetExtraCost` mean for a running action in the C++ guide. The debug view's page came with M2.5.4.2.

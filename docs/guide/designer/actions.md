@@ -70,7 +70,7 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 ### Move To Target
 
-Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**. On the way it can change to a clearly better target of the same kinds (see [Changing target on the way](targets.md#changing-target-on-the-way)).
+Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**. On the way it can change to a clearly better target of the same kinds (see [Changing target on the way](targets.md#changing-target-on-the-way)), or leave its plan for a clearly cheaper one (see [Changing to a cheaper way](#changing-to-a-cheaper-way)).
 
 | Property | What it does | Default |
 |---|---|---|
@@ -127,6 +127,28 @@ Add up each way. The cheaper one is the plan:
 - **Between plans of equal cost**, the one with fewer actions wins.
 - **A plan has at most 8 actions.** A goal that needs more reads **no plan short enough** in the debug view.
 
+#### Changing to a cheaper way
+
+A creature on its way can also change its mind between two ways: walking to clover, it turns to grass that has just grown near it. At each goal re-score it compares what is left of its plan with the cheapest other way to the same goal, and changes when the other way costs less by more than the goal's **Cheaper Plan Margin**, 0.5 by default (see [Goal properties](goals.md#goal-properties)).
+
+With Move To Target's default costs, a creature walking to clover changes to grass closer than:
+
+| Clover still | Eat Clover and Eat Grass both cost 1 | The same, after one change | Eat Grass costs 2, as above |
+|---|---|---|---|
+| 20 m away | 15 m | 10 m | 5 m |
+| 15 m away | 10 m | 5 m | Never |
+| 10 m away | 5 m | Never | Never |
+| 5 m away | Never | Never | Never |
+
+- **Only what is left counts.** The part already walked is not in the comparison, so the nearer the creature gets, the harder it is to turn it away.
+- **Each change makes the next one harder**: twice the margin after one, three times after two, until that walk ends. Changes of target count too.
+- **Only on its way.** A creature that is eating finishes, however cheap the other way.
+- **Another plant of the same Target Kinds is not another way.** For those the creature compares priorities (see [Changing target on the way](targets.md#changing-target-on-the-way)).
+- **A target that failed recently** is the exception: a creature on its way to one leaves it for any way that uses none, whatever it costs.
+- **It is not a failure.** The goal is not held back.
+
+The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough.
+
 #### When the walk fails
 
 A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
@@ -154,6 +176,7 @@ A creature carries out its plan one action at a time, in order. When an action s
 
 - **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
+- **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
 - **The target the current action works on no longer exists**: the plan ends, and the creature chooses again at once, without holding the goal back (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed.
