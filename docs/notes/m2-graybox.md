@@ -46,7 +46,7 @@ Only drinking, eating and resting themselves are new; the rest is built and has 
 
 - **CQTest**: waits measured in real time (`FWaitUntil` compares `FDateTime::UtcNow`), so 30 simulated minutes would take 30 real ones unless time is sped up. `FMapTestSpawner` opens a map and starts Play In Editor; `FActorTestSpawner` makes a world without a navigation system.
 - **Functional Testing**: a test is an actor placed in a map (`AFunctionalTest`), with a time limit in the world's time; `AFunctionalAITest` can wait for the NavMesh. It needs a map asset, and it also runs at the game's speed.
-- **Our own `FNavMeshTestWorld`** (M2.9) builds ground, a NavMesh and a world in code, and ticks at 30 frames per simulated second as fast as the computer can. Wander's test simulates at least 12 seconds in 0.11 s with the world's setup, so 30 minutes should take about 15 seconds or less; measured when built.
+- **Our own `FNavMeshTestWorld`** (M2.9) builds ground, a NavMesh and a world in code, and ticks at 30 frames per simulated second as fast as the computer can. Wander's test simulates at least 12 seconds in 0.11 s with the world's setup, so 30 minutes should take about 15 seconds or less. Measured in M2.11.3: 12 s with nothing else running, up to 53 s beside other builds.
 - Random points come from `FMath::FRand`, which `FMath::RandInit` seeds.
 
 ## Settings and debug view

@@ -121,11 +121,60 @@ namespace
 			}, Seconds);
 		}
 
+		/** What one of the rabbit's needs went through during a run. */
+		struct FNeedRecord
+		{
+			/** The need. */
+			FGameplayTag Need;
+
+			/** How often its Satisfied Fact turned true, which only an action that finishes brings about. */
+			int32 TimesSatisfied = 0;
+
+			/** Its highest value at any frame. */
+			float Highest = 0.f;
+
+			/** Whether its Satisfied Fact was true at the last frame. */
+			bool bIsSatisfied = false;
+		};
+
+		/** Runs for this much simulation time and returns what each need went through, in the rabbit's order. */
+		TArray<FNeedRecord> RunAndWatchNeeds(const double Seconds)
+		{
+			TArray<FNeedRecord> Records;
+			const FEcoAgentState& State = GetState();
+			for (int32 Index = 0; Index < State.Needs.Num(); ++Index)
+			{
+				Records.Add({ .Need = State.Needs[Index].Tag, .bIsSatisfied = IsSatisfied(Index) });
+			}
+
+			NavWorld.TickUntil([this, &Records]
+			{
+				WriteDiary();
+				for (int32 Index = 0; Index < Records.Num(); ++Index)
+				{
+					FNeedRecord& Record = Records[Index];
+					const bool bWasSatisfied = Record.bIsSatisfied;
+					Record.bIsSatisfied = IsSatisfied(Index);
+					Record.TimesSatisfied += Record.bIsSatisfied && !bWasSatisfied ? 1 : 0;
+					Record.Highest = FMath::Max(Record.Highest, GetNeed(Record.Need));
+				}
+
+				return false;
+			}, Seconds);
+			return Records;
+		}
+
 		/** Checks what the rabbit did, as the labels of the actions it started, and that none of its plans failed. */
 		void TestStory(FAutomationTestBase& Test, const FString& Expected) const
 		{
 			const FString Story = FString::JoinBy(Diary, TEXT(", "), [](const FName Action) { return Action.ToString(); });
 			Test.TestEqual(TEXT("What the rabbit did, in order"), Story, Expected);
+			TestNoPlanFailed(Test);
+		}
+
+		/** Checks that none of the rabbit's plans failed since the world began; the last failure is never forgotten. */
+		void TestNoPlanFailed(FAutomationTestBase& Test) const
+		{
 			Test.TestEqual(TEXT("The reason of its last failed plan, with none expected"), GetState().GoalMemory.LastPlanFailure.Reason, FName());
 		}
 
@@ -197,6 +246,13 @@ namespace
 			FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
 			check(State);
 			return *State;
+		}
+
+		/** Whether the Satisfied Fact of the rabbit's need at Index is true. */
+		bool IsSatisfied(const int32 Index) const
+		{
+			const FEcoAgentPlanning& Planning = GetState().Planning;
+			return Planning.Facts.Get(Planning.NeedSatisfiedFacts[Index]);
 		}
 
 		/**
@@ -315,6 +371,33 @@ bool FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone::RunTest(const FString&
 	TestTrue(TEXT("Its meal finished, it explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
 	TestNearlyEqual(TEXT("With its hunger gone"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), 0.f, 0.01f);
 	Rabbit.TestStory(*this, TEXT("Go To Food, Go To Food, Eat, Go To Food, Eat, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_LivesForThirtyMinutes, EcoSimTests::FTestBase, "EcoSim.Scenarios.LivesForThirtyMinutes", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
+{
+	// Two of each, so that wherever the rabbit wanders, one is within Sense Range or a few steps away.
+	FRabbitScenario Rabbit(*this, 0.f, 0.f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(-1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, 1000.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, -1000.0, 0.0));
+
+	// Needs can stay low while every drink is cut short, so each must also be satisfied in every 10 minutes.
+	for (int32 Minute = 0; Minute < 30; Minute += 10)
+	{
+		for (const FRabbitScenario::FNeedRecord& Record : Rabbit.RunAndWatchNeeds(600.0))
+		{
+			const FString What = FString::Printf(TEXT("%s, minutes %d to %d: "), *Record.Need.GetTagLeafName().ToString(), Minute, Minute + 10);
+			AddInfo(FString::Printf(TEXT("%ssatisfied %d times, highest value %.2f"), *What, Record.TimesSatisfied, Record.Highest));
+			TestTrue(What + TEXT("satisfied at least once"), Record.TimesSatisfied > 0);
+			TestTrue(What + TEXT("never desperate"), Record.Highest < 1.f);
+		}
+	}
+
+	Rabbit.TestNoPlanFailed(*this);
 	return true;
 }
 

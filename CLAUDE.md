@@ -31,7 +31,8 @@ I want to understand every part of this project and keep the learning.
 
 ## Testing
 
-- While working, run only the tests for what you changed, once. Run the full suite once at the end of each piece: `RunTests.bat EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion` (`RunTests.bat EcoSim` adds the benchmarks).
+- While working, run only the tests for what you changed, once. Run the full suite once at the end of each piece: `RunTests.bat EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion` (`RunTests.bat EcoSim` adds the scenarios and the benchmarks).
+- At the end of each piece, also run `RunTests.bat EcoSim.Scenarios` once, next to the full suite: the short stories of one rabbit in a world, and its 30 simulated minutes (about 12 s when nothing else runs). The default filter leaves them out because they are slower.
 - Don't re-run passing tests. Run benchmarks only when I ask or the piece needs a measurement.
 - Mutation checks still apply (docs/coding-standards.md); for each one, run only the tests meant to catch it.
 - For a bug that is hard to reproduce, or a risky change to the planner, executor or effects, check as much as you need to.

@@ -1,6 +1,7 @@
 @echo off
 rem Builds the editor target and runs the EcoSim automation tests headless.
 rem Usage: RunTests.bat [filter]   (default: EcoSim.Planner+EcoSim.Needs+EcoSim.Agents+EcoSim.Goals+EcoSim.Actions+EcoSim.Targets+EcoSim.Locomotion, the fast tests; "+" separates filters)
+rem The default leaves out EcoSim.Scenarios (one rabbit in a world, for up to 30 simulated minutes) and EcoSim.Benchmark; the filter EcoSim runs everything.
 rem Close the editor before running: it holds the binaries.
 rem Requires the UE_ROOT environment variable: the UE 5.9 folder that contains Engine.
 

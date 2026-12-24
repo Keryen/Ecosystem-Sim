@@ -21,16 +21,17 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.11 Graybox test: design note settled, Option 1 on its six questions (notes/m2-graybox.md).
 - M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Reviewed (high): no fault in how it runs; a missing need now warns in the log, the Done At texts are corrected, and one test covers every way of ending (Enrique: settings are validated in M4). Six mutations (157 to 162), each caught.
 - M2.11.2 Scenarios: the rabbit in code, set up on its component as a designer would, and four short world tests (`EcoSim.Scenarios`) with upper limits in simulation time; a diary of the actions it starts says what broke. Reviewed (high): no bug; one test gap closed (a meal cut short keeps what was eaten) and one comment. Six mutations (163 to 168), each caught.
+- M2.11.3 Thirty minutes: the same rabbit, with two waters and two plants, lives for 30 simulated minutes (`EcoSim.Scenarios.LivesForThirtyMinutes`): 28 drinks, 14 meals and 7 rests, no need above 0.52, no failed plan; the same numbers in three runs. The scenarios run once at the end of each piece, next to the full suite (CLAUDE.md, RunTests.bat). Three mutations (169 to 171), each caught.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.11.3 Thirty minutes: the long run, and how the slow tests are run (notes/m2-graybox.md).
+- M2.11.4 On screen: the same rabbit on a local map (notes/m2-graybox.md).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 508 tests passing, and the 4 scenarios; benchmarks not run, last results in the entry below.
+**Numbers**: 513 tests passing, and the 5 scenarios (the 30 minutes in 12 s); benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 
