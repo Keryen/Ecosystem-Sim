@@ -1,6 +1,7 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoPlanAction.h"
+#include "EcoPlanCheck.h"
 #include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
@@ -1620,6 +1621,58 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSear
 bool FEcoPlanSearchTest_MatchesExhaustiveSearchWithFalseFacts::RunTest(const FString& Parameters)
 {
 	CheckAgainstExhaustiveSearch(*this, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TheCheckAgreesWithDoingThePlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.TheCheckAgreesWithDoingThePlan", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_TheCheckAgreesWithDoingThePlan::RunTest(const FString& Parameters)
+{
+	// Each domain's plan is checked from the facts it was made from, where it must work, and again with each fact
+	// in turn changed, where stepping through it with masks says whether it still does.
+	int32 NumPlans = 0;
+	int32 NumBroken = 0;
+	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
+	{
+		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
+		const FEcoPlanGoal Goal{ Domain.GoalFacts };
+		const FEcoWorldState Current = EcoPlannerTests::MakeState(Domain.CurrentFacts);
+		const FEcoPlanResult Plan = EcoPlanner::Plan({ Current, Goal, Domain.Actions, MakeRandomDomainBudget() });
+		if (Plan.Status != EEcoPlanSearchStatus::Found)
+		{
+			continue;
+		}
+
+		++NumPlans;
+		for (FEcoFactId Changed = INDEX_NONE; Changed < 6; ++Changed)
+		{
+			FEcoWorldState Facts = Current;
+			Facts.Set(Changed, !Facts.Get(Changed));
+
+			uint64 State = Facts.GetBits();
+			bool bWorks = true;
+			for (const FEcoActionIndex Index : Plan.ActionIndices)
+			{
+				const FEcoPlanAction& Action = Domain.Actions[Index];
+				const uint64 PreconditionsTrue = OracleMask(Action.PreconditionsTrue);
+				bWorks = bWorks && (State & PreconditionsTrue) == PreconditionsTrue && (State & OracleMask(Action.PreconditionsFalse)) == 0;
+				State = (State & ~OracleMask(Action.EffectsFalse)) | OracleMask(Action.EffectsTrue);
+			}
+
+			const uint64 GoalMask = OracleMask(Domain.GoalFacts);
+			bWorks = bWorks && (State & GoalMask) == GoalMask;
+			NumBroken += bWorks ? 0 : 1;
+
+			const bool bCheckPasses = !EcoPlanner::FindUnmetFact(Facts, Goal, Domain.Actions, Plan.ActionIndices, EEcoFirstStep::NotStarted, FEcoWorldState()).IsSet();
+			if (bCheckPasses != bWorks || (Changed == INDEX_NONE && !bCheckPasses))
+			{
+				AddError(FString::Printf(TEXT("Seed %d with fact %d changed: the plan %s, but the check says it %s"), Seed, Changed, bWorks ? TEXT("works") : TEXT("does not work"), bCheckPasses ? TEXT("does") : TEXT("does not")));
+				return true;
+			}
+		}
+	}
+
+	TestTrue(TEXT("The domains give plans, and changes that break some of them"), NumPlans > 20 && NumBroken > 20);
 	return true;
 }
 

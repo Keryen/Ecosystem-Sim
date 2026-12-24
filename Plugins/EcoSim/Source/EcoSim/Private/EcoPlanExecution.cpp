@@ -7,6 +7,7 @@
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoGoalSelection.h"
+#include "EcoPlanCheck.h"
 #include "EcoPlanSearch.h"
 #include "EcoSimLog.h"
 #include "EcoWorldState.h"
@@ -36,20 +37,6 @@ namespace
 		}
 
 		return INDEX_NONE;
-	}
-
-	/** Makes the action's false effects false, then its true effects true, so a fact in both ends up true. */
-	void ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Action)
-	{
-		for (const FEcoFactId Fact : Action.EffectsFalse)
-		{
-			Facts.Set(Fact, false);
-		}
-
-		for (const FEcoFactId Fact : Action.EffectsTrue)
-		{
-			Facts.Set(Fact, true);
-		}
 	}
 
 	/**
@@ -403,7 +390,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		ApplyEffects(State.Planning.Facts, PlanAction);
+		EcoPlanner::ApplyEffects(State.Planning.Facts, PlanAction);
 		Plan.Cursor.Advance();
 		Plan.TargetChanges = 0;
 		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)

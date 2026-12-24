@@ -1,6 +1,6 @@
 # When a running plan ends or is checked again (M2.6, M2.7, M2.8)
 
-Proposed on 2026-12-24, not settled: the five questions below are Enrique's. One note for the three tasks, because all three decide when a running plan stops being followed. Builds on m2-executor.md, m2-costs.md (lost targets), m2-switching.md, m2-cheaper-plan.md and m2-blocked-targets.md. Sources re-read by Claude on 2026-12-24: Ghallab, Nau and Traverso, 2.6.2 (Run-Lazy-Lookahead) and 24.2.2; Conway's monitoring slides; Côté 11.3.1; Rabin, Agent Reaction Time, 5.1 to 5.3; Orkin 2006 on replanning. Shadow of Mordor's throttling is from our notes on the talk, checked against its transcript in November.
+Settled on 2026-12-24: Enrique took Option 1 on all five questions. One note for the three tasks, because all three decide when a running plan stops being followed. Builds on m2-executor.md, m2-costs.md (lost targets), m2-switching.md, m2-cheaper-plan.md and m2-blocked-targets.md. Sources re-read by Claude on 2026-12-24: Ghallab, Nau and Traverso, 2.6.2 (Run-Lazy-Lookahead) and 24.2.2; Conway's monitoring slides; Côté 11.3.1; Rabin, Agent Reaction Time, 5.1 to 5.3; Orkin 2006 on replanning. Shadow of Mordor's throttling is from our notes on the talk, checked against its transcript in November.
 
 ## Design note (what and why)
 
@@ -56,7 +56,7 @@ Which facts can turn false on their own: only a need's Satisfied Fact, when the 
 - Reactions such as a hit or a predator: M5 (open-questions.md).
 - A plan step for another creature's sake, and repairing a plan instead of replacing it.
 
-## Questions
+## Questions (settled: Option 1 on each)
 
 **Question 1. What is checked before an action starts?**
 - Option 1 (Claude's lean): all the steps left and the goal. A creature does not start a step that has become pointless, such as gathering food for a nest that is gone. It is Run-Lazy-Lookahead's plan simulator.
@@ -79,9 +79,9 @@ Which facts can turn false on their own: only a need's Satisfied Fact, when the 
 - Option 1 (Claude's lean): while the movement is locked, a walk under way keeps its target and its plan, and Move To Target orders nothing new. The re-score after the unlock decides. The locomotion says whether the movement is locked, which it already knows. An action that starts a walk during a lock still fails at once, as settled on 2026-12-24.
 - Option 2: leave it, documented in the guide (as it is now), until an animation locks movement in play.
 
-## Pieces, if Option 1 is taken in all five
+## Pieces
 
-- M2.8.1 The check: a function in EcoPlanner, tested without a world.
+- M2.8.1 The check: a function in EcoPlanner, tested without a world. As built: `EcoPlanner::FindUnmetFact` returns the first fact in the way and who needs it (a step or the goal), which the debug view will name; facts the caller names, the arrival facts, are not checked. It shares `ApplyEffects` with the executor, so the check and the execution change facts the same way. It knows no targets: M2.8.2 looks those up.
 - M2.8.2 Using it: before each action starts and on the way, for facts and for targets of later steps. The lost target of today joins it.
 - M2.8.3 No change of mind during a lock (Question 5).
 - M2.8.4 Debug view: Last stopped plan.
