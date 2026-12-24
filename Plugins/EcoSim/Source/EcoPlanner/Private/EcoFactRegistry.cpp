@@ -21,15 +21,12 @@ FEcoFactId FEcoFactRegistry::Register(const FGameplayTag& Tag)
 		return INDEX_NONE;
 	}
 
-	const FEcoFactId NewId = Tags.Add(Tag);
-	IdsByTag.Add(Tag, NewId);
-	return NewId;
+	return Tags.Add(Tag);
 }
 
 FEcoFactId FEcoFactRegistry::Find(const FGameplayTag& Tag) const
 {
-	const FEcoFactId* const FoundId = IdsByTag.Find(Tag);
-	return FoundId ? *FoundId : INDEX_NONE;
+	return Tags.Find(Tag);
 }
 
 FGameplayTag FEcoFactRegistry::GetTag(const FEcoFactId Id) const

@@ -4,7 +4,6 @@
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
-#include "Containers/Map.h"
 #include "GameplayTagContainer.h"
 
 /** Compact index of a fact inside one FEcoFactRegistry. INDEX_NONE when the fact is unknown. */
@@ -32,7 +31,7 @@ struct ECOPLANNER_API FEcoFactRegistry
 	int32 Num() const;
 
 	/**
-	 * Declares facts of which at most one is true at a time. Ids that were never registered are left out.
+	 * Declares facts of which at most one is true at a time.
 	 * Groups may share facts.
 	 */
 	void AddExclusiveGroup(TConstArrayView<FEcoFactId> Members);
@@ -46,9 +45,6 @@ struct ECOPLANNER_API FEcoFactRegistry
 private:
 	/** Registered tags; a tag's position is its id. */
 	TArray<FGameplayTag> Tags;
-
-	/** Reverse lookup from tag to id. */
-	TMap<FGameplayTag, FEcoFactId> IdsByTag;
 
 	/** Members of each exclusive group, as bit masks. */
 	TArray<uint64> ExclusiveGroups;

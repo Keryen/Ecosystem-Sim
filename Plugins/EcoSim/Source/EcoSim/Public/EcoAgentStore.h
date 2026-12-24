@@ -14,7 +14,7 @@ class UAbilitySystemComponent;
 
 /**
  * Every agent's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
- * Agents may be added or removed while an action runs (killing, eating or spawning an agent): the slot array
+ * Agents may be added or removed while an action runs: the slot array
  * changes only when the outermost loop (ForEach) or removal (EcoAgentUpdate::Remove) ends, so it never changes under
  * an action call made inside a hold. Action calls belong inside a hold: outside one, the store protects only an agent
  * removed during its own call (see Remove), and an add made then can move the slots under any other call.

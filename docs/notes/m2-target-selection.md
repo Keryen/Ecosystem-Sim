@@ -1,0 +1,84 @@
+# M2.15 Targets chosen goal by goal
+
+Draft of 2026-12-24: Enrique took Option 1 on Questions 2 and 3 the same day; Question 1 is open, and M2.15.3 waits for it. Enrique decided the change itself: goals are scored first, then targets are chosen for one goal at a time. Changes "When selection runs" in m2-targets.md and "Targets are selected before goals are scored" in m2-costs.md. Sources re-read by Claude on 2026-12-24: the notes on Graham, Practical Utility AI (choose the action first, then its target: more complex, but can be faster); Orkin, Three States and a Plan, Difference #3 (what is expensive to know is asked on demand, only when necessary). Orkin also shows the other side: targeting systems outside the planner choose the target in focus. That stays: the selector is still outside the search and runs before it.
+
+## Design note (what and why)
+
+- Today, at each re-score, a creature chooses a target for every set of kinds its actions name, and only then scores its goals. A creature that is neither hungry nor thirsty still looks for plants and water.
+- After this change it scores its goals first, goes down the list from the best, and looks for targets just before it plans each goal, only for the sets that goal can use. It stops at the first goal with a plan.
+- The planner still gets its targets before it searches: an action with no target is left out, and distance is part of the cost.
+- Which goal wins does not change, nor how a target is chosen. What is saved is the looking.
+
+## What happens in each situation
+
+| Situation | Targets looked for |
+|---|---|
+| A goal is already met | None for it |
+| A goal waits to retry, or is held back while the creature is busy | None for it |
+| A goal scores above 0 and its turn comes | Its sets, just before it is planned |
+| The running plan's goal is reached in the list, so the plan stays | Its sets, so the plan can change to a better target or a cheaper way, as today |
+| Goals below the one followed | None for them |
+| Two goals use the same set | Once per re-score |
+| An action blames its target | The failed goal's sets, before scoring, to decide whether the goal is held back (m2-blocked-targets.md, rule 1) |
+| The locomotion cannot tell what is within reach | Only the sets looked for at the last re-score are tried again at each update; a changed answer asks for a re-score, as today |
+
+## Rules
+
+1. **The sets a goal can use** are worked out once, when the creature is added (`FEcoAgentPlanning::Build`): from the goal's facts back through every action that can bring one about, then through what those actions need, and so on. It can name a set the cheapest plan ends up not using, never miss one it needs.
+2. **Only a goal's own actions count for it.** Its search leaves out every other action, and the memory of a goal with no plan compares only its own. So a plant that appears no longer makes the creature plan Drink again.
+3. **A failure is judged by the failed goal's sets.** Today a goal is not held back while any set reads CannotTell, even one it does not use (open-questions.md, M2.7, review of M2.5.5.3); this settles it.
+4. **Extra Cost and Target Priority** are asked only for the goals planned, and at most once per action and re-score, or per target.
+
+## What the engine does
+
+Nothing here replaces an engine system. The engine's Environment Query System also runs a query when a behavior asks for it, not ahead of time. The reach test stays the engine's own (`TestPathSync`).
+
+## Settings and debug view
+
+No new setting. The debug view must say which sets were not looked for, and why (Question 3).
+
+## Questions
+
+**Question 1. A goal that requires an arrival fact** ("be at the nest"). Such a goal can only be scored once the creature knows whether it is there. The guide advises against these goals, but they work today.
+- Option 1 (Claude's lean): look for the targets of those facts before scoring, only for creatures with such a goal. They go on working, and nobody else pays.
+- Option 2: score them with what the creature knew at its last re-score. No special case, but the creature can set off for the place where it already stands.
+
+**Question 2. The arrival fact of a set that was not looked for.**
+- Option 1 (Claude's lean): false until the set is looked for again. A fact is never left true after the creature has walked away.
+- Option 2: it keeps its last value. The debug view can then say that a creature is at the water long after it left. No plan is made with it, as a goal looks for its own sets first.
+
+**Question 3. What the debug view shows for a set that was not looked for.**
+- Option 1 (Claude's lean): "not looked for: no goal needed it at the last re-score", with no target. What is on screen is always what the creature knew when it decided.
+- Option 2: the last target found, with how long ago. More to see, but it may be gone or no longer the best.
+
+## Pieces
+
+- M2.15.1 Benchmark: what looking for targets costs today (below).
+- M2.15.2 The actions and sets each goal can use: worked out in `Build` (`FEcoAgentPlanning::GoalMeans`). Nothing uses them yet. A set also counts when the goal, or an action it can use, needs its arrival fact, true or false, even if no action of the goal goes there.
+- M2.15.3 Goal by goal: the new order of the update, with rules 2 to 4. The benchmark again.
+- M2.15.4 Debug view (Question 3), checked on screen.
+- M2.15.5 Guides: Targets, the debug view and the C++ page.
+
+Built in the main folder beside M2.11, which goes on in another chat (Enrique). The scenarios of M2.11 are run before and after M2.15.3.
+
+## Left out
+
+- The search over all targets inside one selection: M5's spatial grid.
+- Changing the target inside a failed plan at once (decisions.md, 2026-12-24).
+- Facts from outside the agent, such as rain (open-questions.md, M5).
+
+## Measured
+
+`EcoSim.Benchmark.Agent.TargetSelection`, 2026-12-24, development editor build: the re-score of a creature whose needs are all met, on a real NavMesh, with Move To Target's own priority curve. "Without" is the same re-score with no target list, so nothing is looked for: about what such a creature should cost after M2.15.3.
+
+| Sets of kinds | Targets in the world | Today | Without |
+|---|---|---|---|
+| 2 | 20 | 14.7 µs | 0.3 µs |
+| 2 | 200 | 52.8 µs | 0.5 µs |
+| 4 | 20 | 23.0 µs | 0.5 µs |
+| 4 | 200 | 76.4 µs | 0.3 µs |
+| 4 | 1000 | 370 µs | 0.7 µs |
+
+- One reach test takes 3.3 µs near or far, and one arrival test 0.8 µs. With many targets, most of the time goes to measuring and ranking them.
+- At two re-scores a second, 1000 such creatures with 2 sets and 200 targets take about 105 ms of each second, 1.8 ms of each frame at 60 frames per second.
+- This is the best case. A hungry creature still looks for its food, so it saves only the sets of its other goals.

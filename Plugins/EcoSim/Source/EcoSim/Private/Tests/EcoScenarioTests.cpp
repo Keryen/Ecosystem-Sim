@@ -1,0 +1,321 @@
+// Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
+
+#include "Actions/EcoAction_MoveToTarget.h"
+#include "Actions/EcoAction_RelieveNeed.h"
+#include "Actions/EcoAction_Wander.h"
+#include "EcoAgentComponent.h"
+#include "EcoAgentState.h"
+#include "EcoNavMeshTestWorld.h"
+#include "EcoSimSubsystem.h"
+#include "EcoSimTests.h"
+#include "EcoTestLocomotion.h"
+#include "Engine/TargetPoint.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "Math/UnrealMathUtility.h"
+#include "Misc/AutomationTest.h"
+#include "NativeGameplayTags.h"
+#include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetComponent.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+namespace
+{
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Thirst, "Need.Test.Scenario.Thirst");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Hunger, "Need.Test.Scenario.Hunger");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Fatigue, "Need.Test.Scenario.Fatigue");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Hydrated, "Fact.Test.Scenario.Hydrated");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Fed, "Fact.Test.Scenario.Fed");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Rested, "Fact.Test.Scenario.Rested");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Explored, "Fact.Test.Scenario.Explored");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Location, "Fact.Test.Scenario.Location");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_AtWater, "Fact.Test.Scenario.Location.Water");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_AtFood, "Fact.Test.Scenario.Location.Food");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalDrink, "Goal.Test.Scenario.Drink");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalEat, "Goal.Test.Scenario.Eat");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalRest, "Goal.Test.Scenario.Rest");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalExplore, "Goal.Test.Scenario.Explore");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Water, "Target.Test.Scenario.Water");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Plant, "Target.Test.Scenario.Plant");
+
+	/**
+	 * One rabbit in a test world, which explores, drinks, eats and rests, and a diary of what it does.
+	 * It is set up as a designer would, on its component, with every setting not named here at its default.
+	 */
+	struct FRabbitScenario
+	{
+		/** The labels of its actions, as the diary writes them. */
+		static inline const FName Wander = TEXT("Wander");
+		static inline const FName GoToWater = TEXT("Go To Water");
+		static inline const FName Drink = TEXT("Drink");
+		static inline const FName GoToFood = TEXT("Go To Food");
+		static inline const FName Eat = TEXT("Eat");
+		static inline const FName Rest = TEXT("Rest");
+
+		/** Every scenario draws the same random numbers each time, so one that fails can be repeated. */
+		static constexpr int32 RandomSeed = 1;
+
+		/** Builds the world and puts the rabbit at the centre of its ground, with these needs and no fatigue. */
+		FRabbitScenario(FAutomationTestBase& Test, const float Thirst, const float Hunger)
+			: NavWorld(Test)
+		{
+			FMath::RandInit(RandomSeed);
+			UWorld& World = *NavWorld.TestWorld.World;
+			Simulation = World.GetSubsystem<UEcoSimSubsystem>();
+			check(Simulation);
+
+			AgentComponent = NewObject<UEcoAgentComponent>(EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0))->GetOwner());
+			AddNeed(TAG_ScenarioTest_Thirst, TAG_ScenarioTest_Hydrated, 120.f, Thirst);
+			AddNeed(TAG_ScenarioTest_Hunger, TAG_ScenarioTest_Fed, 240.f, Hunger);
+			AddNeed(TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, 480.f, 0.f);
+
+			AddGoal(TAG_ScenarioTest_GoalDrink, TAG_ScenarioTest_Hydrated, TAG_ScenarioTest_Thirst, 10.f);
+			AddGoal(TAG_ScenarioTest_GoalEat, TAG_ScenarioTest_Fed, TAG_ScenarioTest_Hunger, 10.f);
+			AddGoal(TAG_ScenarioTest_GoalRest, TAG_ScenarioTest_Rested, TAG_ScenarioTest_Fatigue, 1.f);
+			AddGoal(TAG_ScenarioTest_GoalExplore, TAG_ScenarioTest_Explored, FGameplayTag(), 0.2f);
+
+			FEcoAction_Wander Exploring;
+			Exploring.Label = Wander;
+			Exploring.EffectsTrue.AddTag(TAG_ScenarioTest_Explored);
+			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wander>(Exploring));
+			AddWalk(GoToWater, TAG_ScenarioTest_Water, TAG_ScenarioTest_AtWater);
+			AddRelief(Drink, TAG_ScenarioTest_Thirst, TAG_ScenarioTest_Hydrated, TAG_ScenarioTest_Water, TAG_ScenarioTest_AtWater);
+			AddWalk(GoToFood, TAG_ScenarioTest_Plant, TAG_ScenarioTest_AtFood);
+			AddRelief(Eat, TAG_ScenarioTest_Hunger, TAG_ScenarioTest_Fed, TAG_ScenarioTest_Plant, TAG_ScenarioTest_AtFood);
+			AddRelief(Rest, TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, FGameplayTag(), FGameplayTag());
+			AgentComponent->ExclusiveFactGroups.AddTag(TAG_ScenarioTest_Location);
+
+			// The rabbit begins play here, so everything above must be set by now.
+			AgentComponent->RegisterComponent();
+		}
+
+		/** Puts something the rabbit can use on the ground at Location. Destroying the actor takes it away. */
+		AActor* AddTarget(const FGameplayTag& Kind, const FVector& Location) const
+		{
+			AActor* const Actor = NavWorld.TestWorld.World->SpawnActor<ATargetPoint>(Location, FRotator::ZeroRotator);
+			UEcoTargetComponent* const Target = NewObject<UEcoTargetComponent>(Actor);
+			Target->Kind = Kind;
+			Target->RegisterComponent();
+			return Actor;
+		}
+
+		/** Runs until the rabbit starts Action, from now on; false if MaxSeconds of simulation time pass first. */
+		bool RunUntilItStarts(const FName Action, const double MaxSeconds)
+		{
+			const int32 EntriesBefore = Diary.Num();
+			return NavWorld.TickUntil([this, Action, EntriesBefore]
+			{
+				WriteDiary();
+				return Diary.Num() > EntriesBefore && Diary.Last() == Action;
+			}, MaxSeconds);
+		}
+
+		/** Runs for this much simulation time. */
+		void RunFor(const double Seconds)
+		{
+			NavWorld.TickUntil([this]
+			{
+				WriteDiary();
+				return false;
+			}, Seconds);
+		}
+
+		/** Checks what the rabbit did, as the labels of the actions it started, and that none of its plans failed. */
+		void TestStory(FAutomationTestBase& Test, const FString& Expected) const
+		{
+			const FString Story = FString::JoinBy(Diary, TEXT(", "), [](const FName Action) { return Action.ToString(); });
+			Test.TestEqual(TEXT("What the rabbit did, in order"), Story, Expected);
+			Test.TestEqual(TEXT("The reason of its last failed plan, with none expected"), GetState().GoalMemory.LastPlanFailure.Reason, FName());
+		}
+
+		/** The need's value now. */
+		float GetNeed(const FGameplayTag& Need) const
+		{
+			return GetState().FindNeed(Need)->GetValue(Simulation->GetTimeSeconds());
+		}
+
+		/** Sets the need's value now; it goes on changing as it did. */
+		void SetNeed(const FGameplayTag& Need, const float Value) const
+		{
+			GetState().FindNeed(Need)->Reduce(GetNeed(Need) - Value, Simulation->GetTimeSeconds());
+		}
+
+		/** Where the rabbit stood at its last update. */
+		FVector GetLocation() const
+		{
+			return GetState().Location.GetValue();
+		}
+
+	private:
+		void AddNeed(const FGameplayTag& Tag, const FGameplayTag& SatisfiedFact, const float SecondsToDesperate, const float StartingValue) const
+		{
+			FEcoNeedDefinition& Need = AgentComponent->Needs.AddDefaulted_GetRef();
+			Need.Tag = Tag;
+			Need.SatisfiedFact = SatisfiedFact;
+			Need.SecondsToDesperate = SecondsToDesperate;
+			Need.StartingValue = StartingValue;
+		}
+
+		void AddGoal(const FGameplayTag& Tag, const FGameplayTag& RequiredFact, const FGameplayTag& Need, const float Weight) const
+		{
+			FEcoGoalDefinition& Goal = AgentComponent->Goals.AddDefaulted_GetRef();
+			Goal.Tag = Tag;
+			Goal.RequiredFacts.AddTag(RequiredFact);
+			Goal.Need = Need;
+			Goal.Weight = Weight;
+		}
+
+		void AddWalk(const FName Label, const FGameplayTag& TargetKind, const FGameplayTag& ArrivalFact) const
+		{
+			FEcoAction_MoveToTarget Walk;
+			Walk.Label = Label;
+			Walk.TargetKinds.AddTag(TargetKind);
+			Walk.ArrivalFact = ArrivalFact;
+			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk));
+		}
+
+		/** An action that lowers Need, at a target of TargetKind, or where the rabbit stands if that is unset. */
+		void AddRelief(const FName Label, const FGameplayTag& Need, const FGameplayTag& SatisfiedFact, const FGameplayTag& TargetKind, const FGameplayTag& ArrivalFact) const
+		{
+			FEcoAction_RelieveNeed Relief;
+			Relief.Label = Label;
+			Relief.Need = Need;
+			Relief.EffectsTrue.AddTag(SatisfiedFact);
+			if (TargetKind.IsValid())
+			{
+				Relief.TargetKinds.AddTag(TargetKind);
+				Relief.PreconditionsTrue.AddTag(ArrivalFact);
+			}
+
+			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_RelieveNeed>(Relief));
+		}
+
+		/** What the simulation knows about the rabbit. */
+		FEcoAgentState& GetState() const
+		{
+			FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
+			check(State);
+			return *State;
+		}
+
+		/**
+		 * Adds the running action if the rabbit started it since the last frame. A plan always waits a frame before its
+		 * first action, so an action started again is a new entry; one that ends in the frame it starts leaves none.
+		 */
+		void WriteDiary()
+		{
+			const FEcoAgentState& State = GetState();
+			const FEcoActionIndex Action = State.RunningPlan.bActionStarted ? State.RunningPlan.Cursor.GetCurrentAction() : INDEX_NONE;
+			if (Action != INDEX_NONE && Action != LastAction)
+			{
+				Diary.Add(State.Planning.Actions[Action].DebugName);
+			}
+
+			LastAction = Action;
+		}
+
+		/** The world the rabbit lives in. */
+		EcoSimTests::FNavMeshTestWorld NavWorld;
+
+		/** That world's simulation. */
+		UEcoSimSubsystem* Simulation = nullptr;
+
+		/** The rabbit's component; its actor lives as long as the world. */
+		UEcoAgentComponent* AgentComponent = nullptr;
+
+		/** The label of each action the rabbit started, in order, except those that ended in the frame they started. */
+		TArray<FName> Diary;
+
+		/** The action that ran at the last frame, an index into the rabbit's actions; INDEX_NONE if none did. */
+		FEcoActionIndex LastAction = INDEX_NONE;
+	};
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_DrinksWhenThirsty, EcoSimTests::FTestBase, "EcoSim.Scenarios.DrinksWhenThirsty", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_DrinksWhenThirsty::RunTest(const FString& Parameters)
+{
+	// Thirst reaches its threshold after 2.4 seconds, too soon for the rabbit to wander out of range of the water.
+	FRabbitScenario Rabbit(*this, 0.48f, 0.f);
+	const FVector Pond(800.0, 0.0, 0.0);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, Pond);
+
+	TestTrue(TEXT("Once thirsty, the rabbit stops exploring and drinks"), Rabbit.RunUntilItStarts(FRabbitScenario::Drink, 15.0));
+	TestTrue(TEXT("At the water"), FVector::Dist2D(Rabbit.GetLocation(), Pond) < 150.0);
+	TestTrue(TEXT("Then it explores again"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
+	TestNearlyEqual(TEXT("With its thirst gone"), Rabbit.GetNeed(TAG_ScenarioTest_Thirst), 0.f, 0.01f);
+	Rabbit.TestStory(*this, TEXT("Wander, Go To Water, Drink, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_FindsWaterThatAppears, EcoSimTests::FTestBase, "EcoSim.Scenarios.FindsWaterThatAppears", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_FindsWaterThatAppears::RunTest(const FString& Parameters)
+{
+	FRabbitScenario Rabbit(*this, 0.6f, 0.f);
+
+	Rabbit.RunFor(5.0);
+	Rabbit.TestStory(*this, TEXT("Wander"));
+
+	// 10 m away, towards the middle of the ground, so it is always on it and within Sense Range.
+	const FVector Location = Rabbit.GetLocation();
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(Location.X + (Location.X > 0.0 ? -1000.0 : 1000.0), Location.Y, 0.0));
+
+	TestTrue(TEXT("Thirsty all along, the rabbit drinks soon after water appears"), Rabbit.RunUntilItStarts(FRabbitScenario::Drink, 10.0));
+	TestTrue(TEXT("Then it explores again"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
+	Rabbit.TestStory(*this, TEXT("Wander, Go To Water, Drink, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_FinishesItsDrinkBeforeItEats, EcoSimTests::FTestBase, "EcoSim.Scenarios.FinishesItsDrinkBeforeItEats", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_FinishesItsDrinkBeforeItEats::RunTest(const FString& Parameters)
+{
+	FRabbitScenario Rabbit(*this, 0.6f, 0.f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(600.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(-600.0, 0.0, 0.0));
+
+	TestTrue(TEXT("The thirsty rabbit drinks"), Rabbit.RunUntilItStarts(FRabbitScenario::Drink, 10.0));
+
+	// Past its threshold, and soon above what is left of the thirst.
+	Rabbit.SetNeed(TAG_ScenarioTest_Hunger, 0.55f);
+
+	TestTrue(TEXT("Hungry since it began to drink, it goes to the plant"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToFood, 10.0));
+	TestNearlyEqual(TEXT("But only with its thirst gone"), Rabbit.GetNeed(TAG_ScenarioTest_Thirst), 0.f, 0.01f);
+	TestTrue(TEXT("Then it eats and explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 15.0));
+	TestNearlyEqual(TEXT("With its hunger gone"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), 0.f, 0.01f);
+	Rabbit.TestStory(*this, TEXT("Go To Water, Drink, Go To Food, Eat, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone, EcoSimTests::FTestBase, "EcoSim.Scenarios.GoesToAnotherPlantWhenItsOwnIsGone", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone::RunTest(const FString& Parameters)
+{
+	// From the nearest to the farthest, both from where the rabbit starts and from where it turns back.
+	FRabbitScenario Rabbit(*this, 0.f, 0.9f);
+	const FVector Last(-1200.0, 600.0, 0.0);
+	AActor* const First = Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(800.0, 0.0, 0.0));
+	AActor* const Second = Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, 1200.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, Last);
+
+	TestTrue(TEXT("The hungry rabbit sets off for the nearest plant"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToFood, 5.0));
+	Rabbit.RunFor(0.5);
+	First->Destroy();
+	TestTrue(TEXT("That plant gone on the way, it eats at the next one"), Rabbit.RunUntilItStarts(FRabbitScenario::Eat, 10.0));
+
+	Rabbit.RunFor(1.0);
+	const float HungerLeft = Rabbit.GetNeed(TAG_ScenarioTest_Hunger);
+	Second->Destroy();
+	TestTrue(TEXT("That one gone during the meal, it goes on eating at the last one"), Rabbit.RunUntilItStarts(FRabbitScenario::Eat, 10.0));
+	TestTrue(TEXT("Where it now stands"), FVector::Dist2D(Rabbit.GetLocation(), Last) < 150.0);
+	TestNearlyEqual(TEXT("And keeps what it ate before"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), HungerLeft, 0.05f);
+
+	TestTrue(TEXT("Its meal finished, it explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
+	TestNearlyEqual(TEXT("With its hunger gone"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), 0.f, 0.01f);
+	Rabbit.TestStory(*this, TEXT("Go To Food, Go To Food, Eat, Go To Food, Eat, Wander"));
+	return true;
+}
+
+#endif

@@ -1,5 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "AIController.h"
 #include "Actions/EcoAction_MoveToTarget.h"
 #include "Actions/EcoAction_Wander.h"
 #include "EcoAction.h"
@@ -21,6 +22,7 @@
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Targets/EcoTargetList.h"
 #include "UObject/StrongObjectPtr.h"
@@ -209,6 +211,15 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	Legs->Refusal = EcoMoveFailure::Interrupted;
 	const FEcoActionResult Interrupted = GoToFood.Start(Context);
 	TestTrue(TEXT("A move something else ended fails the action without blaming the target"), Interrupted.Status == EEcoActionStatus::Failed && !Interrupted.bTargetFailed);
+
+	for (const FName Reason : { EcoNavMeshFailure::OffNavMesh, EcoNavMeshFailure::MovementLocked })
+	{
+		Data.InitializeAs(GoToFood.GetInstanceDataType());
+		Legs->Refusal = Reason;
+		const FEcoActionResult OfTheAgent = GoToFood.Start(Context);
+		TestTrue(TEXT("So does a move refused because of the agent"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed && OfTheAgent.Reason == Reason);
+	}
+
 	return true;
 }
 
@@ -515,6 +526,22 @@ bool FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported::RunTest(const FStrin
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactMadeFalseIsReported", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported::RunTest(const FString& Parameters)
+{
+	// The arrival fact is a true effect, though Effects True does not list it.
+	FEcoAction_MoveToTarget GoToFood = MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood);
+	GoToFood.Label = TEXT("GoToFood");
+	GoToFood.EffectsFalse.AddTag(TAG_MoveToTargetTest_AtFood);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
+	AddExpectedMessagePlain(TEXT("action GoToFood makes Fact.Test.MoveToTarget.AtFood both true and false; true wins"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactOfANeedIsReported", EcoSimTests::TestFlags)
 
 bool FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported::RunTest(const FString& Parameters)
@@ -627,6 +654,52 @@ bool FEcoMoveToTargetTest_StaysUntilItsTargetIsGoneOnTheNavMesh::RunTest(const F
 	Simulation->RemoveTarget(Near);
 	TestTrue(TEXT("Once the target is gone, it walks to the other one"), NavWorld.TickUntil(HasArrived(2), 10.0));
 	TestTrue(TEXT("And stands there"), FVector::Dist2D(CastChecked<APawn>(Legs->GetOwner())->GetNavAgentLocation(), Far) < 150.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ALockedAgentIsRefusedItsWalkOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoSimSubsystem* const Simulation = World.GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(400.0, 0.0, 0.0) });
+	FEcoAgentDefinitions Definitions;
+	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
+	FEcoGoalDefinition& BeAtFood = Definitions.Goals.AddDefaulted_GetRef();
+	BeAtFood.Tag = TAG_MoveToTargetTest_GoalEat;
+	BeAtFood.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
+	UPathFollowingComponent* const PathFollowingComponent = CastChecked<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController())->GetPathFollowingComponent();
+	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, nullptr, Legs->GetOwner());
+	const auto IsAtFood = [Simulation, Rabbit]
+	{
+		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
+		return State && State->Planning.Facts.Get(State->Planning.Registry.Find(TAG_MoveToTargetTest_AtFood));
+	};
+
+	NavWorld.TickFor(3.0);
+	TestEqual(TEXT("While its movement is locked, the agent's walk fails for that"), Legs->GetStatus(Legs->GetLatestMove()).FailureReason, EcoNavMeshFailure::MovementLocked);
+	TestTrue(TEXT("Its target is not blamed"), Simulation->FindAgent(Rabbit)->FailedTargets.IsEmpty());
+
+	PathFollowingComponent->ClearResourceLock(EAIRequestPriority::HardScript);
+	NavWorld.TickFor(1.0);
+	TestTrue(TEXT("Once unlocked, with nothing else to do, its walk is soon accepted"), Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Failed);
+	TestTrue(TEXT("It arrives"), NavWorld.TickUntil(IsAtFood, 10.0));
+	const FEcoMoveId Walk = Legs->GetLatestMove();
+
+	// As an animation played at the target does.
+	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
+	NavWorld.TickFor(3.0);
+	TestTrue(TEXT("Locked there, it is still at its target"), IsAtFood());
+	TestTrue(TEXT("And orders no other walk"), Legs->GetLatestMove() == Walk);
 	return true;
 }
 

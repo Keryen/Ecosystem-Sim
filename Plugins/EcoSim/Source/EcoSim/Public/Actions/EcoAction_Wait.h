@@ -15,7 +15,7 @@ struct ECOSIM_API FEcoWaitInstanceData
 	double StartTime = 0.0;
 };
 
-/** Does nothing for a while, then succeeds: resting, pausing, idling. */
+/** Does nothing for a while, then succeeds. */
 USTRUCT(meta = (DisplayName = "Wait"))
 struct ECOSIM_API FEcoAction_Wait : public FEcoAction
 {

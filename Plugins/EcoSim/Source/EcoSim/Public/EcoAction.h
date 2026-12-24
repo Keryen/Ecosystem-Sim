@@ -34,7 +34,10 @@ enum class EEcoActionEnd : uint8
 	/** It failed. */
 	Failed,
 
-	/** It was stopped before finishing: the agent changed goal or was removed, or its target no longer exists. */
+	/**
+	 * It was stopped before finishing: the agent changed goal or plan, or was removed,
+	 * or its plan could no longer be done, as when its target no longer exists.
+	 */
 	Aborted,
 };
 
@@ -219,8 +222,8 @@ struct ECOSIM_API FEcoAction
 	 * (FEcoActionResult::TargetFailed) is worse than any that did not.
 	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
-	 * While an action that returns true runs, its plan can also be left for a clearly cheaper one for the same goal
-	 * (the goal's Cheaper Plan Margin): the action then ends as aborted.
+	 * An action that returns true can also end early, as aborted, at a goal re-score: when a later action of its plan
+	 * can no longer be done, or for a clearly cheaper plan for the same goal (the goal's Cheaper Plan Margin).
 	 */
 	virtual bool AcceptsNewTarget() const;
 
@@ -241,11 +244,17 @@ struct ECOSIM_API FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Action")
 	FName Label;
 
-	/** Facts that must be true before the planner can choose this action. */
+	/**
+	 * Facts that must be true when this action starts. Once it runs, they can change.
+	 * If one is also in Preconditions False, the planner never uses the action.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsTrue;
 
-	/** Facts that must be false before the planner can choose this action. */
+	/**
+	 * Facts that must be false when this action starts. Once it runs, they can change.
+	 * If one is also in Preconditions True, the planner never uses the action.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsFalse;
 

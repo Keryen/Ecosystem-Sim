@@ -7,7 +7,7 @@
 #include "UObject/NameTypes.h"
 
 /**
- * Position of an action in the array handed to the planner. Not interchangeable with FEcoFactId, though both are int32.
+ * Position of an action in the array handed to the planner.
  */
 using FEcoActionIndex = int32;
 

@@ -43,8 +43,39 @@ namespace
 		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
 	}
 
+	/** The names of Actions in order, separated by commas. */
+	FString DescribeSteps(const FEcoAgentState& State, const FEcoPlanActionIndices& Actions)
+	{
+		return FString::JoinBy(Actions, TEXT(", "), [&State](const FEcoActionIndex Action) { return GetActionName(State, Action); });
+	}
+
+	/** How the rest of the running plan compared with other ways to its goal, in words. */
+	FString DescribeComparison(const FEcoPlanComparison& Comparison)
+	{
+		const FString CostLeft = FString::Printf(TEXT("cost left %.2f; "), Comparison.CostLeft);
+		switch (Comparison.Outcome)
+		{
+		case EEcoPlanComparisonOutcome::MustFinishAction:
+			return TEXT("other ways not compared: the running action must finish first");
+		case EEcoPlanComparisonOutcome::NoOtherWay:
+			return CostLeft + (Comparison.SearchStatus == EEcoPlanSearchStatus::NodeLimit ? TEXT("the search for another way hit its node limit")
+				: Comparison.SearchStatus == EEcoPlanSearchStatus::DepthLimit ? TEXT("no other way short enough") : TEXT("no other way"));
+		case EEcoPlanComparisonOutcome::StillCheapest:
+			return CostLeft + TEXT("still the cheapest way");
+		case EEcoPlanComparisonOutcome::NotClearlyCheaper:
+			return CostLeft + FString::Printf(TEXT("another way costs %.2f, not cheaper by more than %.3g"), Comparison.OtherCost, Comparison.Margin);
+		case EEcoPlanComparisonOutcome::NotStarted:
+		case EEcoPlanComparisonOutcome::ChangedForCheaper:
+		case EEcoPlanComparisonOutcome::ChangedForFailedTarget:
+			break;
+		}
+
+		// After a change, the comparison was the old plan's.
+		return TEXT("other ways not compared yet");
+	}
+
 	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
-	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan)
+	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan, const EEcoPlanComparisonOutcome Comparison)
 	{
 		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
 		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
@@ -78,7 +109,18 @@ namespace
 		}
 
 		const bool bIsRunningPlansGoal = Score.Goal == Plan.Goal && Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
-		return bIsRunningPlansGoal ? TEXT("following its plan") : TEXT("");
+		if (!bIsRunningPlansGoal)
+		{
+			return TEXT("");
+		}
+
+		// The re-score kept the plan, and the comparison that followed may have changed it.
+		if (Comparison == EEcoPlanComparisonOutcome::ChangedForCheaper)
+		{
+			return TEXT("changed to a cheaper plan");
+		}
+
+		return Comparison == EEcoPlanComparisonOutcome::ChangedForFailedTarget ? TEXT("changed to a plan without the failed target") : TEXT("following its plan");
 	}
 
 	/** Why an agent with no running plan has none, in words. */
@@ -97,8 +139,27 @@ namespace
 			return TEXT("goals not scored yet");
 		}
 
+		// A stop asks for a re-score at its own time, and the next re-score moves that time on.
+		const FEcoStoppedPlan& Stopped = State.GoalMemory.LastStoppedPlan;
+		if (Stopped.Goal != INDEX_NONE && State.NextEvaluationTime <= Stopped.Time)
+		{
+			return TEXT("its plan was stopped; it chooses again at the next update");
+		}
+
 		const bool bAnyGoalScores = Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
+	}
+
+	/** Why a plan was stopped, in words: the action whose target is gone, or the fact an action needs. */
+	FString DescribeStop(const FEcoAgentState& State, const FEcoStoppedPlan& Stopped)
+	{
+		if (!Stopped.UnmetFact.IsSet())
+		{
+			return FString::Printf(TEXT("the target of %s no longer exists"), *GetActionName(State, Stopped.LostTargetAction));
+		}
+
+		const FEcoUnmetFact& Unmet = *Stopped.UnmetFact;
+		return FString::Printf(TEXT("%s needs %s to be %s"), *GetActionName(State, Unmet.Action), *State.Planning.Registry.GetTag(Unmet.Fact).ToString(), Unmet.bNeededValue ? TEXT("true") : TEXT("false"));
 	}
 
 	/**
@@ -203,7 +264,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.bIsUrgencyHeld = Score.bIsUrgencyHeld;
 		Line.bIsCurrent = Score.Goal == State.GoalMemory.CurrentGoal;
 		Line.bIsMet = Score.bIsMet;
-		Line.Planning = DescribePlanning(Score, State.RunningPlan);
+		Line.Planning = DescribePlanning(Score, State.RunningPlan, State.LastPlanComparison.Outcome);
 	}
 
 	Info.SecondsToNextEvaluation = FMath::Max(State.NextEvaluationTime - Now, 0.0);
@@ -220,6 +281,11 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 
 		Info.CurrentStep = Plan.Cursor.GetStep();
+		Info.PlanComparison = DescribeComparison(State.LastPlanComparison);
+		if (State.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotClearlyCheaper)
+		{
+			Info.OtherPlan = DescribeSteps(State, State.LastPlanComparison.OtherSteps);
+		}
 
 		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
 		{
@@ -230,7 +296,10 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 			}
 
 			const bool bIsLeftOut = Plan.LeftOutActions.IsValidIndex(Action) && Plan.LeftOutActions[Action];
-			Info.OtherActions.Add(bIsLeftOut ? FEcoActionCostDebugLine{ GetActionName(State, Action), TEXT("no target") } : DescribeActionCost(State, Action));
+			const bool bTargetFailed = Plan.FailedTargetActions.IsValidIndex(Action) && Plan.FailedTargetActions[Action];
+			Info.OtherActions.Add(bIsLeftOut
+				? FEcoActionCostDebugLine{ GetActionName(State, Action), bTargetFailed ? TEXT("target failed recently") : TEXT("no target") }
+				: DescribeActionCost(State, Action));
 		}
 	}
 	else
@@ -326,12 +395,25 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceFailure = FMath::Max(Now - Failure.Time, 0.0);
 	}
 
-	const FEcoLostTarget& Lost = State.GoalMemory.LastLostTarget;
-	if (Lost.Goal != INDEX_NONE)
+	const FEcoStoppedPlan& Stopped = State.GoalMemory.LastStoppedPlan;
+	if (Stopped.Goal != INDEX_NONE)
 	{
-		Info.LostTargetGoal = GetGoalName(State, Lost.Goal);
-		Info.LostTargetAction = GetActionName(State, Lost.Action);
-		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
+		Info.StoppedGoal = GetGoalName(State, Stopped.Goal);
+		Info.StoppedAction = GetActionName(State, Stopped.Action);
+		Info.StopReason = DescribeStop(State, Stopped);
+		Info.SecondsSinceStopped = FMath::Max(Now - Stopped.Time, 0.0);
+	}
+
+	const FEcoPlanComparison& Changed = State.LastCheaperPlan;
+	if (Changed.Goal != INDEX_NONE)
+	{
+		Info.ChangedPlanGoal = GetGoalName(State, Changed.Goal);
+		Info.ChangedPlanFrom = FString::Printf(TEXT("%s (cost left %.2f)"), *DescribeSteps(State, Changed.StepsLeft), Changed.CostLeft);
+		Info.ChangedPlanTo = FString::Printf(TEXT("%s (cost %.2f)"), *DescribeSteps(State, Changed.OtherSteps), Changed.OtherCost);
+		Info.ChangedPlanReason = Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget
+			? FString(TEXT("the old one used a target that failed recently"))
+			: FString::Printf(TEXT("cheaper by more than %.3g"), Changed.Margin);
+		Info.SecondsSinceChangedPlan = FMath::Max(Now - Changed.Time, 0.0);
 	}
 
 	return Info;
@@ -366,12 +448,13 @@ FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.OtherActions << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
-	return Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
+	Ar << Info.StoppedGoal << Info.StoppedAction << Info.StopReason << Info.SecondsSinceStopped;
+	return Ar << Info.ChangedPlanGoal << Info.ChangedPlanFrom << Info.ChangedPlanTo << Info.ChangedPlanReason << Info.SecondsSinceChangedPlan;
 }
 
 #endif

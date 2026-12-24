@@ -7,7 +7,6 @@
 
 /**
  * The value of every fact, one bit per id of an FEcoFactRegistry.
- * Facts never set read as false.
  */
 struct ECOPLANNER_API FEcoWorldState
 {

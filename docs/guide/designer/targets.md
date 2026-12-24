@@ -66,7 +66,11 @@ Of the built-in actions, only **Move To Target** ranks targets, by distance, wit
 | **Input Range** | The distances between which the priority changes, in centimetres. Outside them it stays at the nearer end's priority. | 100 to 2000 |
 | **Output Range** | The priority at each end: Min goes with Input Range's Min, Max with its Max. Min can be above Max, for a priority that falls with distance. | 1 to 0.05 |
 
-With the defaults the priority is 1 up to 1 m, 0.27 at 5 m, 0.09 at 10 m and 0.05 at 20 m, so the nearest target always wins.
+With the defaults the nearest target always wins:
+
+| Distance | 1 m or less | 2 m | 3 m | 5 m | 7 m | 10 m | 15 m | 20 m or more |
+|---|---|---|---|---|---|---|---|---|
+| Priority | 1 | 0.71 | 0.51 | 0.27 | 0.16 | 0.09 | 0.06 | 0.05 |
 
 - **Fit Input Range to the Sense Range.** Beyond its Max every target has the same priority. The creature still chooses the nearest, but on its way it never changes to another at the same priority.
 - **Keep Output Range above 0.** A target at 0 comes after every other that has not failed, and Target Inertia (below) cannot hold a creature to it, as any priority above 0 beats 0 times the inertia.
@@ -84,7 +88,7 @@ What to use for the choice you want:
 
 A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
 
-- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two, until that walk ends. So a creature does not keep turning back and forth between two targets;
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two. Leaving a plan for a cheaper one counts as a change too, and the count goes on in the new plan; it starts again when a walk arrives or the creature makes a new plan for any other reason. So a creature does not keep turning back and forth between two targets;
 - **it can no longer reach its own**, whatever the inertia;
 - **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
 
@@ -97,9 +101,11 @@ With the default Priority By Distance and Target Inertia:
 | 5 m | 3.7 m | 1.6 m |
 | 2 m | It keeps its own | It keeps its own |
 
-- **Only the target changes.** The plan goes on with its goal, its actions and their kinds, so a creature on its way to clover does not turn to grass that another action names.
+For another Target Inertia, multiply. With 2 and 10 m left, a new target needs more than 2 × 0.09 = 0.18: one at 5 m (0.27) is enough, one at 7 m (0.16) is not.
+
+- **Only the target changes.** The plan goes on with its goal, its actions and their kinds. Turning from clover to grass that another walk names is a change of plan, decided by cost: see [Changing to a cheaper way](actions.md#changing-to-a-cheaper-way).
 - **Once it arrives, it keeps the target.** The actions done there use the one it walked to, even if a better one appears.
-- **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score. The one exception is a target that failed recently, which does not replace one that has not and is still within reach.
+- **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score, if the action that goes there accepts a new one, as Move To Target does. The one exception is a target that failed recently, which does not replace one that has not and is still within reach.
 - **The curve matters as much as the inertia.** The inertia compares priorities, so a flatter Priority By Distance makes changes rarer, and the table above holds only for the default curve. With an Output Range of 1 and 1 the creature still sets off for the nearest target, but distance never makes it change on the way.
 
 ### Targets that failed
@@ -114,13 +120,18 @@ A failure with another cause, such as a creature with no AI controller, is not h
 
 ## When a target disappears
 
-A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. The creature notices once the action it is on works on that target; an earlier action of the plan finishes first. Then:
+A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. What happens depends on which action needs it:
 
-- The plan ends. Its running action is stopped and changes no facts.
-- This is not a failure: the goal is not held back, the target is not remembered as failed, and it is still favoured as the goal the creature was pursuing.
-- The creature chooses goals and targets again at once, so it usually sets off for the next best target.
+- **The action it is on works on that target**: the creature notices at once.
+- **Only a later action of the plan needs it**: if the creature has chosen another target of those kinds and is not yet on its way there, the plan takes that one and goes on, as long as the action that goes there accepts a new one, as Move To Target does. If not, the creature notices before its next action starts or, during a walk, at the next goal re-score (see [When a plan can no longer be done](actions.md#when-a-plan-can-no-longer-be-done)).
 
-The debug view shows it as the **Last lost target**.
+Once it notices:
+
+- The plan ends. An action still running is stopped and changes no facts.
+- This is not a failure: the goal is not held back, the target is not remembered as failed, and it keeps its **Current Goal Inertia**. But it is scored with the need as it is now: a creature that has eaten part of its fill can turn to drinking instead of the next plant.
+- The creature chooses goals and targets again, so it usually sets off for the next best target.
+
+The debug view shows it under **Last stopped plan**.
 
 ## Why no target is chosen
 

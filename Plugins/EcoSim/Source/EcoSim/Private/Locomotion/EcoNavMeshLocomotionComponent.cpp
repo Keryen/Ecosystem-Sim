@@ -23,6 +23,16 @@ namespace EcoNavMeshFailure
 	const FName TargetOffNavMesh(TEXT("TargetOffNavMesh"));
 }
 
+namespace
+{
+	/** Whether something locked the controller's path following, which then refuses every move that needs a path. */
+	bool IsMovementLocked(const AAIController& Controller)
+	{
+		const UPathFollowingComponent* const PathFollowingComponent = Controller.GetPathFollowingComponent();
+		return PathFollowingComponent && PathFollowingComponent->IsResourceLocked();
+	}
+}
+
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -71,6 +81,9 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
+
+	// Read before the order: the engine reports a refused move as finished, and what listens can unlock it there.
+	const bool bWasLocked = IsMovementLocked(*Controller);
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
 	switch (Result.Code)
 	{
@@ -95,22 +108,12 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	default:
 	{
 		// The engine does not say why it refused. When the cause is the agent, the reason says so,
-		// as every other destination would be refused too.
-		FName Reason = EcoMoveFailure::NoPath;
-		const FVector Origin = Pawn->GetNavAgentLocation();
-		const ANavigationData* const NavData = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld())->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
-		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+		// as every other destination would be refused too. Only the start matters here, so the goal is the agent's
+		// own place: the actor to reach can be gone by now, which the engine's query does not check.
+		FPathFindingQuery Query;
 		FNavLocation Start;
-		if (PathFollowingComponent && PathFollowingComponent->IsResourceLocked())
-		{
-			Reason = EcoNavMeshFailure::MovementLocked;
-		}
-		else if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
-		{
-			Reason = EcoNavMeshFailure::OffNavMesh;
-		}
-
-		Tracker.Fail(Id, Reason);
+		const FName AgentProblem = bWasLocked ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
+		Tracker.Fail(Id, AgentProblem.IsNone() ? EcoMoveFailure::NoPath : AgentProblem);
 		break;
 	}
 	}
@@ -167,12 +170,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		return FEcoReachablePoint{ .FailureReason = Problem };
 	}
 
-	// The NavMesh, start and filter the controller's moves use (AAIController::BuildPathfindingQuery),
-	// so a point found here is one its MoveTo reaches; the engine searches outwards
-	// from the agent's polygon, so the point is connected. CheckSetup has found the NavMesh.
-	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	const FVector Origin = Pawn->GetNavAgentLocation();
-	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
 	const UPathFollowingComponent* const PathFollowingComponent = Controller->GetPathFollowingComponent();
 	const float ArrivalRadius = FMath::Max(DefaultAcceptanceRadius, 0.f);
 	if (Radius <= 0.f)
@@ -197,14 +195,16 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else
 	{
-		// Pathfinding finds the agent's polygon only within the NavMesh's default query extent (InitPathfinding),
-		// but the random point search looks any distance above or below it,
-		// so it starts from the agent's projected position.
-		const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+		// The NavMesh, start and filter of the controller's moves, so a point found here is one its MoveTo reaches;
+		// the engine searches outwards from the agent's polygon, so the point is connected.
+		// It looks for that polygon any distance above or below, farther than a move does,
+		// so the search starts from the agent's place on the NavMesh.
+		FPathFindingQuery Query;
 		FNavLocation Start;
-		if (!NavData->ProjectPoint(Origin, Start, NavData->GetDefaultQueryExtent(), Filter, Controller))
+		const FName AgentProblem = BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
+		if (!AgentProblem.IsNone())
 		{
-			return FEcoReachablePoint{ .FailureReason = EcoNavMeshFailure::OffNavMesh };
+			return FEcoReachablePoint{ .FailureReason = AgentProblem };
 		}
 
 		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle),
@@ -215,7 +215,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
 			FNavLocation Point;
-			if (!NavData->GetRandomReachablePointInRadius(Start.Location, Radius, Point, Filter, Controller))
+			if (!Query.NavData->GetRandomReachablePointInRadius(Start.Location, Radius, Point, Query.QueryFilter, Controller))
 			{
 				continue;
 			}
@@ -242,27 +242,28 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = Problem };
 	}
 
-	// The NavMesh and filter the controller's moves use, as for the point query; CheckSetup has found the NavMesh.
+	// The end is where a move there ends: AAIController::MoveTo takes its goal to the NavMesh first, by flat distance.
+	// The path search takes the nearest NavMesh in height too, which can be another floor.
 	UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
-	const FVector Origin = Pawn->GetNavAgentLocation();
-	const ANavigationData* const NavData = Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Origin);
-	const FSharedConstNavQueryFilter Filter = UNavigationQueryFilter::GetQueryFilter(*NavData, Controller, Controller->GetDefaultNavigationFilterClass());
+	FNavLocation Goal;
+	const bool bHasGoal = Navigation->ProjectPointToNavigation(Location, Goal, INVALID_NAVEXTENT, &Controller->GetNavAgentPropertiesRef());
 
 	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would,
-	// so both ends are looked for first. Pathfinding looks in the default extent raised by the NavMesh's height
-	// compensation (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
+	// so both ends are looked for first.
+	FPathFindingQuery Query;
 	FNavLocation OnNavMesh;
-	if (!NavData->ProjectPoint(Origin, OnNavMesh, NavData->GetDefaultQueryExtent(), Filter, Controller))
+	const FName AgentProblem = BuildPathQuery(Goal.Location, *Pawn, *Controller, Query, OnNavMesh);
+	if (!AgentProblem.IsNone())
 	{
-		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = EcoNavMeshFailure::OffNavMesh };
+		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = AgentProblem };
 	}
 
-	if (!NavData->ProjectPoint(Location, OnNavMesh, NavData->GetDefaultQueryExtent(), Filter, Controller))
+	if (!bHasGoal || !Query.NavData->ProjectPoint(Goal.Location, OnNavMesh, Query.NavData->GetDefaultQueryExtent(), Query.QueryFilter, Controller))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoNavMeshFailure::TargetOffNavMesh };
 	}
 
-	// Hierarchical tests whether both ends are connected through NavMesh clusters, with no node budget,
+	// Hierarchical tests whether both ends are connected through NavMesh clusters
 	// when the filter is the NavMesh's default one, which the query gets when the controller has no filter class;
 	// with another filter it searches a full path (ARecastNavMesh::TestHierarchicalPath). Compiled without
 	// cluster links, hierarchical fails every test, so a full search is used. A partial path counts as none.
@@ -271,7 +272,6 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 #else
 	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Regular;
 #endif
-	const FPathFindingQuery Query(Controller, *NavData, Origin, Location, Filter);
 	if (!Navigation->TestPathSync(Query, Mode))
 	{
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath };
@@ -492,6 +492,22 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	}
 
 	return Reason;
+}
+
+FName UEcoNavMeshLocomotionComponent::BuildPathQuery(const FVector& Goal, const APawn& Pawn, const AAIController& Controller, FPathFindingQuery& OutQuery, FNavLocation& OutStart) const
+{
+	// The acceptance radius takes no part in the query.
+	const FVector Origin = Pawn.GetNavAgentLocation();
+	if (!Controller.BuildPathfindingQuery(MakeAIMoveRequest(FAIMoveRequest(Goal), 0.f, Controller), Origin, OutQuery))
+	{
+		return EcoNavMeshFailure::NoNavMesh;
+	}
+
+	// Pathfinding looks for both ends in the default extent raised by the NavMesh's height compensation
+	// (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
+	const ANavigationData& NavData = *OutQuery.NavData;
+	const bool bIsOnNavMesh = NavData.ProjectPoint(Origin, OutStart, NavData.GetDefaultQueryExtent(), OutQuery.QueryFilter, &Controller);
+	return bIsOnNavMesh ? FName() : EcoNavMeshFailure::OffNavMesh;
 }
 
 FAIMoveRequest UEcoNavMeshLocomotionComponent::MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const

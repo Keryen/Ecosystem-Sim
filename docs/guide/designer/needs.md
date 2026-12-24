@@ -5,7 +5,7 @@ A need is something a creature has to keep satisfied: thirst, hunger, rest. Each
 ## How a need works
 
 - A need's value goes from **0 (satisfied)** to **1 (desperate)**. Higher always means it matters more.
-- The value grows at a steady rate. You set the rate as the number of seconds a need takes to go from satisfied to desperate when nothing satisfies it.
+- The value grows at a steady rate. You set the rate as the number of seconds a need takes to go from satisfied to desperate when nothing satisfies it. While [Relieve Need](actions.md#relieve-need) lowers a need, it does not grow.
 - The **urgency curve** turns the value into an **urgency** from 0 (can wait) to 1 (most urgent). Urgency is what the creature compares when it decides what to do next, so the curve is where you shape behaviour: a thirst that is ignored until it gets serious, a fear that spikes at once.
 - Needs are not facts the planner reasons about. They only decide which goal the creature pursues (see [Goals](goals.md)); the planner then works out how to reach it.
 - Time is simulation time, which for now follows game time: needs stop growing while the game is paused and grow faster or slower with time dilation.
@@ -54,7 +54,7 @@ The planner does not read a need's value; it reasons about facts. A need's **Sat
 - Only an action that lists the fact in its **Effects True** makes it true again (Drink makes `Fact.Hydrated` true when it succeeds). An action that is interrupted halfway leaves the fact false, so the creature comes back to finish later.
 - While the fact is true, the goal that requires it is reached and scores 0, whatever the urgency curve says. So the curve only matters from the threshold up: below it, the goal waits. Set the threshold where you want the creature to start caring, and shape the curve above it.
 
-Facts are what actions use and change; see [Actions](actions.md).
+The built-in action that lowers a need is [Relieve Need](actions.md#relieve-need). Facts are what actions use and change; see [Actions](actions.md).
 
 ## Examples
 
@@ -66,5 +66,4 @@ Facts are what actions use and change; see [Actions](actions.md).
 
 ## What comes next
 
-- **Lowering a need's value**: actions such as Drink will lower a need by an amount; covered on the [Actions](actions.md) page when that arrives.
 - **Seeing needs in play**: the [debug view](../debugging/debug-view.md) shows each creature's needs and their urgency by tag name.

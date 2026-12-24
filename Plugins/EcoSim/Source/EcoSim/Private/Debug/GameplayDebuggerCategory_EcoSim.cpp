@@ -126,6 +126,13 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
 			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
 		}
+
+		CanvasContext.Printf(TEXT("  {grey}At the last re-score: %s"), *Info.PlanComparison);
+		if (!Info.OtherPlan.IsEmpty())
+		{
+			// On its own line, as a long plan can fill one.
+			CanvasContext.Printf(TEXT("    {grey}other way: %s"), *Info.OtherPlan);
+		}
 	}
 
 	if (!Info.Targets.IsEmpty())
@@ -177,9 +184,17 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		CanvasContext.Printf(TEXT("{white}Last failure  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Info.FailedGoal, *Info.FailedAction, *Info.FailureReason, Info.SecondsSinceFailure);
 	}
 
-	if (!Info.LostTargetGoal.IsEmpty())
+	if (!Info.StoppedGoal.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
+		CanvasContext.Printf(TEXT("{white}Last stopped plan  {orange}%s{grey} at %s, {yellow}%s{grey}, %.1f s ago"), *Info.StoppedGoal, *Info.StoppedAction, *Info.StopReason, Info.SecondsSinceStopped);
+	}
+
+	if (!Info.ChangedPlanGoal.IsEmpty())
+	{
+		// On three lines, as each plan can fill one.
+		CanvasContext.Printf(TEXT("{white}Last change of plan  {orange}%s{grey}, %s, %.1f s ago"), *Info.ChangedPlanGoal, *Info.ChangedPlanReason, Info.SecondsSinceChangedPlan);
+		CanvasContext.Printf(TEXT("  {grey}from {orange}%s"), *Info.ChangedPlanFrom);
+		CanvasContext.Printf(TEXT("  {grey}to {green}%s"), *Info.ChangedPlanTo);
 	}
 
 	// Last, as it is the longest list and the least often needed: what runs off the screen is this.

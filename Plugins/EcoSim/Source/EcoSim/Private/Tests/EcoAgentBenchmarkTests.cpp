@@ -1,16 +1,22 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "Actions/EcoAction_MoveToTarget.h"
 #include "EcoAgentState.h"
 #include "EcoAgentUpdate.h"
 #include "EcoFakeLocomotion.h"
+#include "EcoNavMeshTestWorld.h"
 #include "EcoPlanSearch.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
+#include "EcoTestLocomotion.h"
+#include "GameFramework/Pawn.h"
 #include "HAL/PlatformTime.h"
+#include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Math/NumericLimits.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Targets/EcoTargetList.h"
+#include "Templates/Function.h"
 #include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -29,6 +35,105 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Part4, "Fact.Test.Benchmark.Part4");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Part5, "Fact.Test.Benchmark.Part5");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Part6, "Fact.Test.Benchmark.Part6");
+
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Nest, "Target.Test.Benchmark.Nest");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Shade, "Target.Test.Benchmark.Shade");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_AtNest, "Fact.Test.Benchmark.AtNest");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_AtShade, "Fact.Test.Benchmark.AtShade");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Watered, "Fact.Test.Benchmark.Watered");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Rested, "Fact.Test.Benchmark.Rested");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Cool, "Fact.Test.Benchmark.Cool");
+
+	/**
+	 * Times Call: a warm-up, then 5 repetitions of 1000.
+	 * Returns the fastest repetition, in microseconds per call.
+	 */
+	double MeasureFastest(const TFunctionRef<void()> Call)
+	{
+		constexpr int32 Repetitions = 5;
+		constexpr int32 CallsPerRepetition = 1000;
+		Call();
+		double MinMicroseconds = TNumericLimits<double>::Max();
+		for (int32 Repetition = 0; Repetition < Repetitions; ++Repetition)
+		{
+			const double StartSeconds = FPlatformTime::Seconds();
+			for (int32 Index = 0; Index < CallsPerRepetition; ++Index)
+			{
+				Call();
+			}
+
+			MinMicroseconds = FMath::Min(MinMicroseconds, (FPlatformTime::Seconds() - StartSeconds) * 1.0e6 / CallsPerRepetition);
+		}
+
+		return MinMicroseconds;
+	}
+
+	/**
+	 * Times the re-score of an agent on a NavMesh whose goals are all met except a fallback that needs no target.
+	 * Each of the NumSets met goals has a walk and a use of its own set of target kinds, and NumTargets targets,
+	 * shared out between the sets, stand around the agent. bSelects: whether it is given the target list;
+	 * without it nothing is selected. Returns the fastest repetition, in microseconds.
+	 */
+	double MeasureContentRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets, const bool bSelects)
+	{
+		struct FSet
+		{
+			FGameplayTag Kind;
+			FGameplayTag AtTarget;
+			FGameplayTag Satisfied;
+		};
+		const FSet Sets[] = {
+			{ TAG_AgentBenchmark_Plant, TAG_AgentBenchmark_AtPlant, TAG_AgentBenchmark_Fed },
+			{ TAG_AgentBenchmark_Water, TAG_AgentBenchmark_AtWater, TAG_AgentBenchmark_Watered },
+			{ TAG_AgentBenchmark_Nest, TAG_AgentBenchmark_AtNest, TAG_AgentBenchmark_Rested },
+			{ TAG_AgentBenchmark_Shade, TAG_AgentBenchmark_AtShade, TAG_AgentBenchmark_Cool },
+		};
+
+		FEcoAgentState Agent;
+		for (const FSet& Set : MakeArrayView(Sets, NumSets))
+		{
+			FEcoAction_MoveToTarget Walk;
+			Walk.TargetKinds = FGameplayTagContainer(Set.Kind);
+			Walk.ArrivalFact = Set.AtTarget;
+			Agent.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk));
+
+			FEcoTestAction Use;
+			Use.TargetKinds = FGameplayTagContainer(Set.Kind);
+			Use.PreconditionsTrue.AddTag(Set.AtTarget);
+			Use.EffectsTrue.AddTag(Set.Satisfied);
+			Agent.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Use));
+
+			FEcoGoalDefinition Goal;
+			Goal.RequiredFacts.AddTag(Set.Satisfied);
+			Agent.Definitions.Goals.Add(Goal);
+			Agent.Definitions.StartingFacts.AddTag(Set.Satisfied);
+		}
+
+		Agent.Definitions.Goals.Add(FEcoGoalDefinition());
+		Agent.Planning.Build(Agent.Definitions);
+		Agent.Locomotion = &Legs;
+		Agent.Location = CastChecked<APawn>(Legs.GetOwner())->GetNavAgentLocation();
+
+		// A square grid over the ground, so targets stand at every distance and some are out of the Sense Range.
+		FEcoTargetList Targets;
+		constexpr double GridHalfSize = EcoSimTests::FNavMeshTestWorld::GroundHalfSize - 200.0;
+		const int32 PerRow = FMath::CeilToInt32(FMath::Sqrt(static_cast<double>(NumTargets)));
+		for (int32 Index = 0; Index < NumTargets; ++Index)
+		{
+			const double X = GridHalfSize * (2.0 * (Index % PerRow) / (PerRow - 1) - 1.0);
+			const double Y = GridHalfSize * (2.0 * (Index / PerRow) / (PerRow - 1) - 1.0);
+			Targets.Add({ .Kind = Sets[Index % NumSets].Kind, .Location = FVector(X, Y, 0.0) });
+		}
+
+		constexpr float FrameSeconds = 0.1f;
+		FEcoPlanScratch Scratch;
+		const double Microseconds = MeasureFastest([&]()
+		{
+			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, bSelects ? &Targets : nullptr);
+		});
+		Test.TestTrue(TEXT("It pursued the fallback, the only goal not met"), Agent.GoalMemory.CurrentGoal == NumSets);
+		return Microseconds;
+	}
 
 	/**
 	 * Times the re-score of an agent walking to a plant, with a costlier way to the same goal and NumOthers more
@@ -156,6 +261,34 @@ bool FEcoAgentBenchmark_CheaperPlan::RunTest(const FString& Parameters)
 		const double Without = MeasureWalkingRescore(*this, Case.NumOthers, Case.bWide, false);
 		const double With = MeasureWalkingRescore(*this, Case.NumOthers, Case.bWide, true);
 		AddInfo(FString::Printf(TEXT("EcoBenchmark CheaperPlan: the comparison adds %.4g us to a re-score"), With - Without));
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentBenchmark_TargetSelection, EcoSimTests::FTestBase, "EcoSim.Benchmark.Agent.TargetSelection", EAutomationTestFlags::EditorContext | EAutomationTestFlags::PerfFilter)
+
+bool FEcoAgentBenchmark_TargetSelection::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(*NavWorld.TestWorld.World, FVector(0.0, 0.0, 100.0));
+	const FVector Near(300.0, 0.0, 0.0);
+	const FVector Far(1700.0, 1000.0, 0.0);
+	TestTrue(TEXT("Both points are within reach"), Legs->CanReach(Near).Result == EEcoReach::Reachable && Legs->CanReach(Far).Result == EEcoReach::Reachable);
+	AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: one reach test %.4g us near, %.4g us far; one arrival test %.4g us"),
+		MeasureFastest([&] { Legs->CanReach(Near); }), MeasureFastest([&] { Legs->CanReach(Far); }), MeasureFastest([&] { Legs->IsAt(Near); })));
+
+	struct FCase
+	{
+		int32 NumSets;
+		int32 NumTargets;
+	};
+	for (const FCase& Case : { FCase{ 2, 20 }, FCase{ 2, 200 }, FCase{ 4, 20 }, FCase{ 4, 200 }, FCase{ 4, 1000 } })
+	{
+		const double Without = MeasureContentRescore(*this, *Legs, Case.NumSets, Case.NumTargets, false);
+		const double With = MeasureContentRescore(*this, *Legs, Case.NumSets, Case.NumTargets, true);
+		AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: %d sets, %d targets: a content agent's re-score takes %.4g us, %.4g us without selecting targets"),
+			Case.NumSets, Case.NumTargets, With, Without));
 	}
 
 	return true;

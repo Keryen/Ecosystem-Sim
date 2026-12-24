@@ -27,8 +27,8 @@ Every action type has these:
 | Property | What it does | Default |
 |---|---|---|
 | **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's name. | None |
-| **Preconditions True** | Facts that must be true before the planner can choose this action. | Empty |
-| **Preconditions False** | Facts that must be false before the planner can choose this action. | Empty |
+| **Preconditions True** | Facts that must be true when this action starts, already or because an earlier action of the plan makes them so. Once it runs, they can change. So a condition for a whole trip, such as being fed to go and mate, belongs on the action done at the end of it, not on the walk (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)). | Empty |
+| **Preconditions False** | Facts that must be false when this action starts, in the same way. | Empty |
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
 | **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
 | **Cost** | How costly the planner considers this action; it prefers the cheapest plan. Some types add to it depending on the situation, as Move To Target does with distance. The smallest value is 0.01. | 1 |
@@ -36,7 +36,7 @@ Every action type has these:
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 
-An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough: with [Relieve Need](#relieve-need), set **Done At** below the threshold.
 
 How far below the threshold the action leaves the need decides how soon the creature does it again, since the need has to grow back to the threshold first. With the default 180 seconds to desperate, a need grows 0.1 every 18 seconds: a Drink that stops 0.01 under a threshold of 0.5 is repeated in under 2 seconds, while one that brings thirst down to 0 lasts the creature 90 seconds.
 
@@ -47,8 +47,9 @@ How far below the threshold the action leaves the need decides how soon the crea
 | **Wait** | Waits for **Seconds** of simulation time (2 by default), then succeeds. 0 succeeds at once. |
 | **Wander** | Walks to a random point nearby, rests, and repeats. It never succeeds. See [Wander](#wander). |
 | **Move To Target** | Walks to the target chosen for its **Target Kinds**, and succeeds when it arrives. See [Move To Target](#move-to-target). |
+| **Relieve Need** | Lowers one of the creature's needs until it is low enough: drinking, eating, resting. See [Relieve Need](#relieve-need). |
 
-Actions that use a target, such as drinking or eating, are not built in yet; a programmer can write one (see [C++ actions](../programmer/cpp-actions.md)).
+A programmer can write more types (see [C++ actions](../programmer/cpp-actions.md)).
 
 ### Wander
 
@@ -64,13 +65,13 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 - Every point is one the creature can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.
 - When no point is found, or a move finds no path or gets stuck, Wander rests and tries another point. Three of these in a row, with no arrival between them, fail it with the last reason: **NoReachablePoint**, **NoPath** or **Stuck**.
-- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
+- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked as it sets off for a point (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
 - When the creature switches to another goal, Wander stops the creature's move.
 - Points and rests are random, so two runs of the same level differ: where a creature is and when it gets somewhere change, and with them its later choices. Each choice is still decided the same way for the same state, so the debug view can explain it.
 
 ### Move To Target
 
-Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**. On the way it can change to a clearly better target of the same kinds (see [Changing target on the way](targets.md#changing-target-on-the-way)).
+Move To Target walks the creature to the target chosen for its **Target Kinds**. The creature needs a locomotion (see [Making a creature move](movement.md)), and the actor it walks to an Eco Target component (see [Targets](targets.md)). It arrives at the locomotion's **Default Acceptance Radius**. On the way it can change to a clearly better target of the same kinds (see [Changing target on the way](targets.md#changing-target-on-the-way)), or leave its plan for a clearly cheaper one (see [Changing to a cheaper way](#changing-to-a-cheaper-way)).
 
 | Property | What it does | Default |
 |---|---|---|
@@ -83,8 +84,9 @@ Move To Target walks the creature to the target chosen for its **Target Kinds**.
 
 Give the walk and the action done at the target the same **Target Kinds**, so both work on the same target, and link them with the **Arrival Fact**:
 
-| | Move To Target, labelled Go To Water | The action that drinks |
+| | Move To Target, labelled Go To Water | Relieve Need, labelled Drink |
 |---|---|---|
+| **Need** | | `Need.Thirst` |
 | **Target Kinds** | `Target.Water` | `Target.Water` |
 | **Arrival Fact** | `Fact.Location.Water` | |
 | **Preconditions True** | | `Fact.Location.Water` |
@@ -113,6 +115,8 @@ To let a creature choose between two kinds of food by cost, give each kind its o
 | Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` | `Fact.Location.Grass` |
 | Eat Grass, less nourishing | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
 
+Both eating actions are a [Relieve Need](#relieve-need) for `Need.Hunger`. While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
+
 Add up each way. The cheaper one is the plan:
 
 | | Clover | Grass | The creature eats |
@@ -127,9 +131,57 @@ Add up each way. The cheaper one is the plan:
 - **Between plans of equal cost**, the one with fewer actions wins.
 - **A plan has at most 8 actions.** A goal that needs more reads **no plan short enough** in the debug view.
 
+#### Changing to a cheaper way
+
+A creature on its way can also change its mind between two ways: walking to clover, it turns to grass that has just grown near it. At each goal re-score it compares what is left of its plan with the cheapest other way to the same goal, and changes when the other way costs less by more than the goal's **Cheaper Plan Margin**, 0.5 by default (see [Goal properties](goals.md#goal-properties)).
+
+With Move To Target's default costs, a creature walking to clover changes to grass closer than:
+
+| Clover still | Eat Clover and Eat Grass both cost 1 | The same, after one change | Eat Grass costs 2, as above |
+|---|---|---|---|
+| 20 m away | 15 m | 10 m | 5 m |
+| 15 m away | 10 m | 5 m | Never |
+| 10 m away | 5 m | Never | Never |
+| 5 m away | Never | Never | Never |
+
+The other way round, with Eat Grass at 2, a creature walking to grass changes to clover up to 5 m *farther* than the grass it has left, and after one change only to clover nearer than the grass.
+
+- **Only what is left counts.** The part already walked is not in the comparison, so the nearer the creature gets, the harder it is to turn it away. But when the food it goes to costs more to eat than the other by more than the margin, as grass does here, it can turn away right up to arrival.
+- **Each change makes the next one harder**: twice the margin after one, three times after two. Changes of target count too. The count goes on through a change of plan, and starts again when a walk arrives or the creature makes a new plan for any other reason.
+- **Only on its way.** A creature that is eating finishes, however cheap the other way.
+- **Another plant of the same Target Kinds is not another way.** For those the creature compares priorities (see [Changing target on the way](targets.md#changing-target-on-the-way)).
+- **A target that failed recently** is the exception: a creature on its way to one leaves it for any way that uses none, whatever it costs.
+- **It is not a failure.** The goal is not held back.
+
+The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough.
+
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)).
+
+A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
+
+If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+
+### Relieve Need
+
+Relieve Need brings one of the creature's needs down at a steady speed, then succeeds. Add it once for each thing the creature does about a need, and name each with its **Label**: Drink, Eat, Rest.
+
+| Property | What it does | Default |
+|---|---|---|
+| **Need** | The need it lowers, one of the creature's own **Needs**. | None |
+| **Seconds To Relieve** | Seconds of simulation time to bring the need from 1 (desperate) to 0 (satisfied). A need that starts at 0.5 takes half of it. The smallest value is 0.1. | 5 |
+| **Done At** | The need's value at which the action succeeds, from 0 (satisfied) to 1 (desperate). | 0 |
+
+To make a creature drink, eat or rest:
+
+1. List the need's **Satisfied Fact**, such as `Fact.Hydrated`, in **Effects True**, and keep **Done At** clearly below the need's **Satisfied Threshold**. Above it the action counts as failed; at it or just below, the creature repeats the action almost at once (see [Action properties](#action-properties)).
+2. For something done at a place, give it the **Target Kinds** of the walk that goes there, and the walk's **Arrival Fact** in **Preconditions True** (see [Walking to a target, then using it](#walking-to-a-target-then-using-it)). For something done anywhere, such as resting, leave both empty.
+
+- **The need does not grow while the action runs.** It grows again at its own speed when the action ends.
+- **What was relieved stays.** A creature interrupted halfway through a drink keeps what it drank, but its satisfied fact stays false, so it comes back to finish.
+- **The target is not used up.** Any number of creatures can drink from one pond for ever.
+- **It only fails when it is set up wrong**: as **NeedMissing** when Need is empty or is not one of the creature's needs, which the log also reports, and as **NeedNotRelieved** when Done At is above the need's Satisfied Threshold. If its target disappears, the plan ends without a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 
@@ -152,26 +204,55 @@ The parent tag itself is not a fact; actions and goals use the tags under it.
 
 A creature carries out its plan one action at a time, in order. When an action succeeds, its effects apply and the next one starts at once. When the last one succeeds, the creature chooses a goal again.
 
-- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
+- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while, unless the target was to blame and there is another to try (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
-- **The target the current action works on no longer exists**: the plan ends, and the creature chooses again at once, without holding the goal back (see [When a target disappears](targets.md#when-a-target-disappears)).
+- **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
+- **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see below).
 
-The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed.
+The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed or could no longer be done.
+
+### When a plan can no longer be done
+
+Things change while a creature carries out its plan. The plan can no longer be done when:
+
+- **a target no longer exists**: the one the current action works on, or one that an action still to come needs, if the plan has not taken another (see [When a target disappears](targets.md#when-a-target-disappears));
+- **a fact that an action still to come needs has changed**, and no action before it sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate. Apart from arrival facts (below), the only fact that changes on its own is a need's **Satisfied Fact**: it turns false when the need grows past its threshold.
+
+If the target of the *current* action disappears, the food it is eating or walking to, the creature notices at once. If only an *action still to come* is affected, it depends on what the creature is doing:
+
+| The creature is | It notices |
+|---|---|
+| About to start its next action | Before that action starts, so it never starts one that leads nowhere. |
+| Walking to a target with Move To Target | At the next goal re-score, within **Evaluation Seconds**. It does not walk on for nothing. |
+| Doing anything else, such as eating or waiting | When that action ends. |
+
+The plan then ends. This is not a failure: the goal is not held back, a walk under way stops without changing any facts, and the creature chooses again at once or, after a walk, at its next update.
+
+This is normal now and then. If the same fact stops the same goal again and again, the need grows back before the plan can finish: the rabbit eats, sets off, grows hungry on the way and turns back to eat, without ever mating. Nothing fails, so the log says nothing; the debug view's **Last stopped plan** line shows it. Give the creature more time: bring the need further down when it eats, raise its **Satisfied Threshold**, make it grow more slowly, or put what it walks to nearer.
+
+Some changes do not end a plan:
+
+- **The preconditions of the action already running.** They matter only when it starts. A creature pushed away from the water while it drinks finishes its drink.
+- **Arrival facts.** Once the plan counts the creature as being at a target, it does so until the plan ends, even if the target is moved.
+- **A fact of the goal itself.** If a goal requires both Fed and Hydrated, and the creature grows hungry again on its way to the water, it still drinks. Then it plans for the goal again.
 
 ## Messages in the log
 
-All but the last appear when a creature begins play. They name the action, fact or need, but not the creature: to find it, play with one kind of creature at a time. Messages marked *ensure* also log `Ensure condition failed` with a list of code calls, once per session; the message beside it is what matters.
+All but the last two appear when a creature begins play; those two appear each time the action runs. They name the action, fact or need, but not the creature: to find it, play with one kind of creature at a time. Messages marked *ensure* also log `Ensure condition failed` with a list of code calls, once per session; the message beside it is what matters.
 
 | Message | What it means | What to do |
 |---|---|---|
 | `EcoSim: action <n> in the list is empty, …` | An entry of **Actions** has no type. The number is the one the list shows, starting at 0. | Pick a type, or remove the entry. |
 | `EcoSim: fact <fact> kept as an unknown fact; …` (*ensure*) | The creature's actions and goals use more than 64 different facts, and this one did not fit. | Use fewer facts. |
 | `EcoSim: fact <fact> and another fact start true in one exclusive group; …` (*ensure*) | Two facts that exclude each other are both true at the start. | Leave one out of **Starting Facts**. If one is a need's **Satisfied Fact**, move it out of the group. |
+| `EcoSim: action <action> needs <fact> to be both true and false, …` | The same fact is in **Preconditions True** and **Preconditions False**. It can never be both, so the planner never uses the action. | Leave the fact in only one of the two lists. |
+| `EcoSim: action <action> makes <fact> both true and false; …` | A fact in **Effects False** is also in **Effects True**, or is the **Arrival Fact** of a Move To Target. It ends up true, so listing it in Effects False does nothing. | Remove it from **Effects False**. If the action should make it false, remove it from **Effects True** instead. |
 | `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one and fails each time: Move To Target as **NoTarget**, a programmer's action with a reason of its own. | Fill in the action's **Target Kinds**. |
 | `EcoSim: action <action> gives other Target Kinds the arrival fact <fact>, …` | Two walks with different Target Kinds name the same **Arrival Fact**. The fact follows only the kinds named in the message. | Give each different set of Target Kinds a fact of its own. |
 | `EcoSim: need <need> has the Satisfied Fact <fact>, which is also an action's arrival fact, …` | The need and the creature's position keep overwriting the same fact. | Give the need and the walk different facts. |
-| `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | Make the action last longer or relieve more. |
+| `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | With Relieve Need, set **Done At** below the threshold. A programmer's action must last longer or relieve more. |
+| `EcoSim: action <action> lowers <need>, a need the creature does not have, …` | A Relieve Need has an empty **Need**, or one that is not among the creature's **Needs**, so it fails as **NeedMissing**. | Pick one of the creature's needs, or add the need. |
 
 ## What comes next
 
-- **Lowering needs**: built-in actions such as Drink lowering a need's value as they run. Until then, a programmer can write one (see [C++ actions](../programmer/cpp-actions.md)).
+- **Resources**: water and plants that run out and grow back. For now a target is never used up.

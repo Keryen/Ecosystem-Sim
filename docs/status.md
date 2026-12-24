@@ -2,6 +2,36 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
+
+**Done**
+- M2.5.5.3: while its movement is locked, an agent orders no walk and its goal is not held back; the NavMesh locomotion takes its queries from the engine's own (locomotion Option 2). Bug 5: the warning for a missing Ability System Component also comes for an agent with no locomotion. Gap 8: tests for a lock during a walk and for refusals that must not blame the target. Reviewed (max): three bugs fixed (a lock hid the target at hand behind one out of reach, and brought one within reach that is not; the reach test could end on another floor than the move), the fourth became M2.5.5.4.
+- M2.5.5.4 A walk waits for the unlock: a move ordered while the agent's movement is locked waits, and one whose agent was moved off its path meanwhile is ordered again; the debug view's Move line says what a move waits for. It replaces what M2.5.5.3 made of a lock in the reach test. Reviewed (max): two bugs in the wait fixed (turning the component on ordered a walk nobody asked for; an unlock while the engine refused the order failed it as NoPath), three test gaps closed; a push back along the path is a documented limit.
+- M2.5.5.4, the wait removed (Enrique; decisions.md): a move ordered during a lock fails with `MovementLocked` and blames no target; a walk under way still pauses and goes on. Three mutations (116 to 118), each caught.
+- M2.5.4.2 Debug view of the cheaper plan: under the plan, how its rest compared with other ways at the last re-score, or why nothing was compared; and the last change of plan. Bugs 3 and 4 of the audit fixed (an action whose target failed read "no target"; a goal whose plan had just changed read "following its plan"), with their tests (Gap 7). Six mutations (119 to 124), each caught. Checked on screen on a local map. Reviewed (high): one bug fixed (the cost left missed the way to a target that failed recently), one test gap and two texts of the guide; the other way's actions have their own line. Three mutations (125 to 127), each caught.
+- M2.5.4.3 Guides: changing to a cheaper way on the Actions, Goals, Targets and C++ pages. M2.5.4 and M2.5.5 have all their pieces.
+- Guide test of M2.5.4 (`guide-reader`): 14 of its 15 findings applied, the last only in part (three planner warnings that only code calling the planner directly can cause stay out). One is a question about the code: a change of mind during a movement lock fails the walk (notes/m2-plan-checks.md, Question 5).
+- Working agreement: one fuller design note per big task, settled before its first piece (decisions.md). The one for M2.6, M2.7 and M2.8 is settled, Option 1 on its five questions (notes/m2-plan-checks.md).
+- M2.8.1 The check: `EcoPlanner::FindUnmetFact` says which fact stops the rest of a plan, and who needs it. Reviewed (high): no bug; two questions, Option 1 on both (Enrique): the goal is not checked, arrival facts never are (decisions.md). Seven mutations (128 to 134), each caught.
+- M2.8.2 Using it: a plan whose steps left can no longer be done ends before its next action starts, or at a re-score on the way, without counting as a failure. Closes M2.6 and M2.7. Eleven mutations (135 to 145), each caught. Reviewed (max): one bug, only during a movement lock, left without code (below); three questions settled; a loop without a limit in one test and a missing check of the update's order fixed, and three texts. Mutation 152 caught; 153 stops the run with an engine assertion before that loop.
+- M2.8.3 dropped (Enrique; decisions.md): no code for a movement lock, as nothing locks movement. New rule for reviews in CLAUDE.md: a finding gets code only if it can happen today or with a normal designer setup.
+- M2.8.4 Debug view: the Last lost target line becomes Last stopped plan, with why, also for a fact; the Plan line says when a plan was just stopped. Checked on screen on a local map (a target gone; the texts for a fact only in tests). Two mutations (154 and 155), each caught. Reviewed (high): no bug or question, three texts fixed; mutation 156 (the update compares a plan before stopping it) caught.
+- M2.8.5 Guides: when a plan can no longer be done (Actions), what happens when a target disappears (Targets), Last stopped plan (the debug view), and what it means for a C++ action. The precondition tooltips say that the facts are needed when the action starts. M2.8 has all its pieces.
+- Guide test of M2.8 (`guide-reader`): its 14 findings applied, all in the pages; none was a bug. New on the pages: what to do when a need keeps growing back before a plan can finish, where to see that a better goal took over, and that an action done at a target runs where the creature stands. The planner's three warnings stay out, as before.
+- M2.11 Graybox test: design note settled, Option 1 on its six questions (notes/m2-graybox.md).
+- M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Reviewed (high): no fault in how it runs; a missing need now warns in the log, the Done At texts are corrected, and one test covers every way of ending (Enrique: settings are validated in M4). Six mutations (157 to 162), each caught.
+- M2.11.2 Scenarios: the rabbit in code, set up on its component as a designer would, and four short world tests (`EcoSim.Scenarios`) with upper limits in simulation time; a diary of the actions it starts says what broke. Reviewed (high): no bug; one test gap closed (a meal cut short keeps what was eaten) and one comment. Six mutations (163 to 168), each caught.
+
+**Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
+
+**Next task**
+- M2.11.3 Thirty minutes: the long run, and how the slow tests are run (notes/m2-graybox.md).
+- Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
+- Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
+- Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
+
+**Numbers**: 508 tests passing, and the 4 scenarios; benchmarks not run, last results in the entry below.
+
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 
 **Done**
@@ -25,17 +55,18 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Reviewer agents check references against the original sources (decisions.md).
 - Audit of 9faecf3..7b4d80e (four reviewers: decision logic, edges, design, engine reuse): five bugs, eight test gaps, eight design questions and a design critique, each checked against the code. Enrique took Claude's leans. It opens M2.5.5 Blocked targets (notes/m2-blocked-targets.md).
 - M2.5.5.1 Another target or way first: a blocked target no longer holds its goal back while another target or another way to the goal is left. Reviewed (high): two bugs, fixed (a goal whose targets are all blocked could interrupt every other plan forever; a locomotion that cannot tell counted as nothing left), one test corrected, its two questions settled, a narrow third bug left as an open question.
+- M2.5.5.2 A met goal's plan holds no other goal back (Bug 2 of the audit), with tests for which target changes count and for an old action that removes the new plan's target. Reviewed (high): no bug in it, one beside it fixed (a goal met without its plan finishing kept its old failures), two test gaps closed, its question accepted as a known limit.
 - Comments and tooltips in the plugin say "agent" instead of "creature" (Enrique).
 
 **Open questions**: one for M2.6, an arrival fact that turns false while its action runs (open-questions.md).
 
 **Next task**
-- M2.5.5.2 A met goal's plan does not hold others back, then M2.5.5.3 Movement queries (notes/m2-blocked-targets.md).
+- M2.5.5.3 Movement queries (notes/m2-blocked-targets.md).
 - M2.5.4.2 Debug view of the cheaper plan, then M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
 - Postponed (Enrique): the study and quiz of M2.5.3 (close-task skill, from step 2: the reading guide).
 - Postponed (Enrique): the study and quiz of M2.5.2 (close-task skill, from step 3; range 300af41 to M2.5.2's last commit).
 
-**Numbers**: 475 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
+**Numbers**: 481 tests passing; benchmark `Agent.CheaperPlan`: the comparison adds 1 µs to a re-score with 10 actions, 3 µs with 50, 12 µs with 50 in a wide search; the 6 others not run, last results from 2026-12-22.
 
 ## 2026-12-23 (Planning-chat audit of 2965864..9faecf3)
 

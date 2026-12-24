@@ -75,6 +75,65 @@ namespace
 
 		return Facts;
 	}
+
+	/**
+	 * Follows Goal back through every action that can bring about something it needs, then what those actions need,
+	 * until no action is added. An action the planner cannot use, with a Cost of 0 or less, is left out.
+	 * Planning must have its actions with all their effects, its target kinds and its arrival facts.
+	 */
+	FEcoGoalMeans FindGoalMeans(const FEcoAgentPlanning& Planning, const FEcoPlanGoal& Goal)
+	{
+		// A fact can be in both: one action needs it true and another needs it false.
+		FEcoWorldState NeededTrue;
+		FEcoWorldState NeededFalse;
+		const auto AddFacts = [](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
+		{
+			for (const FEcoFactId Fact : Facts)
+			{
+				Needed.Set(Fact, true);
+			}
+		};
+		AddFacts(NeededTrue, Goal.RequiredTrue);
+
+		FEcoGoalMeans Means;
+		Means.Actions.SetNumZeroed(Planning.Actions.Num());
+		bool bAddedAction = true;
+		while (bAddedAction)
+		{
+			bAddedAction = false;
+			for (FEcoActionIndex Index = 0; Index < Planning.Actions.Num(); ++Index)
+			{
+				const FEcoPlanAction& Action = Planning.Actions[Index];
+				const bool bHelps = Action.EffectsTrue.ContainsByPredicate([&NeededTrue](const FEcoFactId Fact) { return NeededTrue.Get(Fact); })
+					|| Action.EffectsFalse.ContainsByPredicate([&NeededFalse](const FEcoFactId Fact) { return NeededFalse.Get(Fact); });
+				if (Means.Actions[Index] || Action.Cost <= 0.f || !bHelps)
+				{
+					continue;
+				}
+
+				Means.Actions[Index] = true;
+				bAddedAction = true;
+				AddFacts(NeededTrue, Action.PreconditionsTrue);
+				AddFacts(NeededFalse, Action.PreconditionsFalse);
+				if (Planning.ActionTargetKinds[Index] != INDEX_NONE)
+				{
+					Means.TargetKinds.AddUnique(Planning.ActionTargetKinds[Index]);
+				}
+			}
+		}
+
+		// Whether the agent stands at a target is known only once that target is chosen, even if no action of the goal
+		// goes there: one may need the agent not to be there.
+		for (const FEcoArrivalFact& Arrival : Planning.ArrivalFacts)
+		{
+			if (NeededTrue.Get(Arrival.Fact) || NeededFalse.Get(Arrival.Fact))
+			{
+				Means.TargetKinds.AddUnique(Arrival.TargetKinds);
+			}
+		}
+
+		return Means;
+	}
 }
 
 void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
@@ -114,6 +173,12 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue, ReportedUnknown);
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
+
+		const FGameplayTagContainer NeededBothWays = Action->PreconditionsTrue.FilterExact(Action->PreconditionsFalse);
+		if (!NeededBothWays.IsEmpty())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs %s to be both true and false, so the planner never uses it; leave each fact in only one of Preconditions True and Preconditions False."), *PlanAction.DebugName.ToString(), *NeededBothWays.ToStringSimple());
+		}
 
 		// Copied through AddTag, which drops repeated and empty tags:
 		// the engine's set equality holds both ways only for sets without repeats.
@@ -157,6 +222,16 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 					UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s gives other Target Kinds the arrival fact %s, which already follows %s; it keeps following only those. Give each different set of Target Kinds a fact of its own."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString(), *TargetKinds[Known->TargetKinds].ToStringSimple());
 				}
 			}
+		}
+
+		// The arrival fact is a true effect too. The false effects the exclusive groups add below need no check:
+		// they never include a true effect.
+		FGameplayTagContainer MadeTrue = Action->EffectsTrue;
+		MadeTrue.AddTag(ArrivalTag);
+		const FGameplayTagContainer MadeBothWays = MadeTrue.FilterExact(Action->EffectsFalse);
+		if (!MadeBothWays.IsEmpty())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s makes %s both true and false; true wins, so listing it in Effects False does nothing. Remove it from there, or from what makes it true."), *PlanAction.DebugName.ToString(), *MadeBothWays.ToStringSimple());
 		}
 	}
 
@@ -216,6 +291,13 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		{
 			PlanAction.EffectsFalse.AddUnique(Other);
 		}
+	}
+
+	// After the groups, whose members an action also makes false.
+	GoalMeans.Reserve(Goals.Num());
+	for (const FEcoPlanGoal& Goal : Goals)
+	{
+		GoalMeans.Add(FindGoalMeans(*this, Goal));
 	}
 
 	// Looked up once here so the per-frame threshold check never searches the registry.

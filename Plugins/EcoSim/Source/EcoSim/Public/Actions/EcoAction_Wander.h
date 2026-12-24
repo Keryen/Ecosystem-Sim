@@ -62,10 +62,12 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 	float Radius = 1000.f;
 
 	/**
-	 * A Gameplay Effect the agent has while it walks, removed as soon as it stops; none if empty. Its granted
-	 * tags tell other systems, such as the animation, that the agent is walking and how. Set its Duration Policy
-	 * to Infinite, so that it lasts as long as the walk; the log warns otherwise. If other systems apply the same
-	 * effect, give it no stack limit: at the limit this walk adds no stack, but still removes one when it ends.
+	 * A Gameplay Effect the agent has from the start of a walk until the walk ends, also while something
+	 * that locked the agent's movement pauses it; none if empty.
+	 * Its granted tags tell other systems, such as the animation, that the agent is walking and how. Set its
+	 * Duration Policy to Infinite, so that it lasts as long as the walk; the log warns otherwise. If other systems
+	 * apply the same effect, give it no stack limit: at the limit this walk adds no stack,
+	 * but still removes one when it ends.
 	 * The agent needs an Ability System Component when it begins play; without one the log warns.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Wander")
