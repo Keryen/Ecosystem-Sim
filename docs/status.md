@@ -20,16 +20,17 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Guide test of M2.8 (`guide-reader`): its 14 findings applied, all in the pages; none was a bug. New on the pages: what to do when a need keeps growing back before a plan can finish, where to see that a better goal took over, and that an action done at a target runs where the creature stands. The planner's three warnings stay out, as before.
 - M2.11 Graybox test: design note settled, Option 1 on its six questions (notes/m2-graybox.md).
 - M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Reviewed (high): no fault in how it runs; a missing need now warns in the log, the Done At texts are corrected, and one test covers every way of ending (Enrique: settings are validated in M4). Six mutations (157 to 162), each caught.
+- M2.11.2 Scenarios: the rabbit in code, set up on its component as a designer would, and four short world tests (`EcoSim.Scenarios`) with upper limits in simulation time; a diary of the actions it starts says what broke. Four mutations (163 to 166), each caught.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.11.2 Scenarios: the rabbit in code and four short world tests (notes/m2-graybox.md).
+- M2.11.3 Thirty minutes: the long run, and how the slow tests are run (notes/m2-graybox.md).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 508 tests passing; benchmarks not run, last results in the entry below.
+**Numbers**: 508 tests passing, and the 4 scenarios; benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 

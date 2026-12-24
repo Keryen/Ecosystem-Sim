@@ -43,7 +43,7 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 
 ## Testing and determinism
 
-- Malte Skarupke, [*Automated AI Testing: Simple tests will save you time*](https://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) (Game AI Pro Online Edition 2021, ch. 1). Small, fast tests that run without a world.
+- Malte Skarupke, [*Automated AI Testing: Simple tests will save you time*](https://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter01_Automated_AI_Testing_Simple_tests_will_save_you_time.pdf) (Game AI Pro Online Edition 2021, ch. 1). Small, fast tests that run without a world; short scenarios in one, each step with a time limit.
 - Richard Kogelnig, [*Debugging Across Time and Platforms: The Power of Determinism*](https://www.youtube.com/watch?v=H3B_C0qV3ok) (AI and Games Conference 2025). The same request always produces the same plan.
 
 ## Debugging
