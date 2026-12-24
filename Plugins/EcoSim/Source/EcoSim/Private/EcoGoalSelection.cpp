@@ -2,7 +2,6 @@
 
 #include "EcoGoalSelection.h"
 
-#include "Algo/Compare.h"
 #include "EcoAgentState.h"
 #include "EcoGoalDefinition.h"
 #include "Math/UnrealMathUtility.h"
@@ -106,7 +105,7 @@ void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts,
 	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Costs = bCostsMatter ? TArray<float>(Costs) : TArray<float>(), .Status = Status };
 }
 
-TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const
+TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoGoalMeans& Means, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const
 {
 	if (!NoPlanSearches.IsValidIndex(Goal))
 	{
@@ -114,9 +113,25 @@ TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, con
 	}
 
 	const FNoPlanSearch& Last = NoPlanSearches[Goal];
-	const bool bSameCosts = Last.Status != TOptional(EEcoPlanSearchStatus::NodeLimit) || Algo::Compare(Last.Costs, Costs);
-	const bool bSameSearch = Last.Facts == Facts && Last.LeftOutActions == LeftOutActions && bSameCosts;
-	return bSameSearch ? Last.Status : TOptional<EEcoPlanSearchStatus>();
+	const uint64 ChangedFacts = Last.Facts.GetBits() ^ Facts.GetBits();
+	if ((ChangedFacts & Means.Facts.GetBits()) != 0)
+	{
+		return {};
+	}
+
+	// The flags are empty for an agent that leaves nothing out.
+	const auto IsLeftOut = [](const TArray<bool>& LeftOut, const FEcoActionIndex Action) { return LeftOut.IsValidIndex(Action) && LeftOut[Action]; };
+	const bool bCostsMatter = Last.Status == TOptional(EEcoPlanSearchStatus::NodeLimit);
+	for (FEcoActionIndex Action = 0; Action < Means.Actions.Num(); ++Action)
+	{
+		const bool bSameCost = !bCostsMatter || Last.Costs[Action] == Costs[Action];
+		if (Means.Actions[Action] && (IsLeftOut(Last.LeftOutActions, Action) != IsLeftOut(LeftOutActions, Action) || !bSameCost))
+		{
+			return {};
+		}
+	}
+
+	return Last.Status;
 }
 
 void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,

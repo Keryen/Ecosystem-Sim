@@ -533,9 +533,9 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// Not searched again while nothing that ended its last search without a plan has changed;
+		// Not searched again while nothing it can use has changed since its last search without a plan;
 		// once something has it is, and a plan found may interrupt.
-		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs);
+		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, State.Planning.GoalMeans[Score.Goal], State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs);
 		if (NoPlan.IsSet())
 		{
 			Score.PlanStatus = NoPlan;

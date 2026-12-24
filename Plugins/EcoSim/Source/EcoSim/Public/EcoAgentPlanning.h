@@ -35,6 +35,9 @@ struct FEcoGoalMeans
 	 * once each: those of its Actions, and those whose arrival fact the goal or one of its Actions needs.
 	 */
 	TArray<int32> TargetKinds;
+
+	/** True for each fact the goal or one of its Actions needs, whether it needs it true or false. */
+	FEcoWorldState Facts;
 };
 
 // TODO(Enrique) - build once per species instead of per agent when the species-as-data task (M4)

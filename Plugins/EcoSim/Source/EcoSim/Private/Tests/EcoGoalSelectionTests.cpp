@@ -383,4 +383,38 @@ bool FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal::RunTest(const FSt
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_NoPlanMemoryComparesOnlyWhatTheGoalCanUse, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.NoPlanMemoryComparesOnlyWhatTheGoalCanUse", EcoSimTests::TestFlags)
+
+bool FEcoGoalSelectionTest_NoPlanMemoryComparesOnlyWhatTheGoalCanUse::RunTest(const FString& Parameters)
+{
+	// The goal can use action 0 and depends on fact 0; action 1 and fact 1 are other goals'.
+	FEcoGoalMeans Means;
+	Means.Actions = { true, false };
+	Means.Facts.Set(0, true);
+	const FEcoWorldState NoFacts;
+	const TArray<bool> NoneLeftOut = { false, false };
+	const TArray<float> Costs = { 1.f, 1.f };
+	const auto Remembers = [&](const EEcoPlanSearchStatus Status, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TArray<float>& NewCosts)
+	{
+		FEcoGoalMemory Memory;
+		Memory.RecordNoPlan(0, NoFacts, NoneLeftOut, Costs, Status);
+		return Memory.FindNoPlan(0, Means, Facts, LeftOutActions, NewCosts) == TOptional(Status);
+	};
+
+	FEcoWorldState OwnFact;
+	OwnFact.Set(0, true);
+	FEcoWorldState OtherFact;
+	OtherFact.Set(1, true);
+	TestTrue(TEXT("With nothing changed, the goal still has no plan"), Remembers(EEcoPlanSearchStatus::NoPlan, NoFacts, NoneLeftOut, Costs));
+	TestFalse(TEXT("A fact it depends on may give it one"), Remembers(EEcoPlanSearchStatus::NoPlan, OwnFact, NoneLeftOut, Costs));
+	TestTrue(TEXT("Any other fact cannot"), Remembers(EEcoPlanSearchStatus::NoPlan, OtherFact, NoneLeftOut, Costs));
+	TestFalse(TEXT("Nor is it remembered once an action it can use gains or loses its target"), Remembers(EEcoPlanSearchStatus::NoPlan, NoFacts, { true, false }, Costs));
+	TestTrue(TEXT("Another action's target changes nothing"), Remembers(EEcoPlanSearchStatus::NoPlan, NoFacts, { false, true }, Costs));
+
+	TestTrue(TEXT("No cost gives a plan to a goal that has none"), Remembers(EEcoPlanSearchStatus::NoPlan, NoFacts, NoneLeftOut, { 2.f, 1.f }));
+	TestFalse(TEXT("After a search that ran out of nodes, the cost of an action it can use may"), Remembers(EEcoPlanSearchStatus::NodeLimit, NoFacts, NoneLeftOut, { 2.f, 1.f }));
+	TestTrue(TEXT("But not the cost of another"), Remembers(EEcoPlanSearchStatus::NodeLimit, NoFacts, NoneLeftOut, { 1.f, 2.f }));
+	return true;
+}
+
 #endif

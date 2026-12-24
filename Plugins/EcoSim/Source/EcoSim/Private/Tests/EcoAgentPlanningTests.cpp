@@ -671,6 +671,11 @@ bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Param
 	TestTrue(TEXT("With the only kinds they use, once although two steps use them"), Planning.GoalMeans[0].TargetKinds == TArray<int32>{ Water });
 	TestTrue(TEXT("Another goal has its own steps"), Planning.GoalMeans[1].Actions == TArray<bool>{ false, false, false, true, true });
 	TestTrue(TEXT("And its own kinds"), Planning.GoalMeans[1].TargetKinds == TArray<int32>{ Burrow });
+	FEcoWorldState WaterFacts;
+	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_AtWater), true);
+	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Thirsty), true);
+	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Hydrated), true);
+	TestTrue(TEXT("The facts of the first goal are what it and its steps need"), Planning.GoalMeans[0].Facts == WaterFacts);
 	TestTrue(TEXT("A goal that requires nothing uses nothing"), !Planning.GoalMeans[2].Actions.Contains(true) && Planning.GoalMeans[2].TargetKinds.IsEmpty());
 	return true;
 }
@@ -711,6 +716,7 @@ bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString
 	TestFalse(TEXT("One the planner cannot use does not"), Means.Actions[2]);
 	TestTrue(TEXT("Nor is one left out that does it through an exclusive group"), Means.Actions[3]);
 	TestFalse(TEXT("Going to the water does not help an action that must not be there"), Means.Actions[4]);
+	TestTrue(TEXT("A fact needed false is one of the goal's facts"), Means.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Thirsty)));
 	TestTrue(TEXT("But whether the agent is there must be known, so its kinds count"),
 		Means.TargetKinds == TArray<int32>{ Planning.ActionTargetKinds[3], Planning.ActionTargetKinds[4] });
 	return true;

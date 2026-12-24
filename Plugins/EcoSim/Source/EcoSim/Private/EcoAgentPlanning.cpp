@@ -83,19 +83,21 @@ namespace
 	 */
 	FEcoGoalMeans FindGoalMeans(const FEcoAgentPlanning& Planning, const FEcoPlanGoal& Goal)
 	{
+		FEcoGoalMeans Means;
+
 		// A fact can be in both: one action needs it true and another needs it false.
 		FEcoWorldState NeededTrue;
 		FEcoWorldState NeededFalse;
-		const auto AddFacts = [](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
+		const auto AddFacts = [&Means](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
 		{
 			for (const FEcoFactId Fact : Facts)
 			{
 				Needed.Set(Fact, true);
+				Means.Facts.Set(Fact, true);
 			}
 		};
 		AddFacts(NeededTrue, Goal.RequiredTrue);
 
-		FEcoGoalMeans Means;
 		Means.Actions.SetNumZeroed(Planning.Actions.Num());
 		bool bAddedAction = true;
 		while (bAddedAction)
@@ -126,7 +128,7 @@ namespace
 		// goes there: one may need the agent not to be there.
 		for (const FEcoArrivalFact& Arrival : Planning.ArrivalFacts)
 		{
-			if (NeededTrue.Get(Arrival.Fact) || NeededFalse.Get(Arrival.Fact))
+			if (Means.Facts.Get(Arrival.Fact))
 			{
 				Means.TargetKinds.AddUnique(Arrival.TargetKinds);
 			}

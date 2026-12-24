@@ -15,6 +15,7 @@
 
 struct FEcoAgentState;
 struct FEcoGoalDefinition;
+struct FEcoGoalMeans;
 struct FEcoNeedDefinition;
 
 /** How a species chooses between its goals. */
@@ -144,8 +145,9 @@ struct ECOSIM_API FEcoGoalMemory
 	 * How Goal's last search without a plan ended, if a new one could not find a plan either; unset otherwise.
 	 * That is so while the agent believes the same Facts and leaves out the same actions and, after a search that
 	 * ran out of nodes, while Costs are the same too: other costs might let that one reach a plan.
+	 * Only the facts and actions of Means, what a plan for Goal can use, are compared: no other changes its search.
 	 */
-	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
+	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoGoalMeans& Means, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
 
 	/** Index of the goal the agent is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
