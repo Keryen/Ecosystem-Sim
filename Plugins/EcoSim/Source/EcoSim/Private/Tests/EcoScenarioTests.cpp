@@ -224,7 +224,7 @@ namespace
 		/** The rabbit's component; its actor lives as long as the world. */
 		UEcoAgentComponent* AgentComponent = nullptr;
 
-		/** The label of each action the rabbit started, in order. */
+		/** The label of each action the rabbit started, in order, except those that ended in the frame they started. */
 		TArray<FName> Diary;
 
 		/** The action that ran at the last frame, an index into the rabbit's actions; INDEX_NONE if none did. */
@@ -306,9 +306,11 @@ bool FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone::RunTest(const FString&
 	TestTrue(TEXT("That plant gone on the way, it eats at the next one"), Rabbit.RunUntilItStarts(FRabbitScenario::Eat, 10.0));
 
 	Rabbit.RunFor(1.0);
+	const float HungerLeft = Rabbit.GetNeed(TAG_ScenarioTest_Hunger);
 	Second->Destroy();
 	TestTrue(TEXT("That one gone during the meal, it goes on eating at the last one"), Rabbit.RunUntilItStarts(FRabbitScenario::Eat, 10.0));
 	TestTrue(TEXT("Where it now stands"), FVector::Dist2D(Rabbit.GetLocation(), Last) < 150.0);
+	TestNearlyEqual(TEXT("And keeps what it ate before"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), HungerLeft, 0.05f);
 
 	TestTrue(TEXT("Its meal finished, it explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
 	TestNearlyEqual(TEXT("With its hunger gone"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), 0.f, 0.01f);
