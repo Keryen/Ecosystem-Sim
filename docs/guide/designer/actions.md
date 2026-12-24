@@ -191,14 +191,14 @@ A starting fact that none of the creature's actions or goals mention is ignored,
 
 ## Exclusive Fact Groups
 
-Some facts replace each other: a creature that walks to the food is no longer at the water. List the group's parent tag under **Exclusive Fact Groups** (on the component, under Actions), for example `Fact.Location`. Then, for all the facts under it:
+Some facts replace each other, like an enum. Think of the group's parent tag as a question and the facts under it as its answers: `Fact.Posture` asks how the creature holds itself, and `Fact.Posture.Standing`, `Fact.Posture.Sitting` and `Fact.Posture.Lying` are the answers. In the same way, a creature that walks to the food is no longer at the water. List the group's parent tag under **Exclusive Fact Groups** (on the component, under Actions), for example `Fact.Location`. Then, for all the facts under it:
 
 - An action that makes `Fact.Location.Water` true also makes every other `Fact.Location` fact false, without you listing them in its Effects False.
 - A new location fact joins the group on its own, because it sits under the same parent.
 - Two facts of one group that start true are reported in the log, since they exclude each other. A need's Satisfied Fact can be one of them, as it starts true on its own.
 - Two **Arrival Facts** of one group can both be true, when the creature stands at both their targets, such as food growing beside the water.
 
-The parent tag itself is not a fact; use the tags under it.
+The parent tag itself is not a fact; actions and goals use the tags under it.
 
 ## Running actions
 
