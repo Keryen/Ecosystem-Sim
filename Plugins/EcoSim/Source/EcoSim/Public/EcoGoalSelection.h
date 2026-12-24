@@ -148,7 +148,9 @@ struct ECOSIM_API FEcoGoalMemory
 	 * How Goal's last search without a plan ended, if a new one could not find a plan either; unset otherwise.
 	 * That is so while the agent believes the same Facts and leaves out the same actions and, after a search that
 	 * ran out of nodes, while Costs are the same too: other costs might let that one reach a plan.
-	 * Only the facts and actions of Means, what a plan for Goal can use, are compared: no other changes its search.
+	 * Only the facts and actions of Means, what a plan for Goal can use, are compared.
+	 * No other changes whether there is a plan, only how soon a search finds it,
+	 * so one that ran out of nodes might have ended differently.
 	 */
 	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoGoalMeans& Means, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
 

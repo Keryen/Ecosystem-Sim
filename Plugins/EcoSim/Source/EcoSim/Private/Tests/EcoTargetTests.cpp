@@ -3822,6 +3822,110 @@ bool FEcoTargetLookupTest_ARetryLooksOnlyForWhatWasLookedFor::RunTest(const FStr
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryNoticesAnySetThatChanged, EcoSimTests::FTestBase, "EcoSim.Targets.Lookup.ARetryNoticesAnySetThatChanged", EcoSimTests::TestFlags)
+
+bool FEcoTargetLookupTest_ARetryNoticesAnySetThatChanged::RunTest(const FString& Parameters)
+{
+	// The best goal can use a plant or water; there is no water, so the set looked for last never changes.
+	const FVector PlantPlace(300.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(PlantPlace));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers.Add(PlantPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls Fallback;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_KnowsFood) }, Fallback);
+
+	RunTargetFrames(Rabbit, Targets, 0, 3);
+	TestTrue(TEXT("Both sets are looked for, and only the plant's cannot be told about"), GetOutcome(Rabbit, 0) == EEcoTargetSelectionOutcome::CannotTell
+		&& GetOutcome(Rabbit, 1) != EEcoTargetSelectionOutcome::CannotTell && GetOutcome(Rabbit, 1) != EEcoTargetSelectionOutcome::NotLookedFor);
+	TestEqual(TEXT("So the fallback runs"), Rabbit.RunningPlan.Goal, 1);
+
+	Legs->ReachAnswers.Reset();
+	RunTargetFrames(Rabbit, Targets, 3, 4);
+	TestEqual(TEXT("Once it can tell about the plant, the better goal takes over at once"), Rabbit.RunningPlan.Goal, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryUpdatesTheArrivalFacts, EcoSimTests::FTestBase, "EcoSim.Targets.Lookup.ARetryUpdatesTheArrivalFacts", EcoSimTests::TestFlags)
+
+bool FEcoTargetLookupTest_ARetryUpdatesTheArrivalFacts::RunTest(const FString& Parameters)
+{
+	// The agent stands at the only plant all along, but cannot tell at first.
+	const FVector PlantPlace(300.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(PlantPlace));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->Location = PlantPlace;
+	Legs->ReachAnswers.Add(PlantPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Rests;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Walks, Targets, *Legs), MakeActionFor(Rests, TAG_TargetTest_Rested, 1000000, false) }, { TAG_TargetTest_AtFood, TAG_TargetTest_Rested });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	const FEcoFactId AtFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood);
+
+	RunTargetFrames(Rabbit, Targets, 0, 3);
+	TestTrue(TEXT("While it cannot tell, it does not count as being there, and rests"), !Rabbit.Planning.Facts.Get(AtFood) && Rabbit.RunningPlan.Goal == 1 && Rests.Starts == 1);
+
+	Legs->ReachAnswers.Reset();
+	RunTargetFrames(Rabbit, Targets, 3, 4);
+	const FEcoGoalScore* const BeThere = Rabbit.LastEvaluation.Ranked.FindByPredicate([](const FEcoGoalScore& Score) { return Score.Goal == 0; });
+	TestTrue(TEXT("Once it can tell, the goal to be there is scored as met"), BeThere && BeThere->bIsMet && Rabbit.Planning.Facts.Get(AtFood));
+	TestTrue(TEXT("So the rest goes on"), Rabbit.RunningPlan.Goal == 1 && Rests.Ends == 0 && Walks.Starts == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryForgetsOldFailures, EcoSimTests::FTestBase, "EcoSim.Targets.Lookup.ARetryForgetsOldFailures", EcoSimTests::TestFlags)
+
+bool FEcoTargetLookupTest_ARetryForgetsOldFailures::RunTest(const FString& Parameters)
+{
+	const FVector NearPlace(100.0, 0.0, 0.0);
+	const FVector FarPlace(300.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Near = Targets.Add(MakePlantAt(NearPlace));
+	Targets.Add(MakePlantAt(FarPlace));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	const FEcoReachTest CannotTell{ .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") };
+	Legs->ReachAnswers.Add(NearPlace, CannotTell);
+	Legs->ReachAnswers.Add(FarPlace, CannotTell);
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls Fallback;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood) }, Fallback);
+	Rabbit.Definitions.FailedTargetSeconds = 0.25f;
+	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::NoPath, 0.0);
+
+	RunTargetFrames(Rabbit, Targets, 0, 3);
+	TestTrue(TEXT("While it cannot tell, the failure is still remembered and the fallback runs"), Rabbit.HasFailedRecently(Near) && Rabbit.RunningPlan.Goal == 1);
+
+	// The failure grows too old in the same update, between two re-scores.
+	Legs->ReachAnswers.Reset();
+	RunTargetFrames(Rabbit, Targets, 3, 4);
+	TestTrue(TEXT("The nearest plant is as good as before, so the agent goes for it"), Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 0) == Near);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyTheGoalsOwnKindsAreLookedFor, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyTheGoalsOwnKindsAreLookedFor", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsAreLookedFor::RunTest(const FString& Parameters)
+{
+	const FVector PondPlace(0.0, 300.0, 0.0);
+	FEcoTargetList Targets;
+	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const FEcoTargetHandle Second = Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
+	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = PondPlace });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	TArray<FEcoTargetHandle> Tried;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBlocked(Calls, Tried), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Washed });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+
+	// Planned, started, and failed at its first tick.
+	RunTargetFrames(Rabbit, Targets, 0, 3);
+	TestTrue(TEXT("The first plant failed, and the goal goes for the second in the same update"), Tried == TArray<FEcoTargetHandle>{ First } && Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 0) == Second);
+	TestTrue(TEXT("The water, which that goal cannot use, is not looked for"), GetOutcome(Rabbit, 1) == EEcoTargetSelectionOutcome::NotLookedFor && !Legs->ReachQueries.Contains(PondPlace));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyTheGoalsOwnKindsLiftTheHoldBack", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack::RunTest(const FString& Parameters)

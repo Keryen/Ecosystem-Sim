@@ -177,8 +177,8 @@ namespace EcoPlanExecution
 	 * An action whose set got no target is left out of the search;
 	 * a new plan keeps, for each set its actions use, the target chosen then.
 	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
-	 * Each action a goal can use costs its Cost plus what its GetExtraCost returns, asked before the first search
-	 * that needs it and at most once per call.
+	 * Each action a goal can use costs its Cost plus what its GetExtraCost returns, asked at the first goal tried
+	 * that can use it, whether or not a search follows, and at most once per call.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
 	 * That may be a goal that failed recently, once it no longer waits to retry (FEcoGoalMemory::IsWaitingToRetry).
