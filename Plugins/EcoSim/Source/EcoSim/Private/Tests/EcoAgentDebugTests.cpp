@@ -143,12 +143,15 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	Rabbit.Planning.Actions[2].DebugName = TEXT("Graze");
 	Rabbit.Planning.Actions[3].DebugName = TEXT("GoHome");
 	Rabbit.Planning.Actions[4].DebugName = TEXT("Wander");
-	Rabbit.Planning.GoalMeans = { { .Actions = { true, true, true, true, false } }, { .Actions = { false, false, false, false, true } } };
-	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
+	// The plan serves the second goal, so its goal is never the first of the list either.
+	Rabbit.Definitions.Goals.Swap(0, 1);
+	Rabbit.Planning.GoalMeans = { { .Actions = { false, false, false, false, true } }, { .Actions = { true, true, true, true, false } } };
+	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
 	Rabbit.RunningPlan.Cursor.Advance();
 	const auto DescribeLeftOutAction = [&Rabbit]
 	{
-		return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherActions[1].Cost;
+		const TArray<FEcoActionCostDebugLine> OtherActions = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherActions;
+		return OtherActions.IsValidIndex(1) ? OtherActions[1].Cost : FString();
 	};
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
@@ -275,11 +278,16 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	Rabbit.NextEvaluationTime = 2.6;
 	const FEcoAgentDebugInfo ScoredSince = EcoDebug::DescribeAgent(Rabbit, 2.1, FEcoTargetList());
 
+	// A plan with no steps is what the planner gives a goal that requires nothing.
+	Rabbit.RunningPlan = { .Goal = 1 };
+	const FEcoAgentDebugInfo Idle = EcoDebug::DescribeAgent(Rabbit, 2.1, FEcoTargetList());
+
 	TestTrue(TEXT("With no plan, no steps are listed"), Calm.PlanSteps.IsEmpty() && Calm.CurrentStep == INDEX_NONE && Calm.PlanGoal.IsEmpty());
 	TestEqual(TEXT("When no goal scores above 0, it says so"), Calm.NoPlanReason, FString(TEXT("no goal scores above 0")));
 	TestEqual(TEXT("When goals score but none has a plan, it says so"), Stuck.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
 	TestEqual(TEXT("When its plan was just stopped, it says so"), Stopped.NoPlanReason, FString(TEXT("its plan was stopped; it chooses again at the next update")));
 	TestEqual(TEXT("But not once its goals were scored again"), ScoredSince.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
+	TestEqual(TEXT("When its goal requires nothing, it says so"), Idle.NoPlanReason, FString(TEXT("Goal.Test.AgentDebug.Explore needs no action; it chooses again at the next re-score")));
 	TestEqual(TEXT("Before its first re-score, it says the goals are not scored yet"), NotScored.NoPlanReason, FString(TEXT("goals not scored yet")));
 	TestEqual(TEXT("A creature with no goals says so"), NoGoals.NoPlanReason, FString(TEXT("the creature has no goals")));
 	return true;

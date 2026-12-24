@@ -146,6 +146,13 @@ namespace
 			return TEXT("its plan was stopped; it chooses again at the next update");
 		}
 
+		// A goal with no Required Facts wins with a plan of no steps, which leaves the agent idle.
+		const FEcoRunningPlan& Plan = State.RunningPlan;
+		if (Plan.Goal != INDEX_NONE && Plan.Cursor.GetActions().IsEmpty())
+		{
+			return FString::Printf(TEXT("%s needs no action; it chooses again at the next re-score"), *GetGoalName(State, Plan.Goal));
+		}
+
 		const bool bAnyGoalScores = Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
 	}

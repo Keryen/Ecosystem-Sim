@@ -138,7 +138,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	if (!Info.Targets.IsEmpty())
 	{
 		// While retrying, the sets looked for are selected again at each update, not only at re-scores.
-		const TCHAR* const When = Info.bRetryingSelection ? TEXT("selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
+		const TCHAR* const When = Info.bRetryingSelection ? TEXT("those looked for are selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
 		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
 		for (const FEcoTargetDebugLine& Target : Info.Targets)
 		{
