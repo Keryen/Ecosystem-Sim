@@ -130,6 +130,8 @@ bool FEcoPlanExecutionTest_FactInBothEffectsEndsTrue::RunTest(const FString& Par
 	TInstancedStruct<FEcoAction> Refill = MakeTestAction(Calls, 0);
 	Refill.GetMutable().EffectsTrue.AddTag(TAG_ExecutionTest_Hydrated);
 	Refill.GetMutable().EffectsFalse.AddTag(TAG_ExecutionTest_Hydrated);
+
+	AddExpectedMessagePlain(TEXT("makes Fact.Test.Execution.Hydrated both true and false"), ELogVerbosity::Warning);
 	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Refill });
 
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);

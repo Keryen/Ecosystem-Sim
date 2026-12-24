@@ -6,6 +6,7 @@
 #include "EcoAgentPlanning.h"
 #include "EcoAgentState.h"
 #include "EcoAgentStore.h"
+#include "EcoPlanSearch.h"
 #include "EcoSimTests.h"
 #include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
@@ -520,6 +521,45 @@ bool FEcoAgentPlanningTest_ActionCostingNothingIsReported::RunTest(const FString
 
 	// Reported when the agent is added, naming the action, rather than only by the planner's ensure during a search.
 	AddExpectedMessagePlain(TEXT("action Graze costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactNeededBothWaysIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.FactNeededBothWaysIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_FactNeededBothWaysIsReported::RunTest(const FString& Parameters)
+{
+	TInstancedStruct<FEcoAction> Drink = MakeDrink();
+	Drink.GetMutable().PreconditionsFalse.AddTag(TAG_PlanningTest_AtWater);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(Drink);
+	Rabbit.Goals.Add(MakeStayHydrated());
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtWater);
+
+	AddExpectedMessagePlain(TEXT("action Drink needs Fact.Test.Planning.AtWater to be both true and false, so the planner never uses it"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	FEcoPlanRequest Request;
+	Request.Current = Planning.Facts;
+	Request.Goal = Planning.Goals[0];
+	Request.Actions = Planning.Actions;
+	TestTrue(TEXT("As the warning says, the planner finds no use for it, even at the water"), EcoPlanner::Plan(Request).Status == EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactMadeBothWaysIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.FactMadeBothWaysIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_FactMadeBothWaysIsReported::RunTest(const FString& Parameters)
+{
+	// Thirsty is only made false, so the warning leaves it out.
+	TInstancedStruct<FEcoAction> Drink = MakeDrink();
+	Drink.GetMutable().EffectsFalse.AddTag(TAG_PlanningTest_Hydrated);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(Drink);
+
+	AddExpectedMessagePlain(TEXT("action Drink makes Fact.Test.Planning.Hydrated both true and false; true wins"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
 	return true;

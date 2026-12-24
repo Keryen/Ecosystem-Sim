@@ -174,6 +174,12 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
 
+		const FGameplayTagContainer NeededBothWays = Action->PreconditionsTrue.FilterExact(Action->PreconditionsFalse);
+		if (!NeededBothWays.IsEmpty())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs %s to be both true and false, so the planner never uses it; leave each fact in only one of Preconditions True and Preconditions False."), *PlanAction.DebugName.ToString(), *NeededBothWays.ToStringSimple());
+		}
+
 		// Copied through AddTag, which drops repeated and empty tags:
 		// the engine's set equality holds both ways only for sets without repeats.
 		FGameplayTagContainer Kinds;
@@ -216,6 +222,16 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 					UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s gives other Target Kinds the arrival fact %s, which already follows %s; it keeps following only those. Give each different set of Target Kinds a fact of its own."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString(), *TargetKinds[Known->TargetKinds].ToStringSimple());
 				}
 			}
+		}
+
+		// The arrival fact is a true effect too. The false effects the exclusive groups add below need no check:
+		// they never include a true effect.
+		FGameplayTagContainer MadeTrue = Action->EffectsTrue;
+		MadeTrue.AddTag(ArrivalTag);
+		const FGameplayTagContainer MadeBothWays = MadeTrue.FilterExact(Action->EffectsFalse);
+		if (!MadeBothWays.IsEmpty())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s makes %s both true and false; true wins, so listing it in Effects False does nothing. Remove it from there, or from what makes it true."), *PlanAction.DebugName.ToString(), *MadeBothWays.ToStringSimple());
 		}
 	}
 

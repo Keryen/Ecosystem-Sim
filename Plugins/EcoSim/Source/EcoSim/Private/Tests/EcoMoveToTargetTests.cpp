@@ -526,6 +526,22 @@ bool FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported::RunTest(const FStrin
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactMadeFalseIsReported", EcoSimTests::TestFlags)
+
+bool FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported::RunTest(const FString& Parameters)
+{
+	// The arrival fact is a true effect, though Effects True does not list it.
+	FEcoAction_MoveToTarget GoToFood = MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood);
+	GoToFood.Label = TEXT("GoToFood");
+	GoToFood.EffectsFalse.AddTag(TAG_MoveToTargetTest_AtFood);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
+	AddExpectedMessagePlain(TEXT("action GoToFood makes Fact.Test.MoveToTarget.AtFood both true and false; true wins"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactOfANeedIsReported", EcoSimTests::TestFlags)
 
 bool FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported::RunTest(const FString& Parameters)
