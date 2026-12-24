@@ -64,7 +64,7 @@ Label names each use (Drink, Eat, Rest). The debug view needs nothing new: it sh
 - M2.11.1 Relieve Need: the action, its world-free tests, its guide section.
 - M2.11.2 Scenarios: the rabbit in code, and four short tests with upper limits in simulated time: it drinks; it finds water that appears while it explores; it finishes its drink while hunger passes its threshold; it goes to another plant when its own disappears.
 - M2.11.3 Thirty minutes: the long run (Question 5), and how the slow tests are run (Question 6).
-- M2.11.4 On screen: the same rabbit on a local map. To look at there: whether a failed goal may interrupt a Wander early (m2-plan-checks.md, Question 4); a creature spawned in the air, which reads `OffNavMesh` (open-questions.md); whether Sense Range (20 m) and the rabbit's rhythm look right.
+- M2.11.4 On screen: the same rabbit on a local map. To look at there: whether a failed goal may interrupt a Wander early (m2-plan-checks.md, Question 4); a creature spawned in the air, which reads `OffNavMesh` (open-questions.md); whether Sense Range (20 m) and the rabbit's rhythm look right; whether the short wait after a target fails looks like hesitation (decisions.md, 2026-12-24).
 
 ## Left out
 
