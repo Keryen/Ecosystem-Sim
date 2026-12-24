@@ -85,13 +85,15 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/**
 	 * What each of the agent's actions cost in the search that made the plan, at the action's index:
-	 * its Cost plus what it added then. An action left out holds its Cost alone, as it was not asked for more.
+	 * its Cost plus what it added then. An action left out holds its Cost alone, as it was not asked for more;
+	 * so can one the plan's goal cannot use.
 	 * Kept for the debugger, as what an action adds changes with the situation. Empty with no plan.
 	 */
 	TArray<float> ActionCosts;
 
 	/**
 	 * True at the index of each action that search left out: it had no target, or only one that failed recently.
+	 * Only the actions the plan's goal can use are sure to have been checked.
 	 * Kept for the debugger. Empty with no plan, or when no action of the agent has Target Kinds.
 	 */
 	TArray<bool> LeftOutActions;

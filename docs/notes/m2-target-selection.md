@@ -28,7 +28,7 @@ Settled by Enrique on 2026-12-24: Option 1 on the three questions. Enrique decid
 1. **The sets a goal can use** are worked out once, when the creature is added (`FEcoAgentPlanning::Build`): from the goal's facts back through every action that can bring one about, then through what those actions need, and so on. It can name a set the cheapest plan ends up not using, never miss one it needs.
 2. **Only a goal's own actions count for it.** Its search uses no other action, and the memory of a goal with no plan compares only its own actions and the facts it depends on (`FEcoGoalMeans`). So a plant that appears no longer makes the creature plan Drink again.
 3. **A failure is judged by the failed goal's sets.** Today a goal is not held back while any set reads CannotTell, even one it does not use (open-questions.md, M2.7, review of M2.5.5.3); this settles it.
-4. **Extra Cost and Target Priority** are asked only for the goals planned, and at most once per action and re-score, or per target.
+4. **Extra Cost and Target Priority** are asked only for the goals whose turn comes, a goal remembered as having no plan included, since its costs are part of what is compared. Choosing asks each action once per re-score, and each target once. Two later steps ask again on purpose, about the targets the running plan holds: whether to change to a better target, and whether another way is cheaper.
 
 ## What the engine does
 
@@ -36,7 +36,7 @@ Nothing here replaces an engine system. The engine's Environment Query System al
 
 ## Settings and debug view
 
-No new setting. The debug view must say which sets were not looked for, and why (Question 3).
+No new setting. The debug view says which sets were not looked for, and why (Question 3), in grey, as nothing is wrong. Its "Other actions" are only those the plan's goal can use: nothing was checked for the others.
 
 ## Questions
 
@@ -49,7 +49,7 @@ No new setting. The debug view must say which sets were not looked for, and why 
 - Option 2: it keeps its last value. The debug view can then say that a creature is at the water long after it left. No plan is made with it, as a goal looks for its own sets first.
 
 **Question 3. What the debug view shows for a set that was not looked for.**
-- Option 1 (taken): "not looked for: no goal needed it at the last re-score", with no target. What is on screen is always what the creature knew when it decided.
+- Option 1 (taken): "not looked for", with no target, and why: the best goal that can use the set is met, scores 0, waits to retry, may not interrupt the running plan, or ranks below a goal that had a plan; or no goal can use it. What is on screen is always what the creature knew when it decided.
 - Option 2: the last target found, with how long ago. More to see, but it may be gone or no longer the best.
 
 ## Pieces
@@ -59,7 +59,7 @@ No new setting. The debug view must say which sets were not looked for, and why 
 - M2.15.3 Goal by goal, in two steps:
   - M2.15.3.1 Each goal's own memory: a goal with no plan is searched again only when something it can use changes (rule 2).
   - M2.15.3.2 The new order of the update, with rules 3 and 4. The benchmark again.
-- M2.15.4 Debug view (Question 3), checked on screen.
+- M2.15.4 Debug view (Question 3, "Settings and debug view"), checked on screen.
 - M2.15.5 Guides: Targets, the debug view and the C++ page.
 
 Built in the main folder beside M2.11, which goes on in another chat (Enrique). The scenarios of M2.11 are run before and after M2.15.3.

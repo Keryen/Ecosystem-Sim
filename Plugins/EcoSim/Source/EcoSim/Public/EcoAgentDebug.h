@@ -83,13 +83,16 @@ struct ECOSIM_API FEcoTargetDebugLine
 	/** The set's kind tag names, separated by commas. */
 	FString Kinds;
 
+	/** True if the last re-score looked for a target for the set. */
+	bool bLookedFor = false;
+
 	/** True if the selection at the last re-score chose a target. */
 	bool bChosen = false;
 
 	/**
 	 * That selection in words: the target, its distance and priority then, whether the agent stood at it
 	 * and whether it had failed recently, then the nearest target passed over as out of reach;
-	 * or why none was chosen, with its numbers.
+	 * or why none was chosen, with its numbers, or why none was looked for.
 	 */
 	FString Selection;
 
@@ -171,7 +174,10 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** The actions of the other way whose cost PlanComparison gives, separated by commas; empty if it gives none. */
 	FString OtherPlan;
 
-	/** The agent's actions that are not in the running plan, in its list's order; empty with no running plan. */
+	/**
+	 * The other actions the running plan's goal can use (FEcoGoalMeans::Actions), in the agent's list order;
+	 * empty with no running plan.
+	 */
 	TArray<FEcoActionCostDebugLine> OtherActions;
 
 	/** Why the agent has no running plan, in words; empty while it has one. */
@@ -184,7 +190,8 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	TArray<FEcoTargetDebugLine> Targets;
 
 	/**
-	 * True while the agent selects its targets again at each update, as EcoAgentUpdate::IsRetryingSelection says.
+	 * True while the agent selects the targets it looked for again at each update,
+	 * as EcoAgentUpdate::IsRetryingSelection says.
 	 */
 	bool bRetryingSelection = false;
 

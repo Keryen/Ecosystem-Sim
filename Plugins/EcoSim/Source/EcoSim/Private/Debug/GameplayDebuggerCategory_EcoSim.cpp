@@ -137,15 +137,17 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.Targets.IsEmpty())
 	{
-		// While retrying, every set is selected again at each update, not only at re-scores.
+		// While retrying, the sets looked for are selected again at each update, not only at re-scores.
 		const TCHAR* const When = Info.bRetryingSelection ? TEXT("selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
 		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
 		for (const FEcoTargetDebugLine& Target : Info.Targets)
 		{
-			// Green for a chosen target, red for why none was; then the plan's target, since actions use it.
+			// Green for a chosen target, red for why none was, grey for why none was looked for;
+			// then the plan's target, since actions use it.
+			const TCHAR* const Color = Target.bChosen ? TEXT("{green}") : Target.bLookedFor ? TEXT("{red}") : TEXT("{grey}");
 			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
 				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
-			CanvasContext.Printf(TEXT("  {white}%s  %s%s%s"), *Target.Kinds, Target.bChosen ? TEXT("{green}") : TEXT("{red}"), *Target.Selection, *PlanPart);
+			CanvasContext.Printf(TEXT("  {white}%s  %s%s%s"), *Target.Kinds, Color, *Target.Selection, *PlanPart);
 
 			// On its own line, as the kinds, the target and the plan's target can already fill one.
 			if (!Target.ArrivalFacts.IsEmpty())
@@ -200,7 +202,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	// Last, as it is the longest list and the least often needed: what runs off the screen is this.
 	if (!Info.OtherActions.IsEmpty())
 	{
-		CanvasContext.Print(TEXT("{white}Other actions  {grey}(cost when the plan was made)"));
+		CanvasContext.Print(TEXT("{white}Other actions  {grey}(for the plan's goal; cost when the plan was made)"));
 		PrintActionCosts(CanvasContext, Info.OtherActions);
 	}
 }

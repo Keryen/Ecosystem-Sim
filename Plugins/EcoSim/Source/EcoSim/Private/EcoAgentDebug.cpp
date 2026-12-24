@@ -185,17 +185,51 @@ namespace
 		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
 	}
 
-	/**
-	 * A selection in words: the target chosen, how it ranked and the nearest one passed over as out of reach,
-	 * or why none was, with the numbers behind it.
-	 */
-	FString DescribeSelection(const FEcoTargetList& Targets, const FEcoTargetSelection& Selection)
+	/** Why the last re-score looked for no target for the set at Set: what became of the best goal that can use it. */
+	FString DescribeNotLookedFor(const FEcoAgentState& State, const int32 Set)
 	{
+		const FEcoGoalScore* const Best = State.LastEvaluation.Ranked.FindByPredicate([&State, Set](const FEcoGoalScore& Score)
+		{
+			return State.Planning.GoalMeans.IsValidIndex(Score.Goal) && State.Planning.GoalMeans[Score.Goal].TargetKinds.Contains(Set);
+		});
+		if (!Best)
+		{
+			return TEXT("not looked for: no goal can use it");
+		}
+
+		const FString GoalName = GetGoalName(State, Best->Goal);
+		if (Best->bIsMet)
+		{
+			return FString::Printf(TEXT("not looked for: %s is met"), *GoalName);
+		}
+
+		if (Best->Score <= 0.f)
+		{
+			return FString::Printf(TEXT("not looked for: %s scores 0"), *GoalName);
+		}
+
+		if (Best->Skip == EEcoGoalSkip::WaitingToRetry)
+		{
+			return FString::Printf(TEXT("not looked for: %s failed and waits to retry"), *GoalName);
+		}
+
+		return Best->Skip == EEcoGoalSkip::HeldBackWhileBusy
+			? FString::Printf(TEXT("not looked for: %s failed recently and may not interrupt the running plan"), *GoalName)
+			: FString::Printf(TEXT("not looked for: a goal ranked above %s had a plan"), *GoalName);
+	}
+
+	/**
+	 * The selection for the set at Set in words: the target chosen, how it ranked and the nearest one passed over
+	 * as out of reach, or why none was, with the numbers behind it.
+	 */
+	FString DescribeSelection(const FEcoAgentState& State, const int32 Set, const FEcoTargetList& Targets)
+	{
+		const FEcoTargetSelection& Selection = State.TargetSelections[Set];
 		const FString Reason = Selection.FailureReason.ToString();
 		switch (Selection.Outcome)
 		{
 		case EEcoTargetSelectionOutcome::NotLookedFor:
-			return TEXT("not looked for: no goal needed it at the last re-score");
+			return DescribeNotLookedFor(State, Set);
 		case EEcoTargetSelectionOutcome::Chosen:
 		{
 			// Targets are tested best first, so each one out of reach ranked above the one chosen.
@@ -289,10 +323,11 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 			Info.OtherPlan = DescribeSteps(State, State.LastPlanComparison.OtherSteps);
 		}
 
-		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
+		// The search for the plan asked and left out only actions its goal can use, so nothing is known of the others.
+		const TConstArrayView<bool> GoalActions = State.Planning.GoalMeans.IsValidIndex(Plan.Goal) ? State.Planning.GoalMeans[Plan.Goal].Actions : TConstArrayView<bool>();
+		for (FEcoActionIndex Action = 0; Action < GoalActions.Num(); ++Action)
 		{
-			// An empty entry of the agent's list has no name, and no plan can use it.
-			if (Actions.Contains(Action) || State.Planning.Actions[Action].DebugName.IsNone())
+			if (!GoalActions[Action] || Actions.Contains(Action))
 			{
 				continue;
 			}
@@ -319,8 +354,9 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		FEcoTargetDebugLine& Line = Info.Targets.AddDefaulted_GetRef();
 		Line.Kinds = Sets[Set].ToStringSimple();
 		const FEcoTargetSelection* const Selection = State.TargetSelections.IsValidIndex(Set) ? &State.TargetSelections[Set] : nullptr;
+		Line.bLookedFor = Selection && Selection->Outcome != EEcoTargetSelectionOutcome::NotLookedFor;
 		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
-		Line.Selection = Selection ? DescribeSelection(Targets, *Selection) : FString(TEXT("not selected yet"));
+		Line.Selection = Selection ? DescribeSelection(State, Set, Targets) : FString(TEXT("not selected yet"));
 
 		// Actions use the running plan's target, which a later selection does not always change,
 		// so it is shown when it differs.
@@ -438,7 +474,7 @@ FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 {
-	Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
+	Ar << Line.Kinds << Line.bLookedFor << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
 	return Ar << Line.SwitchedFrom << Line.SwitchedTo << Line.SwitchReason << Line.SecondsSinceSwitch;
 }
 

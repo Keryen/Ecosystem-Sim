@@ -138,10 +138,12 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	// The walk added 0.63 to its Cost of 1 when the plan was made; the drink added nothing to its 2.
 	Rabbit.Planning.Actions[0].Cost = 2.f;
 
-	// Three the plan does not use: one that added 0.42, one with no target, and an empty entry, which has no name.
+	// Three the plan does not use: one that added 0.42, one with no target, and one that only another goal can use.
 	Rabbit.Planning.Actions.AddDefaulted(3);
 	Rabbit.Planning.Actions[2].DebugName = TEXT("Graze");
 	Rabbit.Planning.Actions[3].DebugName = TEXT("GoHome");
+	Rabbit.Planning.Actions[4].DebugName = TEXT("Wander");
+	Rabbit.Planning.GoalMeans = { { .Actions = { true, true, true, true, false } }, { .Actions = { false, false, false, false, true } } };
 	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
 	Rabbit.RunningPlan.Cursor.Advance();
 	const auto DescribeLeftOutAction = [&Rabbit]
@@ -162,7 +164,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	}
 
 	TestEqual(TEXT("The running step is the second"), Info.CurrentStep, 1);
-	if (TestEqual(TEXT("The actions the plan does not use are listed, but not an empty entry"), Info.OtherActions.Num(), 2))
+	if (TestEqual(TEXT("The other actions its goal can use are listed, but not another goal's"), Info.OtherActions.Num(), 2))
 	{
 		TestEqual(TEXT("By name"), Info.OtherActions[0].Name, FString(TEXT("Graze")));
 		TestEqual(TEXT("With what each cost"), Info.OtherActions[0].Cost, FString(TEXT("1.42 (1.00 + 0.42)")));
@@ -449,6 +451,7 @@ bool FEcoAgentDebugTest_DescribesEachSetsSelection::RunTest(const FString& Param
 	TestEqual(TEXT("A set of several kinds names them all"), Info.Targets[1].Kinds, FString(TEXT("Target.Test.AgentDebug.Water, Target.Test.AgentDebug.Puddle")));
 	TestFalse(TEXT("Its selection chose none"), Info.Targets[1].bChosen);
 	TestEqual(TEXT("Why, with the nearest target and its distance to compare with the range"), Info.Targets[1].Selection, FString(TEXT("NoneInRange, nearest (no actor), 25.0 m")));
+	TestTrue(TEXT("Both were looked for"), Info.Targets[0].bLookedFor && Info.Targets[1].bLookedFor);
 	TestFalse(TEXT("Nothing reads CannotTell, so the selection is the last re-score's"), Info.bRetryingSelection);
 
 	Rabbit.TargetSelections[0].bFailedRecently = true;
@@ -520,6 +523,35 @@ bool FEcoAgentDebugTest_ShowsTheLastSwitch::RunTest(const FString& Parameters)
 	TestEqual(TEXT("An old target that failed"), DescribeReason(EEcoTargetSwitchReason::OldFailedRecently), FString(TEXT("the old one failed recently")));
 	TestEqual(TEXT("One out of reach"), DescribeReason(EEcoTargetSwitchReason::OldOutOfReach), FString(TEXT("the old one is out of reach")));
 	TestEqual(TEXT("One the agent had not set off for"), DescribeReason(EEcoTargetSwitchReason::NotStarted), FString(TEXT("not on its way yet")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SaysWhyASetWasNotLookedFor, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.SaysWhyASetWasNotLookedFor", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_SaysWhyASetWasNotLookedFor::RunTest(const FString& Parameters)
+{
+	// Both goals can use the second set, and none the first.
+	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
+	Rabbit.Definitions.Goals.AddDefaulted(2);
+	Rabbit.Definitions.Goals[0].Tag = TAG_AgentDebugTest_Explore.GetTag();
+	Rabbit.Definitions.Goals[1].Tag = TAG_AgentDebugTest_Drink.GetTag();
+	Rabbit.Planning.GoalMeans = { { .TargetKinds = { 1 } }, { .TargetKinds = { 1 } } };
+	Rabbit.TargetSelections.SetNum(2);
+	const auto Describe = [&Rabbit](const int32 Set, const FEcoGoalScore& Drink)
+	{
+		Rabbit.LastEvaluation.Ranked = { Drink, { .Goal = 0, .bIsMet = true } };
+		return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).Targets[Set];
+	};
+
+	const FEcoTargetDebugLine Unreached = Describe(1, { .Goal = 1, .Score = 2.f });
+	TestFalse(TEXT("A set not looked for says so"), Unreached.bLookedFor);
+	TestFalse(TEXT("It chose no target"), Unreached.bChosen);
+	TestEqual(TEXT("Its best goal, not its first, was never reached"), Unreached.Selection, FString(TEXT("not looked for: a goal ranked above Goal.Test.AgentDebug.Drink had a plan")));
+	TestEqual(TEXT("Its goal waits"), Describe(1, { .Goal = 1, .Score = 2.f, .Skip = EEcoGoalSkip::WaitingToRetry }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink failed and waits to retry")));
+	TestEqual(TEXT("Its goal is held back"), Describe(1, { .Goal = 1, .Score = 2.f, .Skip = EEcoGoalSkip::HeldBackWhileBusy }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink failed recently and may not interrupt the running plan")));
+	TestEqual(TEXT("Its goal is met"), Describe(1, { .Goal = 1, .bIsMet = true }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink is met")));
+	TestEqual(TEXT("Its goal is not met but scores 0"), Describe(1, { .Goal = 1 }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink scores 0")));
+	TestEqual(TEXT("No goal can use it"), Describe(0, { .Goal = 1, .Score = 2.f }).Selection, FString(TEXT("not looked for: no goal can use it")));
 	return true;
 }
 
@@ -689,7 +721,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
-	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true"),
+	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bLookedFor = true, .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true"),
 		.SwitchedFrom = TEXT("Clover_4 (priority 0.35)"), .SwitchedTo = TEXT("Clover_7 (priority 0.8)"), .SwitchReason = TEXT("more than 1.5 times as good"), .SecondsSinceSwitch = 2.5 } };
 	Info.bRetryingSelection = true;
 	Info.FailedTargetSeconds = 45.f;
