@@ -50,7 +50,7 @@ namespace
 	}
 
 	/** How the rest of the running plan compared with other ways to its goal, in words. */
-	FString DescribeComparison(const FEcoAgentState& State, const FEcoPlanComparison& Comparison)
+	FString DescribeComparison(const FEcoPlanComparison& Comparison)
 	{
 		const FString CostLeft = FString::Printf(TEXT("cost left %.2f; "), Comparison.CostLeft);
 		switch (Comparison.Outcome)
@@ -65,7 +65,7 @@ namespace
 		case EEcoPlanComparisonOutcome::StillCheapest:
 			return CostLeft + TEXT("still the cheapest way");
 		case EEcoPlanComparisonOutcome::NotClearlyCheaper:
-			return CostLeft + FString::Printf(TEXT("another way costs %.2f, not cheaper by more than %.3g: %s"), Comparison.OtherCost, Comparison.Margin, *DescribeSteps(State, Comparison.OtherSteps));
+			return CostLeft + FString::Printf(TEXT("another way costs %.2f, not cheaper by more than %.3g"), Comparison.OtherCost, Comparison.Margin);
 		case EEcoPlanComparisonOutcome::NotStarted:
 		case EEcoPlanComparisonOutcome::ChangedForCheaper:
 		case EEcoPlanComparisonOutcome::ChangedForFailedTarget:
@@ -264,7 +264,11 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 
 		Info.CurrentStep = Plan.Cursor.GetStep();
-		Info.PlanComparison = DescribeComparison(State, State.LastPlanComparison);
+		Info.PlanComparison = DescribeComparison(State.LastPlanComparison);
+		if (State.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotClearlyCheaper)
+		{
+			Info.OtherPlan = DescribeSteps(State, State.LastPlanComparison.OtherSteps);
+		}
 
 		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
 		{
@@ -426,7 +430,7 @@ FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherActions << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;

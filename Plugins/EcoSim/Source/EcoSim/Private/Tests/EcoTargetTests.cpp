@@ -2844,6 +2844,7 @@ bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameter
 	Rabbit.RecordFailedTarget(GetHeldTarget(Rabbit, 1), 1, EcoMoveFailure::Stuck, Rabbit.NextEvaluationTime);
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Leaving a failed target is another reason"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget && Changed.OtherSteps == FEcoPlanActionIndices({ 0 }));
+	TestTrue(TEXT("What was left counts the way to the failed target: 1 and 0.9"), FMath::IsNearlyEqual(Changed.CostLeft, 1.9f));
 	TestTrue(TEXT("The new plan keeps which way its target's failure closed"), Rabbit.RunningPlan.FailedTargetActions == TArray<bool>({ false, true }));
 	return true;
 }
@@ -2875,6 +2876,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		RunRescore(Rabbit, Targets);
 		TestTrue(TEXT("With its only target failed there is no other way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
 			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::NoPlan && Rabbit.LastPlanComparison.OtherSteps.IsEmpty());
+		TestTrue(TEXT("What is left counts the way to it: 1 and 1.5"), FMath::IsNearlyEqual(Rabbit.LastPlanComparison.CostLeft, 2.5f));
 	}
 
 	{
@@ -2889,9 +2891,12 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat }, { TAG_TargetTest_Fed });
 		RunTargetFrames(Rabbit, Targets, 0, 2);
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("While both targets exist, both steps are compared"), Rabbit.LastPlanComparison.StepsLeft.Num(), 2);
 		Targets.Remove(Plant);
 		RunRescore(Rabbit, Targets);
-		TestTrue(TEXT("With a later target gone, the rest has no cost"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::TargetGone && Rabbit.LastPlanComparison.StepsLeft.IsEmpty());
+		TestTrue(TEXT("With a later target gone, the rest has no cost"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::TargetGone);
+		TestTrue(TEXT("And nothing stays of the comparison before"), Rabbit.LastPlanComparison.StepsLeft.IsEmpty() && Rabbit.LastPlanComparison.CostLeft == 0.f);
 	}
 	return true;
 }

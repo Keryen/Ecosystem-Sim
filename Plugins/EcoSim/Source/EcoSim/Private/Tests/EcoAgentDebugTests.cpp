@@ -220,8 +220,10 @@ bool FEcoAgentDebugTest_ComparesThePlanWithOtherWays::RunTest(const FString& Par
 	TestEqual(TEXT("An action that is finished first"), Describe(EEcoPlanComparisonOutcome::MustFinishAction), FString(TEXT("other ways not compared: the running action must finish first")));
 	TestEqual(TEXT("A target gone"), Describe(EEcoPlanComparisonOutcome::TargetGone), FString(TEXT("other ways not compared: a target the plan needs no longer exists")));
 	TestEqual(TEXT("The running plan is the cheapest"), Describe(EEcoPlanComparisonOutcome::StillCheapest), FString(TEXT("cost left 2.50; still the cheapest way")));
-	TestEqual(TEXT("Another is not cheaper by enough: its cost, the margin and its actions"), Describe(EEcoPlanComparisonOutcome::NotClearlyCheaper),
-		FString(TEXT("cost left 2.50; another way costs 2.13, not cheaper by more than 0.5: GoToWater, Drink")));
+	TestTrue(TEXT("Which names no other way"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherPlan.IsEmpty());
+	TestEqual(TEXT("Another is not cheaper by enough: its cost and the margin"), Describe(EEcoPlanComparisonOutcome::NotClearlyCheaper),
+		FString(TEXT("cost left 2.50; another way costs 2.13, not cheaper by more than 0.5")));
+	TestEqual(TEXT("And its actions, apart"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherPlan, FString(TEXT("GoToWater, Drink")));
 	TestEqual(TEXT("No other way"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::NoPlan), FString(TEXT("cost left 2.50; no other way")));
 	TestEqual(TEXT("None short enough"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::DepthLimit), FString(TEXT("cost left 2.50; no other way short enough")));
 	TestEqual(TEXT("A search that stopped early"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::NodeLimit), FString(TEXT("cost left 2.50; the search for another way hit its node limit")));
@@ -665,6 +667,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.PlanSteps = { { .Name = TEXT("GoToWater"), .Cost = TEXT("1.63 (1.00 + 0.63)") }, { .Name = TEXT("Drink"), .Cost = TEXT("1.00") } };
 	Info.CurrentStep = 1;
 	Info.PlanComparison = TEXT("cost left 1.63; still the cheapest way");
+	Info.OtherPlan = TEXT("Graze");
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;

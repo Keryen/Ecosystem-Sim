@@ -128,6 +128,11 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 
 		CanvasContext.Printf(TEXT("  {grey}At the last re-score: %s"), *Info.PlanComparison);
+		if (!Info.OtherPlan.IsEmpty())
+		{
+			// On its own line, as a long plan can fill one.
+			CanvasContext.Printf(TEXT("    {grey}other way: %s"), *Info.OtherPlan);
+		}
 	}
 
 	if (!Info.Targets.IsEmpty())

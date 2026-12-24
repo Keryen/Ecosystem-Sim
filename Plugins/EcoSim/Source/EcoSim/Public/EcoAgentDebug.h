@@ -168,6 +168,9 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	 */
 	FString PlanComparison;
 
+	/** The actions of the other way whose cost PlanComparison gives, separated by commas; empty if it gives none. */
+	FString OtherPlan;
+
 	/** The agent's actions that are not in the running plan, in its list's order; empty with no running plan. */
 	TArray<FEcoActionCostDebugLine> OtherActions;
 

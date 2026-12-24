@@ -611,13 +611,16 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		}
 	}
 
-	// No plan is left for one that uses a target that failed recently.
-	const FSearchInputs Inputs = LeaveOutFailedTargets(State, MakeSearchInputs(State, SetTargets, Now, Simulation));
+	// Added up before the failed targets are left out, as an action left out keeps only its own Cost.
+	FSearchInputs Inputs = MakeSearchInputs(State, SetTargets, Now, Simulation);
 	float CostLeft = 0.f;
 	for (const FEcoActionIndex Action : StepsLeft)
 	{
 		CostLeft += Inputs.Costs[Action];
 	}
+
+	// No plan is left for one that uses a target that failed recently.
+	Inputs = LeaveOutFailedTargets(State, MoveTemp(Inputs));
 
 	FEcoPlanRequest Request = MakeRequest(State, Inputs);
 	Request.Current = Facts;
