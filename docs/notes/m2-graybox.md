@@ -66,6 +66,18 @@ Label names each use (Drink, Eat, Rest). The debug view needs nothing new: it sh
 - M2.11.3 Thirty minutes: the long run (Question 5), and how the slow tests are run (Question 6).
 - M2.11.4 On screen: the same rabbit on a local map. To look at there: whether a failed goal may interrupt a Wander early (m2-plan-checks.md, Question 4); a creature spawned in the air, which reads `OffNavMesh` (open-questions.md); whether Sense Range (20 m) and the rabbit's rhythm look right; whether the short wait after a target fails looks like hesitation (decisions.md, 2026-12-24).
 
+## What was seen on screen (M2.11.4, 2026-12-24)
+
+Four local maps (tooling-unreal-mcp.md), in a separate copy of the project at 452841b, with a temporary log of each action's start.
+
+- **Rhythm** (`Rabbit`, the ground of the 30 minutes): it drinks every minute, eats every two and rests at four, for about 2.6 s each time. It stands still 63 % of the time, in pauses of 1 to 3 s, and walks at about 5.4 m/s, the Character's default speed. Nothing to change in the plugin.
+- **Sense Range** (`RabbitThirsty`, the only water 30 m away and the plant 60 m from it): it finds the water while it explores and goes to it from 20 m. After drinking it wanders off and does not know the water any more: its thirst reaches 1.00 with the water 47.8 m away. A longer range only moves that distance; what is missing is a memory (open-questions.md).
+- **Spawned in the air** (`RabbitsFalling`, eight thirsty rabbits from 1 to 30 m): only Explore fails, with `OffNavMesh`, every half second. Drink does not: in the air the agent cannot tell which water it can reach, so it has no target. Each one goes to the water within half a second of coming near the ground, some just before they land.
+- **After a target fails** (`RabbitBlockedPlant`, the nearest plant behind a wall the NavMesh does not know): no hesitation, but something else. In the half second Eat waits, Explore starts a Wander in a random direction, which then stops for the other plant; in two of four runs it walked against the same wall.
+- **A failed goal behind a Wander** (`RabbitsFalling`, four of the eight walks stopped once from outside): those four wander beside the water for 30 s, their thirst rising from 0.62 to 0.87, while the others drink within 3 s. Nothing in the graybox stops a walk by itself; a Blueprint that stops the movement, or gives the AI Controller another one, does.
+
+The last two need a choice (open-questions.md).
+
 ## Left out
 
 - Water and plants that run out and grow back, and how much a plant feeds: M5's resources.
