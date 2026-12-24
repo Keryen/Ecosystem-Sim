@@ -227,7 +227,7 @@ enum class EEcoGoalSkip : uint8
 	 */
 	NothingChanged,
 
-	/** It failed less than one re-score interval ago, with no other target or way known to be left. */
+	/** It failed less than one re-score interval ago and its wait was not lifted (FEcoGoalMemory::LiftRetryWait). */
 	WaitingToRetry,
 
 	/** It failed recently, so it may not interrupt the plan the agent is following. */

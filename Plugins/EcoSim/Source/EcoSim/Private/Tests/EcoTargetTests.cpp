@@ -2229,7 +2229,7 @@ bool FEcoTargetFailedTest_OtherFailuresHoldTheGoalBack::RunTest(const FString& P
 
 	TestEqual(TEXT("A failure not blamed on the target, with another in reach"), CountTries(60.f, false, 1), 1);
 	TestEqual(TEXT("A target forgotten at once, which would be chosen again"), CountTries(0.f, true, 1), 1);
-	TestEqual(TEXT("Targets forgotten before the next one fails: the second failure holds it back"), CountTries(0.3f, true, 1), 2);
+	TestEqual(TEXT("Targets forgotten before the next one fails: the second failure holds it back"), CountTries(0.15f, true, 1), 2);
 	TestEqual(TEXT("The same when each try takes long"), CountTries(4.f, true, 40), 2);
 	return true;
 }
@@ -2284,6 +2284,7 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 
 	RunTargetFrames(Rabbit, Targets, 0, 30);
 	TestTrue(TEXT("The cheaper way is tried once, then the other, however much it costs"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 1);
+	TestEqual(TEXT("At once, without the fallback between them"), Fallback.Starts, 0);
 	TestTrue(TEXT("It runs with its own target"), Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 1) == Pond);
 	TestTrue(TEXT("The goal has been failing since the first try"), Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) > 2.0);
 
