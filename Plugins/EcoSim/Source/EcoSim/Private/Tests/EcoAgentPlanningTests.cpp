@@ -574,7 +574,6 @@ bool FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily::RunTest(const FSt
 	return true;
 }
 
-#endif
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
@@ -603,11 +602,14 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansFollowThe
 
 bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Parameters)
 {
-	// Listed last step first and first step last, so one pass over the actions in either order is not enough.
+	// The last step comes first in the list and the first step second, so one pass over the actions,
+	// from either end, is not enough. Two steps use one target, as a walk and what is done there do.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_Thirsty, TAG_PlanningTest_Hydrated)));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_AtWater));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_AtWater, TAG_PlanningTest_Thirsty)));
+	FEcoAction AtTheWater = MakeStep(TAG_PlanningTest_AtWater, TAG_PlanningTest_Thirsty);
+	AtTheWater.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(AtTheWater));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_AtBurrow, TAG_PlanningTest_Asleep)));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_AtBurrow));
 	FEcoGoalDefinition Sleep;
@@ -626,7 +628,7 @@ bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Param
 	}
 
 	TestTrue(TEXT("Every step of the way to the goal, and no other"), Planning.GoalMeans[0].Actions == TArray<bool>{ true, true, true, false, false });
-	TestTrue(TEXT("With the only kinds they go to"), Planning.GoalMeans[0].TargetKinds == TArray<int32>{ Water });
+	TestTrue(TEXT("With the only kinds they use, once although two steps use them"), Planning.GoalMeans[0].TargetKinds == TArray<int32>{ Water });
 	TestTrue(TEXT("Another goal has its own steps"), Planning.GoalMeans[1].Actions == TArray<bool>{ false, false, false, true, true });
 	TestTrue(TEXT("And its own kinds"), Planning.GoalMeans[1].TargetKinds == TArray<int32>{ Burrow });
 	TestTrue(TEXT("A goal that requires nothing uses nothing"), !Planning.GoalMeans[2].Actions.Contains(true) && Planning.GoalMeans[2].TargetKinds.IsEmpty());
@@ -674,3 +676,4 @@ bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString
 	return true;
 }
 
+#endif
