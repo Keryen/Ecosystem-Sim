@@ -1,6 +1,6 @@
 # Programmer guide
 
-How to extend EcoSim when the editor is not enough. Simple behaviour changes can be made in Blueprint; anything deeper is C++. Designers use what you add from the same editor lists as the built-in pieces.
+How to extend EcoSim when the editor is not enough. For now a new action needs C++; simple ones in Blueprint are still to come. Designers use what you add from the same editor lists as the built-in pieces.
 
 ## Pages
 

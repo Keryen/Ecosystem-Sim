@@ -4,6 +4,7 @@ How to build creatures in the editor, without writing code. A creature has **nee
 
 ## Pages
 
+- [A first creature](first-creature.md): a rabbit that explores, drinks, eats and rests, with every setting it needs. Start here.
 - [Needs](needs.md): what a need is, how to add needs to a creature, and how to tune how fast they grow and how urgent they feel.
 - [Goals](goals.md): how a creature chooses what to do, how to set up its goals, and how to tune the choice.
 - [Actions](actions.md): facts, what an action needs and changes, starting facts and exclusive fact groups, the built-in actions (Wait, Wander, Move To Target, Relieve Need), when a running plan ends early, and how a creature chooses between two ways to one goal and changes to a cheaper one.

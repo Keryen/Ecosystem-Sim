@@ -7,7 +7,11 @@ A **target** is something a creature goes to and uses: a clover patch, a pond, a
 1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
 2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
 3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature then goes to the best of them it can reach, normally the nearest.
-4. **Check it.** Play, and select in the [debug view](../debugging/debug-view.md) a creature that needs this kind now, such as a thirsty one for water. Its Targets section names the target it chose. **not looked for** says nothing about your target, only that the creature has no use for one yet.
+4. **What it blocks.** A mesh with collision cuts a hole in the NavMesh around itself, so an actor whose pivot is inside its own mesh can be out of reach: with the default settings, a solid block 40 cm wide already is. What to do depends on its size:
+   - No part of the mesh is farther from the pivot than the creature's **Default Acceptance Radius** (50 cm by default): turn off **Can Ever Affect Navigation** on the mesh (an advanced property under Navigation). The creature then arrives beside it.
+   - Larger, and creatures can walk through it, such as tall grass: turn off its collision with creatures as well.
+   - Larger and solid, such as a tree: place small actors around it as targets, as for a pond.
+5. **Check it.** Play, and select in the [debug view](../debugging/debug-view.md) a creature that needs this kind now, such as a thirsty one for water. Its Targets section names the target it chose. **not looked for** says nothing about your target, only that the creature has no use for one yet.
 
 | Property | What it does | Default |
 |---|---|---|
@@ -54,6 +58,8 @@ For each different set of those kinds, it chooses the target:
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
 | **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature takes to try several targets. After this long without success, the goal is held back as after any failure (see [Goals](goals.md#how-a-creature-chooses)), even with targets left to try. 0 forgets a failed target at once. Read once, when the creature begins play. | 60 |
+
+**A creature knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty creature turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your creatures roam.
 
 **While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature looks for a goal's targets before it plans the goal.
 
@@ -115,6 +121,16 @@ For another Target Inertia, multiply. With 2 and 10 m left, a new target needs m
 
 ### Targets that failed
 
+A creature that cannot get to a target does one of two things, depending on whether the NavMesh shows what is in the way:
+
+| | The NavMesh does not reach the target | The NavMesh reaches it, but something blocks the way |
+|---|---|---|
+| **Such as** | A fenced field, an island | A crate that does not affect navigation, other creatures standing there |
+| **The creature** | Never sets off, and goes for another target or goal | Sets off, pushes for about 5 seconds, then the walk fails as **Stuck** |
+| **What waits** | Nothing: it can go there from the re-score after a way opens | The target is tried last for **Failed Target Seconds** (60 by default); with nothing else left to try, the goal is held back too, for **Discouragement Seconds** (30 by default) |
+
+The rest of this section is about the second.
+
 When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failed Target Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one, and takes any other way to its goal, even one that costs more. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
 
 - **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the creature goes for it at once. Once every one it can reach has failed, or it has gone on failing for **Failed Target Seconds**, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-a-creature-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
@@ -156,8 +172,8 @@ The reasons a locomotion gives, as the NavMesh locomotion does:
 
 | Reason | With | What it means |
 |---|---|---|
-| **NoPath** | NoneReachable | No path on the NavMesh connects the creature to the target: an island, a fenced field. |
-| **TargetOffNavMesh** | NoneReachable | The target's pivot lies where the NavMesh does not reach: more than about 50 cm beside it or 250 cm above or below it (the NavMesh's Default Query Extent), or on ground the creature's navigation filter forbids. Move the pivot onto walkable ground. |
+| **NoPath** | NoneReachable | No path on the NavMesh connects the creature to the target: an island, a fenced field, or a pivot inside a large solid mesh. |
+| **TargetOffNavMesh** | NoneReachable | The target's pivot lies where the NavMesh does not reach: more than about 50 cm beside it or 250 cm above or below it (the NavMesh's Default Query Extent), or on ground the creature's navigation filter forbids. Move the pivot onto walkable ground. If the ground there is walkable, the target's own mesh may have cut a hole in the NavMesh (see [Making an actor a target](#making-an-actor-a-target)). |
 | **OffNavMesh** | CannotTell | The creature stands where its NavMesh does not reach, such as in the air after spawning. It clears once the creature lands. |
 | **NoController**, **NoMovement**, **NoNavigation**, **NoNavMesh** | CannotTell | The creature's movement setup is incomplete; see [Why a move fails](movement.md#why-a-move-fails). |
 | **MissingReason** | NoneReachable or CannotTell | The locomotion gave no reason, which is a bug in it; the output log says so. A CannotTell without a reason is tried again only at the next re-score. |

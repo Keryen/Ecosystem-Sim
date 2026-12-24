@@ -10,7 +10,7 @@ The picker lists every struct deriving from `FEcoAction`, but never `FEcoAction`
 
 ## A first action
 
-Graze lowers a need while the creature eats, and succeeds once the need is low enough. The built-in **Relieve Need** already does this for designers; Graze is a smaller version to learn from:
+Graze lowers a need while the creature eats, and succeeds once the need is low enough. The built-in **Relieve Need** already does this for designers, and Graze is a smaller version to learn from. Write your own when the action must do more than lower one need at a steady speed: use its target up, take an amount that depends on it, trigger an effect or an animation, or lower several needs at once.
 
 ```cpp
 // MyAction_Graze.h
@@ -81,8 +81,8 @@ The creature's plan is a list of actions run in order. For each one:
 |---|---|
 | `Running()` | Ticked again next frame. |
 | `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame, if the rest of the plan can still be done; otherwise the plan ends there. So never leave anything for the next action to clean up. After the last one, the creature picks a goal again at once. |
-| `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. The failed goal is held back for a while, and the debug view shows the reason as the creature's last failure. |
-| `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last for its **Failed Target Seconds**, and the goal is held back only when no other target or way is left. For an action with no target it is the same as `Failed` (see [Working on a target](#working-on-a-target)). |
+| `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. The failed goal is held back for a while, 30 seconds by default (see [Goals that fail](../designer/goals.md#how-a-creature-chooses)), and the debug view shows the reason as the creature's last failure. If the plan had a target, the creature may set off for the same one again. |
+| `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last for its **Failed Target Seconds**, and the goal is held back only when no other target or way is left, or after failing for that long; until then the creature goes for the next one at once. For an action with no target it is the same as `Failed` (see [Working on a target](#working-on-a-target)). |
 
 A **reason** is a short name such as `NoPath` or `NeedMissing`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
 
@@ -212,7 +212,33 @@ An action that works on a target names its kinds in `TargetKinds`, a tag contain
 `Context.TargetHandle` is that target's handle, an `FEcoTargetHandle` (`Targets/EcoTargetList.h`), filled by EcoSim before every `Start`, `Tick` and `End`; a default handle for an action with no Target Kinds. It is the target the creature's plan holds, and it stays the same while your action runs, unless your action accepts new targets (see [Walking to the target](#walking-to-the-target)).
 
 ```cpp
-// Eats a whole plant in one bite. Includes EcoAgentState.h, EcoSimSubsystem.h, GameFramework/Actor.h and Locomotion/EcoMoveTypes.h.
+/** Eats a whole plant in one bite. */
+USTRUCT(meta = (DisplayName = "Eat Plant"))
+struct FMyAction_Eat : public FEcoAction
+{
+	GENERATED_BODY()
+
+	virtual bool NeedsTarget() const override { return true; }
+	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
+
+	/** The need eating lowers. */
+	UPROPERTY(EditAnywhere, Category = "Eat Plant", meta = (Categories = "Need"))
+	FGameplayTag Need;
+
+	/** How much of the need one plant removes, from 0 to 1. */
+	UPROPERTY(EditAnywhere, Category = "Eat Plant", meta = (ClampMin = "0", ClampMax = "1"))
+	float ReliefPerPlant = 0.5f;
+
+	/** The action succeeds once the need is at or below this value. */
+	UPROPERTY(EditAnywhere, Category = "Eat Plant", meta = (ClampMin = "0", ClampMax = "1"))
+	float DoneAt = 0.f;
+};
+```
+
+A designer links it to a walk as any action done at a target, by its **Target Kinds**, **Preconditions True** and **Effects True** (see [Walking to a target, then using it](../designer/actions.md#walking-to-a-target-then-using-it)).
+
+```cpp
+// Includes EcoAgentState.h, EcoSimSubsystem.h, GameFramework/Actor.h and Locomotion/EcoMoveTypes.h.
 FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float DeltaSeconds) const
 {
 	const FEcoTarget* const Food = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;

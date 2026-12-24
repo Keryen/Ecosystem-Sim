@@ -113,7 +113,7 @@ To let a creature choose between two kinds of food by cost, give each kind its o
 | Go To Clover (Move To Target) | 1, plus distance | `Target.Plant.Clover` | `Fact.Location.Clover` |
 | Eat Clover | 1 | `Target.Plant.Clover` | `Fact.Location.Clover` |
 | Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` | `Fact.Location.Grass` |
-| Eat Grass, less nourishing | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
+| Eat Grass, the second choice | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
 
 Both eating actions are a [Relieve Need](#relieve-need) for `Need.Hunger`. While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
 
@@ -153,11 +153,11 @@ The other way round, with Eat Grass at 2, a creature walking to grass changes to
 - **A target that failed recently** is the exception: a creature on its way to one leaves it for any way that uses none, whatever it costs.
 - **It is not a failure.** The goal is not held back.
 
-The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough.
+The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough. Cost changes only the choice, not what the food does: to make one fill the creature less, raise the **Done At** of its [Relieve Need](#relieve-need).
 
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try or the creature has kept failing for that long (see [Targets that failed](targets.md#targets-that-failed)).
 
 A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
 
@@ -170,16 +170,23 @@ Relieve Need brings one of the creature's needs down at a steady speed, then suc
 | Property | What it does | Default |
 |---|---|---|
 | **Need** | The need it lowers, one of the creature's own **Needs**. | None |
-| **Seconds To Relieve** | Seconds of simulation time to bring the need from 1 (desperate) to 0 (satisfied). A need that starts at 0.5 takes half of it. The smallest value is 0.1. | 5 |
+| **Seconds To Relieve** | Seconds of simulation time to bring the need from 1 (desperate) to 0 (satisfied). The smallest value is 0.1. | 5 |
 | **Done At** | The need's value at which the action succeeds, from 0 (satisfied) to 1 (desperate). | 0 |
+
+The action lasts **Seconds To Relieve** times what it takes off the need: the need's value as it starts, minus **Done At**. With the defaults, a creature that begins to drink at 0.6 takes 3 seconds; with Done At at 0.2, 2 seconds. The need goes on growing during the walk there.
 
 To make a creature drink, eat or rest:
 
 1. List the need's **Satisfied Fact**, such as `Fact.Hydrated`, in **Effects True**, and keep **Done At** clearly below the need's **Satisfied Threshold**. Above it the action counts as failed; at it or just below, the creature repeats the action almost at once (see [Action properties](#action-properties)).
-2. For something done at a place, give it the **Target Kinds** of the walk that goes there, and the walk's **Arrival Fact** in **Preconditions True** (see [Walking to a target, then using it](#walking-to-a-target-then-using-it)). For something done anywhere, such as resting, leave both empty.
+2. For something done at a place, give it the **Target Kinds** of the walk that goes there, and the walk's **Arrival Fact** in **Preconditions True** (see [Walking to a target, then using it](#walking-to-a-target-then-using-it)). Without that precondition the creature skips the walk and drinks from wherever it stands, with no message. For something done anywhere, such as resting, leave both empty.
+
+[A first creature](first-creature.md) shows a drink, a meal and a rest with every setting.
+
+About Relieve Need:
 
 - **The need does not grow while the action runs.** It grows again at its own speed when the action ends.
-- **What was relieved stays.** A creature interrupted halfway through a drink keeps what it drank, but its satisfied fact stays false, so it comes back to finish.
+- **What was relieved stays.** A creature interrupted halfway through a drink keeps what it drank, but its satisfied fact stays false, so it comes back to finish once that goal scores highest again (see [Coming back to a need](needs.md#coming-back-to-a-need)).
+- **Nothing shows it.** The action plays no animation and gives the creature no effect or tag, so a creature that drinks just stands still; the debug view names the action. For more, a programmer writes an action (see [C++ actions](../programmer/cpp-actions.md)).
 - **The target is not used up.** Any number of creatures can drink from one pond for ever.
 - **It only fails when it is set up wrong**: as **NeedMissing** when Need is empty or is not one of the creature's needs, which the log also reports, and as **NeedNotRelieved** when Done At is above the need's Satisfied Threshold. If its target disappears, the plan ends without a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 

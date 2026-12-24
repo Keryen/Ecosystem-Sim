@@ -1,0 +1,76 @@
+# A first creature
+
+A rabbit that explores, drinks, eats and rests on its own, with every setting it needs. Build it once as it is here, then change one thing at a time; each part links to the page that explains it. A property not named here keeps its default.
+
+## 1. Tags
+
+In **Project Settings > Gameplay Tags**, add:
+
+- `Need.Thirst`, `Need.Hunger`, `Need.Fatigue`
+- `Goal.Drink`, `Goal.Eat`, `Goal.Rest`, `Goal.Explore`
+- `Fact.Hydrated`, `Fact.Fed`, `Fact.Rested`, `Fact.Explored`, `Fact.Location.Water`, `Fact.Location.Food`
+- `Target.Water`, `Target.Plant`
+
+## 2. The level
+
+1. Place a **Nav Mesh Bounds Volume** over flat ground, and press **P** to check that the ground turns green (see [Making a creature move](movement.md#setting-up-a-creature)).
+2. Around the place where the rabbit will start, about 10 m from it, place four **Target Point** actors on the ground. Give each an **Eco Target** component, two with the **Kind** `Target.Water` and two with `Target.Plant`. Real plants and ponds come later: their collision needs some care (see [Making an actor a target](targets.md#making-an-actor-a-target)).
+
+## 3. The Blueprint
+
+1. Create a Blueprint based on **Character**, and give it a mesh so you can see it.
+2. Set **Auto Possess AI** to **Placed in World or Spawned**.
+3. Add two components: **Eco Agent** and **Eco Nav Mesh Locomotion**.
+
+## 4. The Eco Agent's settings
+
+**Needs** (see [Needs](needs.md)):
+
+| Tag | Seconds To Desperate | Starting Value | Satisfied Fact |
+|---|---|---|---|
+| `Need.Thirst` | 120 | 0.4 | `Fact.Hydrated` |
+| `Need.Hunger` | 240 | 0.4 | `Fact.Fed` |
+| `Need.Fatigue` | 480 | 0.4 | `Fact.Rested` |
+
+**Goals** (see [Goals](goals.md)):
+
+| Tag | Required Facts | Need | Weight |
+|---|---|---|---|
+| `Goal.Drink` | `Fact.Hydrated` | `Need.Thirst` | 10 |
+| `Goal.Eat` | `Fact.Fed` | `Need.Hunger` | 10 |
+| `Goal.Rest` | `Fact.Rested` | `Need.Fatigue` | 1 |
+| `Goal.Explore` | `Fact.Explored` | None | 0.2 |
+
+**Actions** (see [Actions](actions.md)):
+
+| Label | Type | Need | Target Kinds | Arrival Fact | Preconditions True | Effects True |
+|---|---|---|---|---|---|---|
+| Wander | Wander | | | | | `Fact.Explored` |
+| Go To Water | Move To Target | | `Target.Water` | `Fact.Location.Water` | | |
+| Drink | Relieve Need | `Need.Thirst` | `Target.Water` | | `Fact.Location.Water` | `Fact.Hydrated` |
+| Go To Food | Move To Target | | `Target.Plant` | `Fact.Location.Food` | | |
+| Eat | Relieve Need | `Need.Hunger` | `Target.Plant` | | `Fact.Location.Food` | `Fact.Fed` |
+| Rest | Relieve Need | `Need.Fatigue` | | | | `Fact.Rested` |
+
+**Exclusive Fact Groups**: `Fact.Location`.
+
+Most mistakes are a tag that differs between two places that must match. No message reports these:
+
+- A need's **Satisfied Fact** is the fact its goal has in **Required Facts**, and the one its Relieve Need has in **Effects True**.
+- A walk's **Arrival Fact** is in the **Preconditions True** of the action done there, and both name the same **Target Kinds**.
+- The **Kind** of the actors in the level is one of those kinds, or sits under one.
+
+## 5. Play
+
+The Starting Values are high so that you see everything within a minute:
+
+| After about | The rabbit |
+|---|---|
+| 0 seconds | Explores: walks to a point, waits a moment, walks on. |
+| 12 seconds | Goes to the water and drinks. |
+| 24 seconds | Goes to a plant and eats. |
+| 48 seconds | Rests where it stands. |
+
+Drinking, eating and resting each take about 2.5 seconds. The rabbit only stands still meanwhile, as [Relieve Need](actions.md#relieve-need) plays no animation. Afterwards it drinks about once a minute, eats every two and rests every four. Once it works, lower the Starting Values.
+
+If something doesn't happen, select the rabbit in the [debug view](../debugging/debug-view.md) and look for what you see under [Reading it](../debugging/debug-view.md#reading-it).
