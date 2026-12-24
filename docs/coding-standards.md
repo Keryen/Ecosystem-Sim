@@ -1,13 +1,15 @@
 # Coding standards
 
-Base: Epic's C++ coding standard for the engine version in use (5.8). The rules below are written in my own words; studio-specific process (Perforce shelves, Swarm reviews) does not apply here.
+Base: Epic's C++ coding standard for the engine version in use (5.9). The rules below are written in my own words; studio-specific process (Perforce shelves, Swarm reviews) does not apply here.
 
 ## C++
 - A function does only what its name says. Keep public interfaces small.
 - Prefer clear names over comments.
 - Prefer a longer function body to many small functions: extract a function only when several places call it or it needs a test of its own, not to give a few lines a name; a short comment over the block does that.
 - Keep comments short: one line where possible, only what the code can't say. Long comments go unread. Related plain fields (not UPROPERTY) may share one comment above the group.
+- Comment lines are at most 120 columns, a tab counting as 4. A longer comment breaks at a sentence or clause boundary into lines of similar length, never leaving one or two words alone on the last line; a one-line `/** */` that doesn't fit becomes a block. Code lines have no limit.
 - A module's comments describe only that module. No mentions of other modules, the sample content (rabbits, species, the debugger) or milestones, even as examples; the coupling should not exist even conceptually. Tests may use sample-like fixtures.
+- Comments, tooltips, warnings and errors state the rule, never a specific example of it (Enrique): no sample tags, reasons, values or situations, no "such as" or "for example". In comments they are filler that does not help understand the code; in warnings and errors they can mislead. Examples belong in the guides. Test descriptions may describe their own scenario.
 - `const` for every value that doesn't change: locals, parameters, pointers whose target doesn't change. Make methods const when possible; prefer static when a function uses no members and never will. Exception: no const member variables (they block move construction).
 - Use immediately invoked lambdas to keep complex initialisation const.
 - Name complex conditions with const bools instead of nesting them in one expression. Avoid long call chains; store intermediate results.
@@ -35,6 +37,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Asset validation reports problems without crashing the editor (no `check` on user-editable data in editor code).
 - No hardcoded paths, no `ConstructorHelpers` outside editor-only code.
 - No "Engine" in our function or type names: name what it builds or does after the type involved (`MakeAIMoveRequest`, not `MakeEngineRequest`).
+- Variable names keep the word that says what the value is: don't cut `Id`, `Handle` or `Component` when the short name could mean the thing itself (`MoveId`, `MoveEffectHandle`, `TargetHandle`). Well-known acronyms are fine (`ASC` for the Ability System Component).
 - Never construct `FName` from strings at runtime; use `static const FName` (and native gameplay tags).
 - Floats are treated as valid numbers: no NaN checks. A NaN comes only from a bug upstream (0/0, normalising a zero vector), and is fixed there.
 - `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
@@ -49,7 +52,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.8). The rules 
 - Mistakes in designer data log a warning without an ensure.
 
 ## Tests
-- Write the test first and see it fail for the right reason. Check it with hand mutations, noted in the commit.
+- Write the test first and see it fail for the right reason. For a risky change (CLAUDE.md, Testing), check it with hand mutations, noted in the commit.
 - Declare tests with `IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST` and the module's `FTestBase` (`EcoSimTests::FTestBase`, `EcoPlannerTests::FTestBase`): an unexpected warning fails the test, so a warning that fires when it shouldn't, or too often, is caught. An engine warning that is normal in a test world is expected, with a comment saying why. Any warning logged while a test runs counts against it, from any system or thread, including one in the frame after `RunTest` returns; when a test fails on a warning, read its category in the log before blaming the test.
 - Check warnings with `AddExpectedMessagePlain`; its count is exact. Swallow ensures with `FEnsureScope` and never count them: they fire once per session, so a second run in the same editor would fail.
 - After a mutation, restore the file and touch it, or the build skips it as unchanged.

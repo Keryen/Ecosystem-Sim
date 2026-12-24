@@ -5,6 +5,7 @@
 #if WITH_TESTS
 
 #include "Containers/Array.h"
+#include "Containers/Map.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Locomotion/EcoMoveTracker.h"
 #include "UObject/Object.h"
@@ -25,6 +26,15 @@ public:
 		Requests.Add(Request);
 		const FEcoMoveId Id = Tracker.Begin();
 		Moves.Add(Id);
+		if (!Refusal.IsNone())
+		{
+			Tracker.Fail(Id, Refusal);
+		}
+		else if (bArrivesAtOnce)
+		{
+			Tracker.Arrive(Id);
+		}
+
 		return Id;
 	}
 
@@ -58,7 +68,21 @@ public:
 		return Next;
 	}
 
-	/** Ends the move with this id as arrived, as a real locomotion does when the creature gets there. */
+	/** Records Point and gives the answer the test set for it in ReachAnswers; Reachable for any other point. */
+	virtual FEcoReachTest CanReach(const FVector& Point) override
+	{
+		ReachQueries.Add(Point);
+		const FEcoReachTest* const Answer = ReachAnswers.Find(Point);
+		return Answer ? *Answer : FEcoReachTest{ .Result = EEcoReach::Reachable };
+	}
+
+	/** Whether Point is within ArrivalDistance of Location, which only the test changes: no move of this one does. */
+	virtual bool IsAt(const FVector& Point) const override
+	{
+		return Location.IsSet() && FVector::Dist(*Location, Point) <= ArrivalDistance;
+	}
+
+	/** Ends the move with this id as arrived, as a real locomotion does when the agent gets there. */
 	void Arrive(const FEcoMoveId Id)
 	{
 		Tracker.Arrive(Id);
@@ -73,6 +97,12 @@ public:
 	/** Every order received, oldest first. */
 	TArray<FEcoMoveRequest> Requests;
 
+	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
+	FName Refusal;
+
+	/** True to end every accepted order as arrived as soon as it is given, as when the agent is already there. */
+	bool bArrivesAtOnce = false;
+
 	/** The id each order received, in the same order as Requests. */
 	TArray<FEcoMoveId> Moves;
 
@@ -84,6 +114,18 @@ public:
 
 	/** Every radius the point query was asked with, oldest first. */
 	TArray<float> PointRadii;
+
+	/** Where the agent stands, for IsAt; unset is at no point. Tests set the state's own Location with it. */
+	TOptional<FVector> Location;
+
+	/** How close to a point counts as being there, in centimetres. */
+	double ArrivalDistance = 50.0;
+
+	/** The reach test's answer for each point the test sets; points not here are reachable. */
+	TMap<FVector, FEcoReachTest> ReachAnswers;
+
+	/** Every point the reach test was asked about, oldest first. */
+	TArray<FVector> ReachQueries;
 
 private:
 	/** The id rules every locomotion shares. */

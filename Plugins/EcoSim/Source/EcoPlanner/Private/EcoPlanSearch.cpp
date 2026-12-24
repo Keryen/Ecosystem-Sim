@@ -26,7 +26,10 @@ namespace
 		}
 	};
 
-	/** True when every id fits in a world state, 0 to MaxFacts - 1. Anything else, such as INDEX_NONE for a fact past the limit, is an unknown fact and can never become true. */
+	/**
+	 * True when every id fits in a world state, 0 to MaxFacts - 1. Anything else, such as INDEX_NONE for a fact past the
+	 * limit, is an unknown fact and can never become true.
+	 */
 	bool AreAllWithinFactLimit(const TConstArrayView<FEcoFactId> Facts)
 	{
 		return !Facts.ContainsByPredicate([](const FEcoFactId Fact) { return Fact < 0 || Fact >= FEcoFactRegistry::MaxFacts; });
@@ -52,8 +55,8 @@ namespace
 	};
 
 	/**
-	 * Lowest possible cost of the facts still wrong now: each part counts the facts one kind of change must fix, times the
-	 * cheapest cost per fact of that change. Neither part overestimates, so neither does the larger.
+	 * Lowest possible cost of the facts still wrong now: each part counts the facts one kind of change must fix,
+	 * times the cheapest cost per fact of that change. Neither part overestimates, so neither does the larger.
 	 */
 	float Heuristic(const uint64 NeededTrue, const uint64 NeededFalse, const uint64 Current, const FCostPerFact& CostPerFact)
 	{
@@ -80,7 +83,10 @@ namespace
 		return MakesANeededFactRight(Masks, NeededTrue, NeededFalse) && !MakesANeededFactWrong(Masks, NeededTrue, NeededFalse);
 	}
 
-	/** Facts needed true before the action, so that NeededTrue holds after it. Facts true now stay needed: an earlier action could still make them false. */
+	/**
+	 * Facts needed true before the action, so that NeededTrue holds after it.
+	 * Facts true now stay needed: an earlier action could still make them false.
+	 */
 	uint64 RegressNeededTrue(const FEcoPlanActionMasks& Masks, const uint64 NeededTrue)
 	{
 		return (NeededTrue & ~Masks.EffectsTrue) | Masks.PreconditionsTrue;
@@ -92,13 +98,51 @@ namespace
 		return (NeededFalse & ~Masks.EffectsFalse) | Masks.PreconditionsFalse;
 	}
 
-	/** True when at least one action is relevant and would give a child needing no fact both true and false. */
-	bool AnyActionGivesAChild(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const uint64 NeededTrue, const uint64 NeededFalse)
+	/**
+	 * True when at least one action is relevant and would give a child that needs
+	 * no fact both true and false, in a state no node has reached yet.
+	 */
+	bool AnyActionReachesANewState(const TConstArrayView<FEcoPlanActionMasks> ActionMasks, const TMap<FEcoStateKey, int32>& LastNodeByState, const uint64 NeededTrue, const uint64 NeededFalse)
 	{
-		return ActionMasks.ContainsByPredicate([NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
+		return ActionMasks.ContainsByPredicate([&LastNodeByState, NeededTrue, NeededFalse](const FEcoPlanActionMasks& Masks)
 		{
-			return IsRelevant(Masks, NeededTrue, NeededFalse) && (RegressNeededTrue(Masks, NeededTrue) & RegressNeededFalse(Masks, NeededFalse)) == 0;
+			if (!IsRelevant(Masks, NeededTrue, NeededFalse))
+			{
+				return false;
+			}
+
+			const FEcoStateKey ChildKey{ RegressNeededTrue(Masks, NeededTrue), RegressNeededFalse(Masks, NeededFalse) };
+			return (ChildKey.NeededTrue & ChildKey.NeededFalse) == 0 && !LastNodeByState.Contains(ChildKey);
 		});
+	}
+
+	/**
+	 * True when a node of the chain starting at LastNode already reached its state with
+	 * at most Depth actions costing at most G, so a new path to that state cannot lead to a better plan.
+	 */
+	bool IsDominated(const TConstArrayView<FEcoSearchNode> Nodes, const int32 LastNode, const int32 Depth, const float G)
+	{
+		for (int32 Index = LastNode; Index != INDEX_NONE; Index = Nodes[Index].PreviousForState)
+		{
+			if (Nodes[Index].Depth <= Depth && Nodes[Index].G <= G)
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Flags every node of the chain starting at LastNode that needed at least Depth actions costing at least G:
+	 * a new path to their state is as short and as cheap, so they need no expansion.
+	 */
+	void FlagDominated(const TArrayView<FEcoSearchNode> Nodes, const int32 LastNode, const int32 Depth, const float G)
+	{
+		for (int32 Index = LastNode; Index != INDEX_NONE; Index = Nodes[Index].PreviousForState)
+		{
+			Nodes[Index].bIsDominated |= Nodes[Index].Depth >= Depth && Nodes[Index].G >= G;
+		}
 	}
 
 	/** Parent links from the found node to the root. The search runs backwards, so this is already execution order. */
@@ -142,11 +186,11 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	TArray<FEcoPlanActionMasks>& ActionMasks = Scratch.ActionMasks;
 	TArray<FEcoSearchNode>& Nodes = Scratch.Nodes;
 	TArray<FEcoOpenEntry>& Open = Scratch.Open;
-	TMap<FEcoStateKey, float>& BestCostByState = Scratch.BestCostByState;
+	TMap<FEcoStateKey, int32>& LastNodeByState = Scratch.LastNodeByState;
 	ActionMasks.Reset();
 	Nodes.Reset();
 	Open.Reset();
-	BestCostByState.Reset();
+	LastNodeByState.Reset();
 
 	FEcoPlanResult Result;
 
@@ -177,34 +221,56 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	ActionMasks.Reserve(Request.Actions.Num());
 	Nodes.Reserve(Budget.MaxNodes);
 	Open.Reserve(Budget.MaxNodes);
-	BestCostByState.Reserve(Budget.MaxNodes);
+	LastNodeByState.Reserve(Budget.MaxNodes);
 
-	// An unusable action gets no effects, true or false, so the search never applies it. An unknown fact needed false is always false.
-	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
-	for (const FEcoPlanAction& Action : Request.Actions)
+	const bool bHasLeftOutFlags = Request.LeftOutActions.Num() == Request.Actions.Num();
+	if (!Request.LeftOutActions.IsEmpty() && !bHasLeftOutFlags)
 	{
-		const bool bHasValidCost = Action.Cost > 0.f;
-		if (!bHasValidCost)
+		const FString Message = FString::Printf(TEXT("EcoPlanner: %d left-out flags for %d actions, so none is left out."), Request.LeftOutActions.Num(), Request.Actions.Num());
+		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
+
+	const bool bHasCosts = Request.Costs.Num() == Request.Actions.Num();
+	if (!Request.Costs.IsEmpty() && !bHasCosts)
+	{
+		const FString Message = FString::Printf(TEXT("EcoPlanner: %d costs for %d actions, so each action's own cost is used."), Request.Costs.Num(), Request.Actions.Num());
+		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
+		ensureMsgf(false, TEXT("%s"), *Message);
+	}
+
+	// An unusable action gets no effects, true or false, so the search never applies it and the heuristic ignores it.
+	// An unknown fact needed false is always false.
+	FCostPerFact CostPerFact{ TNumericLimits<float>::Max(), TNumericLimits<float>::Max() };
+	for (int32 Index = 0; Index < Request.Actions.Num(); ++Index)
+	{
+		const FEcoPlanAction& Action = Request.Actions[Index];
+		// The request's cost when it gives one per action, otherwise the action's own.
+		const float Cost = bHasCosts ? Request.Costs[Index] : Action.Cost;
+		const bool bHasValidCost = Cost > 0.f;
+		const bool bIsLeftOut = bHasLeftOutFlags && Request.LeftOutActions[Index];
+		if (!bHasValidCost && !bIsLeftOut)
 		{
-			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s has a cost of 0 or less and is never used."), *Action.DebugName.ToString());
+			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s costs %g (%s), so this search never uses it; a cost must be above 0."),
+				*Action.DebugName.ToString(), Cost, Cost != Action.Cost ? TEXT("from the request") : TEXT("its own cost"));
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}
-		const bool bIsUsable = bHasValidCost && AreAllWithinFactLimit(Action.PreconditionsTrue);
+		const bool bIsUsable = bHasValidCost && AreAllWithinFactLimit(Action.PreconditionsTrue) && !bIsLeftOut;
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;
-		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse });
+		ActionMasks.Add({ MakeMask(Action.PreconditionsTrue), MakeMask(Action.PreconditionsFalse), EffectsTrue, EffectsFalse, Cost });
 
 		const int32 NumEffectsTrue = FMath::CountBits64(EffectsTrue);
 		if (NumEffectsTrue > 0)
 		{
-			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Action.Cost / NumEffectsTrue);
+			CostPerFact.MakeTrue = FMath::Min(CostPerFact.MakeTrue, Cost / NumEffectsTrue);
 		}
 
 		const int32 NumEffectsFalse = FMath::CountBits64(EffectsFalse);
 		if (NumEffectsFalse > 0)
 		{
-			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Action.Cost / NumEffectsFalse);
+			CostPerFact.MakeFalse = FMath::Min(CostPerFact.MakeFalse, Cost / NumEffectsFalse);
 		}
 	}
 
@@ -220,7 +286,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	}
 
 	Nodes.Add({ RootNeededTrue, 0, INDEX_NONE, INDEX_NONE, 0.f, 0 });
-	BestCostByState.Add({ RootNeededTrue, 0, 0 }, 0.f);
+	LastNodeByState.Add({ RootNeededTrue, 0 }, 0);
 	Open.HeapPush({ Heuristic(RootNeededTrue, 0, Current, CostPerFact), 0, 0 }, FOpenEntryLess());
 
 	bool bDepthCut = false;
@@ -230,8 +296,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		Open.HeapPop(Entry, FOpenEntryLess(), EAllowShrinking::No);
 		const FEcoSearchNode Node = Nodes[Entry.NodeIndex]; // Copy: adding children may reallocate Nodes.
 
-		const bool bIsStale = Node.G > BestCostByState.FindChecked({ Node.NeededTrue, Node.NeededFalse, Node.Depth });
-		if (bIsStale)
+		if (Node.bIsDominated)
 		{
 			continue;
 		}
@@ -248,18 +313,19 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 		if (Result.NodesExpanded >= Budget.MaxNodes)
 		{
-			Result.Status = EEcoPlanSearchStatus::BudgetExhausted;
+			Result.Status = EEcoPlanSearchStatus::NodeLimit;
 			return Result;
 		}
 
 		++Result.NodesExpanded;
 		Record(OutTrace, EEcoTraceEvent::Expanded, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
 
-		// At MaxDepth, children are cut; it only counts as a cut if some action would have given a child.
+		// At MaxDepth, children are cut. It counts as a cut only if a child's state is new:
+		// one already reached has a node of its own, whose children are added or cut there.
 		const int32 ChildDepth = Node.Depth + 1;
 		if (ChildDepth > Budget.MaxDepth)
 		{
-			if (AnyActionGivesAChild(ActionMasks, Node.NeededTrue, Node.NeededFalse))
+			if (AnyActionReachesANewState(ActionMasks, LastNodeByState, Node.NeededTrue, Node.NeededFalse))
 			{
 				bDepthCut = true;
 				Record(OutTrace, EEcoTraceEvent::DepthCut, Node.Action, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
@@ -284,7 +350,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 
 			const uint64 ChildNeededTrue = RegressNeededTrue(Masks, Node.NeededTrue);
 			const uint64 ChildNeededFalse = RegressNeededFalse(Masks, Node.NeededFalse);
-			const float ChildG = Node.G + Request.Actions[ActionIndex].Cost;
+			const float ChildG = Node.G + Masks.Cost;
 			const bool bIsContradictory = (ChildNeededTrue & ChildNeededFalse) != 0;
 			if (bIsContradictory)
 			{
@@ -292,12 +358,13 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse, ChildDepth };
-			const float* const BestCost = BestCostByState.Find(ChildKey);
-			const bool bIsImprovement = BestCost == nullptr || ChildG < *BestCost;
-			if (!bIsImprovement)
+			// Both count: a cheaper path with more actions must not hide one that fits MaxDepth.
+			const FEcoStateKey ChildKey{ ChildNeededTrue, ChildNeededFalse };
+			const int32* const FoundNode = LastNodeByState.Find(ChildKey);
+			const int32 LastNode = FoundNode ? *FoundNode : INDEX_NONE;
+			if (IsDominated(Nodes, LastNode, ChildDepth, ChildG))
 			{
-				Record(OutTrace, EEcoTraceEvent::SkippedNotCheaper, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
+				Record(OutTrace, EEcoTraceEvent::SkippedDominated, ActionIndex, ChildNeededTrue, ChildNeededFalse, ChildDepth, ChildG);
 				continue;
 			}
 
@@ -310,13 +377,14 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			BestCostByState.Add(ChildKey, ChildG);
-			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth });
+			FlagDominated(Nodes, LastNode, ChildDepth, ChildG);
+			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth, LastNode });
+			LastNodeByState.Add(ChildKey, ChildIndex);
 			Open.HeapPush({ ChildG + Heuristic(ChildNeededTrue, ChildNeededFalse, Current, CostPerFact), ChildDepth, ChildIndex }, FOpenEntryLess());
 		}
 	}
 
 	// A depth cut means a deeper plan might exist.
-	Result.Status = bDepthCut ? EEcoPlanSearchStatus::BudgetExhausted : EEcoPlanSearchStatus::NoPlan;
+	Result.Status = bDepthCut ? EEcoPlanSearchStatus::DepthLimit : EEcoPlanSearchStatus::NoPlan;
 	return Result;
 }

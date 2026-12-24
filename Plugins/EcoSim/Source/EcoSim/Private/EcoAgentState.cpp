@@ -3,11 +3,15 @@
 #include "EcoAgentState.h"
 #include "Containers/UnrealString.h"
 #include "EcoSimLog.h"
+#include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "Templates/Casts.h"
 #include "UObject/UObjectGlobals.h"
 
 void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// A need's urgency curve may point to a curve asset (its ExternalCurve); goals and settings hold only tags and numbers.
+	// A need's urgency curve may point to a curve asset (its ExternalCurve);
+	// goals and settings hold only tags and numbers.
 	for (FEcoNeedDefinition& Need : Needs)
 	{
 		Collector.AddPropertyReferencesWithStructARO(FEcoNeedDefinition::StaticStruct(), &Need);
@@ -62,4 +66,39 @@ bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 	}
 
 	return bAnyTurnedFalse;
+}
+
+void FEcoAgentState::UpdateArrivalFacts()
+{
+	for (const FEcoArrivalFact& Arrival : Planning.ArrivalFacts)
+	{
+		const bool bIsThere = TargetSelections.IsValidIndex(Arrival.TargetKinds) && TargetSelections[Arrival.TargetKinds].bIsAtTarget;
+		Planning.Facts.Set(Arrival.Fact, bIsThere);
+	}
+}
+
+void FEcoAgentState::UpdateLocation()
+{
+	if (const AActor* const ShownBy = Actor.Get())
+	{
+		const APawn* const Pawn = Cast<APawn>(ShownBy);
+		Location = Pawn ? Pawn->GetNavAgentLocation() : ShownBy->GetActorLocation();
+	}
+}
+
+void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const FEcoActionIndex Action, const FName Reason, const double Now)
+{
+	FailedTargets.RemoveAll([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
+	FailedTargets.Add({ .TargetHandle = TargetHandle, .Action = Action, .Reason = Reason, .Time = Now });
+}
+
+void FEcoAgentState::ForgetOldFailedTargets(const double Now)
+{
+	const double Seconds = Definitions.FailedTargetSeconds;
+	FailedTargets.RemoveAll([Now, Seconds](const FEcoFailedTarget& Failed) { return Now - Failed.Time >= Seconds; });
+}
+
+bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const
+{
+	return FailedTargets.ContainsByPredicate([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
 }

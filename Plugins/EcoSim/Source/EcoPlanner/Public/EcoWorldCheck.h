@@ -6,7 +6,7 @@
 
 /**
  * A question to the running world, asked on demand for actions flagged bHasWorldCheck before the search uses them.
- * Lets the caller reject an action for reasons facts cannot express, such as no path to a target.
+ * Lets the caller reject an action for reasons facts cannot express.
  */
 class ECOPLANNER_API IEcoWorldCheck
 {

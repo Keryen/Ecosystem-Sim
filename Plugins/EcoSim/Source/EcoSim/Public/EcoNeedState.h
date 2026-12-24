@@ -5,7 +5,7 @@
 #include "Misc/Optional.h"
 
 /**
- * One creature's need: a deficit from 0 (satisfied) to 1 (desperate) that changes at a constant rate.
+ * One agent's need: a deficit from 0 (satisfied) to 1 (desperate) that changes at a constant rate.
  * Stores the value at its last change and computes the value when read, so it needs no tick.
  * Times are simulation time in seconds (UEcoSimSubsystem::GetTimeSeconds) and must not go back before the last change.
  */
@@ -17,7 +17,10 @@ struct ECOSIM_API FEcoNeedState
 	/** The deficit at Now: the stored value moved by the rate since the last change, clamped to 0-1. */
 	float GetValue(const double Now) const;
 
-	/** Lowers the deficit by Amount at Now (a negative Amount raises it); the result stays in 0-1 and the rate is unchanged. */
+	/**
+	 * Lowers the deficit by Amount at Now (a negative Amount raises it);
+	 * the result stays in 0-1 and the rate is unchanged.
+	 */
 	void Reduce(const float Amount, const double Now);
 
 	/** Changes the rate from Now on; the value at Now is unchanged. */

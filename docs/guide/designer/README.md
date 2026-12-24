@@ -6,8 +6,9 @@ How to build creatures in the editor, without writing code. A creature has **nee
 
 - [Needs](needs.md): what a need is, how to add needs to a creature, and how to tune how fast they grow and how urgent they feel.
 - [Goals](goals.md): how a creature chooses what to do, how to set up its goals, and how to tune the choice.
-- [Actions](actions.md): facts, what an action needs and changes, starting facts and exclusive fact groups, and the built-in actions (Wait, Wander).
-- [Making a creature move](movement.md): setting up a creature to walk on the NavMesh, arriving at actors, gaits for animation, and why a move fails.
+- [Actions](actions.md): facts, what an action needs and changes, starting facts and exclusive fact groups, and the built-in actions (Wait, Wander, Move To Target).
+- [Making a creature move](movement.md): setting up a creature to walk on the NavMesh, arriving at actors, telling its animation when it walks, and why a move fails.
+- [Targets](targets.md): making an actor something creatures go to and use, which actions need a target, how a creature chooses one, when it changes to a better one or gives up on one that failed, what happens when it disappears, and why none is chosen.
 
 ## Still to come
 

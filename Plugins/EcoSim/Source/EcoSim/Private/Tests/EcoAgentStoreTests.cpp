@@ -1,5 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
+#include "AbilitySystemComponent.h"
 #include "Curves/CurveFloat.h"
 #include "EcoAgentStore.h"
 #include "EcoFakeLocomotion.h"
@@ -313,7 +314,7 @@ bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FSt
 		++Visits;
 		if (&State == Store.Find(First))
 		{
-			// Born while the first creature updates; the free slot after it must not be reused this tick.
+			// Born while the first agent updates; the free slot after it must not be reused this tick.
 			Store.Add({}, 0.0);
 		}
 	});
@@ -361,7 +362,8 @@ bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Pa
 	bool bStrangerRemoved = true;
 	Store.ForEach([&](FEcoAgentState&)
 	{
-		// A handle the store never gave out, with the egg's slot but another generation, as one from another world's store could be.
+		// A handle the store never gave out, with the egg's slot but another generation,
+		// as one from another world's store could be.
 		Egg = Store.Add({}, 0.0);
 		bStrangerRemoved = Store.Remove({ Egg.Index, Egg.Generation + 1 });
 	});
@@ -397,7 +399,7 @@ namespace
 		TSet<UObject*> Reported;
 	};
 
-	/** A creature kind whose one need reads its urgency from Curve. */
+	/** An agent kind whose one need reads its urgency from Curve. */
 	FEcoAgentDefinitions MakeDefinitionsUsing(UCurveFloat* const Curve)
 	{
 		FEcoAgentDefinitions Definitions;
@@ -433,23 +435,28 @@ bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(con
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKeepsItsLocomotion, EcoSimTests::FTestBase, "EcoSim.Agents.Store.CreatureKeepsItsLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_CreatureKeepsItsComponents, EcoSimTests::FTestBase, "EcoSim.Agents.Store.CreatureKeepsItsComponents", EcoSimTests::TestFlags)
 
-bool FEcoAgentStoreTest_CreatureKeepsItsLocomotion::RunTest(const FString& Parameters)
+bool FEcoAgentStoreTest_CreatureKeepsItsComponents::RunTest(const FString& Parameters)
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> RabbitLegs(NewObject<UEcoFakeLocomotion>());
 	const TStrongObjectPtr<UEcoFakeLocomotion> FoxLegs(NewObject<UEcoFakeLocomotion>());
+	const TStrongObjectPtr<UAbilitySystemComponent> RabbitASC(NewObject<UAbilitySystemComponent>());
+	const TStrongObjectPtr<UAbilitySystemComponent> FoxASC(NewObject<UAbilitySystemComponent>());
 	FEcoAgentStore Store;
-	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0, RabbitLegs.Get());
+	const FEcoAgentHandle Rabbit = Store.Add({}, 0.0, RabbitLegs.Get(), RabbitASC.Get());
 	const FEcoAgentHandle Plant = Store.Add({}, 0.0);
 	FEcoAgentHandle Fox;
-	Store.HoldChanges([&Store, &Fox, &FoxLegs] { Fox = Store.Add({}, 0.0, FoxLegs.Get()); });
+	Store.HoldChanges([&Store, &Fox, &FoxLegs, &FoxASC] { Fox = Store.Add({}, 0.0, FoxLegs.Get(), FoxASC.Get()); });
 
 	TestTrue(TEXT("A creature added with a locomotion keeps it"), Store.Find(Rabbit)->Locomotion.Get() == RabbitLegs.Get());
+	TestTrue(TEXT("And its Ability System Component"), Store.Find(Rabbit)->ASC.Get() == RabbitASC.Get());
 	TestNull(TEXT("One added without has none"), Store.Find(Plant)->Locomotion.Get());
+	TestNull(TEXT("Of either"), Store.Find(Plant)->ASC.Get());
 	if (TestNotNull(TEXT("A creature whose add waited exists once the hold ends"), Store.Find(Fox)))
 	{
 		TestTrue(TEXT("And keeps its locomotion too, as one added during the subsystem's tick must"), Store.Find(Fox)->Locomotion.Get() == FoxLegs.Get());
+		TestTrue(TEXT("And its Ability System Component"), Store.Find(Fox)->ASC.Get() == FoxASC.Get());
 	}
 	return true;
 }

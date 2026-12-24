@@ -138,7 +138,8 @@ bool FEcoAgentPlanningTest_FactPastTheLimitStaysUnknown::RunTest(const FString& 
 
 	// The warning, unlike the ensure, comes every time, so it is the one checked.
 	AddExpectedMessagePlain(TEXT("fact Fact.Test.Planning.Bulk.64 kept as an unknown fact"), ELogVerbosity::Warning);
-	// Handles only the overflow ensure, so any other still fails the test. It fires once per session, so its count is not checked.
+	// Handles only the overflow ensure, so any other still fails the test.
+	// It fires once per session, so its count is not checked.
 	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -389,7 +390,8 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtFood);
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtBurrow);
 
-	// Each of the two facts is reported, every run. The ensure fires once per session, so it is only swallowed, not counted.
+	// Each of the two facts is reported, every run.
+	// The ensure fires once per session, so it is only swallowed, not counted.
 	AddExpectedMessagePlain(TEXT("start true in one exclusive group"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Conflict([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("start true in one exclusive group")) != nullptr; });
 	FEcoAgentPlanning Planning;
@@ -400,7 +402,10 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 
 namespace
 {
-	/** A rabbit whose thirst starts at 0.4 and grows 0.1 a second, so it reaches Hydrated's threshold of 0.5 after 1 second. */
+	/**
+	 * A rabbit whose thirst starts at 0.4 and grows 0.1 a second,
+	 * so it reaches Hydrated's threshold of 0.5 after 1 second.
+	 */
 	FEcoAgentState MakeThirstyRabbit()
 	{
 		FEcoAgentState Rabbit;
@@ -512,7 +517,7 @@ bool FEcoAgentPlanningTest_ActionCostingNothingIsReported::RunTest(const FString
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Graze));
 
-	// Reported when the creature is added, naming the action, rather than only by the planner's ensure during a search.
+	// Reported when the agent is added, naming the action, rather than only by the planner's ensure during a search.
 	AddExpectedMessagePlain(TEXT("action Graze costs 0.00, so the planner never uses it"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -528,8 +533,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNee
 
 bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString& Parameters)
 {
-	// A rabbit with hunger only: Drink names thirst, Eat names hunger, the fallback names no need, and a goal with no
-	// tag names thirst.
+	// A rabbit with hunger only: Drink names thirst, Eat names hunger,
+	// the fallback names no need, and a goal with no tag names thirst.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Needs.AddDefaulted_GetRef().Tag = TAG_PlanningTest_Hunger;
 	FEcoGoalDefinition& Drink = Rabbit.Goals.Add_GetRef(MakeStayHydrated());
@@ -539,12 +544,32 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	Rabbit.Goals.Add(MakeStayHydrated());
 	Rabbit.Goals.Add_GetRef(MakeStayHydrated()).Need = TAG_PlanningTest_Thirst;
 
-	// Each goal driven by a need the creature lacks is reported, by its tag or, with none, by its place in the list. A
+	// Each goal driven by a need the agent lacks is reported, by its tag or, with none, by its place in the list. A
 	// report on the other two would be an unexpected warning, which this project's tests do not yet fail on.
 	AddExpectedMessagePlain(TEXT("goal Goal.Test.Planning.Drink is driven by Need.Test.Planning.Thirst, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.WarnsAboutGoalsThatChangeTooEasily", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily::RunTest(const FString& Parameters)
+{
+	FEcoGoalDefinition AtTheLimits;
+	AtTheLimits.TargetInertia = 1.f;
+	AtTheLimits.CheaperPlanMargin = 0.1f;
+	FEcoGoalDefinition TooLow;
+	TooLow.TargetInertia = 0.9f;
+	TooLow.CheaperPlanMargin = 0.f;
+	FEcoAgentDefinitions Definitions;
+	Definitions.Goals = { AtTheLimits, TooLow };
+
+	AddExpectedMessagePlain(TEXT("goal 1 in the list has a Target Inertia of 0.9, below 1"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("goal 1 in the list has a Cheaper Plan Margin of 0, which does not grow with each change"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Definitions);
 	return true;
 }
 

@@ -38,3 +38,5 @@ Settled by Enrique on 2026-12-11: Claude's leans on all points, and two choices 
 **Sub-pieces:** 3a the point query (interface, fake, adapter) with its world tests and the two owed ones; 3b Wander with its world-free tests; 3c the debug move line; 3d Wander's world test, tooltips and guides. Each reviewed by `piece-reviewer`, its effort chosen per CLAUDE.md at the time.
 
 **Done when:** Wander, its tests and the world tests; tooltips on Wander and the new interface calls written for designers; the designer Actions page and the movement page, and the C++ actions page's locomotion section (including the tracker's "never issued" warnings); the debug view shows the running move. This finishes the locomotion task in plan.md.
+
+Changed on 2026-12-22 (Enrique, M2.13 Action effects, m2-action-effects.md): the gait is gone; a Gameplay Effect on the action says how the creature moves.

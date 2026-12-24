@@ -1,28 +1,30 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentStore.h"
+#include "AbilitySystemComponent.h"
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoSimLog.h"
+#include "GameFramework/Actor.h"
 
-FEcoAgentHandle FEcoAgentStore::Add(const FEcoAgentDefinitions& Definitions, const double Now, IEcoLocomotion* const Locomotion)
+FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion, UAbilitySystemComponent* const ASC, const AActor* const Actor)
 {
 	if (MustAddWait())
 	{
-		// The creature takes the next slot past the end once held changes are applied; new slots start at generation 1.
+		// The agent takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
-		PendingAdds.Add({ Index, Definitions, Now, Locomotion });
+		PendingAdds.Add({ Index, MoveTemp(Definitions), Now, Locomotion, ASC, Actor });
 		return { Index, 1 };
 	}
 
 	const int32 Index = FreeSlots.IsEmpty() ? Slots.AddDefaulted() : FreeSlots.Pop(EAllowShrinking::No);
-	Occupy(Index, Definitions, Now, Locomotion);
+	Occupy(Index, MoveTemp(Definitions), Now, Locomotion, ASC, Actor);
 	return { Index, Slots[Index].Generation };
 }
 
-bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
+bool FEcoAgentStore::Remove(const FEcoAgentHandle Handle)
 {
-	// A pending creature's slot is new, so its generation is 1; a handle with another generation never named it.
+	// A pending agent's slot is new, so its generation is 1; a handle with another generation never named it.
 	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
 	if (Pending)
 	{
@@ -31,7 +33,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 		return bWasLive;
 	}
 
-	// Find skips a creature already removed during this hold, so it is listed once.
+	// Find skips an agent already removed during this hold, so it is listed once.
 	if (!Find(Handle))
 	{
 		return false;
@@ -48,7 +50,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle& Handle)
 	return true;
 }
 
-FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle)
+FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle Handle)
 {
 	if (!Slots.IsValidIndex(Handle.Index))
 	{
@@ -60,7 +62,7 @@ FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle)
 	return bIsLive ? &Slot.State : nullptr;
 }
 
-const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle& Handle) const
+const FEcoAgentState* FEcoAgentStore::Find(const FEcoAgentHandle Handle) const
 {
 	return const_cast<FEcoAgentStore*>(this)->Find(Handle);
 }
@@ -86,7 +88,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	// Inside a removal's End, the loop could not tell its own changes from the removal's.
 	if (AreChangesHeld())
 	{
-		// Every skipped loop leaves all creatures un-updated for a frame, so each one is logged, not only the first.
+		// Every skipped loop leaves all agents un-updated for a frame, so each one is logged, not only the first.
 		const TCHAR* const Message = TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.");
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), Message);
 		ensureMsgf(false, TEXT("%s"), Message);
@@ -97,7 +99,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	{
 		for (FSlot& Slot : Slots)
 		{
-			// Checked at each slot's turn, so a creature removed earlier in the hold is skipped.
+			// Checked at each slot's turn, so an agent removed earlier in the hold is skipped.
 			if (Slot.bInUse && !Slot.bRemoving)
 			{
 				Visit(Slot.State);
@@ -106,13 +108,17 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	});
 }
 
-void FEcoAgentStore::Occupy(const int32 Index, const FEcoAgentDefinitions& Definitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion)
+void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC, const TWeakObjectPtr<const AActor>& Actor)
 {
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Handle = { Index, Slot.Generation };
-	Slot.State.Definitions = Definitions;
+	Slot.State.Definitions = MoveTemp(InDefinitions);
+	const FEcoAgentDefinitions& Definitions = Slot.State.Definitions;
 	Slot.State.Locomotion = Locomotion;
+	Slot.State.ASC = ASC;
+	Slot.State.Actor = Actor;
+	Slot.State.UpdateLocation();
 	Slot.State.Needs.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Definition : Definitions.Needs)
 	{
@@ -154,7 +160,8 @@ bool FEcoAgentStore::MustWaitForActionCall(const int32 Index) const
 
 void FEcoAgentStore::ApplyPending()
 {
-	// A creature still inside one of its action calls stays listed, and is freed by the first apply that finds it out of the call.
+	// An agent still inside one of its action calls stays listed,
+	// and is freed by the first apply that finds it out of the call.
 	TArray<FEcoAgentHandle> StillInCall;
 	for (const FEcoAgentHandle& Handle : PendingRemovals)
 	{
@@ -169,18 +176,19 @@ void FEcoAgentStore::ApplyPending()
 
 	PendingRemovals = MoveTemp(StillInCall);
 
-	// Creating a creature can grow the array and move every slot, so adds wait while a kept creature's call may still run.
+	// Creating an agent can grow the array and move every slot,
+	// so adds wait while a kept agent's call may still run.
 	if (MustAddWait())
 	{
 		return;
 	}
 
-	// Every pending creature gets the slot its handle names, even a cancelled one, which is then vacated at once.
+	// Every pending agent gets the slot its handle names, even a cancelled one, which is then vacated at once.
 	for (const FPendingAdd& Pending : PendingAdds)
 	{
 		const int32 Index = Slots.AddDefaulted();
 		check(Index == Pending.Index);
-		Occupy(Index, Pending.Definitions, Pending.Now, Pending.Locomotion);
+		Occupy(Index, Pending.Definitions, Pending.Now, Pending.Locomotion, Pending.ASC, Pending.Actor);
 		if (Pending.bCancelled)
 		{
 			Vacate(Index);
@@ -192,8 +200,8 @@ void FEcoAgentStore::ApplyPending()
 
 void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// Slots removed during a hold stay in use until it returns, or until a later hold for a creature that was inside an
-	// action call then.
+	// Slots removed during a hold stay in use until it returns,
+	// or until a later hold for an agent that was inside an action call then.
 	for (FSlot& Slot : Slots)
 	{
 		if (Slot.bInUse)

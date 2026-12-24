@@ -7,6 +7,7 @@
 #include "EcoPlanTypes.h"
 #include "Math/NumericLimits.h"
 #include "Misc/Optional.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/NameTypes.h"
 #include "UObject/ObjectMacros.h"
 #include "EcoGoalSelection.generated.h"
@@ -22,33 +23,38 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	GENERATED_BODY()
 
 	/**
-	 * How much the goal a creature is already pursuing is favoured: its score is multiplied by this, so a rival must
-	 * beat it clearly before the creature switches. 1 means no favour; higher values make creatures stick to what they do.
+	 * How much the goal an agent is already pursuing is favoured:
+	 * its score is multiplied by this, so a rival must beat it clearly before the agent switches.
+	 * 1 means no favour; higher values make agents stick to what they do.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "1"))
 	float CurrentGoalInertia = 1.25f;
 
 	/**
-	 * How much a goal is held back right after an action of its plan failed: its score is multiplied by this, then
-	 * recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back. A goal the planner found
-	 * no way to reach is not a failure and is not held back.
+	 * How much a goal is held back right after an action of its plan failed: its score is multiplied by this,
+	 * then recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back.
+	 * A goal the planner found no way to reach is not a failure and is not held back.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
 	float FailureDiscouragement = 0.1f;
 
 	/**
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
-	 * is 1, it cannot interrupt what the creature is doing. 0 means failures are not held against it.
+	 * is 1, it cannot interrupt what the agent is doing. 0 means failures are not held against the goal.
+	 * A failure because of a target is not either if, at that moment, the goal has another target or way to try;
+	 * for at most Failed Target Seconds in a row.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
 
-	/** How often the creature re-scores its goals, in seconds of simulation time. Shorter reacts faster but costs more. */
+	/**
+	 * How often the agent re-scores its goals, in seconds of simulation time. Shorter reacts faster but costs more.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0.05", Units = "Seconds"))
 	float EvaluationSeconds = 0.5f;
 };
 
-/** A creature's last failed plan, kept for the debugger until the next plan fails. */
+/** An agent's last failed plan, kept for the debugger until the next plan fails. */
 struct ECOSIM_API FEcoPlanFailure
 {
 	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a plan fails. */
@@ -57,25 +63,56 @@ struct ECOSIM_API FEcoPlanFailure
 	/** The action that failed, as an index into the species' actions; INDEX_NONE until a plan fails. */
 	FEcoActionIndex Action = INDEX_NONE;
 
-	/** Why it failed, as the action reported it (for example TargetGone or NeedNotRelieved). */
+	/** Why it failed, as the action reported it. */
 	FName Reason;
 
 	/** Simulation time of the failure. */
 	double Time = 0.0;
+
+	/** The target the action blamed for it (FEcoActionResult::TargetFailed); a default handle for none. */
+	FEcoTargetHandle BlamedTargetHandle;
 };
 
-/** What one creature remembers about its goals between evaluations. */
+/** The last time an agent's plan ended because its action's target no longer existed, kept for the debugger. */
+struct ECOSIM_API FEcoLostTarget
+{
+	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a target is lost. */
+	int32 Goal = INDEX_NONE;
+
+	/** The action working on it, as an index into the species' actions; INDEX_NONE until a target is lost. */
+	FEcoActionIndex Action = INDEX_NONE;
+
+	/** Simulation time when the plan ended. */
+	double Time = 0.0;
+};
+
+/** What one agent remembers about its goals between evaluations. */
 struct ECOSIM_API FEcoGoalMemory
 {
 	/** Notes that Goal (an index into the species' goals) failed at Now; a later failure replaces an earlier one. */
 	void RecordFailure(const int32 Goal, const double Now);
 
-	/** Goal's discouragement at Now: Settings.FailureDiscouragement right after a failure, rising in a straight line back to 1. */
+	/** Stops holding Goal's latest failure against it. It still waits to retry (IsWaitingToRetry). */
+	void LiftDiscouragement(const int32 Goal);
+
+	/** Notes that a plan for Goal completed, which ends its row of lifted failures; a discouragement it has stays. */
+	void RecordSuccess(const int32 Goal);
+
+	/**
+	 * Seconds from the first to Now of Goal's failures in a row, its latest one and the lifted ones before it;
+	 * 0 for a goal that never failed or whose row a success ended.
+	 */
+	double GetSecondsFailing(const int32 Goal, const double Now) const;
+
+	/**
+	 * Goal's discouragement at Now: Settings.FailureDiscouragement
+	 * right after a failure, rising in a straight line back to 1; 1 once lifted.
+	 */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds before Now, unless
-	 * Settings.FailureDiscouragement is 1.
+	 * True while Goal's discouragement is below 1: it failed less
+	 * than Settings.DiscouragementSeconds before Now, unless it was lifted or Settings.FailureDiscouragement is 1.
 	 */
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
@@ -85,35 +122,71 @@ struct ECOSIM_API FEcoGoalMemory
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
-	/** Notes that the search for Goal found no plan (Status: NoPlan or BudgetExhausted) while the creature believed Facts. */
-	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const EEcoPlanSearchStatus Status);
+	/**
+	 * Notes that the search for Goal found no plan (Status: any but Found) while the agent
+	 * believed Facts, with the actions flagged in LeftOutActions left out, as in FEcoPlanRequest::LeftOutActions.
+	 * Costs are the search's, one per action, as in FEcoPlanRequest::Costs.
+	 */
+	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
+		const EEcoPlanSearchStatus Status);
 
 	/**
-	 * How Goal's last search without a plan ended, if the creature believed the same Facts then; unset otherwise. The
-	 * planner is deterministic given facts and actions, so a new search would end the same way.
+	 * How Goal's last search without a plan ended, if a new one could not find a plan either; unset otherwise.
+	 * That is so while the agent believes the same Facts and leaves out the same actions and, after a search that
+	 * ran out of nodes, while Costs are the same too: other costs might let that one reach a plan.
 	 */
-	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts) const;
+	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
 
-	/** Index of the goal the creature is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
+	/** Index of the goal the agent is pursuing, which gets the inertia bonus; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
 
-	/** The creature's last failed plan. Goals that had no plan are not recorded here: their score entries say so. */
+	/** The agent's last failed plan. Goals that had no plan are not recorded here: their score entries say so. */
 	FEcoPlanFailure LastPlanFailure;
+
+	/**
+	 * The agent's last lost target. Apart from LastPlanFailure, as it is no failure:
+	 * the goal is not discouraged, and the last failure may still explain one that is.
+	 */
+	FEcoLostTarget LastLostTarget;
 
 private:
 	/** Marks a goal that never failed: so far in the past that the discouragement formula already gives 1. */
 	static constexpr double NeverFailed = TNumericLimits<double>::Lowest();
 
-	/** Simulation time of each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
-	TArray<double> LastFailureTimes;
+	/** A goal's latest failure. */
+	struct FGoalFailure
+	{
+		/** Simulation time of the failure. */
+		double Time = NeverFailed;
 
-	/** A goal's last search that found no plan: the facts it searched from and how it ended. */
+		/** Simulation time of the first failure of its row: this one, or the first of the lifted ones before it. */
+		double RowStart = NeverFailed;
+
+		/** False once its discouragement was lifted. */
+		bool bDiscourages = true;
+	};
+
+	/** Each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
+	TArray<FGoalFailure> LastFailures;
+
+	/**
+	 * A goal's last search that found no plan: what it searched with and how it ended.
+	 */
 	struct FNoPlanSearch
 	{
-		/** What the creature believed when the search ran. */
+		/** What the agent believed when the search ran. */
 		FEcoWorldState Facts;
 
-		/** NoPlan or BudgetExhausted; unset while the goal never lacked a plan. */
+		/** The actions left out of the search. */
+		TArray<bool> LeftOutActions;
+
+		/**
+		 * The cost of each action, when the search ran out of nodes;
+		 * empty for the other endings, which no cost changes.
+		 */
+		TArray<float> Costs;
+
+		/** Any status but Found; unset while the goal never lacked a plan. */
 		TOptional<EEcoPlanSearchStatus> Status;
 	};
 
@@ -124,16 +197,22 @@ private:
 /** Why planning passed over a goal at a re-score without searching for it, for the debugger. */
 enum class EEcoGoalSkip : uint8
 {
-	/** Not skipped: it was searched, or not reached (a better goal had a plan, or it scored 0), or it is the running plan's goal, kept without a search. */
+	/**
+	 * Not skipped: it was searched, or not reached (a better goal had a plan,
+	 * or it scored 0), or it is the running plan's goal, kept without a search.
+	 */
 	None,
 
-	/** Its last search found no plan from the same facts, so it was not searched again; PlanStatus repeats that result. */
-	FactsUnchanged,
+	/**
+	 * Its last search found no plan and nothing it depended on has changed (FEcoGoalMemory::FindNoPlan),
+	 * so it was not searched again; PlanStatus repeats that result.
+	 */
+	NothingChanged,
 
 	/** It failed less than one re-score interval ago. */
 	WaitingToRetry,
 
-	/** It failed recently, so it may not interrupt the plan the creature is following. */
+	/** It failed recently, so it may not interrupt the plan the agent is following. */
 	HeldBackWhileBusy,
 };
 
@@ -143,7 +222,10 @@ struct ECOSIM_API FEcoGoalScore
 	/** Index into the species' goals. */
 	int32 Goal = INDEX_NONE;
 
-	/** The goal's urgency from its driving need, 0 to 1 (1 for a goal with no need). */
+	/**
+	 * The goal's urgency from its driving need, 0 to 1 (1 for a goal with no need);
+	 * for the running plan's goal, at least FEcoRunningPlan::HeldUrgency.
+	 */
 	float Urgency = 0.f;
 
 	/** The goal's weight. */
@@ -158,10 +240,18 @@ struct ECOSIM_API FEcoGoalScore
 	/** Urgency × Weight × Inertia × Discouragement, or 0 when the goal is met. */
 	float Score = 0.f;
 
-	/** True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0. */
+	/**
+	 * True when the goal requires at least one fact and all of them hold: there is nothing left to do, so it scores 0.
+	 */
 	bool bIsMet = false;
 
-	/** How planning for the goal ended at this re-score, or at its last search when Skip is FactsUnchanged, for the debugger; unset otherwise. */
+	/** True when Urgency is the running plan's held urgency because the need's own has fallen below it. */
+	bool bIsUrgencyHeld = false;
+
+	/**
+	 * How planning for the goal ended at this re-score,
+	 * or at its last search when Skip is NothingChanged, for the debugger; unset otherwise.
+	 */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
 
 	/** Why planning passed over the goal at this re-score without searching, for the debugger. */
@@ -178,8 +268,8 @@ struct ECOSIM_API FEcoGoalEvaluation
 namespace EcoGoals
 {
 	/**
-	 * Scores every goal of a creature at Now and ranks them, best first, into OutEvaluation. Deterministic. Reuses
-	 * OutEvaluation's memory, so re-scoring the same creature allocates nothing after the first time.
+	 * Scores every goal of an agent at Now and ranks them, best first, into OutEvaluation. Deterministic. Reuses
+	 * OutEvaluation's memory, so re-scoring the same agent allocates nothing after the first time.
 	 */
 	ECOSIM_API void Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,
 		const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
@@ -188,18 +278,21 @@ namespace EcoGoals
 	/** The best-ranked goal scoring above 0, or INDEX_NONE if none does. */
 	ECOSIM_API int32 ChooseGoal(const FEcoGoalEvaluation& Evaluation);
 
+	/** Whether the agent's re-score is due at Now. */
+	ECOSIM_API bool IsDue(const FEcoAgentState& State, const double Now);
+
 	/**
-	 * If the creature's re-score is due at Now: scores its goals, keeps the evaluation, pursues the chosen goal and
+	 * If the agent's re-score is due at Now: scores its goals, keeps the evaluation, pursues the chosen goal and
 	 * schedules the next re-score one interval later. Returns whether it re-scored.
 	 */
 	ECOSIM_API bool UpdateIfDue(FEcoAgentState& State, const double Now);
 
-	/** Makes the creature's re-score due at Now, so the next UpdateIfDue re-scores it, for when its plan ends. */
+	/** Makes the agent's re-score due at Now, so the next UpdateIfDue re-scores it, for when its plan ends. */
 	ECOSIM_API void RequestEvaluation(FEcoAgentState& State, const double Now);
 
 	/**
-	 * Delay before a new creature's first re-score, within one interval, so creatures added together re-score at
-	 * different moments. Slot is the creature's slot in the store; consecutive slots land far apart.
+	 * Delay before a new agent's first re-score, within one interval, so agents added together re-score at
+	 * different moments. Slot is the agent's slot in the store; consecutive slots land far apart.
 	 */
 	ECOSIM_API double GetFirstEvaluationDelay(const int32 Slot, const float Interval);
 }

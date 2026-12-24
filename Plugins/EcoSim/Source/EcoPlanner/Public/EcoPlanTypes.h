@@ -20,8 +20,11 @@ enum class EEcoPlanSearchStatus : uint8
 	/** No sequence of the given actions reaches the goal; a bigger budget would not help. */
 	NoPlan,
 
-	/** The search hit MaxNodes or MaxDepth first; a bigger budget might find a plan. */
-	BudgetExhausted,
+	/** The search expanded MaxNodes nodes first; a bigger budget or other costs might find a plan. */
+	NodeLimit,
+
+	/** No plan has MaxDepth actions or fewer, whatever the costs; a longer one might exist. */
+	DepthLimit,
 };
 
 /** What a goal wants: facts that must all be true at the end of the plan. */
@@ -56,8 +59,24 @@ struct ECOPLANNER_API FEcoPlanRequest
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
 
-	/** Asked before using an action flagged bHasWorldCheck; null lets every flagged action through. Must outlive the call. */
+	/**
+	 * Asked before using an action flagged bHasWorldCheck;
+	 * null lets every flagged action through. Must outlive the call.
+	 */
 	const IEcoWorldCheck* WorldCheck = nullptr;
+
+	/**
+	 * One flag per action, at the same index: a true flag leaves the action out of this search. Empty leaves none out;
+	 * flags that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 */
+	TConstArrayView<bool> LeftOutActions;
+
+	/**
+	 * One cost per action, at the same index, used everywhere in this search instead of the action's own;
+	 * each must be above 0, except a left-out action's, which is not read. Empty uses the actions' own costs;
+	 * costs that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 */
+	TConstArrayView<float> Costs;
 };
 
 /** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */
@@ -79,13 +98,14 @@ struct ECOPLANNER_API FEcoPlanResult
 	int32 NodesExpanded = 0;
 };
 
-/** An action's facts as bit masks, as the search uses them. */
+/** An action's facts as bit masks, and its cost in this search, as the search uses them. */
 struct ECOPLANNER_API FEcoPlanActionMasks
 {
 	uint64 PreconditionsTrue = 0;
 	uint64 PreconditionsFalse = 0;
 	uint64 EffectsTrue = 0;
 	uint64 EffectsFalse = 0;
+	float Cost = 0.f;
 };
 
 /** One state reached by the search; the parent links form the plan. */
@@ -108,6 +128,12 @@ struct ECOPLANNER_API FEcoSearchNode
 
 	/** Actions from the root. */
 	int32 Depth = 0;
+
+	/** The node added before this one for the same needed facts; INDEX_NONE for the first. */
+	int32 PreviousForState = INDEX_NONE;
+
+	/** True once another node reached the same needed facts with no more actions at no higher cost. */
+	bool bIsDominated = false;
 };
 
 /** An entry of the search's open list. */
@@ -123,18 +149,17 @@ struct ECOPLANNER_API FEcoOpenEntry
 	int32 NodeIndex = INDEX_NONE;
 };
 
-/** A node's needed facts at a depth. Keying on depth too keeps a cheaper but deeper path from hiding one that fits MaxDepth. */
+/** A node's needed facts: every node with the same ones has the same ways on to the current state. */
 struct ECOPLANNER_API FEcoStateKey
 {
 	uint64 NeededTrue = 0;
 	uint64 NeededFalse = 0;
-	int32 Depth = 0;
 
 	bool operator==(const FEcoStateKey& Other) const = default;
 
 	friend uint32 GetTypeHash(const FEcoStateKey& Key)
 	{
-		return HashCombineFast(HashCombineFast(GetTypeHash(Key.NeededTrue), GetTypeHash(Key.NeededFalse)), GetTypeHash(Key.Depth));
+		return HashCombineFast(GetTypeHash(Key.NeededTrue), GetTypeHash(Key.NeededFalse));
 	}
 };
 
@@ -165,6 +190,9 @@ struct ECOPLANNER_API FEcoPlanScratch
 	/** Heap of nodes waiting to be expanded. */
 	TArray<FEcoOpenEntry> Open;
 
-	/** Cheapest cost seen per state and depth; lookups only, never iterated. */
-	TMap<FEcoStateKey, float> BestCostByState;
+	/**
+	 * The last node added for each state, the start of its chain
+	 * of PreviousForState links; lookups only, never iterated.
+	 */
+	TMap<FEcoStateKey, int32> LastNodeByState;
 };

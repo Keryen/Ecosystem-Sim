@@ -1,6 +1,8 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoGoalSelection.h"
+
+#include "Algo/Compare.h"
 #include "EcoAgentState.h"
 #include "EcoGoalDefinition.h"
 #include "Math/UnrealMathUtility.h"
@@ -9,7 +11,10 @@
 
 namespace
 {
-	/** True when goal Goal requires at least one fact and the creature believes all of them; false for a goal planning does not know. */
+	/**
+	 * True when goal Goal requires at least one fact and the agent believes all of them;
+	 * false for a goal planning does not know.
+	 */
 	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
 	{
 		if (!Planning.Goals.IsValidIndex(Goal))
@@ -29,22 +34,46 @@ void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 		return;
 	}
 
-	while (LastFailureTimes.Num() <= Goal)
+	if (LastFailures.Num() <= Goal)
 	{
-		LastFailureTimes.Add(NeverFailed);
+		LastFailures.SetNum(Goal + 1);
 	}
 
-	LastFailureTimes[Goal] = Now;
+	FGoalFailure& Failure = LastFailures[Goal];
+	const double RowStart = Failure.bDiscourages ? Now : Failure.RowStart;
+	Failure = { .Time = Now, .RowStart = RowStart };
+}
+
+void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
+{
+	if (LastFailures.IsValidIndex(Goal))
+	{
+		LastFailures[Goal].bDiscourages = false;
+	}
+}
+
+void FEcoGoalMemory::RecordSuccess(const int32 Goal)
+{
+	if (LastFailures.IsValidIndex(Goal) && !LastFailures[Goal].bDiscourages)
+	{
+		LastFailures[Goal] = FGoalFailure();
+	}
+}
+
+double FEcoGoalMemory::GetSecondsFailing(const int32 Goal, const double Now) const
+{
+	const bool bHasFailed = LastFailures.IsValidIndex(Goal) && LastFailures[Goal].RowStart != NeverFailed;
+	return bHasFailed ? Now - LastFailures[Goal].RowStart : 0.0;
 }
 
 float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
-	if (!LastFailureTimes.IsValidIndex(Goal) || Settings.DiscouragementSeconds <= 0.f)
+	if (!LastFailures.IsValidIndex(Goal) || !LastFailures[Goal].bDiscourages || Settings.DiscouragementSeconds <= 0.f)
 	{
 		return 1.f;
 	}
 
-	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailureTimes[Goal]) / Settings.DiscouragementSeconds, 0.0, 1.0));
+	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailures[Goal].Time) / Settings.DiscouragementSeconds, 0.0, 1.0));
 	return FMath::Lerp(Settings.FailureDiscouragement, 1.f, Recovered);
 }
 
@@ -56,10 +85,11 @@ bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEc
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.
-	return LastFailureTimes.IsValidIndex(Goal) && LastFailureTimes[Goal] + Settings.EvaluationSeconds > Now;
+	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
 }
 
-void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const EEcoPlanSearchStatus Status)
+void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
+	const EEcoPlanSearchStatus Status)
 {
 	if (Goal < 0)
 	{
@@ -71,27 +101,45 @@ void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts,
 		NoPlanSearches.SetNum(Goal + 1);
 	}
 
-	NoPlanSearches[Goal] = { .Facts = Facts, .Status = Status };
+	// No cost changes whether the other endings find a plan, so only a search that ran out of nodes keeps them.
+	const bool bCostsMatter = Status == EEcoPlanSearchStatus::NodeLimit;
+	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Costs = bCostsMatter ? TArray<float>(Costs) : TArray<float>(), .Status = Status };
 }
 
-TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts) const
+TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const
 {
-	const bool bSameFacts = NoPlanSearches.IsValidIndex(Goal) && NoPlanSearches[Goal].Facts == Facts;
-	return bSameFacts ? NoPlanSearches[Goal].Status : TOptional<EEcoPlanSearchStatus>();
+	if (!NoPlanSearches.IsValidIndex(Goal))
+	{
+		return {};
+	}
+
+	const FNoPlanSearch& Last = NoPlanSearches[Goal];
+	const bool bSameCosts = Last.Status != TOptional(EEcoPlanSearchStatus::NodeLimit) || Algo::Compare(Last.Costs, Costs);
+	const bool bSameSearch = Last.Facts == Facts && Last.LeftOutActions == LeftOutActions && bSameCosts;
+	return bSameSearch ? Last.Status : TOptional<EEcoPlanSearchStatus>();
 }
 
 void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,
 	const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
 	FEcoGoalEvaluation& OutEvaluation)
 {
-	// Reset keeps the capacity, so a creature's evaluation stops allocating once it has held all its goals.
+	const FEcoRunningPlan& Plan = State.RunningPlan;
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+
+	// Reset keeps the capacity, so an agent's evaluation stops allocating once it has held all its goals.
 	TArray<FEcoGoalScore>& Ranked = OutEvaluation.Ranked;
 	Ranked.Reset(Goals.Num());
 	for (int32 Index = 0; Index < Goals.Num(); ++Index)
 	{
 		FEcoGoalScore& Entry = Ranked.AddDefaulted_GetRef();
 		Entry.Goal = Index;
-		Entry.Urgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
+
+		// An action that relieves its goal's need as it runs lowers
+		// its own goal's urgency, so the running plan holds it.
+		const float NeedUrgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
+		const float HeldUrgency = bPlanRunning && Index == Plan.Goal ? Plan.HeldUrgency : 0.f;
+		Entry.Urgency = FMath::Max(NeedUrgency, HeldUrgency);
+		Entry.bIsUrgencyHeld = HeldUrgency > NeedUrgency;
 		Entry.Weight = Goals[Index].Weight;
 		Entry.Inertia = Index == Memory.CurrentGoal ? Settings.CurrentGoalInertia : 1.f;
 		Entry.Discouragement = Memory.GetDiscouragement(Index, Now, Settings);
@@ -109,9 +157,14 @@ int32 EcoGoals::ChooseGoal(const FEcoGoalEvaluation& Evaluation)
 	return bHasUrgentGoal ? Evaluation.Ranked[0].Goal : INDEX_NONE;
 }
 
+bool EcoGoals::IsDue(const FEcoAgentState& State, const double Now)
+{
+	return Now >= State.NextEvaluationTime;
+}
+
 bool EcoGoals::UpdateIfDue(FEcoAgentState& State, const double Now)
 {
-	if (Now < State.NextEvaluationTime)
+	if (!IsDue(State, Now))
 	{
 		return false;
 	}
@@ -130,7 +183,7 @@ void EcoGoals::RequestEvaluation(FEcoAgentState& State, const double Now)
 
 double EcoGoals::GetFirstEvaluationDelay(const int32 Slot, const float Interval)
 {
-	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of creatures.
+	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of agents.
 	constexpr double GoldenRatioFraction = 0.6180339887498949;
 	return FMath::Frac(Slot * GoldenRatioFraction) * Interval;
 }

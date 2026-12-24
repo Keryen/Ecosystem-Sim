@@ -4,27 +4,64 @@
 
 #include "EcoPlanCursor.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetList.h"
 
 class UEcoSimSubsystem;
 struct FEcoAgentState;
 struct FEcoPlanScratch;
 
-/** The plan a creature is following, and the action of it that is running. */
+/** The plan an agent is following, and the action of it that is running. */
 struct ECOSIM_API FEcoRunningPlan
 {
-	/** The goal the plan serves, as an index into the creature's goal definitions; INDEX_NONE with no plan. */
+	/** The goal the plan serves, as an index into the agent's goal definitions; INDEX_NONE with no plan. */
 	int32 Goal = INDEX_NONE;
 
-	/** Where the creature is in the plan. A default cursor has completed, so a creature with no plan runs nothing. */
+	/**
+	 * The highest urgency the goal has had at a re-score since the plan was made.
+	 * While the plan runs its goal is scored with at least this,
+	 * so an action that relieves the goal's need as it runs does not lose to a rival before it finishes.
+	 */
+	float HeldUrgency = 0.f;
+
+	/** Where the agent is in the plan. A default cursor has completed, so an agent with no plan runs nothing. */
 	FEcoPlanCursor Cursor;
+
+	/**
+	 * What each of the agent's actions cost in the search that made the plan, at the action's index:
+	 * its Cost plus what it added then. An action left out holds its Cost alone, as it was not asked for more.
+	 * Kept for the debugger, as what an action adds changes with the situation. Empty with no plan.
+	 */
+	TArray<float> ActionCosts;
+
+	/**
+	 * True at the index of each action that search left out: it had no target, or only one that failed recently.
+	 * Kept for the debugger. Empty with no plan, or when no action of the agent has Target Kinds.
+	 */
+	TArray<bool> LeftOutActions;
+
+	/**
+	 * While the agent holds a plan, one per set of its target kinds, at the same index:
+	 * for each set the plan's actions use, the target chosen for it when the plan was made, or the better one
+	 * EcoAgentUpdate::Tick changed it to since; a default handle for the other sets. Empty otherwise.
+	 */
+	TArray<FEcoTargetHandle> TargetHandles;
 
 	/** True from the moment the cursor's current action starts until it ends. */
 	bool bActionStarted = false;
 
+	/**
+	 * How many times the agent has changed its mind on this walk: to a better target, or to a cheaper plan for
+	 * the same goal. Each change makes the next one of either sort harder (FEcoGoalDefinition::TargetInertia,
+	 * CheaperPlanMargin), so an agent does not keep turning back and forth. 0 again once an action finishes.
+	 */
+	int32 TargetChanges = 0;
+
 	/** The running action's data, of the type the action declares; empty while no action runs or if it needs none. */
 	FInstancedStruct InstanceData;
 
-	/** True while the running action's Start, Tick or End is being called, so an abort asked for meanwhile waits for it. */
+	/**
+	 * True while the running action's Start, Tick or End is being called, so an abort asked for meanwhile waits for it.
+	 */
 	bool bInActionCall = false;
 
 	/** True when an abort was asked for during an action call; carried out as soon as the call returns. */
@@ -34,35 +71,72 @@ struct ECOSIM_API FEcoRunningPlan
 namespace EcoPlanExecution
 {
 	/**
-	 * Runs the creature's plan for one frame: starts the current action, or ticks it if it already started. An action
+	 * Runs the agent's plan for one frame: starts the current action, or ticks it if it already started. An action
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
-	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now. Simulation is
-	 * the subsystem running the creature, passed to its actions; null in world-free tests.
-	 * For a creature in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges, EcoAgentUpdate::Remove):
-	 * its actions may add or remove creatures, and only a hold keeps the store from changing under the call. Outside
-	 * one, the store protects the creature only once its own action removes it: that raises an ensure, and the creature
-	 * is neither freed nor moved until the next hold. Any other add made outside a hold can move it under the call.
+	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now.
+	 * Before each Start and Tick, the target the plan holds for the action is looked up in Targets. If it no longer
+	 * exists, the plan ends there: the action ends as aborted if it had started, and nothing is discouraged. The
+	 * agent keeps its current goal for that re-score. A target only later actions use is checked when they run.
+	 * Simulation is the subsystem running the agent, passed to its actions; null in world-free tests.
+	 * Targets is the world's target list; null only in tests with no list, where no target is looked up.
+	 * For an agent in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges,
+	 * EcoAgentUpdate::Remove): its actions may add or remove agents, and only a hold keeps the store from changing
+	 * under the call. Outside one, the store protects the agent only once its own action removes it:
+	 * that raises an ensure, and the agent is neither freed nor moved until the next hold.
+	 * Any other add made outside a hold can move it under the call.
 	 */
-	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation);
+	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
-	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes the
-	 * one the creature pursues. A running plan whose goal is reached before any better goal has a plan is kept, its
-	 * action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged: it
-	 * is skipped until the creature's facts change. Every goal tried keeps how its planning ended for the debugger. If
-	 * no goal scoring above 0 has a plan, a running plan is kept unless its goal is met; otherwise the creature pursues
-	 * no goal. An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
+	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
+	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell what is in reach.
+	 * The goal then waits one re-score interval, but may interrupt another plan as if it had not failed.
+	 * Does nothing at any other time, or once the goal has failed in this way for Failed Target Seconds in a row.
+	 * Call it after targets are selected and before goals are scored.
+	 */
+	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation);
+
+	/**
+	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
+	 * the one the agent pursues. A running plan whose goal is reached before any better goal has a plan is kept,
+	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
+	 * it is skipped until the agent's facts change or one of its actions gains or loses its target, or,
+	 * after a search that ran out of nodes, until an action's cost changes.
+	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
+	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
+	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
+	 * Each action costs its Cost plus what its GetExtraCost returns, asked once per call, before any search.
+	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
+	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
+	 * If no goal scoring above 0 has a plan, the agent pursues no goal.
+	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
-	 * For a creature in a store, call it inside a hold, as Tick.
+	 * For an agent in a store, call it inside a hold, as Tick.
 	 */
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
 
 	/**
-	 * Ends the creature's running action as aborted and drops its plan, as when the creature is removed. Not a failure:
-	 * nothing is recorded or discouraged. Asked for during one of the creature's own action calls (an action removing
-	 * its own creature), it waits until that call returns, and the call's result is ignored; End never runs twice.
+	 * At a re-score that kept the running plan, replaces it with another plan for the same goal that is clearly
+	 * cheaper: by more than the goal's Cheaper Plan Margin, against what the rest of the running plan costs now.
+	 * A rest that uses a target that failed recently is left for any plan that uses none, whatever they cost.
+	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
+	 * The search starts from the agent's facts now and plans with the targets the rest of the plan holds, so another
+	 * target of the same kinds never wins here; the other sets use the target last chosen for them,
+	 * or none if that one failed recently. Its arrival facts say whether the agent stands at those held targets,
+	 * except that the running action has not arrived until it finishes.
+	 * The running action ends as aborted; nothing is recorded or discouraged, and the goal and its held urgency stay.
+	 * Call it after UpdatePlan and after any change of the plan's targets.
+	 * Simulation is passed to the action ended; null in world-free tests.
+	 * For an agent in a store, call it inside a hold, as Tick.
+	 */
+	ECOSIM_API void ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
+
+	/**
+	 * Ends the agent's running action as aborted and drops its plan, as when the agent is removed. Not a failure:
+	 * nothing is recorded or discouraged. Asked for during one of the agent's own action calls (an action removing
+	 * its own agent), it waits until that call returns, and the call's result is ignored; End never runs twice.
 	 * Simulation is passed to the action's End; null in world-free tests.
-	 * For a creature in a store, call it inside a hold, as Tick.
+	 * For an agent in a store, call it inside a hold, as Tick.
 	 */
 	ECOSIM_API void Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation);
 }

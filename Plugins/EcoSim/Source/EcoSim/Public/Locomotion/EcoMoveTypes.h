@@ -43,13 +43,16 @@ struct FEcoMoveStatus
 	FName FailureReason;
 };
 
-/** Standard reasons a move fails, a point query finds no point, or an action cannot move at all; a locomotion may add its own. */
+/**
+ * Standard reasons a move fails, a point query finds no point,
+ * or an action cannot move at all; a locomotion may add its own.
+ */
 namespace EcoMoveFailure
 {
 	/** No path reaches the destination. */
 	ECOSIM_API extern const FName NoPath;
 
-	/** The creature stopped making progress. */
+	/** The agent stopped making progress. */
 	ECOSIM_API extern const FName Stuck;
 
 	/** The actor the move followed no longer exists. */
@@ -61,15 +64,24 @@ namespace EcoMoveFailure
 	/** Stopped by whoever issued it, before it arrived. */
 	ECOSIM_API extern const FName Stopped;
 
-	/** Something other than the action ended the move: another system using what moves the creature (the log says which), or the locomotion leaving play. */
+	/**
+	 * Something other than the action ended the move: another system using what
+	 * moves the agent (the log says which), or the locomotion leaving play.
+	 */
 	ECOSIM_API extern const FName Interrupted;
 
 	/** The id names no move this locomotion issued. */
 	ECOSIM_API extern const FName UnknownMove;
 
-	/** A point query found no point the creature can reach within its radius: the area may be boxed in, or the search missed, which is common with small radii (see the locomotion). */
+	/**
+	 * A point query found no point the agent can reach within its radius:
+	 * the area may be boxed in, or the search missed, which is common with small radii (see the locomotion).
+	 */
 	ECOSIM_API extern const FName NoReachablePoint;
 
-	/** The creature has nothing that moves it: no locomotion component, or it was destroyed. */
+	/** The agent has nothing that moves it: no locomotion component, or it was destroyed. */
 	ECOSIM_API extern const FName NoLocomotion;
+
+	/** An action that moves to a target has none, as it names no Target Kinds. */
+	ECOSIM_API extern const FName NoTarget;
 }

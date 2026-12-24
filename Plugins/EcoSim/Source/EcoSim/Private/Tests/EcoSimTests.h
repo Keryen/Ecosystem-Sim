@@ -51,8 +51,8 @@ namespace EcoSimTests
 		}
 
 		/**
-		 * A project setting (Suppress Log Errors) would otherwise drop every error, the warnings elevated above included
-		 * (AutomationTest.cpp, GetAutomationLogLevel).
+		 * A project setting (Suppress Log Errors) would otherwise drop every error,
+		 * the warnings elevated above included (AutomationTest.cpp, GetAutomationLogLevel).
 		 */
 		virtual bool SuppressLogErrors() override
 		{

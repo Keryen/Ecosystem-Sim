@@ -43,7 +43,7 @@ public:
 	}
 };
 
-/** A navigation filter that excludes the engine's obstacle area, as a designer could keep creatures out of an area. */
+/** A navigation filter that excludes the engine's obstacle area, as a designer could keep agents out of an area. */
 UCLASS(Hidden)
 class UEcoTestNoObstacleFilter : public UNavigationQueryFilter
 {

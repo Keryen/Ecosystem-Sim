@@ -34,7 +34,7 @@ struct FEcoTestActionCalls
 	bool bCallInsideCall = false;
 };
 
-/** A test action's per-creature data: the ticks it has run. Hidden from the editor's struct pickers. */
+/** A test action's per-agent data: the ticks it has run. Hidden from the editor's struct pickers. */
 USTRUCT(meta = (Hidden))
 struct FEcoTestActionInstanceData
 {
@@ -48,7 +48,10 @@ struct FEcoTestActionInstanceData
 	TObjectPtr<UObject> Held;
 };
 
-/** Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call. Exists only in builds with tests, hidden from the editor's struct pickers. */
+/**
+ * Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call.
+ * Exists only in builds with tests, hidden from the editor's struct pickers.
+ */
 USTRUCT(meta = (Hidden))
 struct FEcoTestAction : public FEcoAction
 {
@@ -57,6 +60,26 @@ struct FEcoTestAction : public FEcoAction
 	virtual const UScriptStruct* GetInstanceDataType() const override
 	{
 		return FEcoTestActionInstanceData::StaticStruct();
+	}
+
+	virtual FGameplayTag GetArrivalFact() const override
+	{
+		return ArrivalFact;
+	}
+
+	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override
+	{
+		return ExtraCost ? ExtraCost(Context) : 0.f;
+	}
+
+	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override
+	{
+		return TargetPriority ? TargetPriority(Context) : FEcoAction::GetTargetPriority(Context);
+	}
+
+	virtual bool AcceptsNewTarget() const override
+	{
+		return bAcceptsNewTarget;
 	}
 
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override
@@ -91,13 +114,28 @@ struct FEcoTestAction : public FEcoAction
 	/** Fails with FailureReason instead of succeeding. */
 	bool bFails = false;
 
+	/** Blames its target for that failure. */
+	bool bBlamesTarget = false;
+
 	/** The reason it fails with when bFails is set; None tests an action that gives no reason. */
 	FName FailureReason = TEXT("TestFailure");
 
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
 
-	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its creature); none if unset. */
+	/** The fact that says the agent is at its target; none if unset. */
+	FGameplayTag ArrivalFact;
+
+	/** What it adds to its cost in a search; nothing if unset. */
+	TFunction<float(const FEcoActionCostContext&)> ExtraCost;
+
+	/** How good it says a target is; the base action's answer if unset. */
+	TFunction<float(const FEcoTargetPriorityContext&)> TargetPriority;
+
+	/** Whether it takes a better target after its plan was made. */
+	bool bAcceptsNewTarget = false;
+
+	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its agent); none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;
 	TFunction<void(FEcoActionContext&)> OnTick;
 	TFunction<void(FEcoActionContext&)> OnEnd;
@@ -105,7 +143,9 @@ struct FEcoTestAction : public FEcoAction
 	/** Where the calls are counted; owned by the test, never null. */
 	FEcoTestActionCalls* Calls = nullptr;
 
-	/** An asset the action refers to, as a real one refers to its montage or sound; for the garbage collection tests. */
+	/**
+	 * An asset the action refers to, as a real one refers to its montage or sound; for the garbage collection tests.
+	 */
 	UPROPERTY()
 	TObjectPtr<UObject> Asset;
 
@@ -142,7 +182,7 @@ private:
 	{
 		if (bFails)
 		{
-			return FEcoActionResult::Failed(FailureReason);
+			return bBlamesTarget ? FEcoActionResult::TargetFailed(FailureReason) : FEcoActionResult::Failed(FailureReason);
 		}
 
 		if (FEcoNeedState* const Need = Context.State.FindNeed(NeedToRelieve))

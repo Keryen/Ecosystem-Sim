@@ -76,7 +76,7 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 
 	const bool bRecordsRiver = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
 	{
-		return Entry.Event == EEcoTraceEvent::SkippedNotCheaper && Entry.Action == RiverIndex && Entry.NeededTrue == 0
+		return Entry.Event == EEcoTraceEvent::SkippedDominated && Entry.Action == RiverIndex && Entry.NeededTrue == 0
 			&& Entry.Depth == 1 && Entry.G == 5.f;
 	});
 	TestTrue(TEXT("River's path is recorded as skipped: a cheaper path to the same state exists"), bRecordsRiver);

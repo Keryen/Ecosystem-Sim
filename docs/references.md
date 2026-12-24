@@ -332,6 +332,13 @@ To consider in EcoSim (from the talks above; raise each in that task's design no
 Follow-ups worth finding: Millington and Funge, Artificial Intelligence for Games (steering chapter); Sturtevant et al., Pathfinding and Abstraction With Dynamic Terrain Costs (AIIDE 2019). (Evans's paper now has its own section below.)
 Not relevant: Chris Jurney, Motion Blobs (Double Fine, GDC 2012), about Kinect depth tracking.
 
+## Dual-Utility Reasoning (Kevin Dill, Game AI Pro 2, ch. 3)
+
+Free PDF: http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf. Read by Enrique before M2's goal selection (record added 2026-12-22); sections 3.2-3.3 checked by Claude on 2026-12-03.
+
+- Each option gets a rank and a weight: the highest rank with a plausible option wins, then a weight-based random pick among that rank's options. Zoo Tycoon 2's animals put needs at rank 0 and situations above them (3.3).
+- Enrique's takeaway: M2 keeps the deterministic highest score; Dill's mix of deterministic ranks with a weighted random among plausible options is the way to add variety when goal selection is revisited (M6, decisions.md 2026-12-03).
+
 ## HTN Planner (urosidoki/htn_planner on GitHub; reviewed 2026-11-24)
 https://github.com/urosidoki/htn_planner — read from the README as rendered on the repository page; the docs pages did not load, so cost, partial ordering and replanning details are not covered.
 
@@ -412,7 +419,7 @@ Read in full on 2026-11-24 from the slides Enrique supplied (133 pages, text ext
 - Staying deterministic: any source, compiler or platform change can break it. Havok's DeterminismChecker runs in CI in a succinct mode (end-state hash plus a text trace of operation ids and payloads, about 10% overhead; diff the traces on a desync) and a detailed mode where a leader machine streams its trace to followers, which break into the debugger at the first value that differs.
 - Other uses: replays, deterministic lockstep networking, rollback, stable build artefacts such as navmeshes.
 
-Checked in the engine source (UnrealBuildTool, VCToolChain.cs): with default settings and BuildSettingsVersion V7, which our targets use, Editor and Program targets compile with /fp:precise, but Game targets compile with /fp:fast. So headless runs in UnrealEditor-Cmd and a packaged game do not use the same floating-point rules. A module can force FPSemantics = Precise in its Build.cs.
+Checked in the engine source (UnrealBuildTool, VCToolChain.cs): with default settings and BuildSettingsVersion V7 or later (our targets use V8), Editor and Program targets compile with /fp:precise, but Game targets compile with /fp:fast. So headless runs in UnrealEditor-Cmd and a packaged game do not use the same floating-point rules. A module can force FPSemantics = Precise in its Build.cs.
 
 To consider in EcoSim:
 - M7 reproducibility (the open question): for runs on one machine with one binary, the cross-platform floating-point section doesn't apply. What does apply: fixed timesteps with no frame time as input, a seeded RNG owned by the simulation, no local time or locale as inputs, agents updated in stable id order (never in TMap or TSet iteration order), and sorted outputs if work is ever spread over threads. AIController and CharacterMovement movement is not built for this. That points at reproducibility covering the simulation state plus movement through the reduced tier's path-following adapter (positions set along NavMesh paths at a fixed step), not the full tier. A recommendation to settle when the M7 design note is written.
@@ -477,7 +484,7 @@ Slides: https://www.docswell.com/s/CAPCOM_RandD/ZPR1YG-RE2026-WEST-3 · Video: h
 To consider in EcoSim:
 - M3 plan explanation (refines): show the top 3 goal and target candidates with their scores and the margin between first and second; a small margin warns that the choice may flicker (Hashimoto, Oracle's top-3 view). Oracle's "hard to investigate why" weakness is the case for our explainability rule.
 - M5 perception (confirms "the planner thinks in discrete facts"): perception results become facts through normalised bands such as ThreatNear and ThreatFar (Abe et al.). Each band costs one of the 64 facts. [Claude] Hysteresis at the band edges, which needs per-agent memory.
-- M5 alertness (open question, see docs/status.md): Hashimoto's mental states are derived from the situation, while the plan's M5 alertness levels (Shadow of Mordor) change and decay over time. [Claude] suggested deriving alertness and never storing it.
+- M5 alertness (open question, see docs/open-questions.md): Hashimoto's mental states are derived from the situation, while the plan's M5 alertness levels (Shadow of Mordor) change and decay over time. [Claude] suggested deriving alertness and never storing it.
 - M2 reactions (confirms only): System 1 and System 2 match the existing reaction-without-plan idea (Tomb Raider) and Côté's reactivity and deliberation chapter.
 - M8 benchmark (new): a grid heatmap of frame cost and an automated camera route over the hotspots in a packaged build, logging FPS per cell (Abe et al.).
 - M9 showcase, ideas for Samuel's animation work (not added scope): attention with species-tuned per-state multipliers, a scan area for grazing or wary prey, and idle look-around only in some states; kill deaths from existing death animations plus physical animation, with staged follow strength and a pivot chosen from the support feet; optional pose-search hit reactions with one database per body part and anti-repetition; animation variety by least-recently-played clips (Hashimoto). UE 5.8 has the Physical Animation component, the newer PhysicsControl plugin, the PoseSearch plugin, the LookAt anim node and Control Rig (checked in the engine folder, 2026-11-25).
@@ -576,7 +583,7 @@ What stood out to Enrique: a general survey of GOAP and HTN use across games wit
 
 To consider in EcoSim (suggestions; raise each in that task's design note):
 - M2 goal selection and executor: NoPlan is an expected outcome. Goal selection falls back to the next goal, and a goal that keeps failing gets a discouragement (Graham) instead of being retried every evaluation.
-- M2 executor: bind targets and prepare animations or sounds when an action starts, never for later steps (Immortals' early dialogue). This confirms the existing rule that the executor binds a target when the action starts.
+- M2 executor: bind targets and prepare animations or sounds when an action starts, never for later steps (Immortals' early dialogue). This confirms the existing rule that the executor binds a target when the action starts. Changed on 2026-12-21 (planning-chat audit of M2.5.1, Question 3): EcoSim departs from this for targets, which are bound when the plan is made (Higley's Target X), so a move and the use after it read one target and the search can cost them; the rule stays for animations and sounds.
 - M3 debugger and M7 recorder: count planner calls per sliding window, NoPlan rate per goal, distinct plans per goal, and plan length. These are cheap metrics that show load, failure and variety per species.
 - M8 benchmark: report planner calls per sliding window next to frame time, so a spike in planning can be seen against a frame drop.
 - M4 validation: Jacopin's "think the action set globally" supports using the planner as a checker (every goal reachable from typical start facts).

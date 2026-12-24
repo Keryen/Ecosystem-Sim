@@ -2,6 +2,9 @@
 
 #include "Actions/EcoAction_Wander.h"
 
+#include "EcoAbilitySystem.h"
+#include "EcoMoveEffect.h"
+#include "GameplayEffect.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
 
@@ -48,9 +51,15 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		{
 			FEcoMoveRequest Request;
 			Request.Location = Point.Location.GetValue();
-			Request.Gait = Gait;
-			Data.Move = Locomotion->MoveTo(Request);
+			Data.MoveId = Locomotion->MoveTo(Request);
 			Data.bPausing = false;
+
+			// Not for a refused move, which the next tick reads as failed: the agent never walks.
+			if (Locomotion->GetStatus(Data.MoveId).State == EEcoMoveState::Moving)
+			{
+				Data.MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
+			}
+
 			return FEcoActionResult::Running();
 		}
 
@@ -58,12 +67,14 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 	}
 	else
 	{
-		const FEcoMoveStatus Status = Locomotion->GetStatus(Data.Move);
+		const FEcoMoveStatus Status = Locomotion->GetStatus(Data.MoveId);
 		if (Status.State == EEcoMoveState::Moving)
 		{
 			return FEcoActionResult::Running();
 		}
 
+		// The move ended, however it did, so the agent no longer walks.
+		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 		if (Status.State == EEcoMoveState::Arrived)
 		{
 			Data.FailuresInRow = 0;
@@ -75,7 +86,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		Failure = Status.FailureReason;
 	}
 
-	// Another point may fix these; any other reason means something else drives the creature or it is set up wrong.
+	// Another point may fix these; any other reason means something else drives the agent or it is set up wrong.
 	const bool bAnotherPointMayWork = Failure == EcoMoveFailure::NoReachablePoint || Failure == EcoMoveFailure::NoPath || Failure == EcoMoveFailure::Stuck;
 	++Data.FailuresInRow;
 	if (!bAnotherPointMayWork || Data.FailuresInRow >= MaxFailuresInRow)
@@ -90,9 +101,12 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 
 void FEcoAction_Wander::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
+	FEcoWanderInstanceData& Data = Context.GetInstanceData<FEcoWanderInstanceData>();
+	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
+
 	// Stop ignores a move that has already ended, so this is safe while pausing too.
 	if (Context.Locomotion)
 	{
-		Context.Locomotion->Stop(Context.GetInstanceData<FEcoWanderInstanceData>().Move);
+		Context.Locomotion->Stop(Data.MoveId);
 	}
 }

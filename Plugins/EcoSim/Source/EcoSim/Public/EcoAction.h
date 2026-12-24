@@ -4,6 +4,7 @@
 
 #include "GameplayTagContainer.h"
 #include "StructUtils/InstancedStruct.h"
+#include "Targets/EcoTargetList.h"
 #include "UObject/NameTypes.h"
 #include "EcoAction.generated.h"
 
@@ -33,11 +34,11 @@ enum class EEcoActionEnd : uint8
 	/** It failed. */
 	Failed,
 
-	/** It was stopped before finishing: the creature changed goal or was removed. */
+	/** It was stopped before finishing: the agent changed goal or was removed, or its target no longer exists. */
 	Aborted,
 };
 
-/** A status and, for a failure, the reason the debugger shows (for example TargetGone). */
+/** A status and, for a failure, the reason the debugger shows. */
 struct ECOSIM_API FEcoActionResult
 {
 	/** Still working. */
@@ -49,30 +50,55 @@ struct ECOSIM_API FEcoActionResult
 	/** Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why. */
 	static FEcoActionResult Failed(const FName Reason);
 
+	/**
+	 * Cannot finish on this target, because of Reason, though another may do: for its Failed Target Seconds the agent
+	 * tries this one last, after any other target and any other way to its goal.
+	 * Only for a cause that lies with the target; for any other, or when unsure, use Failed,
+	 * which the agent does not hold against the target. The same as Failed for an action with no target.
+	 */
+	static FEcoActionResult TargetFailed(const FName Reason);
+
 	/** Running, succeeded or failed. */
 	EEcoActionStatus Status = EEcoActionStatus::Running;
 
 	/** Why it failed; None otherwise. */
 	FName Reason;
+
+	/** True when the cause of the failure lies with the target, as TargetFailed says. */
+	bool bTargetFailed = false;
 };
 
-/** What an action may read and change while it runs on one creature. */
+/** What an action may read and change while it runs on one agent. */
 struct ECOSIM_API FEcoActionContext
 {
-	/** The creature running the action. */
+	/** The agent running the action. */
 	FEcoAgentState& State;
 
-	/** The action's data for this creature, of the type its GetInstanceDataType returns; empty if it needs none. */
+	/** The action's data for this agent, of the type its GetInstanceDataType returns; empty if it needs none. */
 	FInstancedStruct& InstanceData;
 
-	/** The subsystem running the creature, to find or remove creatures (State.Handle names this one); null in world-free tests. */
+	/**
+	 * The subsystem running the agent, to find or remove agents
+	 * (State.Handle names this one); null in world-free tests.
+	 */
 	UEcoSimSubsystem* Simulation = nullptr;
 
 	/** Simulation time now, in seconds. */
 	double Now = 0.0;
 
-	/** What moves the creature; null if it has none or it is gone. Valid only during this call: never keep it. */
+	/** What moves the agent; null if it has none or it is gone. Valid only during this call: never keep it. */
 	IEcoLocomotion* Locomotion = nullptr;
+
+	/**
+	 * The target the action works on: the one its plan holds for the action's Target Kinds; a default handle
+	 * for an action with none. Find the target through Simulation (FindTarget).
+	 * It stays the same while the action runs, unless its AcceptsNewTarget is true:
+	 * it can then be another at any Tick, and at End.
+	 * It exists whenever Start or Tick is called: once it is gone, the plan ends instead, and End may find nothing.
+	 * An action that uses up its target before its job is done returns Running: it is then aborted before its next
+	 * call, and the agent goes for another target with its goal not held back.
+	 */
+	FEcoTargetHandle TargetHandle;
 
 	/** The instance data as its type; the action must have declared that type. */
 	template <typename T>
@@ -82,8 +108,58 @@ struct ECOSIM_API FEcoActionContext
 	}
 };
 
+/** What an action may read to say what it costs now. It must change nothing: the agent is only planning. */
+struct ECOSIM_API FEcoActionCostContext
+{
+	/** The agent planning. */
+	const FEcoAgentState& State;
+
+	/**
+	 * The target chosen for the action's Target Kinds;
+	 * a default handle for an action with none. Find it through Simulation.
+	 */
+	FEcoTargetHandle TargetHandle;
+
+	/** The straight-line distance from the agent to that target, in centimetres; 0 with no target. */
+	double TargetDistance = 0.0;
+
+	/** The subsystem running the agent, to find the target (FindTarget); null in world-free tests. */
+	const UEcoSimSubsystem* Simulation = nullptr;
+
+	/** Simulation time now, in seconds. */
+	double Now = 0.0;
+};
+
+/** What an action may read to say how good a target is. It must change nothing, and add or remove no targets. */
+struct ECOSIM_API FEcoTargetPriorityContext
+{
+	/**
+	 * The agent choosing. Its target selections and arrival facts are being renewed,
+	 * so they can still be those of the last selection.
+	 */
+	const FEcoAgentState& State;
+
+	/**
+	 * The target to rank, one of the action's Target Kinds: one within the agent's Sense Range,
+	 * or the one its plan holds, which can be farther by now.
+	 */
+	const FEcoTarget& Target;
+
+	/** That target's handle. */
+	FEcoTargetHandle TargetHandle;
+
+	/** The straight-line distance from the agent to the target, in centimetres. */
+	double Distance = 0.0;
+
+	/** The subsystem running the agent; null in world-free tests. */
+	const UEcoSimSubsystem* Simulation = nullptr;
+
+	/** Simulation time now, in seconds. */
+	double Now = 0.0;
+};
+
 /**
- * Something a creature can do. Stateless: one action struct serves every creature of a species, so its methods are
+ * Something an agent can do. Stateless: one action struct serves every agent of a species, so its methods are
  * const and anything that changes while it runs lives in its instance data. The planner sees its facts and cost; the
  * executor calls Start once, Tick every frame while it reports Running, and End once however it ends while the world
  * runs. End is not guaranteed when the world ends, and a direct FEcoAgentStore::Remove never calls it. Hidden from the
@@ -96,8 +172,57 @@ struct ECOSIM_API FEcoAction
 
 	virtual ~FEcoAction() = default;
 
-	/** Type of the data this action keeps per creature while it runs, or nullptr if it needs none. */
+	/** Type of the data this action keeps per agent while it runs, or nullptr if it needs none. */
 	virtual const UScriptStruct* GetInstanceDataType() const;
+
+	/**
+	 * Whether this action type cannot work without a target; false unless overridden. The log then warns
+	 * about one with no Target Kinds when its agent is added, as it would never get a target.
+	 */
+	virtual bool NeedsTarget() const;
+
+	/**
+	 * A fact that is true while the agent stands at the target chosen for this action's Target Kinds; none unless
+	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
+	 * The action needs Target Kinds, or no selection sets it, and must go to the target's Location, not to its actor.
+	 */
+	virtual FGameplayTag GetArrivalFact() const;
+
+	/**
+	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
+	 * ensure. Asked at each goal re-score, whether or not a search follows, and once more there while the agent could
+	 * leave its plan for a cheaper one, so keep it cheap. That second time, an action the plan uses is asked about the
+	 * target the plan holds, so the answer must fall as the action gets nearer its end. The answer serves every
+	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for
+	 * lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
+	 */
+	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
+
+	/**
+	 * How good a target is for this action; the agent chooses the target with the highest priority it can reach.
+	 * 1 unless overridden, which leaves the choice to others: the priorities of every action with the same Target Kinds
+	 * are multiplied, as one target serves them all, and equal ones go to the nearest. Only the ratio between two
+	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached. Targets that failed
+	 * recently (FEcoActionResult::TargetFailed) come after all others, ranked among themselves the same way.
+	 * Never below 0: a lower one counts as 0 and raises an ensure.
+	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
+	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
+	 * is going to, at any distance, before it changes to another. Not asked when the action's Cost is 0 or less.
+	 */
+	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
+
+	/**
+	 * Whether this action can change to a better target of its kinds after its plan was made; false unless overridden.
+	 * Suits an action that goes to its target, not one that uses it. The target changes at a goal re-score:
+	 * before the action starts, to the one just chosen; while it runs, only to one better by more than
+	 * the goal's Target Inertia, or when the current one is out of reach. One that failed recently
+	 * (FEcoActionResult::TargetFailed) is worse than any that did not.
+	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
+	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
+	 * While an action that returns true runs, its plan can also be left for a clearly cheaper one for the same goal
+	 * (the goal's Cheaper Plan Margin): the action then ends as aborted.
+	 */
+	virtual bool AcceptsNewTarget() const;
 
 	/** Called once when the action begins. Return Running to be ticked, or finish at once. */
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const;
@@ -106,35 +231,50 @@ struct ECOSIM_API FEcoAction
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const;
 
 	/**
-	 * Called once when the action ends, however it ends while the world runs: release anything it claimed here. Not
-	 * guaranteed when the world ends, nor called after a direct FEcoAgentStore::Remove (EcoAgentUpdate::Remove calls it).
+	 * Called once when the action ends, however it ends while the world runs:
+	 * release anything it claimed here. Not guaranteed when the world ends,
+	 * nor called after a direct FEcoAgentStore::Remove (EcoAgentUpdate::Remove calls it).
 	 */
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 
-	/** Name shown in the debugger, for telling apart two actions of the same type (Go To Water, Go To Food). */
+	/** Name shown in the debugger, for telling apart two actions of the same type. */
 	UPROPERTY(EditAnywhere, Category = "Action")
 	FName Label;
 
 	/** Facts that must be true before the planner can choose this action. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsTrue;
 
 	/** Facts that must be false before the planner can choose this action. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsFalse;
 
 	/**
 	 * Facts this action makes true when it succeeds. If one is a need's satisfied fact, the action must bring that need
 	 * below its Satisfied Threshold, or it counts as failed.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsTrue;
 
 	/** Facts this action makes false when it succeeds. A fact also in Effects True ends up true. */
-	UPROPERTY(EditAnywhere, Category = "Planning")
+	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsFalse;
 
-	/** How costly the planner considers this action; it prefers the cheapest plan. Must be above 0. */
+	/**
+	 * How costly the planner considers this action; it prefers the cheapest plan. Must be above 0.
+	 * Some action types add to it depending on the situation.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
 	float Cost = 1.f;
+
+	/**
+	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
+	 * At each goal re-score the agent chooses a target whose kind is one of these or under one of them,
+	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds
+	 * ranks targets otherwise. Target itself matches every kind.
+	 * While no target is chosen, the planner leaves this action out.
+	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
+	FGameplayTagContainer TargetKinds;
 };

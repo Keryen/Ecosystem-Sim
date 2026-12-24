@@ -5,7 +5,7 @@
 #include "EcoAction.h"
 #include "EcoAction_Wait.generated.h"
 
-/** What one creature's Wait remembers while it runs. */
+/** What one agent's Wait remembers while it runs. */
 USTRUCT()
 struct ECOSIM_API FEcoWaitInstanceData
 {

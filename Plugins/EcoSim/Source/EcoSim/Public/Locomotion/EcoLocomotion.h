@@ -2,7 +2,6 @@
 
 #pragma once
 
-#include "GameplayTagContainer.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
 #include "Misc/Optional.h"
@@ -12,13 +11,13 @@
 
 class AActor;
 
-/** Where a creature should go, how close counts as there, and how it should move. */
+/** Where an agent should go and how close counts as there. */
 struct FEcoMoveRequest
 {
 	/**
-	 * Makes Actor the destination, followed as it moves; it wins over Location. Counts as set even if Actor is already
-	 * gone (null), so such a move fails with TargetGone instead of walking to Location; the same if it leaves play during
-	 * the move. Pass the actor whatever pointer the action holds it in.
+	 * Makes Actor the destination, followed as it moves; it wins over Location. Counts as set even if Actor
+	 * is already gone (null), so such a move fails with TargetGone instead of walking to Location;
+	 * the same if it leaves play during the move. Pass the actor whatever pointer the action holds it in.
 	 */
 	void SetTargetActor(const AActor* Actor)
 	{
@@ -44,9 +43,6 @@ struct FEcoMoveRequest
 	/** How close counts as arrived, in centimetres, 0 or more; unset uses the locomotion's default. */
 	TOptional<float> AcceptanceRadius;
 
-	/** How the creature moves, a tag under Gait that the animation reads; empty states none. */
-	FGameplayTag Gait;
-
 private:
 	/** The actor to reach; see SetTargetActor. */
 	TWeakObjectPtr<const AActor> TargetActor;
@@ -55,13 +51,36 @@ private:
 	bool bHasTargetActor = false;
 };
 
-/** A point a creature can reach, or why none was found. */
+/** A point an agent can reach, or why none was found. */
 struct FEcoReachablePoint
 {
 	/** The point found; unset when none was. */
 	TOptional<FVector> Location;
 
 	/** Why no point was found, as the debugger shows it; None when one was. */
+	FName FailureReason;
+};
+
+/** Whether an agent can walk to a point. */
+enum class EEcoReach : uint8
+{
+	/** A path takes the agent there. */
+	Reachable,
+
+	/** No path takes the agent to this point; other points may still be reachable. */
+	Unreachable,
+
+	/** No point can be tested now, whatever the point; the reason says why. */
+	CannotTell
+};
+
+/** Whether an agent can walk to a point, and why not when it cannot. */
+struct FEcoReachTest
+{
+	/** The answer. */
+	EEcoReach Result = EEcoReach::CannotTell;
+
+	/** Why the point is not reachable, or why no point can be tested, as the debugger shows it; None when reachable. */
 	FName FailureReason;
 };
 
@@ -72,7 +91,7 @@ class UEcoLocomotion : public UInterface
 };
 
 /**
- * Moves a creature on request; implemented by a component on its actor. Orders are polled by id: a new order replaces
+ * Moves an agent on request; implemented by a component on its actor. Orders are polled by id: a new order replaces
  * the running one, and an id keeps reading its final status until a newer order replaces it.
  */
 class ECOSIM_API IEcoLocomotion
@@ -84,14 +103,16 @@ public:
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) = 0;
 
 	/**
-	 * Where the move with this id stands. A default id, or one past the latest this locomotion issued, reads Failed,
-	 * UnknownMove, with a warning and an ensure. Ids count up in each locomotion, so an id from another one is not detected.
+	 * Where the move with this id stands. A default id, or one past the latest this locomotion issued,
+	 * reads Failed, UnknownMove, with a warning and an ensure.
+	 * Ids count up in each locomotion, so an id from another one is not detected.
 	 */
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const = 0;
 
 	/**
-	 * Stops the move with this id if it is the running one; otherwise does nothing. A default id is ignored, as an action
-	 * that never ordered a move may still stop it; an id past the latest is refused with a warning and an ensure.
+	 * Stops the move with this id if it is the running one; otherwise does nothing.
+	 * A default id is ignored, as an action that never ordered a move may still stop it;
+	 * an id past the latest is refused with a warning and an ensure.
 	 */
 	virtual void Stop(const FEcoMoveId Id) = 0;
 
@@ -102,12 +123,28 @@ public:
 	virtual FEcoMoveId GetLatestMove() const = 0;
 
 	/**
-	 * A random point the creature can walk to, within Radius centimetres of where it stands, measured flat, and never one
-	 * a move with the locomotion's default arrival would reach without a step: actions such as Wander count every arrival
-	 * as progress, so such a point would keep the creature standing still with nothing failing. A radius of 0 or less
-	 * finds none, and one smaller than that arrival finds none either. When it finds none it says why: NoReachablePoint (nothing found, which
-	 * with a small radius can be a missed search rather than an area with no room), or the locomotion's own reason, such
-	 * as a creature set up wrong. Not const, so a locomotion can warn about its setup as MoveTo does.
+	 * A random point the agent can walk to, within Radius centimetres of where it stands, measured flat,
+	 * and never one a move with the locomotion's default arrival would reach without a step: an action may count
+	 * every arrival as progress, so such a point would keep the agent standing still with nothing failing. A radius
+	 * of 0 or less finds none, and one smaller than that arrival finds none either. When it finds none it says why:
+	 * NoReachablePoint (nothing found, which with a small radius can be a missed search rather than an area with no
+	 * room), or the locomotion's own reason. Not const, so a locomotion can warn about its setup as MoveTo does.
 	 */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) = 0;
+
+	/**
+	 * Whether a path takes the agent from where it stands to Location, not how long it is. A cheap answer, so a move
+	 * to a point found reachable may still fail; see the locomotion. Unreachable comes with this point's reason;
+	 * CannotTell with the reason no point can be tested now, so a caller testing several points can stop at the first;
+	 * both need a reason, which the debugger shows. Not const, so a locomotion can warn about its setup as MoveTo does;
+	 * it must not add or remove targets, as target selection calls it while going through them.
+	 */
+	virtual FEcoReachTest CanReach(const FVector& Location) = 0;
+
+	/**
+	 * Whether the agent already stands at Location: a move there with the locomotion's default arrival would arrive
+	 * without a step.
+	 * False when the locomotion cannot tell, without a warning.
+	 */
+	virtual bool IsAt(const FVector& Location) const = 0;
 };

@@ -6,9 +6,36 @@
 
 #include "EcoAgentComponent.h"
 #include "EcoSimSubsystem.h"
+#include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameplayDebuggerTypes.h"
+
+namespace
+{
+	/** Prints Actions with their costs, as many to a line as fit the screen's width, since Print never wraps. */
+	void PrintActionCosts(FGameplayDebuggerCanvasContext& CanvasContext, const TArray<FEcoActionCostDebugLine>& Actions)
+	{
+		const float LineWidth = CanvasContext.Canvas.IsValid() ? CanvasContext.Canvas->ClipX - CanvasContext.CursorX : 0.f;
+		FString Line;
+		for (const FEcoActionCostDebugLine& Action : Actions)
+		{
+			const FString Entry = FString::Printf(TEXT("  {white}%s  {grey}%s"), *Action.Name, *Action.Cost);
+			float Width = 0.f;
+			float Height = 0.f;
+			CanvasContext.MeasureString(Line + Entry, Width, Height);
+			if (!Line.IsEmpty() && Width > LineWidth)
+			{
+				CanvasContext.Print(Line);
+				Line.Reset();
+			}
+
+			Line += Entry;
+		}
+
+		CanvasContext.Print(Line);
+	}
+}
 
 FGameplayDebuggerCategory_EcoSim::FGameplayDebuggerCategory_EcoSim()
 {
@@ -35,13 +62,13 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 
 	DataPack.ActorName = DebugActor->GetActorNameOrLabel();
 
-	const UEcoAgentComponent* const Agent = DebugActor->FindComponentByClass<UEcoAgentComponent>();
+	const UEcoAgentComponent* const AgentComponent = DebugActor->FindComponentByClass<UEcoAgentComponent>();
 	const UEcoSimSubsystem* const Simulation = DebugActor->GetWorld()->GetSubsystem<UEcoSimSubsystem>();
-	const FEcoAgentState* const State = Agent && Simulation ? Simulation->FindAgent(Agent->GetAgentHandle()) : nullptr;
+	const FEcoAgentState* const State = AgentComponent && Simulation ? Simulation->FindAgent(AgentComponent->GetAgentHandle()) : nullptr;
 	if (State)
 	{
 		DataPack.bIsCreature = true;
-		DataPack.Info = EcoDebug::DescribeAgent(*State, Simulation->GetTimeSeconds());
+		DataPack.Info = EcoDebug::DescribeAgent(*State, Simulation->GetTimeSeconds(), Simulation->GetTargets());
 	}
 }
 
@@ -71,7 +98,8 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	CanvasContext.Printf(TEXT("{white}Goals  {grey}(urgency x weight x inertia x discouragement = score; next re-score in %.2f s)"), Info.SecondsToNextEvaluation);
 	for (const FEcoGoalDebugLine& Goal : Info.Goals)
 	{
-		// As in Subnautica 2's debugger: green for the goal being pursued, red for a score of 0, orange for scored but not chosen.
+		// As in Subnautica 2's debugger: green for the goal being pursued,
+		// red for a score of 0, orange for scored but not chosen.
 		const TCHAR* const Marker = Goal.bIsCurrent ? TEXT("{green}> ") : Goal.Score <= 0.f ? TEXT("{red}  ") : TEXT("{orange}  ");
 		const FString Planning = Goal.Planning.IsEmpty() ? FString() : FString::Printf(TEXT("  {grey}(%s)"), *Goal.Planning);
 		if (Goal.bIsMet)
@@ -80,8 +108,9 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 			continue;
 		}
 
-		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f x %.2f x %.2f x %.2f = {yellow}%.2f%s"),
-			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score, *Planning);
+		const TCHAR* const Held = Goal.bIsUrgencyHeld ? TEXT(" (held)") : TEXT("");
+		CanvasContext.Printf(TEXT("%s%s  {grey}[%s]  %.2f%s x %.2f x %.2f x %.2f = {yellow}%.2f%s"),
+			Marker, *Goal.Name, *Goal.NeedName, Goal.Urgency, Held, Goal.Weight, Goal.Inertia, Goal.Discouragement, Goal.Score, *Planning);
 	}
 
 	if (Info.PlanSteps.IsEmpty())
@@ -90,16 +119,50 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	}
 	else
 	{
-		CanvasContext.Printf(TEXT("{white}Plan for {green}%s"), *Info.PlanGoal);
+		CanvasContext.Printf(TEXT("{white}Plan for {green}%s  {grey}(cost %.2f when made)"), *Info.PlanGoal, Info.PlanCost);
 		for (int32 Step = 0; Step < Info.PlanSteps.Num(); ++Step)
 		{
 			// Green for the running step, grey for finished ones, white for those still to come.
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
-			CanvasContext.Printf(TEXT("%s%s"), StepMarker, *Info.PlanSteps[Step]);
+			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
 		}
 	}
 
-	// The id shows a new order replacing the last one, which the creature's movement may not.
+	if (!Info.Targets.IsEmpty())
+	{
+		// While retrying, every set is selected again at each update, not only at re-scores.
+		const TCHAR* const When = Info.bRetryingSelection ? TEXT("selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
+		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
+		for (const FEcoTargetDebugLine& Target : Info.Targets)
+		{
+			// Green for a chosen target, red for why none was; then the plan's target, since actions use it.
+			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
+				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
+			CanvasContext.Printf(TEXT("  {white}%s  %s%s%s"), *Target.Kinds, Target.bChosen ? TEXT("{green}") : TEXT("{red}"), *Target.Selection, *PlanPart);
+
+			// On its own line, as the kinds, the target and the plan's target can already fill one.
+			if (!Target.ArrivalFacts.IsEmpty())
+			{
+				CanvasContext.Printf(TEXT("    {grey}%s"), *Target.ArrivalFacts);
+			}
+
+			if (!Target.SwitchedFrom.IsEmpty())
+			{
+				CanvasContext.Printf(TEXT("    {white}Last switch  {orange}%s{grey} to {green}%s{grey}, %s, %.1f s ago"), *Target.SwitchedFrom, *Target.SwitchedTo, *Target.SwitchReason, Target.SecondsSinceSwitch);
+			}
+		}
+	}
+
+	if (!Info.FailedTargets.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s)"), Info.FailedTargetSeconds);
+		for (const FEcoFailedTargetDebugLine& Failed : Info.FailedTargets)
+		{
+			CanvasContext.Printf(TEXT("  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Failed.Target, *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);
+		}
+	}
+
+	// The id shows a new order replacing the last one, which the agent's movement may not.
 	if (Info.MoveId == 0)
 	{
 		CanvasContext.Printf(TEXT("{white}Move  {grey}%s"), *Info.MoveStatus);
@@ -112,6 +175,18 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	if (!Info.FailedGoal.IsEmpty())
 	{
 		CanvasContext.Printf(TEXT("{white}Last failure  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Info.FailedGoal, *Info.FailedAction, *Info.FailureReason, Info.SecondsSinceFailure);
+	}
+
+	if (!Info.LostTargetGoal.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
+	}
+
+	// Last, as it is the longest list and the least often needed: what runs off the screen is this.
+	if (!Info.OtherActions.IsEmpty())
+	{
+		CanvasContext.Print(TEXT("{white}Other actions  {grey}(cost when the plan was made)"));
+		PrintActionCosts(CanvasContext, Info.OtherActions);
 	}
 }
 

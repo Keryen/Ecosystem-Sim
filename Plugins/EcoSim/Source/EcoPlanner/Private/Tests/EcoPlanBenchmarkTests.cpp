@@ -52,7 +52,7 @@ namespace
 	 * A seeded random domain over facts 0-15: each random action has one effect and 0-2 other preconditions, cost 1-4,
 	 * then the chain {15} -> {7} -> {3} -> {0} guarantees a plan from {15} to {0}. NumActions counts the chain.
 	 */
-	TArray<FEcoPlanAction> MakeRandomDomain(const int32 NumActions)
+	TArray<FEcoPlanAction> MakeBenchmarkActions(const int32 NumActions)
 	{
 		constexpr int32 ChainLength = 3;
 		FRandomStream Stream(1234);
@@ -88,7 +88,7 @@ namespace
 	/** Plans the random domain of NumActions from {15} to {0}, checks a plan exists, then measures it. */
 	void MeasureRandomDomain(FAutomationTestBase& Test, const TCHAR* const Label, const int32 NumActions)
 	{
-		const TArray<FEcoPlanAction> Actions = MakeRandomDomain(NumActions);
+		const TArray<FEcoPlanAction> Actions = MakeBenchmarkActions(NumActions);
 		FEcoWorldState Current;
 		Current.Set(15, true);
 		const FEcoPlanRequest Request{ Current, FEcoPlanGoal{ { 0 } }, Actions, FEcoPlanBudget() };
@@ -190,6 +190,90 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 		MeasurePlan(*this, TEXT("Competition"), Request);
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanBenchmark_Species, EcoPlannerTests::FTestBase, "EcoSim.Benchmark.Search.Species", BenchmarkFlags)
+
+bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId AtBurrow = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId AtFood = 2;
+	constexpr FEcoFactId AtShade = 3;
+	constexpr FEcoFactId Outside = 4;
+	constexpr FEcoFactId Inside = 5;
+	constexpr FEcoFactId KnowsWater = 6;
+	constexpr FEcoFactId KnowsFood = 7;
+	constexpr FEcoFactId Hydrated = 8;
+	constexpr FEcoFactId Fed = 9;
+	constexpr FEcoFactId Rested = 10;
+	constexpr FEcoFactId Alert = 11;
+	constexpr FEcoFactId Groomed = 12;
+
+	// Shaped like an agent: exclusive locations, a burrow to enter and leave, and one action much cheaper than
+	// the rest, which weakens the heuristic. Each action that moves makes the other locations false.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { KnowsWater, Outside }, .EffectsTrue = { AtWater }, .EffectsFalse = { AtBurrow, AtFood, AtShade }, .Cost = 5.f },
+		{ .PreconditionsTrue = { KnowsFood, Outside }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtBurrow, AtWater, AtShade }, .Cost = 4.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { AtShade }, .EffectsFalse = { AtBurrow, AtWater, AtFood }, .Cost = 3.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { AtBurrow }, .EffectsFalse = { AtWater, AtFood, AtShade }, .Cost = 3.f },
+		{ .PreconditionsTrue = { AtBurrow, Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { KnowsWater }, .Cost = 6.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { KnowsFood }, .Cost = 6.f },
+		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { AtFood, Outside }, .EffectsTrue = { Fed }, .Cost = 2.f },
+		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Rested }, .Cost = 3.f },
+		{ .PreconditionsTrue = { AtShade, Outside }, .EffectsTrue = { Rested }, .Cost = 5.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Alert }, .Cost = 0.5f },
+		{ .PreconditionsTrue = { Alert }, .EffectsTrue = { Groomed }, .Cost = 0.5f },
+	};
+	constexpr FEcoActionIndex GoToWaterIndex = 0;
+	FEcoWorldState InBurrow;
+	for (const FEcoFactId Fact : { AtBurrow, Inside, KnowsWater, KnowsFood })
+	{
+		InBurrow.Set(Fact, true);
+	}
+
+	const auto Measure = [this](const TCHAR* const Label, const FEcoPlanRequest& Request)
+	{
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+		AddInfo(FString::Printf(TEXT("EcoBenchmark %s: status %d, %d actions in the plan, %d nodes expanded"), Label, static_cast<int32>(Result.Status), Result.ActionIndices.Num(), Result.NodesExpanded));
+		MeasurePlan(*this, Label, Request);
+		return Result.Status;
+	};
+
+	const FEcoPlanRequest OneNeed{ InBurrow, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	TestTrue(TEXT("One need has a plan"), Measure(TEXT("SpeciesOneNeed"), OneNeed) == EEcoPlanSearchStatus::Found);
+
+	FEcoPlanRequest NoWater = OneNeed;
+	TArray<bool> LeftOut;
+	LeftOut.Init(false, Actions.Num());
+	LeftOut[GoToWaterIndex] = true;
+	NoWater.LeftOutActions = LeftOut;
+	TestTrue(TEXT("With no water to go to, it has none"), Measure(TEXT("SpeciesNoWater"), NoWater) == EEcoPlanSearchStatus::NoPlan);
+
+	const FEcoPlanRequest TwoNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed } }, Actions, FEcoPlanBudget() };
+	TestTrue(TEXT("Two needs at once have a plan"), Measure(TEXT("SpeciesTwoNeeds"), TwoNeeds) == EEcoPlanSearchStatus::Found);
+
+	const FEcoPlanRequest ThreeNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed, Rested } }, Actions, FEcoPlanBudget() };
+	TestTrue(TEXT("Three needs at once have a plan"), Measure(TEXT("SpeciesThreeNeeds"), ThreeNeeds) == EEcoPlanSearchStatus::Found);
+
+	// Far targets: the four walks, the first actions, cost 8 more. The cheap actions weaken the heuristic more then.
+	TArray<float> FarCosts;
+	for (FEcoActionIndex Action = 0; Action < Actions.Num(); ++Action)
+	{
+		FarCosts.Add(Actions[Action].Cost + (Action < 4 ? 8.f : 0.f));
+	}
+
+	FEcoPlanRequest ThreeNeedsFar = ThreeNeeds;
+	ThreeNeedsFar.Costs = FarCosts;
+	TestTrue(TEXT("Three needs with far targets still have a plan within the node limit"), Measure(TEXT("SpeciesThreeNeedsFar"), ThreeNeedsFar) == EEcoPlanSearchStatus::Found);
+
+	FEcoPlanRequest ThreeNeedsNoWater = ThreeNeeds;
+	ThreeNeedsNoWater.LeftOutActions = LeftOut;
+	TestTrue(TEXT("Three needs with no water to go to have none, however long"), Measure(TEXT("SpeciesThreeNeedsNoWater"), ThreeNeedsNoWater) == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 

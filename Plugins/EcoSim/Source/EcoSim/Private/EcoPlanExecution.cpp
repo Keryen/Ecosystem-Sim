@@ -2,18 +2,24 @@
 
 #include "EcoPlanExecution.h"
 
+#include "Algo/Compare.h"
+#include "Containers/ArrayView.h"
 #include "EcoAction.h"
 #include "EcoAgentState.h"
 #include "EcoGoalSelection.h"
 #include "EcoPlanSearch.h"
 #include "EcoSimLog.h"
+#include "EcoWorldState.h"
+#include "Locomotion/EcoLocomotion.h"
+#include "Misc/Optional.h"
+#include "Targets/EcoTargetList.h"
 
 namespace
 {
 	/**
 	 * The need that Action leaves at or above its threshold although its true effects include that need's satisfied
 	 * fact, or INDEX_NONE. Such a success counts as failed: the next update would turn the fact false again and the
-	 * creature would plan the same action in a loop.
+	 * agent would plan the same action in a loop.
 	 */
 	int32 FindNeedLeftUnrelieved(const FEcoAgentState& State, const FEcoPlanAction& Action, const double Now)
 	{
@@ -46,34 +52,206 @@ namespace
 		}
 	}
 
-	/** Fails the creature's plan for Reason: records the failure, discourages its goal and asks for a re-score now. */
-	void FailPlan(FEcoAgentState& State, const FName Reason, const double Now)
+	/**
+	 * Fails the agent's plan for Reason: records the failure, discourages its goal and asks for a re-score now.
+	 * BlamedTargetHandle is the target the action blamed, or a default handle.
+	 */
+	void FailPlan(FEcoAgentState& State, const FName Reason, const FEcoTargetHandle& BlamedTargetHandle, const double Now)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		State.GoalMemory.LastPlanFailure = { .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Reason = Reason, .Time = Now };
+		State.GoalMemory.LastPlanFailure = { .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Reason = Reason, .Time = Now, .BlamedTargetHandle = BlamedTargetHandle };
 		Plan.Cursor.Fail();
 		State.GoalMemory.RecordFailure(Plan.Goal, Now);
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	/** Drops the creature's plan and goal; its action must already have ended. */
+	/** Drops the agent's plan and goal; its action must already have ended. */
 	void DropPlan(FEcoAgentState& State)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
 		Plan.Goal = INDEX_NONE;
+		Plan.HeldUrgency = 0.f;
 		Plan.Cursor = FEcoPlanCursor();
+		Plan.ActionCosts.Reset();
+		Plan.LeftOutActions.Reset();
+		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
 
 	/**
-	 * Ends the running action with How and drops its data. Returns true if the creature was aborted before or during
+	 * The target the plan holds for the set of the running action's kinds; a default handle for an action with no set.
+	 */
+	FEcoTargetHandle FindRunningActionTarget(const FEcoAgentState& State)
+	{
+		const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
+		const TArray<int32>& ActionSets = State.Planning.ActionTargetKinds;
+		const int32 Set = ActionSets.IsValidIndex(Action) ? ActionSets[Action] : INDEX_NONE;
+		const TArray<FEcoTargetHandle>& TargetHandles = State.RunningPlan.TargetHandles;
+		return TargetHandles.IsValidIndex(Set) ? TargetHandles[Set] : FEcoTargetHandle();
+	}
+
+	/** The target a search plans with for one set of target kinds, and how far the agent is from it. */
+	struct FSetTarget
+	{
+		/** A default handle with no target. */
+		FEcoTargetHandle TargetHandle;
+
+		/** In centimetres, in a straight line; 0 with no target. */
+		double Distance = 0.0;
+	};
+
+	/** One per set of the agent's target kinds, at the same index. */
+	using FSetTargets = TArray<FSetTarget, TInlineAllocator<8>>;
+
+	/** The target the last selection chose for each set of the agent's target kinds. */
+	FSetTargets FindChosenTargets(const FEcoAgentState& State)
+	{
+		FSetTargets Chosen;
+		Chosen.SetNum(State.Planning.TargetKinds.Num());
+		for (int32 Set = 0; Set < Chosen.Num(); ++Set)
+		{
+			if (State.TargetSelections.IsValidIndex(Set) && State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::Chosen)
+			{
+				Chosen[Set] = { .TargetHandle = State.TargetSelections[Set].TargetHandle, .Distance = State.TargetSelections[Set].Distance };
+			}
+		}
+
+		return Chosen;
+	}
+
+	/**
+	 * What the action at Index adds to its Cost now, working on Target (a default one for an action with no kinds).
+	 * One below 0 is reported and counts as 0. An action the planner cannot use,
+	 * with a Cost of 0 or less or an empty slot, is not asked and adds nothing.
+	 */
+	float AskExtraCost(const FEcoAgentState& State, const FEcoActionIndex Index, const FSetTarget& Target, const double Now, const UEcoSimSubsystem* const Simulation)
+	{
+		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
+		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
+		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
+		if (!Action || PlanAction.Cost <= 0.f)
+		{
+			return 0.f;
+		}
+
+		const FEcoActionCostContext Context{ State, Target.TargetHandle, Target.Distance, Simulation, Now };
+		const float ExtraCost = Action->GetExtraCost(Context);
+		if (ExtraCost < 0.f)
+		{
+			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %g, which counts as 0; an extra cost cannot be below 0."), *PlanAction.DebugName.ToString(), ExtraCost);
+			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+			ensureMsgf(false, TEXT("%s"), *Message);
+			return 0.f;
+		}
+
+		return ExtraCost;
+	}
+
+	/** What a search is given about the agent's actions; the same for every goal searched at one re-score. */
+	struct FSearchInputs
+	{
+		/** The target each set of target kinds is planned with. */
+		FSetTargets Targets;
+
+		/** True for each action left out for want of a target; empty for an agent with no target kinds. */
+		TArray<bool> LeftOutActions;
+
+		/** What each action costs now: its Cost plus what it adds; the Cost alone for one left out. */
+		TArray<float, TInlineAllocator<32>> Costs;
+	};
+
+	/** Asks each action of the agent what it costs with Targets, and leaves out those that need one and have none. */
+	FSearchInputs MakeSearchInputs(const FEcoAgentState& State, const FSetTargets& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
+	{
+		// An agent with no target kinds leaves nothing out, so its flags stay empty and allocate nothing.
+		const int32 NumActions = State.Planning.Actions.Num();
+		const bool bNeedsTargets = !Targets.IsEmpty();
+		FSearchInputs Inputs{ .Targets = Targets };
+		Inputs.LeftOutActions.Reserve(bNeedsTargets ? NumActions : 0);
+		for (FEcoActionIndex Action = 0; Action < NumActions; ++Action)
+		{
+			const int32 Set = State.Planning.ActionTargetKinds[Action];
+			const FSetTarget Target = Set != INDEX_NONE ? Targets[Set] : FSetTarget();
+			const bool bIsLeftOut = Set != INDEX_NONE && !Target.TargetHandle.IsSet();
+			if (bNeedsTargets)
+			{
+				Inputs.LeftOutActions.Add(bIsLeftOut);
+			}
+
+			Inputs.Costs.Add(State.Planning.Actions[Action].Cost + (bIsLeftOut ? 0.f : AskExtraCost(State, Action, Target, Now, Simulation)));
+		}
+
+		return Inputs;
+	}
+
+	/** Whether any target in Targets failed recently. */
+	bool HasFailedTarget(const FEcoAgentState& State, const FSetTargets& Targets)
+	{
+		return Targets.ContainsByPredicate([&State](const FSetTarget& Target) { return State.HasFailedRecently(Target.TargetHandle); });
+	}
+
+	/** Inputs without the targets that failed recently: the actions that would work on one are left out. */
+	FSearchInputs LeaveOutFailedTargets(const FEcoAgentState& State, FSearchInputs Inputs)
+	{
+		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
+		{
+			const int32 Set = State.Planning.ActionTargetKinds[Action];
+			if (Set != INDEX_NONE && State.HasFailedRecently(Inputs.Targets[Set].TargetHandle))
+			{
+				Inputs.LeftOutActions[Action] = true;
+				Inputs.Costs[Action] = State.Planning.Actions[Action].Cost;
+			}
+		}
+
+		return Inputs;
+	}
+
+	/** A search from the agent's facts now, without its goal. Inputs must outlive the request. */
+	FEcoPlanRequest MakeRequest(const FEcoAgentState& State, const FSearchInputs& Inputs)
+	{
+		FEcoPlanRequest Request;
+		Request.Current = State.Planning.Facts;
+		Request.Actions = State.Planning.Actions;
+		Request.LeftOutActions = Inputs.LeftOutActions;
+		Request.Costs = Inputs.Costs;
+		return Request;
+	}
+
+	/** Makes Actions, found with Inputs, the agent's plan for Goal. Its old action must already have ended. */
+	void FollowPlan(FEcoAgentState& State, const int32 Goal, const FEcoPlanActionIndices& Actions, const FSearchInputs& Inputs)
+	{
+		FEcoRunningPlan& Plan = State.RunningPlan;
+		Plan.Goal = Goal;
+		Plan.Cursor = FEcoPlanCursor(Actions);
+		Plan.TargetChanges = 0;
+
+		// What the search used, so a later look at the plan sees why it won.
+		Plan.ActionCosts = Inputs.Costs;
+		Plan.LeftOutActions = Inputs.LeftOutActions;
+
+		// Each set the plan's actions use holds the target it was planned with;
+		// after a later selection, only EcoAgentUpdate::Tick can change it.
+		// The plan holds no left-out action, so every set it uses has a target.
+		Plan.TargetHandles.Init(FEcoTargetHandle(), Inputs.Targets.Num());
+		for (const FEcoActionIndex Action : Actions)
+		{
+			const int32 Set = State.Planning.ActionTargetKinds[Action];
+			if (Set != INDEX_NONE)
+			{
+				Plan.TargetHandles[Set] = Inputs.Targets[Set].TargetHandle;
+			}
+		}
+	}
+
+	/**
+	 * Ends the running action with How and drops its data. Returns true if the agent was aborted before or during
 	 * End; its plan is then dropped and the caller must ignore the action's result.
 	 */
 	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get() };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindRunningActionTarget(State) };
 		Plan.bInActionCall = true;
 		Action.End(Context, How);
 		Plan.bInActionCall = false;
@@ -88,7 +266,7 @@ namespace
 		return false;
 	}
 
-	/** Ends the creature's running action as aborted, as EndAction; returns false at once if no action has started. */
+	/** Ends the agent's running action as aborted, as EndAction; returns false at once if no action has started. */
 	bool AbortRunningAction(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		const FEcoRunningPlan& Plan = State.RunningPlan;
@@ -101,9 +279,31 @@ namespace
 		const FEcoAction& Action = State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get();
 		return EndAction(State, Action, EEcoActionEnd::Aborted, Now, Simulation);
 	}
+
+	/**
+	 * Ends the agent's plan because its current action's target no longer exists: ends the action as aborted if it
+	 * had started, and asks for a re-score now. Not a failure: nothing is discouraged, and the agent keeps its goal.
+	 */
+	void EndPlanForLostTarget(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
+	{
+		const FEcoLostTarget Lost{ .Goal = State.RunningPlan.Goal, .Action = State.RunningPlan.Cursor.GetCurrentAction(), .Time = Now };
+
+		// An action that aborts its agent while ending has already dropped the plan and the goal.
+		if (AbortRunningAction(State, Now, Simulation))
+		{
+			return;
+		}
+
+		State.GoalMemory.LastLostTarget = Lost;
+		DropPlan(State);
+
+		// Kept through the re-score, so the goal competes with its inertia for another target.
+		State.GoalMemory.CurrentGoal = Lost.Goal;
+		EcoGoals::RequestEvaluation(State, Now);
+	}
 }
 
-void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation)
+void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
@@ -118,11 +318,18 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			const FString Message = FString::Printf(TEXT("EcoSim: a plan reached action slot %d, which is empty or missing; the planner should never choose it."), Index);
 			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
-			FailPlan(State, TEXT("MissingAction"), Now);
+			FailPlan(State, TEXT("MissingAction"), FEcoTargetHandle(), Now);
 			return;
 		}
 
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get() };
+		const FEcoTargetHandle TargetHandle = FindRunningActionTarget(State);
+		if (Targets && TargetHandle.IsSet() && !Targets->Find(TargetHandle))
+		{
+			EndPlanForLostTarget(State, Now, Simulation);
+			return;
+		}
+
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), TargetHandle };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)
@@ -138,7 +345,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 		Plan.bInActionCall = false;
 
-		// The action aborted its own creature, so its result no longer counts: it only ends, as aborted.
+		// The action aborted its own agent, so its result no longer counts: it only ends, as aborted.
 		if (Plan.bAbortDeferred)
 		{
 			EndAction(State, *Action, EEcoActionEnd::Aborted, Now, Simulation);
@@ -161,10 +368,11 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			Result = FEcoActionResult::Failed(TEXT("NeedNotRelieved"));
 		}
 
-		// FEcoActionResult::Failed raises an ensure once per session and cannot name the action; this names it every time.
+		// FEcoActionResult::Failed raises an ensure once per session
+		// and cannot name the action; this names it every time.
 		if (Result.Status == EEcoActionStatus::Failed && Result.Reason.IsNone())
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s failed without a reason, so the debugger shows none; give Failed a name such as TargetGone."), *PlanAction.DebugName.ToString());
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s failed without a reason, so the debugger shows none; give Failed a reason."), *PlanAction.DebugName.ToString());
 		}
 
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
@@ -175,16 +383,57 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 		if (!bSucceeded)
 		{
-			FailPlan(State, Result.Reason, Now);
+			// Only when the action blames its target: any other failure would happen at the next target too.
+			const FEcoTargetHandle BlamedTargetHandle = Result.bTargetFailed ? TargetHandle : FEcoTargetHandle();
+			if (BlamedTargetHandle.IsSet())
+			{
+				State.RecordFailedTarget(BlamedTargetHandle, Index, Result.Reason, Now);
+			}
+
+			FailPlan(State, Result.Reason, BlamedTargetHandle, Now);
 			return;
 		}
 
 		ApplyEffects(State.Planning.Facts, PlanAction);
 		Plan.Cursor.Advance();
+		Plan.TargetChanges = 0;
 		if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Completed)
 		{
+			State.GoalMemory.RecordSuccess(Plan.Goal);
 			EcoGoals::RequestEvaluation(State, Now);
 		}
+	}
+}
+
+void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation)
+{
+	// The failed plan is still the agent's only in the update of its failure, until UpdatePlan replaces or drops it.
+	const FEcoRunningPlan& Plan = State.RunningPlan;
+	if (Plan.Cursor.GetProgress() != EEcoPlanProgress::Failed || !State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet())
+	{
+		return;
+	}
+
+	// Once the first target of the row is forgotten it counts as untried again,
+	// so without this limit a goal whose targets are all blocked would interrupt every other plan forever.
+	if (State.GoalMemory.GetSecondsFailing(Plan.Goal, Now) >= State.Definitions.FailedTargetSeconds)
+	{
+		return;
+	}
+
+	// While the locomotion cannot tell what is within reach, there may be another target.
+	if (State.TargetSelections.ContainsByPredicate([](const FEcoTargetSelection& Selection) { return Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell; }))
+	{
+		State.GoalMemory.LiftDiscouragement(Plan.Goal);
+		return;
+	}
+
+	const FSearchInputs Inputs = LeaveOutFailedTargets(State, MakeSearchInputs(State, FindChosenTargets(State), Now, Simulation));
+	FEcoPlanRequest Request = MakeRequest(State, Inputs);
+	Request.Goal = State.Planning.Goals[Plan.Goal];
+	if (EcoPlanner::Plan(Request, Scratch).Status == EEcoPlanSearchStatus::Found)
+	{
+		State.GoalMemory.LiftDiscouragement(Plan.Goal);
 	}
 }
 
@@ -193,11 +442,22 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 
-	FEcoPlanRequest Request;
-	Request.Current = State.Planning.Facts;
-	Request.Actions = State.Planning.Actions;
+	// An action that needs a target is left out unless the last selection for its kinds chose one.
+	// The costs are asked once, here, and serve every goal searched.
+	const FSearchInputs Inputs = MakeSearchInputs(State, FindChosenTargets(State), Now, Simulation);
 
-	// Ranked best first, so the first goal with a plan is the best one the creature can pursue.
+	// Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
+	const bool bHasFailedTarget = HasFailedTarget(State, Inputs.Targets);
+	const FSearchInputs InputsNotFailed = bHasFailedTarget ? LeaveOutFailedTargets(State, Inputs) : FSearchInputs();
+	TArray<const FSearchInputs*, TInlineAllocator<2>> Searches;
+	if (bHasFailedTarget)
+	{
+		Searches.Add(&InputsNotFailed);
+	}
+
+	Searches.Add(&Inputs);
+
+	// Ranked best first, so the first goal with a plan is the best one the agent can pursue.
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
 	{
 		if (Score.Score <= 0.f)
@@ -208,6 +468,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		// No better goal had a plan, so the plan already followed stays, without re-planning or restarting its action.
 		if (bPlanRunning && Score.Goal == Plan.Goal)
 		{
+			// Never below what the plan held already, so the hold only rises.
+			Plan.HeldUrgency = Score.Urgency;
 			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
 		}
@@ -219,59 +481,145 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
-		// A goal that failed recently may take over a free creature but not interrupt its plan, so a goal that keeps failing cannot restart another forever.
+		// A goal that failed recently may take over a free agent but not interrupt its plan,
+		// so a goal that keeps failing cannot restart another forever.
 		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
 			continue;
 		}
 
-		// Not searched again from the facts it had no plan with; once they change it is, and a plan found may interrupt.
-		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Request.Current);
+		// Not searched again while nothing that ended its last search without a plan has changed;
+		// once something has it is, and a plan found may interrupt.
+		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs);
 		if (NoPlan.IsSet())
 		{
 			Score.PlanStatus = NoPlan;
-			Score.Skip = EEcoGoalSkip::FactsUnchanged;
+			Score.Skip = EEcoGoalSkip::NothingChanged;
 			continue;
 		}
 
-		Request.Goal = State.Planning.Goals[Score.Goal];
-		const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
-		Score.PlanStatus = Result.Status;
-		if (Result.Status == EEcoPlanSearchStatus::Found)
+		for (const FSearchInputs* const Search : Searches)
 		{
-			// An action that aborts its creature while ending leaves it without a plan, not with the new one.
+			FEcoPlanRequest Request = MakeRequest(State, *Search);
+			Request.Goal = State.Planning.Goals[Score.Goal];
+			const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
+			Score.PlanStatus = Result.Status;
+			if (Result.Status != EEcoPlanSearchStatus::Found)
+			{
+				continue;
+			}
+
+			// An action that aborts its agent while ending leaves it without a plan, not with the new one.
 			if (AbortRunningAction(State, Now, Simulation))
 			{
 				return;
 			}
 
-			Plan.Goal = Score.Goal;
-			Plan.Cursor = FEcoPlanCursor(Result.ActionIndices);
+			FollowPlan(State, Score.Goal, Result.ActionIndices, *Search);
+			Plan.HeldUrgency = Score.Urgency;
 			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
 		}
 
-		// Not a failure: the facts explain it, so the goal is not discouraged and comes back as soon as they change.
-		State.GoalMemory.RecordNoPlan(Score.Goal, Request.Current, Result.Status);
+		// Not a failure: the facts, the chosen targets or the costs explain it,
+		// so the goal is not discouraged and comes back once they change.
+		State.GoalMemory.RecordNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs, *Score.PlanStatus);
 	}
 
-	// No goal above 0 had a plan, so a running plan's goal scores 0. Only a met goal drops its plan, so an action that
-	// relieves its need before it ends still finishes and applies its effects.
-	const FEcoGoalScore* const RunningScore = State.LastEvaluation.Ranked.FindByPredicate([&Plan](const FEcoGoalScore& Entry) { return Entry.Goal == Plan.Goal; });
-	if (bPlanRunning && RunningScore && !RunningScore->bIsMet)
-	{
-		State.GoalMemory.CurrentGoal = Plan.Goal;
-		return;
-	}
-
+	// No goal above 0 had a plan. A running plan's goal scores 0 only when it is met, as the plan holds its urgency,
+	// so a plan still running here has nothing left to reach.
 	AbortRunningAction(State, Now, Simulation);
 	DropPlan(State);
 }
 
+void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
+{
+	// A plan just made has started no action yet, so it is not searched again.
+	FEcoRunningPlan& Plan = State.RunningPlan;
+	if (!Plan.bActionStarted || !State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get().AcceptsNewTarget())
+	{
+		return;
+	}
+
+	FSetTargets SetTargets = FindChosenTargets(State);
+	bool bHoldsFailedTarget = false;
+
+	// The rest of the plan is measured to the targets it holds. The search plans with them too,
+	// so another target of the same kinds cannot win here: SwitchTargets decides that, by priority.
+	// The agent's arrival facts are about the targets last chosen, so the search gets its own about the ones held.
+	FEcoWorldState Facts = State.Planning.Facts;
+	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+	const FEcoPlanAction& RunningAction = State.Planning.Actions[Plan.Cursor.GetCurrentAction()];
+	const TConstArrayView<FEcoActionIndex> StepsLeft = Plan.Cursor.GetActions().RightChop(Plan.Cursor.GetStep());
+	for (const FEcoActionIndex Action : StepsLeft)
+	{
+		const int32 Set = State.Planning.ActionTargetKinds[Action];
+		if (Set == INDEX_NONE)
+		{
+			continue;
+		}
+
+		// The rest of a plan with a target gone has no cost to compare; it ends when that target's turn comes.
+		const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
+		const TOptional<double> Distance = Targets.Measure(HeldHandle, *State.Location);
+		if (!Distance.IsSet())
+		{
+			return;
+		}
+
+		SetTargets[Set] = { .TargetHandle = HeldHandle, .Distance = *Distance };
+		bHoldsFailedTarget |= State.HasFailedRecently(HeldHandle);
+		for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+		{
+			if (Arrival.TargetKinds == Set)
+			{
+				// The running action has not arrived until it says so by finishing.
+				const bool bIsStillGoing = RunningAction.EffectsTrue.Contains(Arrival.Fact);
+				Facts.Set(Arrival.Fact, !bIsStillGoing && Locomotion && Locomotion->IsAt(Targets.Find(HeldHandle)->Location));
+			}
+		}
+	}
+
+	// No plan is left for one that uses a target that failed recently.
+	const FSearchInputs Inputs = LeaveOutFailedTargets(State, MakeSearchInputs(State, SetTargets, Now, Simulation));
+	float CostLeft = 0.f;
+	for (const FEcoActionIndex Action : StepsLeft)
+	{
+		CostLeft += Inputs.Costs[Action];
+	}
+
+	FEcoPlanRequest Request = MakeRequest(State, Inputs);
+	Request.Current = Facts;
+	Request.Goal = State.Planning.Goals[Plan.Goal];
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request, Scratch);
+
+	// The search adds the costs in another order, so the same steps can come out cheaper by a rounding error.
+	const float Margin = State.Definitions.Goals[Plan.Goal].CheaperPlanMargin * (1 + Plan.TargetChanges);
+	const bool bIsClearlyCheaper = Result.TotalCost < CostLeft - Margin;
+
+	// A rest that uses a target that failed recently is worse than any plan that does not, whatever they cost.
+	const bool bIsBetter = Result.Status == EEcoPlanSearchStatus::Found && (bHoldsFailedTarget || bIsClearlyCheaper);
+	if (!bIsBetter || Algo::Compare(Result.ActionIndices, StepsLeft))
+	{
+		return;
+	}
+
+	// An action that aborts its agent while ending leaves it without a plan, not with the new one.
+	if (AbortRunningAction(State, Now, Simulation))
+	{
+		return;
+	}
+
+	const int32 Changes = Plan.TargetChanges + 1;
+	FollowPlan(State, Plan.Goal, Result.ActionIndices, Inputs);
+	Plan.TargetChanges = Changes;
+}
+
 void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 {
-	// Ending the action now would run End inside its own Start, Tick or End; Tick carries the abort out when the call returns.
+	// Ending the action now would run End inside its own Start, Tick or End;
+	// Tick carries the abort out when the call returns.
 	if (State.RunningPlan.bInActionCall)
 	{
 		State.RunningPlan.bAbortDeferred = true;

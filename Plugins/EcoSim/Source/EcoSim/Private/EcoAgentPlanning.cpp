@@ -9,10 +9,10 @@
 namespace
 {
 	/**
-	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept as INDEX_NONE,
-	 * an unknown fact: the planner can never make it true, so an action or goal needing it is unusable, where dropping it
-	 * would make that action or goal easier. It is reported unless Reported already holds it, then added to Reported, so
-	 * a tag named in several lists is reported once per build.
+	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept
+	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
+	 * where dropping it would make that action or goal easier. It is reported unless Reported already holds it,
+	 * then added to Reported, so a tag named in several lists is reported once per build.
 	 */
 	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags, FGameplayTagContainer& Reported)
 	{
@@ -36,7 +36,7 @@ namespace
 	}
 
 	/**
-	 * Sets what a creature believes when it is added: its starting facts, and each need's satisfied fact (from
+	 * Sets what an agent believes when it is added: its starting facts, and each need's satisfied fact (from
 	 * NeedSatisfiedFacts, one per need) while the need starts below its threshold. Tags the registry does not know are
 	 * ignored. Reports two true facts in one exclusive group.
 	 */
@@ -85,12 +85,14 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	FGameplayTagContainer ReportedUnknown;
 
 	Actions.Reserve(Definitions.Actions.Num());
+	ActionTargetKinds.Reserve(Definitions.Actions.Num());
 	for (int32 Index = 0; Index < Definitions.Actions.Num(); ++Index)
 	{
 		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
 
-		// Added before the check, so an empty slot keeps its place and planner indices match the creature's actions.
+		// Added before the check, so an empty slot keeps its place and planner indices match the agent's actions.
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
+		int32& ActionTargetKind = ActionTargetKinds.Add_GetRef(INDEX_NONE);
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
@@ -102,7 +104,8 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
 		if (Action->Cost <= 0.f)
 		{
-			// The planner also warns at every search it skips the action in; this one gives the cost, when the creature is set up.
+			// The planner also warns at every search it skips the action in;
+			// this one gives the cost, when the agent is set up.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 
@@ -111,18 +114,80 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.EffectsTrue = RegisterFacts(Registry, Action->EffectsTrue, ReportedUnknown);
 		PlanAction.EffectsFalse = RegisterFacts(Registry, Action->EffectsFalse, ReportedUnknown);
 		PlanAction.Cost = Action->Cost;
+
+		// Copied through AddTag, which drops repeated and empty tags:
+		// the engine's set equality holds both ways only for sets without repeats.
+		FGameplayTagContainer Kinds;
+		for (const FGameplayTag& Kind : Action->TargetKinds)
+		{
+			Kinds.AddTag(Kind);
+		}
+
+		if (!Kinds.IsEmpty())
+		{
+			ActionTargetKind = TargetKinds.AddUnique(Kinds);
+		}
+		else if (Action->NeedsTarget())
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs a target but has no Target Kinds, so it never gets one; name the kinds of target it works on."), *PlanAction.DebugName.ToString());
+		}
+
+		const FGameplayTag ArrivalTag = Action->GetArrivalFact();
+		if (ArrivalTag.IsValid())
+		{
+			const FEcoFactId Fact = RegisterFacts(Registry, FGameplayTagContainer(ArrivalTag), ReportedUnknown)[0];
+			PlanAction.EffectsTrue.AddUnique(Fact);
+
+			// An action type that needs a target was already warned about its missing kinds above.
+			if (Kinds.IsEmpty() && !Action->NeedsTarget())
+			{
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s has the arrival fact %s but no Target Kinds, so once the action makes the fact true, nothing makes it false when the creature leaves; name the kinds of target it works on."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString());
+			}
+
+			// Without target kinds there is no selection to follow, and an unknown fact can never be set.
+			if (ActionTargetKind != INDEX_NONE && Fact != INDEX_NONE)
+			{
+				const FEcoArrivalFact* const Known = ArrivalFacts.FindByPredicate([Fact](const FEcoArrivalFact& Arrival) { return Arrival.Fact == Fact; });
+				if (!Known)
+				{
+					ArrivalFacts.Add({ .Fact = Fact, .TargetKinds = ActionTargetKind });
+				}
+				else if (Known->TargetKinds != ActionTargetKind)
+				{
+					UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s gives other Target Kinds the arrival fact %s, which already follows %s; it keeps following only those. Give each different set of Target Kinds a fact of its own."), *PlanAction.DebugName.ToString(), *ArrivalTag.ToString(), *TargetKinds[Known->TargetKinds].ToStringSimple());
+				}
+			}
+		}
+	}
+
+	// A range below 0 senses nothing, as 0 does; set from C++, it may have been meant as no limit.
+	if (Definitions.SenseRange < 0.f)
+	{
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the creature senses nothing; there is no unlimited range."), Definitions.SenseRange);
 	}
 
 	Goals.Reserve(Definitions.Goals.Num());
 	for (int32 Index = 0; Index < Definitions.Goals.Num(); ++Index)
 	{
 		const FEcoGoalDefinition& Goal = Definitions.Goals[Index];
+
+		// A goal with no tag is named by its place in the list, as an empty action entry is.
+		const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
 		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
 		if (!bHasNeed)
 		{
-			// A goal with no tag is named by its place in the list, as an empty action entry is.
-			const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
+		}
+
+		// The details panel clamps both, so only code can set these.
+		if (Goal.TargetInertia < 1.f)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Target Inertia of %g, below 1, so the creature can leave a target for a worse one; set it to 1 or more."), *Name, Goal.TargetInertia);
+		}
+
+		if (Goal.CheaperPlanMargin <= 0.f)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Cheaper Plan Margin of %g, which does not grow with each change, so the creature can keep turning between two ways; set it above 0."), *Name, Goal.CheaperPlanMargin);
 		}
 
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts, ReportedUnknown) });
@@ -157,7 +222,11 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	NeedSatisfiedFacts.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Need : Definitions.Needs)
 	{
-		NeedSatisfiedFacts.Add(Registry.Find(Need.SatisfiedFact));
+		const FEcoFactId Fact = NeedSatisfiedFacts.Add_GetRef(Registry.Find(Need.SatisfiedFact));
+		if (ArrivalFacts.ContainsByPredicate([Fact](const FEcoArrivalFact& Arrival) { return Arrival.Fact == Fact; }))
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: need %s has the Satisfied Fact %s, which is also an action's arrival fact, so the need and the creature's position keep overwriting it; give each a fact of its own."), *Need.Tag.ToString(), *Need.SatisfiedFact.ToString());
+		}
 	}
 
 	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);

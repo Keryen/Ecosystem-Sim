@@ -10,7 +10,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-/** Locomotion helpers shared by the test files that move creatures; one copy, since unity builds merge those files. */
+/** Locomotion helpers shared by the test files that move agents; one copy, since unity builds merge those files. */
 namespace EcoSimTests
 {
 	/** A character at Location, possessed by an AI controller of ControllerClass, with a NavMesh locomotion. */
@@ -24,11 +24,10 @@ namespace EcoSimTests
 	}
 
 	/** Orders a move to Location. */
-	inline FEcoMoveId MoveToPoint(IEcoLocomotion& Locomotion, const FVector& Location, const FGameplayTag Gait = FGameplayTag())
+	inline FEcoMoveId MoveToPoint(IEcoLocomotion& Locomotion, const FVector& Location)
 	{
 		FEcoMoveRequest Request;
 		Request.Location = Location;
-		Request.Gait = Gait;
 		return Locomotion.MoveTo(Request);
 	}
 }

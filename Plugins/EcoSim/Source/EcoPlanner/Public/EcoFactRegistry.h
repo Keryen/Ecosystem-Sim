@@ -32,12 +32,15 @@ struct ECOPLANNER_API FEcoFactRegistry
 	int32 Num() const;
 
 	/**
-	 * Declares facts of which at most one is true at a time, such as locations. Ids that were never registered are left out.
+	 * Declares facts of which at most one is true at a time. Ids that were never registered are left out.
 	 * Groups may share facts.
 	 */
 	void AddExclusiveGroup(TConstArrayView<FEcoFactId> Members);
 
-	/** The other members of every group an effect belongs to, in id order, never the effects themselves. Add them to the action's EffectsFalse. */
+	/**
+	 * The other members of every group an effect belongs to, in id order,
+	 * never the effects themselves. Add them to the action's EffectsFalse.
+	 */
 	TArray<FEcoFactId> GetExclusiveEffectsFalse(TConstArrayView<FEcoFactId> EffectsTrue) const;
 
 private:

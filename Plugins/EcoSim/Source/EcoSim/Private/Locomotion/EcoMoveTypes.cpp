@@ -13,4 +13,5 @@ namespace EcoMoveFailure
 	const FName UnknownMove(TEXT("UnknownMove"));
 	const FName NoReachablePoint(TEXT("NoReachablePoint"));
 	const FName NoLocomotion(TEXT("NoLocomotion"));
+	const FName NoTarget(TEXT("NoTarget"));
 }

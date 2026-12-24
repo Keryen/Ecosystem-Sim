@@ -12,6 +12,7 @@ Where a file goes:
 - brief.md: what EcoSim is and who it's for
 - plan.md: milestones and their tasks; the source of truth for progress
 - status.md: session log (last ~10 entries)
+- open-questions.md: what planning still has to settle, the full list
 - decisions.md: every design decision and why
 - architecture.md: system design and code sketches
 - coding-standards.md: Epic's standard plus project rules

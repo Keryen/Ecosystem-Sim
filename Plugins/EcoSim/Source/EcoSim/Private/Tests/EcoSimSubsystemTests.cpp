@@ -7,8 +7,10 @@
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
+#include "EcoTestLocomotion.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "Tests/EnsureScope.h"
 #include "UObject/Package.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
@@ -26,7 +28,7 @@ bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Para
 		return true;
 	}
 
-	// Referenced only by the creature: a need's curve asset, an asset its action uses and one its running action holds.
+	// Referenced only by the agent: a need's curve asset, an asset its action uses and one its running action holds.
 	const TWeakObjectPtr<UCurveFloat> UrgencyCurve = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> ActionAsset = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> HeldAsset = NewObject<UCurveFloat>(GetTransientPackage());
@@ -181,6 +183,28 @@ bool FEcoSimSubsystemTest_AddedCreatureKeepsItsLocomotion::RunTest(const FString
 	}
 
 	Simulation->RemoveAgent(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoSimSubsystemTest_AMovingAgentWithoutItsActorWarns, EcoSimTests::FTestBase, "EcoSim.Agents.Subsystem.AMovingAgentWithoutItsActorWarns", EcoSimTests::TestFlags)
+
+bool FEcoSimSubsystemTest_AMovingAgentWithoutItsActorWarns::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// With the actor, no warning is expected, so one fails the test.
+	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(*TestWorld.World);
+	Simulation->AddAgent({}, Legs, nullptr, Legs->GetOwner());
+
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("was added without an actor")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("was added without an actor, so its location does not follow it"), ELogVerbosity::Warning);
+	const FEcoAgentHandle Rabbit = Simulation->AddAgent({}, Legs);
+	TestNotNull(TEXT("The agent is still added"), Simulation->FindAgent(Rabbit));
 	return true;
 }
 

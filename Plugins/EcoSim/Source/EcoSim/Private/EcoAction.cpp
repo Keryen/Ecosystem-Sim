@@ -16,13 +16,45 @@ FEcoActionResult FEcoActionResult::Succeeded()
 
 FEcoActionResult FEcoActionResult::Failed(const FName Reason)
 {
-	ensureMsgf(!Reason.IsNone(), TEXT("EcoSim: an action failed without a reason; pass Failed a name the debugger can show, such as TargetGone."));
+	ensureMsgf(!Reason.IsNone(), TEXT("EcoSim: an action failed without a reason; pass Failed a name the debugger can show."));
 	return { EEcoActionStatus::Failed, Reason };
+}
+
+FEcoActionResult FEcoActionResult::TargetFailed(const FName Reason)
+{
+	FEcoActionResult Result = Failed(Reason);
+	Result.bTargetFailed = true;
+	return Result;
 }
 
 const UScriptStruct* FEcoAction::GetInstanceDataType() const
 {
 	return nullptr;
+}
+
+bool FEcoAction::NeedsTarget() const
+{
+	return false;
+}
+
+FGameplayTag FEcoAction::GetArrivalFact() const
+{
+	return FGameplayTag();
+}
+
+float FEcoAction::GetExtraCost(const FEcoActionCostContext& Context) const
+{
+	return 0.f;
+}
+
+float FEcoAction::GetTargetPriority(const FEcoTargetPriorityContext& Context) const
+{
+	return 1.f;
+}
+
+bool FEcoAction::AcceptsNewTarget() const
+{
+	return false;
 }
 
 FEcoActionResult FEcoAction::Start(FEcoActionContext& Context) const

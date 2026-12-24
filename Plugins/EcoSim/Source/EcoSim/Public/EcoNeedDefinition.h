@@ -25,18 +25,21 @@ struct ECOSIM_API FEcoNeedDefinition
 	/** Urgency at Value (0 satisfied, 1 desperate), read from UrgencyCurve and clamped to 0-1. */
 	float GetUrgency(const float Value) const;
 
-	/** One creature's state for this need, at StartingValue from Now. */
+	/** One agent's state for this need, at StartingValue from Now. */
 	FEcoNeedState MakeState(const double Now) const;
 
-	/** Name of the need, under Need (for example Need.Thirst). Goals, actions and the debugger refer to the need by this tag. */
+	/** Name of the need, under Need. Goals, actions and the debugger refer to the need by this tag. */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Need"))
 	FGameplayTag Tag;
 
-	/** Seconds of simulation time for this need to go from satisfied to desperate when nothing satisfies it. Smaller values make it grow faster. */
+	/**
+	 * Seconds of simulation time for this need to go from satisfied to desperate
+	 * when nothing satisfies it. Smaller values make it grow faster.
+	 */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "1", Units = "Seconds"))
 	float SecondsToDesperate = 180.f;
 
-	/** Value of this need when a creature is spawned: 0 is satisfied, 1 is desperate. */
+	/** Value of this need when an agent is spawned: 0 is satisfied, 1 is desperate. */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0", ClampMax = "1"))
 	float StartingValue = 0.f;
 
@@ -49,9 +52,9 @@ struct ECOSIM_API FEcoNeedDefinition
 	FRuntimeFloatCurve UrgencyCurve;
 
 	/**
-	 * Fact that is true while this need is satisfied, under Fact (for example Fact.Hydrated). It turns false when the
+	 * Fact that is true while this need is satisfied, under Fact. It turns false when the
 	 * need reaches Satisfied Threshold, and only an action that lists it as an effect makes it true again. A goal that
-	 * requires this fact is how a creature comes back to the need. Leave empty if no goal needs it.
+	 * requires this fact is how an agent comes back to the need. Leave empty if no goal needs it.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Fact"))
 	FGameplayTag SatisfiedFact;

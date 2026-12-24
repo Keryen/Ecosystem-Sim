@@ -31,13 +31,19 @@ namespace EcoSimTests
 
 		/** Also a patch of the engine's obstacle area beside the ground's centre, which a filter can exclude. */
 		WithPatch,
+
+		/**
+		 * Also a strip of the engine's obstacle area across the whole ground,
+		 * past where agents start, which an agent whose filter excludes the area cannot cross.
+		 */
+		WithStrip,
 	};
 
 	/**
-	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap no creature
-	 * crosses, and a NavMesh built over both. It gives the navigation system what a level gives it: ground, a NavMesh of
-	 * the project's class and generation, static or dynamic, and a bounds volume (sized by a collision box, since it has
-	 * no editor brush); then it builds.
+	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap
+	 * no agent crosses, and a NavMesh built over both. It gives the navigation system what a level gives it:
+	 * ground, a NavMesh of the project's class and generation, static or dynamic,
+	 * and a bounds volume (sized by a collision box, since it has no editor brush); then it builds.
 	 * Assumes the engine's default navigation settings in what matters here: NavMeshes created automatically, built
 	 * everywhere rather than only around invokers, one supported agent, and the default crowd manager. Settings that
 	 * leave the ground without NavMesh fail the test with an error that says so.
@@ -56,6 +62,9 @@ namespace EcoSimTests
 		/** Half the side of the patch, in centimetres. */
 		static constexpr double PatchHalfSize = 500.0;
 
+		/** Half the width of the strip, in centimetres; it runs the ground's full length. */
+		static constexpr double StripHalfWidth = 150.0;
+
 		/** The world's frame time, as a game running at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
@@ -72,14 +81,15 @@ namespace EcoSimTests
 				return;
 			}
 
-			// Tearing the world down unregisters the NavMesh, and the crowd manager warns that it finds no other.
-			Test.AddExpectedMessagePlain(TEXT("Unable to find RecastNavMesh instance while trying to create UCrowdManager instance"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-
 			SpawnGround(Test, World, FVector::ZeroVector, GroundHalfSize);
 			SpawnGround(Test, World, IslandCentre(), IslandHalfSize);
 			if (Ground == ENavMeshTestGround::WithPatch)
 			{
-				SpawnPatch(World);
+				SpawnObstacleArea(World, PatchCentre(), FVector2D(PatchHalfSize, PatchHalfSize));
+			}
+			else if (Ground == ENavMeshTestGround::WithStrip)
+			{
+				SpawnObstacleArea(World, StripCentre(), FVector2D(StripHalfWidth, GroundHalfSize + 100.0));
 			}
 
 			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
@@ -91,8 +101,9 @@ namespace EcoSimTests
 			Brush->UpdateBounds();
 			Navigation->OnNavigationBoundsAdded(Bounds);
 
-			// The NavMesh a level would have saved, of the project's class and generation. A static one builds in a game
-			// world only when flagged for an initial build, as UNavigationSystemV1::SpawnMissingNavigationData flags it.
+			// The NavMesh a level would have saved, of the project's class and generation.
+			// A static one builds in a game world only when flagged for an initial build,
+			// as UNavigationSystemV1::SpawnMissingNavigationData flags it.
 			const FNavDataConfig& Agent = Navigation->GetDefaultSupportedAgentConfig();
 			ANavigationData* const NavMesh = World.SpawnActorDeferred<ANavigationData>(Agent.GetNavDataClass<ANavigationData>(), FTransform::Identity);
 			NavMesh->SetConfig(Agent);
@@ -112,21 +123,25 @@ namespace EcoSimTests
 				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
 			}
 
-			// A patch the NavMesh left unmarked would let a test of a filter that excludes it pass without showing anything.
-			if (Ground == ENavMeshTestGround::WithPatch)
+			// An area the NavMesh left unmarked would let a test
+			// of a filter that excludes it pass without showing anything.
+			if (Ground != ENavMeshTestGround::Plain)
 			{
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
-				FNavLocation OnPatch;
-				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(PatchCentre(), OnPatch)
-					&& static_cast<int32>(Recast->GetPolyAreaID(OnPatch.NodeRef)) == Recast->GetAreaID(UNavArea_Obstacle::StaticClass());
+				FNavLocation InArea;
+				const FVector AreaCentre = Ground == ENavMeshTestGround::WithPatch ? PatchCentre() : StripCentre();
+				const bool bMarked = Recast && Navigation->ProjectPointToNavigation(AreaCentre, InArea)
+					&& static_cast<int32>(Recast->GetPolyAreaID(InArea.NodeRef)) == Recast->GetAreaID(UNavArea_Obstacle::StaticClass());
 				if (!bMarked)
 				{
-					Test.AddError(TEXT("The test world's patch is not marked on its NavMesh; the patch tests assume a Recast NavMesh."));
+					Test.AddError(TEXT("The test world's obstacle area is not marked on its NavMesh; the tests that use it assume a Recast NavMesh."));
 				}
 			}
 		}
 
-		/** Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends. */
+		/**
+		 * Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends.
+		 */
 		~FNavMeshTestWorld()
 		{
 			GFrameCounter = CachedFrameCounter;
@@ -141,10 +156,16 @@ namespace EcoSimTests
 			return FVector(GroundHalfSize + IslandGap + IslandHalfSize, 0.0, 0.0);
 		}
 
-		/** The centre of the patch's top: it starts 2 m from the ground's centre, where creatures start. */
+		/** The centre of the patch's top: it starts 2 m from the ground's centre, where agents start. */
 		static FVector PatchCentre()
 		{
 			return FVector(200.0 + PatchHalfSize, 0.0, 0.0);
+		}
+
+		/** The centre of the strip's top: it crosses the ground 10 m from its centre, where agents start. */
+		static FVector StripCentre()
+		{
+			return FVector(1000.0, 0.0, 0.0);
 		}
 
 		/** Ticks the world until Done returns true or MaxSeconds of game time pass; returns whether Done did. */
@@ -168,10 +189,10 @@ namespace EcoSimTests
 		}
 
 		/**
-		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one, so
-		 * this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does. Garbage collection,
-		 * also once per frame at the end of UWorld::Tick, can then run between two ticks: never use an object destroyed
-		 * before a tick after it.
+		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one,
+		 * so this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does.
+		 * Garbage collection, also once per frame at the end of UWorld::Tick,
+		 * can then run between two ticks: never use an object destroyed before a tick after it.
 		 */
 		void Tick() const
 		{
@@ -200,18 +221,22 @@ namespace EcoSimTests
 			Ground->GetStaticMeshComponent()->SetStaticMesh(Cube);
 		}
 
-		/** The patch: a nav modifier of the obstacle area, sized by its failsafe box, since its actor has no collision. Test code adds no area class of its own: the navigation system registers every area class and NavMeshes save the list. */
-		static void SpawnPatch(UWorld& World)
+		/**
+		 * A rectangle of the obstacle area centred on Centre: a nav modifier sized by its failsafe box,
+		 * since its actor has no collision. Test code adds no area class of its own:
+		 * the navigation system registers every area class and NavMeshes save the list.
+		 */
+		static void SpawnObstacleArea(UWorld& World, const FVector& Centre, const FVector2D& HalfSize)
 		{
-			AActor* const Patch = World.SpawnActor<AActor>();
-			USceneComponent* const Root = NewObject<USceneComponent>(Patch);
-			Patch->SetRootComponent(Root);
+			AActor* const Area = World.SpawnActor<AActor>();
+			USceneComponent* const Root = NewObject<USceneComponent>(Area);
+			Area->SetRootComponent(Root);
 			Root->RegisterComponent();
-			Patch->SetActorLocation(PatchCentre());
+			Area->SetActorLocation(Centre);
 
-			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Patch);
+			UNavModifierComponent* const Modifier = NewObject<UNavModifierComponent>(Area);
 			Modifier->AreaClass = UNavArea_Obstacle::StaticClass();
-			Modifier->FailsafeExtent = FVector(PatchHalfSize, PatchHalfSize, 100.0);
+			Modifier->FailsafeExtent = FVector(HalfSize.X, HalfSize.Y, 100.0);
 			Modifier->RegisterComponent();
 		}
 

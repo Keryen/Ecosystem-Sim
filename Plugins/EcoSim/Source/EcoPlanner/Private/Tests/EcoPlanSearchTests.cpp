@@ -272,9 +272,9 @@ bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExhausted, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthBudgetExhausted", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthLimitIsReported, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthLimitIsReported", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_DepthLimitIsReported::RunTest(const FString& Parameters)
 {
 	constexpr FEcoFactId KnowsWater = 0;
 	constexpr FEcoFactId AtWater = 1;
@@ -293,7 +293,7 @@ bool FEcoPlanSearchTest_DepthBudgetExhausted::RunTest(const FString& Parameters)
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A three-action plan with MaxDepth 2 exhausts the budget"), Result.Status == EEcoPlanSearchStatus::BudgetExhausted);
+	TestTrue(TEXT("A three-action plan does not fit MaxDepth 2"), Result.Status == EEcoPlanSearchStatus::DepthLimit);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -323,9 +323,9 @@ bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Paramet
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExhausted, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeBudgetExhausted", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeLimitIsReported, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeLimitIsReported", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_NodeLimitIsReported::RunTest(const FString& Parameters)
 {
 	constexpr FEcoFactId KnowsWater = 0;
 	constexpr FEcoFactId AtWater = 1;
@@ -344,7 +344,7 @@ bool FEcoPlanSearchTest_NodeBudgetExhausted::RunTest(const FString& Parameters)
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 exhausts the budget"), Result.Status == EEcoPlanSearchStatus::BudgetExhausted);
+	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 stops at the node limit"), Result.Status == EEcoPlanSearchStatus::NodeLimit);
 	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
 	return true;
 }
@@ -453,6 +453,200 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("The 5-action cheapest plan is too deep, so the 3-action plan that fits is returned"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Start, Direct, Finish")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_GoingInCirclesIsNoPlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.GoingInCirclesIsNoPlan", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_GoingInCirclesIsNoPlan::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId Outside = 2;
+	constexpr FEcoFactId Inside = 3;
+
+	// Nothing makes AtWater, but leaving and entering the burrow can always be put before the Drink.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("Going out again reaches a state already reached with fewer actions, so the search ends knowing there is no plan"), Result.Status == EEcoPlanSearchStatus::NoPlan);
+	TestEqual(TEXT("After the goal, the Drink and one trip out"), Result.NodesExpanded, 3);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthCutIgnoresStatesAlreadyReached", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId Outside = 2;
+	constexpr FEcoFactId Inside = 3;
+
+	// Nothing makes AtWater. At MaxDepth, the only way on is to go in again,
+	// back to a state reached one action earlier.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
+	};
+	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Budget.MaxDepth = 2;
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("The cut hides no new state, so a longer plan cannot exist either"), Result.Status == EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeLimitWinsOverADepthCut, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeLimitWinsOverADepthCut", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NodeLimitWinsOverADepthCut::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+	constexpr FEcoFactId AtPuddle = 2;
+
+	// The river's node is cheaper, so it is expanded and cut at MaxDepth first; the puddle's then meets the node limit.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .PreconditionsTrue = { AtPuddle }, .EffectsTrue = { Hydrated }, .Cost = 5.f },
+		{ .EffectsTrue = { AtWater }, .Cost = 1.f },
+	};
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Budget.MaxDepth = 1;
+	Request.Budget.MaxNodes = 2;
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestTrue(TEXT("Some states within the depth limit were never tried, so the search says it hit the node limit"), Result.Status == EEcoPlanSearchStatus::NodeLimit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.StateReachedBetterIsNotExpandedTwice", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	constexpr FEcoFactId AtWater = 1;
+
+	// Both drinks need AtWater, which nothing makes. The dearer one is tried first, so its node is already queued.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 5.f },
+		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The dearer drink's node is dropped once the cheaper one reaches the same state"), Result.NodesExpanded, 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ShorterPathKeepsACheaperOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.ShorterPathKeepsACheaperOne", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_ShorterPathKeepsACheaperOne::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId A = 1;
+	constexpr FEcoFactId B = 2;
+	constexpr FEcoFactId C = 3;
+	constexpr FEcoFactId Shared = 4;
+	static const FName Start(TEXT("Start"));
+	static const FName Long1(TEXT("Long1"));
+	static const FName Long2(TEXT("Long2"));
+	static const FName Long3(TEXT("Long3"));
+	static const FName Short1(TEXT("Short1"));
+	static const FName Short2(TEXT("Short2"));
+
+	// Two ways from Shared to Goal: Long1..3 (cost 3) or Short1..2 (cost 7.5).
+	// The search reaches Shared by the long way first, and by the short one while the first is still queued.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = Start, .EffectsTrue = { Shared }, .Cost = 1.f },
+		{ .DebugName = Long1, .PreconditionsTrue = { Shared }, .EffectsTrue = { B }, .Cost = 1.f },
+		{ .DebugName = Long2, .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .DebugName = Long3, .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .DebugName = Short1, .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 5.f },
+		{ .DebugName = Short2, .PreconditionsTrue = { C }, .EffectsTrue = { Goal }, .Cost = 2.5f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("A path with fewer actions but a higher cost leaves the cheaper one queued, so the cheapest plan wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Start, Long1, Long2, Long3")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NewPathIsComparedWithEveryEarlierOne", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId A = 1;
+	constexpr FEcoFactId B = 2;
+	constexpr FEcoFactId C = 3;
+	constexpr FEcoFactId D = 4;
+	constexpr FEcoFactId E = 5;
+	constexpr FEcoFactId Shared = 6;
+
+	// Nothing makes Shared. The search reaches it first with 3 actions costing 3 (through A and B), then with 2 actions
+	// costing 7.5 (through C). Later come 3 actions costing 4 (through A and D), which only the first path beats,
+	// and 2 actions costing 8 (through E), which only the second beats.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { B }, .Cost = 1.f },
+		{ .PreconditionsTrue = { C }, .EffectsTrue = { Goal }, .Cost = 2.5f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 5.f },
+		{ .PreconditionsTrue = { D }, .EffectsTrue = { A }, .Cost = 2.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { D }, .Cost = 1.f },
+		{ .PreconditionsTrue = { E }, .EffectsTrue = { Goal }, .Cost = 3.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { E }, .Cost = 5.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The goal, A, B, C, D, E and the first two paths to Shared; the later two are skipped"), Result.NodesExpanded, 8);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NewPathDropsEveryOneItMatches, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NewPathDropsEveryOneItMatches", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NewPathDropsEveryOneItMatches::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Goal = 0;
+	constexpr FEcoFactId A = 1;
+	constexpr FEcoFactId B = 2;
+	constexpr FEcoFactId C = 3;
+	constexpr FEcoFactId D = 4;
+	constexpr FEcoFactId E = 5;
+	constexpr FEcoFactId Shared = 6;
+
+	// Nothing makes Shared. The search reaches it three times, in this order: 3 actions costing 5 (through A and D),
+	// 4 actions costing 4 (through A, B and C), 2 actions costing 5 (through E). The third drops the first, which costs
+	// the same with more actions, but not the cheaper second.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .PreconditionsTrue = { C }, .EffectsTrue = { B }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 1.f },
+		{ .PreconditionsTrue = { D }, .EffectsTrue = { A }, .Cost = 1.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { D }, .Cost = 3.f },
+		{ .PreconditionsTrue = { E }, .EffectsTrue = { Goal }, .Cost = 4.f },
+		{ .PreconditionsTrue = { Shared }, .EffectsTrue = { E }, .Cost = 1.f },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The goal, A, B, C, D, E and the last two paths to Shared; the first is dropped"), Result.NodesExpanded, 8);
 	return true;
 }
 
@@ -828,8 +1022,8 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
-	AddExpectedMessagePlain(TEXT("action DrinkForFree has a cost of 0 or less and is never used"), ELogVerbosity::Warning);
-	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("cost of 0 or less")) != nullptr; });
+	AddExpectedMessagePlain(TEXT("action DrinkForFree costs 0 (its own cost), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
+	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("An action costing 0 is unusable, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
@@ -853,7 +1047,7 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 	const FEnsureScope BudgetGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("negative budget")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestEqual(TEXT("A negative budget is read as 0 instead of crashing, so nothing is expanded"), Result.Status, EEcoPlanSearchStatus::BudgetExhausted);
+	TestEqual(TEXT("A negative budget is read as 0 instead of crashing, so nothing is expanded"), Result.Status, EEcoPlanSearchStatus::NodeLimit);
 	TestEqual(TEXT("No node was expanded"), Result.NodesExpanded, 0);
 	return true;
 }
@@ -889,7 +1083,223 @@ bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FailedWorldCheckDropsNothing, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FailedWorldCheckDropsNothing", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_FailedWorldCheckDropsNothing::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Fed = 0;
+	constexpr FEcoActionIndex HuntIndex = 1;
+	static const FName Graze(TEXT("Graze"));
+	static const FName Hunt(TEXT("Hunt"));
+
+	/** No prey is in reach. */
+	struct FNoPrey final : IEcoWorldCheck
+	{
+		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
+		{
+			return Action != HuntIndex;
+		}
+	};
+	const FNoPrey Check;
+
+	// Both lead to the same state, and Graze is already queued when the cheaper Hunt is tried.
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = Graze, .EffectsTrue = { Fed }, .Cost = 4.f },
+		{ .DebugName = Hunt, .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
+	};
+	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
+
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("Hunt fails its check, so it does not drop the dearer Graze"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Graze")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionIsNeverUsed, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionIsNeverUsed", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> RiverLeftOut = { true, false };
+	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, RiverLeftOut });
+	TestEqual(TEXT("The cheaper river is left out, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	const TArray<bool> BothLeftOut = { true, true };
+	const FEcoPlanResult NoneLeft = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, BothLeftOut });
+	TestEqual(TEXT("With every action left out there is no plan"), NoneLeft.Status, EEcoPlanSearchStatus::NoPlan);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutFlagsOfAnotherSizeAreIgnored", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> OneFlag = { true };
+	const TArray<bool> ThreeFlags = { true, false, false };
+
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("3 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
+	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
+	const FEcoPlanResult TooFew = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, OneFlag });
+	const FEcoPlanResult TooMany = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, ThreeFlags });
+
+	TestEqual(TEXT("Fewer flags than actions are ignored, so the river is used"), EcoPlannerTests::PlanNames(TooFew, Actions), FString(TEXT("DrinkFromRiver")));
+	TestEqual(TEXT("More flags than actions are ignored too"), EcoPlannerTests::PlanNames(TooMany, Actions), FString(TEXT("DrinkFromRiver")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostsReplaceActionCosts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RequestCostsReplaceActionCosts", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_RequestCostsReplaceActionCosts::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 4.f },
+	};
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanResult OwnCosts = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("With no costs given, the river's own cost makes it cheaper"), EcoPlannerTests::PlanNames(OwnCosts, Actions), FString(TEXT("DrinkFromRiver")));
+
+	const TArray<float> FarRiver = { 5.f, 3.f };
+	Request.Costs = FarRiver;
+	const FEcoPlanResult GivenCosts = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("The request's cost makes the river dearer, so the puddle is used"), EcoPlannerTests::PlanNames(GivenCosts, Actions), FString(TEXT("DrinkFromPuddle")));
+	TestEqual(TEXT("At the request's cost"), GivenCosts.TotalCost, 3.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostsOfAnotherSizeAreIgnored, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CostsOfAnotherSizeAreIgnored", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_CostsOfAnotherSizeAreIgnored::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<float> OneCost = { 5.f };
+	const TArray<float> ThreeCosts = { 5.f, 3.f, 3.f };
+	FEcoPlanRequest TooFew{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	TooFew.Costs = OneCost;
+	FEcoPlanRequest TooMany = TooFew;
+	TooMany.Costs = ThreeCosts;
+
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("1 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("3 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
+	const FEnsureScope CostsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("costs for")) != nullptr; });
+	const FEcoPlanResult FewerResult = EcoPlanner::Plan(TooFew);
+	const FEcoPlanResult MoreResult = EcoPlanner::Plan(TooMany);
+
+	TestEqual(TEXT("Fewer costs than actions are ignored, so the river's own cost wins"), EcoPlannerTests::PlanNames(FewerResult, Actions), FString(TEXT("DrinkFromRiver")));
+	TestEqual(TEXT("More costs than actions are ignored too"), EcoPlannerTests::PlanNames(MoreResult, Actions), FString(TEXT("DrinkFromRiver")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NonPositiveRequestCostIsUnusable", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<float> FreeRiver = { 0.f, 3.f };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Costs = FreeRiver;
+
+	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (from the request), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
+	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
+	const FEcoPlanResult Free = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("The request's cost of 0 makes the river unusable, though its own cost is valid"), EcoPlannerTests::PlanNames(Free, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs -5 (from the request), so this search never uses it"), ELogVerbosity::Warning);
+	const TArray<float> NegativeRiver = { -5.f, 3.f };
+	Request.Costs = NegativeRiver;
+	const FEcoPlanResult Negative = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("And so does a negative one"), EcoPlannerTests::PlanNames(Negative, Actions), FString(TEXT("DrinkFromPuddle")));
+
+	// A caller that passes every action's own cost unchanged is not the one to fix.
+	const TArray<FEcoPlanAction> FreeActions = { { .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 0.f }, Actions[1] };
+	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
+	Request.Actions = FreeActions;
+	Request.Costs = FreeRiver;
+	const FEcoPlanResult OwnCost = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("A request repeating the action's own cost of 0 leaves it unusable"), EcoPlannerTests::PlanNames(OwnCost, FreeActions), FString(TEXT("DrinkFromPuddle")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostReplacesAnUnusableOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RequestCostReplacesAnUnusableOne", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_RequestCostReplacesAnUnusableOne::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName Drink(TEXT("Drink"));
+
+	const TArray<FEcoPlanAction> Actions = { { .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 0.f } };
+	const TArray<float> Costs = { 2.f };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.Costs = Costs;
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The request's valid cost makes the action usable, with no warning about its own cost of 0"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink")));
+	TestEqual(TEXT("At the request's cost"), Result.TotalCost, 2.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionsCostIsNotChecked", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked::RunTest(const FString& Parameters)
+{
+	constexpr FEcoFactId Hydrated = 0;
+	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
+	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
+
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
+		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
+	};
+	const TArray<bool> NoRiver = { true, false };
+	const TArray<float> Costs = { 0.f, 2.f };
+	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	Request.LeftOutActions = NoRiver;
+	Request.Costs = Costs;
+	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+
+	TestEqual(TEXT("The river is left out, so its cost of 0 is not warned about and the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
+	TestEqual(TEXT("At the request's cost"), Result.TotalCost, 2.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions,EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& Parameters)
 {
@@ -1034,83 +1444,112 @@ namespace
 		WithFalseFacts,
 	};
 
+	/** Number of seeded random domains each randomized test plans. */
+	constexpr int32 NumRandomDomains = 200;
+
+	/** Deepest plan the random domains allow. */
+	constexpr int32 RandomDomainMaxDepth = 4;
+
+	/** A seeded random domain: its actions, the facts true now and the goal's facts. */
+	struct FRandomDomain
+	{
+		TArray<FEcoPlanAction> Actions;
+		TArray<FEcoFactId> CurrentFacts;
+		TArray<FEcoFactId> GoalFacts;
+	};
+
 	/**
-	 * Plans 200 seeded random domains and checks each against ExhaustiveCheapestCost: same answer, same cost, and a
-	 * plan that replays forward. Whole-number costs are 1-4; fractional costs are 0.1-4.0 regardless of the number
-	 * of effects. With false facts, each action may also make a fact false and need a fact false, even
-	 * one it makes true or needs true. Reports the first mismatch with its seed.
+	 * A random domain over facts 0-5 with 7 actions, the same for the same seed. Whole-number costs are 1-4;
+	 * fractional costs are 0.1-4.0 regardless of the number of effects. With false facts, each action may also make
+	 * a fact false and need a fact false, even one it makes true or needs true.
+	 */
+	FRandomDomain MakeRandomDomain(const int32 Seed, const EOracleCosts Costs, const EOracleFacts Facts)
+	{
+		constexpr int32 NumFacts = 6;
+		constexpr int32 NumActions = 7;
+
+		FRandomStream Stream(Seed);
+		FRandomDomain Domain;
+		for (int32 Index = 0; Index < NumActions; ++Index)
+		{
+			FEcoPlanAction Action;
+			const int32 NumEffectsTrue = Stream.RandRange(1, 2);
+			while (Action.EffectsTrue.Num() < NumEffectsTrue)
+			{
+				Action.EffectsTrue.AddUnique(Stream.RandRange(0, NumFacts - 1));
+			}
+
+			const int32 NumPreconditions = Stream.RandRange(0, 2);
+			for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
+			{
+				const FEcoFactId Fact = Stream.RandRange(0, NumFacts - 1);
+				if (!Action.EffectsTrue.Contains(Fact))
+				{
+					Action.PreconditionsTrue.AddUnique(Fact);
+				}
+			}
+
+			Action.Cost = Costs == EOracleCosts::Fractional ? Stream.RandRange(1, 40) / 10.f : static_cast<float>(Stream.RandRange(1, 4));
+			if (Facts == EOracleFacts::WithFalseFacts)
+			{
+				const FEcoFactId MadeFalse = Stream.RandRange(0, NumFacts - 1);
+				if (Stream.FRand() < 0.5f)
+				{
+					Action.EffectsFalse.Add(MadeFalse);
+				}
+
+				const FEcoFactId MustBeFalse = Stream.RandRange(0, NumFacts - 1);
+				if (Stream.FRand() < 0.5f)
+				{
+					Action.PreconditionsFalse.Add(MustBeFalse);
+				}
+			}
+
+			Domain.Actions.Add(Action);
+		}
+
+		for (FEcoFactId Fact = 0; Fact < NumFacts; ++Fact)
+		{
+			if (Stream.FRand() < 0.3f)
+			{
+				Domain.CurrentFacts.Add(Fact);
+			}
+		}
+
+		const int32 NumGoalFacts = Stream.RandRange(1, 2);
+		while (Domain.GoalFacts.Num() < NumGoalFacts)
+		{
+			Domain.GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
+		}
+
+		return Domain;
+	}
+
+	/**
+	 * A random domain's budget. A node needs each of 6 facts true, false or neither, at depths 0-4:
+	 * at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
+	 */
+	FEcoPlanBudget MakeRandomDomainBudget()
+	{
+		return FEcoPlanBudget{ .MaxNodes = 5000, .MaxDepth = RandomDomainMaxDepth };
+	}
+
+	/**
+	 * Plans the seeded random domains and checks each against ExhaustiveCheapestCost: same answer, same cost, and a
+	 * plan that replays forward. Reports the first mismatch with its seed.
 	 */
 	void CheckAgainstExhaustiveSearch(FAutomationTestBase& Test, const EOracleCosts Costs, const EOracleFacts Facts)
 	{
-		constexpr int32 NumDomains = 200;
-		constexpr int32 NumFacts = 6;
-		constexpr int32 NumActions = 7;
-		constexpr int32 MaxDepth = 4;
-		constexpr float CostTolerance = 1.e-4f; // Sums of the same costs in a different order may differ in the last bits.
+		// Sums of the same costs in a different order may differ in the last bits.
+		constexpr float CostTolerance = 1.e-4f;
 
-		for (int32 Seed = 1; Seed <= NumDomains; ++Seed)
+		for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
 		{
-			FRandomStream Stream(Seed);
-
-			TArray<FEcoPlanAction> Actions;
-			for (int32 Index = 0; Index < NumActions; ++Index)
-			{
-				FEcoPlanAction Action;
-				const int32 NumEffectsTrue = Stream.RandRange(1, 2);
-				while (Action.EffectsTrue.Num() < NumEffectsTrue)
-				{
-					Action.EffectsTrue.AddUnique(Stream.RandRange(0, NumFacts - 1));
-				}
-
-				const int32 NumPreconditions = Stream.RandRange(0, 2);
-				for (int32 Precondition = 0; Precondition < NumPreconditions; ++Precondition)
-				{
-					const FEcoFactId Fact = Stream.RandRange(0, NumFacts - 1);
-					if (!Action.EffectsTrue.Contains(Fact))
-					{
-						Action.PreconditionsTrue.AddUnique(Fact);
-					}
-				}
-
-				Action.Cost = Costs == EOracleCosts::Fractional ? Stream.RandRange(1, 40) / 10.f : static_cast<float>(Stream.RandRange(1, 4));
-				if (Facts == EOracleFacts::WithFalseFacts)
-				{
-					const FEcoFactId MadeFalse = Stream.RandRange(0, NumFacts - 1);
-					if (Stream.FRand() < 0.5f)
-					{
-						Action.EffectsFalse.Add(MadeFalse);
-					}
-
-					const FEcoFactId MustBeFalse = Stream.RandRange(0, NumFacts - 1);
-					if (Stream.FRand() < 0.5f)
-					{
-						Action.PreconditionsFalse.Add(MustBeFalse);
-					}
-				}
-
-				Actions.Add(Action);
-			}
-
-			TArray<FEcoFactId> CurrentFacts;
-			for (FEcoFactId Fact = 0; Fact < NumFacts; ++Fact)
-			{
-				if (Stream.FRand() < 0.3f)
-				{
-					CurrentFacts.Add(Fact);
-				}
-			}
-
-			TArray<FEcoFactId> GoalFacts;
-			const int32 NumGoalFacts = Stream.RandRange(1, 2);
-			while (GoalFacts.Num() < NumGoalFacts)
-			{
-				GoalFacts.AddUnique(Stream.RandRange(0, NumFacts - 1));
-			}
-
-			// A node needs each of 6 facts true, false or neither, at depths 0-4: at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
-			FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoPlanGoal{ GoalFacts }, Actions, FEcoPlanBudget() };
-			Request.Budget.MaxDepth = MaxDepth;
-			Request.Budget.MaxNodes = 5000;
+			const FRandomDomain Domain = MakeRandomDomain(Seed, Costs, Facts);
+			const TArray<FEcoPlanAction>& Actions = Domain.Actions;
+			const TArray<FEcoFactId>& CurrentFacts = Domain.CurrentFacts;
+			const TArray<FEcoFactId>& GoalFacts = Domain.GoalFacts;
+			const FEcoPlanRequest Request{ EcoPlannerTests::MakeState(CurrentFacts), FEcoPlanGoal{ GoalFacts }, Actions, MakeRandomDomainBudget() };
 
 			const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
@@ -1121,7 +1560,7 @@ namespace
 			}
 
 			const uint64 GoalMask = OracleMask(GoalFacts);
-			const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, MaxDepth);
+			const float OracleCost = ExhaustiveCheapestCost(OracleActions, OracleMask(CurrentFacts), GoalMask, RandomDomainMaxDepth);
 
 			const bool bOracleFound = OracleCost >= 0.f;
 			const bool bPlannerFound = Result.Status == EEcoPlanSearchStatus::Found;
@@ -1181,6 +1620,78 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MatchesExhaustiveSear
 bool FEcoPlanSearchTest_MatchesExhaustiveSearchWithFalseFacts::RunTest(const FString& Parameters)
 {
 	CheckAgainstExhaustiveSearch(*this, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostsDoNotDecideWhetherAPlanFits, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CostsDoNotDecideWhetherAPlanFits", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_CostsDoNotDecideWhetherAPlanFits::RunTest(const FString& Parameters)
+{
+	// Each domain is searched with its own costs and with redrawn ones. A search the node limit does not stop
+	// must find a plan with both or with neither, so its failure can be remembered while costs change.
+	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
+	{
+		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
+		TArray<float> Redrawn;
+		FRandomStream Stream(-Seed);
+		for (int32 Index = 0; Index < Domain.Actions.Num(); ++Index)
+		{
+			Redrawn.Add(Stream.RandRange(1, 40) / 10.f);
+		}
+
+		FEcoPlanRequest Request{ EcoPlannerTests::MakeState(Domain.CurrentFacts), FEcoPlanGoal{ Domain.GoalFacts }, Domain.Actions, MakeRandomDomainBudget() };
+		const EEcoPlanSearchStatus OwnCosts = EcoPlanner::Plan(Request).Status;
+		Request.Costs = Redrawn;
+		const EEcoPlanSearchStatus RedrawnCosts = EcoPlanner::Plan(Request).Status;
+
+		const bool bNodeLimit = OwnCosts == EEcoPlanSearchStatus::NodeLimit || RedrawnCosts == EEcoPlanSearchStatus::NodeLimit;
+		const bool bSameAnswer = (OwnCosts == EEcoPlanSearchStatus::Found) == (RedrawnCosts == EEcoPlanSearchStatus::Found);
+		if (bNodeLimit || !bSameAnswer)
+		{
+			AddError(FString::Printf(TEXT("Seed %d: status %d with its own costs, %d with others"), Seed, static_cast<int32>(OwnCosts), static_cast<int32>(RedrawnCosts)));
+			return true;
+		}
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostsSearchAsActionCosts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RequestCostsSearchAsActionCosts", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_RequestCostsSearchAsActionCosts::RunTest(const FString& Parameters)
+{
+	// Each domain is searched twice: with its own costs, and with every action's own cost redrawn
+	// but the original costs given in the request. A search that read an action's own cost in the path cost
+	// or the heuristic would plan, cost or expand differently. Every cost here is above 0, so this says nothing
+	// about which cost the check above 0 reads.
+	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
+	{
+		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
+		TArray<float> Costs;
+		TArray<FEcoPlanAction> RedrawnActions = Domain.Actions;
+		FRandomStream Stream(-Seed);
+		for (FEcoPlanAction& Action : RedrawnActions)
+		{
+			Costs.Add(Action.Cost);
+			Action.Cost = Stream.RandRange(1, 40) / 10.f;
+		}
+
+		const FEcoWorldState Current = EcoPlannerTests::MakeState(Domain.CurrentFacts);
+		const FEcoPlanResult OwnCosts = EcoPlanner::Plan({ Current, FEcoPlanGoal{ Domain.GoalFacts }, Domain.Actions, MakeRandomDomainBudget() });
+		FEcoPlanRequest Given{ Current, FEcoPlanGoal{ Domain.GoalFacts }, RedrawnActions, MakeRandomDomainBudget() };
+		Given.Costs = Costs;
+		const FEcoPlanResult GivenCosts = EcoPlanner::Plan(Given);
+
+		const bool bSameSearch = OwnCosts.Status == GivenCosts.Status && OwnCosts.ActionIndices == GivenCosts.ActionIndices
+			&& OwnCosts.TotalCost == GivenCosts.TotalCost && OwnCosts.NodesExpanded == GivenCosts.NodesExpanded;
+		if (!bSameSearch)
+		{
+			AddError(FString::Printf(TEXT("Seed %d: own costs give %d actions at %.3f after %d nodes, the request's costs %d actions at %.3f after %d nodes"), Seed,
+				OwnCosts.ActionIndices.Num(), OwnCosts.TotalCost, OwnCosts.NodesExpanded, GivenCosts.ActionIndices.Num(), GivenCosts.TotalCost, GivenCosts.NodesExpanded));
+			return true;
+		}
+	}
+
 	return true;
 }
 

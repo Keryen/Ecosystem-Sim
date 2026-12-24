@@ -143,7 +143,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultAfterStopIsIgn
 
 bool FEcoMoveTrackerTest_ResultAfterStopIsIgnored::RunTest(const FString& Parameters)
 {
-	// Halting the creature makes the engine report the move aborted, after the tracker has stopped it.
+	// Halting the agent makes the engine report the move aborted, after the tracker has stopped it.
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	Tracker.Stop(ToWater);

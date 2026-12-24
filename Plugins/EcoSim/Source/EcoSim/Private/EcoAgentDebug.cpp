@@ -2,9 +2,14 @@
 
 #include "EcoAgentDebug.h"
 #include "EcoAgentState.h"
+#include "EcoAgentUpdate.h"
+#include "GameFramework/Actor.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/UnrealMathUtility.h"
 #include "Serialization/Archive.h"
+#include "Targets/EcoTargetList.h"
+
+#if WITH_ECOSIM_DEBUG
 
 namespace
 {
@@ -21,10 +26,27 @@ namespace
 		return State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].DebugName.ToString() : FString::Printf(TEXT("(missing action %d)"), Action);
 	}
 
+	/** The action's name and what it cost when the running plan was made. */
+	FEcoActionCostDebugLine DescribeActionCost(const FEcoAgentState& State, const FEcoActionIndex Action)
+	{
+		const TArray<float>& ActionCosts = State.RunningPlan.ActionCosts;
+		if (!ActionCosts.IsValidIndex(Action))
+		{
+			return { GetActionName(State, Action), TEXT("(missing cost)") };
+		}
+
+		const float Cost = ActionCosts[Action];
+		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
+
+		// Its parts only when it added something, so the actions that never do stay short.
+		const FString Parts = Cost != OwnCost ? FString::Printf(TEXT(" (%.2f + %.2f)"), OwnCost, Cost - OwnCost) : FString();
+		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
+	}
+
 	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
 	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan)
 	{
-		const bool bFactsUnchanged = Score.Skip == EEcoGoalSkip::FactsUnchanged;
+		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
 		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
 		{
 			return TEXT("plan found");
@@ -32,12 +54,17 @@ namespace
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
 		{
-			return bFactsUnchanged ? TEXT("no plan; facts unchanged, not searched again") : TEXT("no plan");
+			return bNothingChanged ? TEXT("no plan; nothing changed, not searched again") : TEXT("no plan");
 		}
 
-		if (Score.PlanStatus == EEcoPlanSearchStatus::BudgetExhausted)
+		if (Score.PlanStatus == EEcoPlanSearchStatus::NodeLimit)
 		{
-			return bFactsUnchanged ? TEXT("search ran out of budget; facts unchanged, not searched again") : TEXT("search ran out of budget");
+			return bNothingChanged ? TEXT("search hit its node limit; nothing changed, not searched again") : TEXT("search hit its node limit");
+		}
+
+		if (Score.PlanStatus == EEcoPlanSearchStatus::DepthLimit)
+		{
+			return bNothingChanged ? TEXT("no plan short enough; nothing changed, not searched again") : TEXT("no plan short enough");
 		}
 
 		if (Score.Skip == EEcoGoalSkip::WaitingToRetry)
@@ -54,7 +81,7 @@ namespace
 		return bIsRunningPlansGoal ? TEXT("following its plan") : TEXT("");
 	}
 
-	/** Why a creature with no running plan has none, in words. */
+	/** Why an agent with no running plan has none, in words. */
 	FString DescribeNoPlan(const FEcoAgentState& State)
 	{
 		if (State.Definitions.Goals.IsEmpty())
@@ -62,7 +89,8 @@ namespace
 			return TEXT("the creature has no goals");
 		}
 
-		// Every re-score ranks every goal, so an empty ranking means the first re-score, staggered after creation, has not come yet.
+		// Every re-score ranks every goal, so an empty ranking means the first re-score,
+		// staggered after creation, has not come yet.
 		const TArray<FEcoGoalScore>& Ranked = State.LastEvaluation.Ranked;
 		if (Ranked.IsEmpty())
 		{
@@ -72,9 +100,83 @@ namespace
 		const bool bAnyGoalScores = Ranked.ContainsByPredicate([](const FEcoGoalScore& Score) { return Score.Score > 0.f; });
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
 	}
+
+	/**
+	 * A target by its actor's name, "(no actor)" or "(removed)"; with an actor 1 cm or more from where the target is
+	 * stored, that distance too, since agents go to the stored location.
+	 */
+	FString DescribeTarget(const FEcoTargetList& Targets, const FEcoTargetHandle& Handle)
+	{
+		const FEcoTarget* const Target = Targets.Find(Handle);
+		if (!Target)
+		{
+			return TEXT("(removed)");
+		}
+
+		const AActor* const Actor = Target->Actor.Get();
+		if (!Actor)
+		{
+			return TEXT("(no actor)");
+		}
+
+		// Below 1 cm the distance would print as 0.00 m.
+		const double Drift = FVector::Dist(Actor->GetActorLocation(), Target->Location);
+		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
+	}
+
+	/**
+	 * A selection in words: the target chosen, how it ranked and the nearest one passed over as out of reach,
+	 * or why none was, with the numbers behind it.
+	 */
+	FString DescribeSelection(const FEcoTargetList& Targets, const FEcoTargetSelection& Selection)
+	{
+		const FString Reason = Selection.FailureReason.ToString();
+		switch (Selection.Outcome)
+		{
+		case EEcoTargetSelectionOutcome::Chosen:
+		{
+			// Targets are tested best first, so each one out of reach ranked above the one chosen.
+			const FString PassedOver = Selection.NearestUnreachableHandle.IsSet()
+				? FString::Printf(TEXT("; out of reach: %s, %s"), *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString())
+				: FString();
+			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
+				Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""), Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""), *PassedOver);
+		}
+		case EEcoTargetSelectionOutcome::NoneInRange:
+			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
+		case EEcoTargetSelectionOutcome::NoneReachable:
+			return FString::Printf(TEXT("%s, nearest %s: %s, %d tested"), *Reason, *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString(), Selection.ReachTests);
+		case EEcoTargetSelectionOutcome::CannotTell:
+			return FString::Printf(TEXT("CannotTell, %s"), *Reason);
+		case EEcoTargetSelectionOutcome::NoLocomotion:
+		case EEcoTargetSelectionOutcome::NoLocation:
+		case EEcoTargetSelectionOutcome::NoneOfKind:
+			break;
+		}
+
+		return Reason;
+	}
+
+	/** Why a running plan changed a target, in words. */
+	FString DescribeSwitchReason(const FEcoTargetSwitch& Switch)
+	{
+		switch (Switch.Reason)
+		{
+		case EEcoTargetSwitchReason::Better:
+			return FString::Printf(TEXT("more than %.3g times as good"), Switch.Inertia);
+		case EEcoTargetSwitchReason::OldFailedRecently:
+			return TEXT("the old one failed recently");
+		case EEcoTargetSwitchReason::OldOutOfReach:
+			return TEXT("the old one is out of reach");
+		case EEcoTargetSwitchReason::NotStarted:
+			break;
+		}
+
+		return TEXT("not on its way yet");
+	}
 }
 
-FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now)
+FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const double Now, const FEcoTargetList& Targets)
 {
 	FEcoAgentDebugInfo Info;
 
@@ -98,6 +200,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.Inertia = Score.Inertia;
 		Line.Discouragement = Score.Discouragement;
 		Line.Score = Score.Score;
+		Line.bIsUrgencyHeld = Score.bIsUrgencyHeld;
 		Line.bIsCurrent = Score.Goal == State.GoalMemory.CurrentGoal;
 		Line.bIsMet = Score.bIsMet;
 		Line.Planning = DescribePlanning(Score, State.RunningPlan);
@@ -109,32 +212,97 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	if (Plan.Cursor.GetProgress() == EEcoPlanProgress::Running)
 	{
 		Info.PlanGoal = GetGoalName(State, Plan.Goal);
-		for (const FEcoActionIndex Action : Plan.Cursor.GetActions())
+		const TConstArrayView<FEcoActionIndex> Actions = Plan.Cursor.GetActions();
+		for (const FEcoActionIndex Action : Actions)
 		{
-			Info.PlanSteps.Add(GetActionName(State, Action));
+			Info.PlanSteps.Add(DescribeActionCost(State, Action));
+			Info.PlanCost += Plan.ActionCosts.IsValidIndex(Action) ? Plan.ActionCosts[Action] : 0.f;
 		}
 
 		Info.CurrentStep = Plan.Cursor.GetStep();
+
+		for (FEcoActionIndex Action = 0; Action < State.Planning.Actions.Num(); ++Action)
+		{
+			// An empty entry of the agent's list has no name, and no plan can use it.
+			if (Actions.Contains(Action) || State.Planning.Actions[Action].DebugName.IsNone())
+			{
+				continue;
+			}
+
+			const bool bIsLeftOut = Plan.LeftOutActions.IsValidIndex(Action) && Plan.LeftOutActions[Action];
+			Info.OtherActions.Add(bIsLeftOut ? FEcoActionCostDebugLine{ GetActionName(State, Action), TEXT("no target") } : DescribeActionCost(State, Action));
+		}
 	}
 	else
 	{
 		Info.NoPlanReason = DescribeNoPlan(State);
 	}
 
+	Info.SenseRange = State.Definitions.SenseRange;
+	Info.bRetryingSelection = EcoAgentUpdate::IsRetryingSelection(State);
+	const TArray<FGameplayTagContainer>& Sets = State.Planning.TargetKinds;
+	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
+	Info.Targets.Reserve(Sets.Num());
+	for (int32 Set = 0; Set < Sets.Num(); ++Set)
+	{
+		FEcoTargetDebugLine& Line = Info.Targets.AddDefaulted_GetRef();
+		Line.Kinds = Sets[Set].ToStringSimple();
+		const FEcoTargetSelection* const Selection = State.TargetSelections.IsValidIndex(Set) ? &State.TargetSelections[Set] : nullptr;
+		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
+		Line.Selection = Selection ? DescribeSelection(Targets, *Selection) : FString(TEXT("not selected yet"));
+
+		// Actions use the running plan's target, which a later selection does not always change,
+		// so it is shown when it differs.
+		const FEcoTargetHandle HeldTargetHandle = bPlanRunning && Plan.TargetHandles.IsValidIndex(Set) ? Plan.TargetHandles[Set] : FEcoTargetHandle();
+		Line.bPlanHoldsSelection = HeldTargetHandle.IsSet() && Line.bChosen && HeldTargetHandle == Selection->TargetHandle;
+		if (HeldTargetHandle.IsSet() && !Line.bPlanHoldsSelection)
+		{
+			Line.PlanTarget = DescribeTarget(Targets, HeldTargetHandle);
+		}
+
+		const FEcoTargetSwitch Switch = State.LastTargetSwitches.IsValidIndex(Set) ? State.LastTargetSwitches[Set] : FEcoTargetSwitch();
+		if (Switch.OldTargetHandle.IsSet())
+		{
+			Line.SwitchedFrom = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.OldTargetHandle), Switch.OldPriority);
+			Line.SwitchedTo = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.NewTargetHandle), Switch.NewPriority);
+			Line.SwitchReason = DescribeSwitchReason(Switch);
+			Line.SecondsSinceSwitch = FMath::Max(Now - Switch.Time, 0.0);
+		}
+	}
+
+	// The value now, not the selection's: an action that succeeds changes facts before the next selection.
+	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+	{
+		if (Info.Targets.IsValidIndex(Arrival.TargetKinds))
+		{
+			FString& ArrivalFacts = Info.Targets[Arrival.TargetKinds].ArrivalFacts;
+			ArrivalFacts += ArrivalFacts.IsEmpty() ? TEXT("") : TEXT(", ");
+			ArrivalFacts += State.Planning.Registry.GetTag(Arrival.Fact).ToString();
+			ArrivalFacts += State.Planning.Facts.Get(Arrival.Fact) ? TEXT(" true") : TEXT(" false");
+		}
+	}
+
+	Info.FailedTargetSeconds = State.Definitions.FailedTargetSeconds;
+	Info.FailedTargets.Reserve(State.FailedTargets.Num());
+	for (const FEcoFailedTarget& Failed : State.FailedTargets)
+	{
+		Info.FailedTargets.Add({ DescribeTarget(Targets, Failed.TargetHandle), GetActionName(State, Failed.Action), Failed.Reason.ToString(), FMath::Max(Now - Failed.Time, 0.0) });
+	}
+
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-	const FEcoMoveId Move = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
-	Info.MoveId = Move.Value;
+	const FEcoMoveId MoveId = Locomotion ? Locomotion->GetLatestMove() : FEcoMoveId();
+	Info.MoveId = MoveId.Value;
 	if (!Locomotion)
 	{
 		Info.MoveStatus = TEXT("no locomotion");
 	}
-	else if (!Move.IsValid())
+	else if (!MoveId.IsValid())
 	{
 		Info.MoveStatus = TEXT("none yet");
 	}
 	else
 	{
-		const FEcoMoveStatus Status = Locomotion->GetStatus(Move);
+		const FEcoMoveStatus Status = Locomotion->GetStatus(MoveId);
 		switch (Status.State)
 		{
 		case EEcoMoveState::Moving:
@@ -158,6 +326,14 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceFailure = FMath::Max(Now - Failure.Time, 0.0);
 	}
 
+	const FEcoLostTarget& Lost = State.GoalMemory.LastLostTarget;
+	if (Lost.Goal != INDEX_NONE)
+	{
+		Info.LostTargetGoal = GetGoalName(State, Lost.Goal);
+		Info.LostTargetAction = GetActionName(State, Lost.Action);
+		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
+	}
+
 	return Info;
 }
 
@@ -168,13 +344,34 @@ FArchive& operator<<(FArchive& Ar, FEcoNeedDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line)
 {
-	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsCurrent << Line.bIsMet << Line.Planning;
+	return Ar << Line.Name << Line.NeedName << Line.Urgency << Line.Weight << Line.Inertia << Line.Discouragement << Line.Score << Line.bIsUrgencyHeld << Line.bIsCurrent << Line.bIsMet << Line.Planning;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
+{
+	return Ar << Line.Name << Line.Cost;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
+{
+	Ar << Line.Kinds << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
+	return Ar << Line.SwitchedFrom << Line.SwitchedTo << Line.SwitchReason << Line.SecondsSinceSwitch;
+}
+
+FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
+{
+	return Ar << Line.Target << Line.Action << Line.Reason << Line.SecondsSinceFailure;
 }
 
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanSteps << Info.CurrentStep << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.OtherActions << Info.NoPlanReason;
+	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
+	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;
-	return Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
+	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
+	return Ar << Info.LostTargetGoal << Info.LostTargetAction << Info.SecondsSinceLostTarget;
 }
+
+#endif
