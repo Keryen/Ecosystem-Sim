@@ -177,4 +177,10 @@ struct ECOSIM_API FEcoAgentState
 
 	/** The last switch for each of Planning.TargetKinds, at the same index; empty before the first selection. */
 	TArray<FEcoTargetSwitch> LastTargetSwitches;
+
+	/** How the running plan compared with other ways to its goal at the last re-score, for the debugger. */
+	FEcoPlanComparison LastPlanComparison;
+
+	/** The last comparison that changed the plan, for the debugger; its Goal is INDEX_NONE if none did. */
+	FEcoPlanComparison LastCheaperPlan;
 };

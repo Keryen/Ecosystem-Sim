@@ -74,6 +74,7 @@ namespace
 		Plan.Cursor = FEcoPlanCursor();
 		Plan.ActionCosts.Reset();
 		Plan.LeftOutActions.Reset();
+		Plan.FailedTargetActions.Reset();
 		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
@@ -157,6 +158,9 @@ namespace
 		/** True for each action left out for want of a target; empty for an agent with no target kinds. */
 		TArray<bool> LeftOutActions;
 
+		/** True for each of those left out because its target failed recently; empty if none was. */
+		TArray<bool> FailedTargetActions;
+
 		/** What each action costs now: its Cost plus what it adds; the Cost alone for one left out. */
 		TArray<float, TInlineAllocator<32>> Costs;
 	};
@@ -200,6 +204,10 @@ namespace
 			if (Set != INDEX_NONE && State.HasFailedRecently(Inputs.Targets[Set].TargetHandle))
 			{
 				Inputs.LeftOutActions[Action] = true;
+
+				// Sized at the first one, so the usual case, with none, allocates nothing.
+				Inputs.FailedTargetActions.SetNumZeroed(State.Planning.Actions.Num());
+				Inputs.FailedTargetActions[Action] = true;
 				Inputs.Costs[Action] = State.Planning.Actions[Action].Cost;
 			}
 		}
@@ -229,6 +237,7 @@ namespace
 		// What the search used, so a later look at the plan sees why it won.
 		Plan.ActionCosts = Inputs.Costs;
 		Plan.LeftOutActions = Inputs.LeftOutActions;
+		Plan.FailedTargetActions = Inputs.FailedTargetActions;
 
 		// Each set the plan's actions use holds the target it was planned with;
 		// after a later selection, only EcoAgentUpdate::Tick can change it.
@@ -546,10 +555,19 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
-	// A plan just made has started no action yet, so it is not searched again.
 	FEcoRunningPlan& Plan = State.RunningPlan;
-	if (!Plan.bActionStarted || !State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get().AcceptsNewTarget())
+	FEcoPlanComparison& Comparison = State.LastPlanComparison;
+	Comparison = { .Outcome = EEcoPlanComparisonOutcome::NotStarted, .Goal = Plan.Goal, .Time = Now };
+
+	// A plan just made has started no action yet, so it is not searched again.
+	if (!Plan.bActionStarted)
 	{
+		return;
+	}
+
+	if (!State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get().AcceptsNewTarget())
+	{
+		Comparison.Outcome = EEcoPlanComparisonOutcome::MustFinishAction;
 		return;
 	}
 
@@ -576,6 +594,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		const TOptional<double> Distance = Targets.Measure(HeldHandle, *State.Location);
 		if (!Distance.IsSet())
 		{
+			Comparison.Outcome = EEcoPlanComparisonOutcome::TargetGone;
 			return;
 		}
 
@@ -607,12 +626,28 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 
 	// The search adds the costs in another order, so the same steps can come out cheaper by a rounding error.
 	const float Margin = State.Definitions.Goals[Plan.Goal].CheaperPlanMargin * (1 + Plan.TargetChanges);
-	const bool bIsClearlyCheaper = Result.TotalCost < CostLeft - Margin;
+	Comparison.StepsLeft = FEcoPlanActionIndices(StepsLeft);
+	Comparison.CostLeft = CostLeft;
+	Comparison.SearchStatus = Result.Status;
+	Comparison.OtherSteps = Result.ActionIndices;
+	Comparison.OtherCost = Result.TotalCost;
+	Comparison.Margin = Margin;
+	if (Result.Status != EEcoPlanSearchStatus::Found)
+	{
+		Comparison.Outcome = EEcoPlanComparisonOutcome::NoOtherWay;
+		return;
+	}
+
+	if (Algo::Compare(Result.ActionIndices, StepsLeft))
+	{
+		Comparison.Outcome = EEcoPlanComparisonOutcome::StillCheapest;
+		return;
+	}
 
 	// A rest that uses a target that failed recently is worse than any plan that does not, whatever they cost.
-	const bool bIsBetter = Result.Status == EEcoPlanSearchStatus::Found && (bHoldsFailedTarget || bIsClearlyCheaper);
-	if (!bIsBetter || Algo::Compare(Result.ActionIndices, StepsLeft))
+	if (!bHoldsFailedTarget && Result.TotalCost >= CostLeft - Margin)
 	{
+		Comparison.Outcome = EEcoPlanComparisonOutcome::NotClearlyCheaper;
 		return;
 	}
 
@@ -625,6 +660,8 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	const int32 Changes = Plan.TargetChanges + 1;
 	FollowPlan(State, Plan.Goal, Result.ActionIndices, Inputs);
 	Plan.TargetChanges = Changes;
+	Comparison.Outcome = bHoldsFailedTarget ? EEcoPlanComparisonOutcome::ChangedForFailedTarget : EEcoPlanComparisonOutcome::ChangedForCheaper;
+	State.LastCheaperPlan = Comparison;
 }
 
 void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)

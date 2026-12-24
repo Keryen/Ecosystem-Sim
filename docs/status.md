@@ -2,20 +2,21 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
-## 2026-12-24 (M2.5.5 Blocked targets, its last pieces)
+## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
 
 **Done**
 - M2.5.5.3: while its movement is locked, an agent orders no walk and its goal is not held back; the NavMesh locomotion takes its queries from the engine's own (locomotion Option 2). Bug 5: the warning for a missing Ability System Component also comes for an agent with no locomotion. Gap 8: tests for a lock during a walk and for refusals that must not blame the target. Reviewed (max): three bugs fixed (a lock hid the target at hand behind one out of reach, and brought one within reach that is not; the reach test could end on another floor than the move), the fourth became M2.5.5.4.
 - M2.5.5.4 A walk waits for the unlock: a move ordered while the agent's movement is locked waits, and one whose agent was moved off its path meanwhile is ordered again; the debug view's Move line says what a move waits for. It replaces what M2.5.5.3 made of a lock in the reach test. Reviewed (max): two bugs in the wait fixed (turning the component on ordered a walk nobody asked for; an unlock while the engine refused the order failed it as NoPath), three test gaps closed; a push back along the path is a documented limit.
 - M2.5.5.4, the wait removed (Enrique; decisions.md): a move ordered during a lock fails with `MovementLocked` and blames no target; a walk under way still pauses and goes on. Three mutations (116 to 118), each caught.
+- M2.5.4.2 Debug view of the cheaper plan: under the plan, how its rest compared with other ways at the last re-score, or why nothing was compared; and the last change of plan. Bugs 3 and 4 of the audit fixed (an action whose target failed read "no target"; a goal whose plan had just changed read "following its plan"), with their tests (Gap 7). Six mutations (119 to 124), each caught. Checked on screen on a local map.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.5.4.2 Debug view of the cheaper plan, with Bugs 3 and 4 of the audit, then M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
+- M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 487 tests passing; benchmarks not run, last results in the entry below.
+**Numbers**: 491 tests passing; benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 

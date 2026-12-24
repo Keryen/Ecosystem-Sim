@@ -144,6 +144,10 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	Rabbit.Planning.Actions[3].DebugName = TEXT("GoHome");
 	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
 	Rabbit.RunningPlan.Cursor.Advance();
+	const auto DescribeLeftOutAction = [&Rabbit]
+	{
+		return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherActions[1].Cost;
+	};
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
@@ -166,6 +170,11 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 		TestEqual(TEXT("One left out says why instead"), Info.OtherActions[1].Cost, FString(TEXT("no target")));
 	}
 
+	Rabbit.RunningPlan.FailedTargetActions = { false, false, false, true, false };
+	TestEqual(TEXT("One whose target exists but failed says that, not that it has none"), DescribeLeftOutAction(), FString(TEXT("target failed recently")));
+	Rabbit.RunningPlan.FailedTargetActions = { true, true, true, false, true };
+	TestEqual(TEXT("One with no target says so, though others' targets failed"), DescribeLeftOutAction(), FString(TEXT("no target")));
+
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
 	// As for an agent none of whose actions has Target Kinds.
@@ -183,6 +192,61 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 		TestEqual(TEXT("And says so, instead of showing a cost the total leaves out"), WithoutCost.PlanSteps[0].Cost, FString(TEXT("(missing cost)")));
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ComparesThePlanWithOtherWays, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ComparesThePlanWithOtherWays", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ComparesThePlanWithOtherWays::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	Rabbit.LastPlanComparison = { .Goal = 0, .CostLeft = 2.5f, .OtherCost = 2.126f, .Margin = 0.5f };
+	Rabbit.LastPlanComparison.OtherSteps.Append({ 0, 1 });
+	TestTrue(TEXT("With no plan there is nothing to compare"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).PlanComparison.IsEmpty());
+
+	FEcoPlanActionIndices Plan;
+	Plan.Add(1);
+	Rabbit.RunningPlan = { .Goal = 0, .Cursor = FEcoPlanCursor(Plan) };
+	const auto Describe = [&Rabbit](const EEcoPlanComparisonOutcome Outcome, const EEcoPlanSearchStatus Status = EEcoPlanSearchStatus::Found)
+	{
+		Rabbit.LastPlanComparison.Outcome = Outcome;
+		Rabbit.LastPlanComparison.SearchStatus = Status;
+		return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).PlanComparison;
+	};
+	const FString NotYet = TEXT("other ways not compared yet");
+	TestEqual(TEXT("Before its first action starts"), Describe(EEcoPlanComparisonOutcome::NotStarted), NotYet);
+	TestEqual(TEXT("After a change, the comparison was the old plan's"), Describe(EEcoPlanComparisonOutcome::ChangedForCheaper), NotYet);
+	TestEqual(TEXT("Also when a target had failed"), Describe(EEcoPlanComparisonOutcome::ChangedForFailedTarget), NotYet);
+	TestEqual(TEXT("An action that is finished first"), Describe(EEcoPlanComparisonOutcome::MustFinishAction), FString(TEXT("other ways not compared: the running action must finish first")));
+	TestEqual(TEXT("A target gone"), Describe(EEcoPlanComparisonOutcome::TargetGone), FString(TEXT("other ways not compared: a target the plan needs no longer exists")));
+	TestEqual(TEXT("The running plan is the cheapest"), Describe(EEcoPlanComparisonOutcome::StillCheapest), FString(TEXT("cost left 2.50; still the cheapest way")));
+	TestEqual(TEXT("Another is not cheaper by enough: its cost, the margin and its actions"), Describe(EEcoPlanComparisonOutcome::NotClearlyCheaper),
+		FString(TEXT("cost left 2.50; another way costs 2.13, not cheaper by more than 0.5: GoToWater, Drink")));
+	TestEqual(TEXT("No other way"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::NoPlan), FString(TEXT("cost left 2.50; no other way")));
+	TestEqual(TEXT("None short enough"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::DepthLimit), FString(TEXT("cost left 2.50; no other way short enough")));
+	TestEqual(TEXT("A search that stopped early"), Describe(EEcoPlanComparisonOutcome::NoOtherWay, EEcoPlanSearchStatus::NodeLimit), FString(TEXT("cost left 2.50; the search for another way hit its node limit")));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesTheLastChangeOfPlan, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesTheLastChangeOfPlan", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_DescribesTheLastChangeOfPlan::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	TestTrue(TEXT("With no plan ever changed there is none"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).ChangedPlanGoal.IsEmpty());
+
+	Rabbit.LastCheaperPlan = { .Outcome = EEcoPlanComparisonOutcome::ChangedForCheaper, .Goal = 0, .CostLeft = 3.f, .OtherCost = 1.9f, .Margin = 1.f, .Time = 2.0 };
+	Rabbit.LastCheaperPlan.StepsLeft.Append({ 0, 1 });
+	Rabbit.LastCheaperPlan.OtherSteps.Add(1);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.5, FEcoTargetList());
+	TestEqual(TEXT("It names the goal, also once the plan has ended"), Info.ChangedPlanGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
+	TestEqual(TEXT("What was left of the old plan, with its cost"), Info.ChangedPlanFrom, FString(TEXT("GoToWater, Drink (cost left 3.00)")));
+	TestEqual(TEXT("The new plan with its own"), Info.ChangedPlanTo, FString(TEXT("Drink (cost 1.90)")));
+	TestEqual(TEXT("Why, with the margin it beat"), Info.ChangedPlanReason, FString(TEXT("cheaper by more than 1")));
+	TestEqual(TEXT("And how long ago"), Info.SecondsSinceChangedPlan, 3.5);
+
+	Rabbit.LastCheaperPlan.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedTarget;
+	TestEqual(TEXT("A failed target is another reason"), EcoDebug::DescribeAgent(Rabbit, 5.5, FEcoTargetList()).ChangedPlanReason, FString(TEXT("the old one used a target that failed recently")));
 	return true;
 }
 
@@ -247,6 +311,12 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
 	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
 	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
+	Rabbit.LastPlanComparison.Outcome = EEcoPlanComparisonOutcome::ChangedForCheaper;
+	const FEcoAgentDebugInfo Cheaper = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
+	TestEqual(TEXT("Its plan was just changed for a cheaper one"), Cheaper.Goals[7].Planning, FString(TEXT("changed to a cheaper plan")));
+	TestTrue(TEXT("Only its goal says so"), Cheaper.Goals[6].Planning.IsEmpty());
+	Rabbit.LastPlanComparison.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedTarget;
+	TestEqual(TEXT("Or for one without a target that failed"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).Goals[7].Planning, FString(TEXT("changed to a plan without the failed target")));
 	TestEqual(TEXT("Not searched again after hitting the node limit with nothing changed"), Info.Goals[8].Planning, FString(TEXT("search hit its node limit; nothing changed, not searched again")));
 	TestEqual(TEXT("Not searched again when every plan was too long, with nothing changed"), Info.Goals[10].Planning, FString(TEXT("no plan short enough; nothing changed, not searched again")));
 	return true;
@@ -594,6 +664,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.PlanCost = 2.63f;
 	Info.PlanSteps = { { .Name = TEXT("GoToWater"), .Cost = TEXT("1.63 (1.00 + 0.63)") }, { .Name = TEXT("Drink"), .Cost = TEXT("1.00") } };
 	Info.CurrentStep = 1;
+	Info.PlanComparison = TEXT("cost left 1.63; still the cheapest way");
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
@@ -609,6 +680,11 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.LostTargetGoal = TEXT("Goal.Drink");
 	Info.LostTargetAction = TEXT("GoToWater");
 	Info.SecondsSinceLostTarget = 3.5;
+	Info.ChangedPlanGoal = TEXT("Goal.Eat");
+	Info.ChangedPlanFrom = TEXT("GoToFood, Eat (cost left 3.00)");
+	Info.ChangedPlanTo = TEXT("Graze (cost 1.90)");
+	Info.ChangedPlanReason = TEXT("cheaper by more than 0.5");
+	Info.SecondsSinceChangedPlan = 4.5;
 	Info.MoveId = 12;
 	Info.MoveStatus = TEXT("Failed, Stuck");
 

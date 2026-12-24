@@ -3,12 +3,72 @@
 #pragma once
 
 #include "EcoPlanCursor.h"
+#include "EcoPlanTypes.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Targets/EcoTargetList.h"
 
 class UEcoSimSubsystem;
 struct FEcoAgentState;
 struct FEcoPlanScratch;
+
+/** How the comparison of a running plan with other ways to its goal ended. */
+enum class EEcoPlanComparisonOutcome : uint8
+{
+	/** Not compared: the plan's current action has not started, as in a plan just made. */
+	NotStarted,
+
+	/** Not compared: the running action does not accept a new target, so it is finished first. */
+	MustFinishAction,
+
+	/** Not compared: a target the rest of the plan needs no longer exists, so that rest has no cost. */
+	TargetGone,
+
+	/** The search found no plan; SearchStatus says how it ended. */
+	NoOtherWay,
+
+	/** The cheapest plan found is the rest of the running one. */
+	StillCheapest,
+
+	/** Another plan was found, but not cheaper by more than the margin. */
+	NotClearlyCheaper,
+
+	/** The plan was changed for one cheaper by more than the margin. */
+	ChangedForCheaper,
+
+	/** The plan was changed for one without targets that failed recently, as its rest used one. */
+	ChangedForFailedTarget,
+};
+
+/** One comparison of a running plan with the cheapest other way to its goal, for the debugger. */
+struct ECOSIM_API FEcoPlanComparison
+{
+	/** How it ended. With one of the outcomes not compared, only Goal and Time are set too. */
+	EEcoPlanComparisonOutcome Outcome = EEcoPlanComparisonOutcome::NotStarted;
+
+	/** The goal both plans serve, as an index into the agent's goal definitions; INDEX_NONE with no plan. */
+	int32 Goal = INDEX_NONE;
+
+	/** The running plan's actions that had not finished, in order. */
+	FEcoPlanActionIndices StepsLeft;
+
+	/** What those actions cost then. */
+	float CostLeft = 0.f;
+
+	/** How the search for another plan ended. */
+	EEcoPlanSearchStatus SearchStatus = EEcoPlanSearchStatus::NoPlan;
+
+	/** The actions of the plan it found, in order; empty if it found none. */
+	FEcoPlanActionIndices OtherSteps;
+
+	/** What the plan it found costs; 0 if it found none. */
+	float OtherCost = 0.f;
+
+	/** How much cheaper than CostLeft another plan had to be: the goal's Cheaper Plan Margin, grown by the changes. */
+	float Margin = 0.f;
+
+	/** Simulation time of the comparison. */
+	double Time = 0.0;
+};
 
 /** The plan an agent is following, and the action of it that is running. */
 struct ECOSIM_API FEcoRunningPlan
@@ -38,6 +98,12 @@ struct ECOSIM_API FEcoRunningPlan
 	 * Kept for the debugger. Empty with no plan, or when no action of the agent has Target Kinds.
 	 */
 	TArray<bool> LeftOutActions;
+
+	/**
+	 * True at the index of each of those that had a target, but one that failed recently.
+	 * Kept for the debugger. Empty with no plan, or when none was left out for that.
+	 */
+	TArray<bool> FailedTargetActions;
 
 	/**
 	 * While the agent holds a plan, one per set of its target kinds, at the same index:
@@ -125,7 +191,8 @@ namespace EcoPlanExecution
 	 * target of the same kinds never wins here; the other sets use the target last chosen for them,
 	 * or none if that one failed recently. Its arrival facts say whether the agent stands at those held targets,
 	 * except that the running action has not arrived until it finishes.
-	 * The running action ends as aborted; nothing is recorded or discouraged, and the goal and its held urgency stay.
+	 * The running action ends as aborted; no goal is discouraged, and the goal and its held urgency stay.
+	 * How the comparison ended is kept in State.LastPlanComparison, and a change in State.LastCheaperPlan too.
 	 * Call it after UpdatePlan and after any change of the plan's targets.
 	 * Simulation is passed to the action ended; null in world-free tests.
 	 * For an agent in a store, call it inside a hold, as Tick.

@@ -2801,6 +2801,101 @@ bool FEcoCheaperPlanTest_LeavesForAClearlyCheaperWay::RunTest(const FString& Par
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_RecordsEachComparison, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.RecordsEachComparison", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	const FEcoPlanComparison& Comparison = Rabbit.LastPlanComparison;
+	RunTargetFrames(Rabbit, Targets, 0, 1);
+	TestTrue(TEXT("A plan just made was not compared"), Comparison.Outcome == EEcoPlanComparisonOutcome::NotStarted && Comparison.Goal == 0);
+
+	RunTargetFrames(Rabbit, Targets, 1, 2);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("With one way, it is still the cheapest"), Comparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest);
+	TestTrue(TEXT("What is left has its cost"), Comparison.StepsLeft == FEcoPlanActionIndices({ 0 }) && FMath::IsNearlyEqual(Comparison.CostLeft, 2.5f));
+
+	const FEcoTargetHandle FarPond = Targets.Add(MakePondAt(FVector(0.0, 1200.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A way not cheaper by enough is kept too, with its cost and the margin"), Comparison.Outcome == EEcoPlanComparisonOutcome::NotClearlyCheaper
+		&& Comparison.OtherSteps == FEcoPlanActionIndices({ 1 }) && FMath::IsNearlyEqual(Comparison.OtherCost, 2.2f) && Comparison.Margin == 0.5f);
+	TestEqual(TEXT("No plan has changed yet"), Rabbit.LastCheaperPlan.Goal, static_cast<int32>(INDEX_NONE));
+
+	Targets.Add(MakePondAt(FVector(0.0, 900.0, 0.0)));
+	const double ChangeTime = Rabbit.NextEvaluationTime;
+	RunRescore(Rabbit, Targets);
+	const FEcoPlanComparison& Changed = Rabbit.LastCheaperPlan;
+	TestTrue(TEXT("A change says why"), Comparison.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper && Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper);
+	TestTrue(TEXT("Its record holds both plans"), Changed.StepsLeft == FEcoPlanActionIndices({ 0 }) && Changed.OtherSteps == FEcoPlanActionIndices({ 1 }));
+	TestTrue(TEXT("Their costs, the goal and the time"), FMath::IsNearlyEqual(Changed.CostLeft, 2.5f) && FMath::IsNearlyEqual(Changed.OtherCost, 1.9f) && Changed.Goal == 0 && Changed.Time == ChangeTime);
+
+	RunRescore(Rabbit, Targets);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The new plan is compared in its turn, with twice the margin"), Comparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest && Comparison.Margin == 1.f);
+	TestTrue(TEXT("No target failed, so no way is marked as closed by one"), Rabbit.RunningPlan.FailedTargetActions.IsEmpty());
+	TestTrue(TEXT("The last change stays"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper && Changed.Time == ChangeTime);
+
+	// The only pond left fails, and the plant is dearer, but a way to a failed target is left for any other.
+	Targets.Remove(FarPond);
+	Rabbit.RecordFailedTarget(GetHeldTarget(Rabbit, 1), 1, EcoMoveFailure::Stuck, Rabbit.NextEvaluationTime);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("Leaving a failed target is another reason"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget && Changed.OtherSteps == FEcoPlanActionIndices({ 0 }));
+	TestTrue(TEXT("The new plan keeps which way its target's failure closed"), Rabbit.RunningPlan.FailedTargetActions == TArray<bool>({ false, true }));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_RecordsWhyNothingWasCompared, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.RecordsWhyNothingWasCompared", EcoSimTests::TestFlags)
+
+bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	{
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Eat.bAcceptsNewTarget = false;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("An action that accepts no new target is finished first"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::MustFinishAction);
+	}
+
+	{
+		FEcoTargetList Targets;
+		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant) }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.1);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("With its only target failed there is no other way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
+			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::NoPlan && Rabbit.LastPlanComparison.OtherSteps.IsEmpty());
+	}
+
+	{
+		// The walk goes to the pond, and the meal that follows needs the plant.
+		FEcoTargetList Targets;
+		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+		Targets.Add(MakePondAt(FVector(0.0, 1500.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Water);
+		Walk.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		Targets.Remove(Plant);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("With a later target gone, the rest has no cost"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::TargetGone && Rabbit.LastPlanComparison.StepsLeft.IsEmpty());
+	}
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ComparesWithWhatIsLeft, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.ComparesWithWhatIsLeft", EcoSimTests::TestFlags)
 
 bool FEcoCheaperPlanTest_ComparesWithWhatIsLeft::RunTest(const FString& Parameters)

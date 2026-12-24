@@ -68,7 +68,8 @@ struct ECOSIM_API FEcoActionCostDebugLine
 
 	/**
 	 * What it cost when the running plan was made; when it added to its Cost then,
-	 * both parts follow in brackets: its Cost, then what it added. "no target" if the search left it out for that.
+	 * both parts follow in brackets: its Cost, then what it added.
+	 * For an action the search left out, why instead: "no target" or "target failed recently".
 	 */
 	FString Cost;
 
@@ -161,6 +162,12 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** Index into PlanSteps of the running step; INDEX_NONE with no running plan. */
 	int32 CurrentStep = INDEX_NONE;
 
+	/**
+	 * How the rest of the running plan compared with other ways to its goal at the last re-score, in words:
+	 * both costs, or why nothing was compared; empty with no running plan.
+	 */
+	FString PlanComparison;
+
 	/** The agent's actions that are not in the running plan, in its list's order; empty with no running plan. */
 	TArray<FEcoActionCostDebugLine> OtherActions;
 
@@ -209,6 +216,16 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	FString LostTargetGoal;
 	FString LostTargetAction;
 	double SecondsSinceLostTarget = 0.0;
+
+	/**
+	 * The last time a plan was changed for another one for the same goal: the goal by name, the actions left and the
+	 * new ones with their costs then, why, and how long ago; ChangedPlanGoal is empty if none was.
+	 */
+	FString ChangedPlanGoal;
+	FString ChangedPlanFrom;
+	FString ChangedPlanTo;
+	FString ChangedPlanReason;
+	double SecondsSinceChangedPlan = 0.0;
 
 	/** True if every field matches. */
 	bool operator==(const FEcoAgentDebugInfo& Other) const = default;
