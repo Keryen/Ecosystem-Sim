@@ -85,3 +85,5 @@ Built in the main folder beside M2.11, which goes on in another chat (Enrique). 
 - One reach test takes 3.3 µs near or far, and one arrival test 0.8 µs. With many targets, most of the time goes to measuring and ranking them.
 - At two re-scores a second, 1000 such creatures with 2 sets and 200 targets take about 105 ms of each second, 1.8 ms of each frame at 60 frames per second.
 - This is the best case. A hungry creature still looks for its food, so it saves only the sets of its other goals.
+
+After M2.15.3.2 (same benchmark and build, 2026-12-24): the same re-score takes 0.35 µs with 2 sets, whatever the number of targets, and 0.44 to 0.55 µs with 4, against 0.29 to 0.36 µs with no target list. The 1000 creatures above now take under 1 ms of each second.

@@ -14,14 +14,16 @@ namespace EcoAgentUpdate
 	/**
 	 * Runs one agent for one frame, in order: turns false the satisfied facts of needs that reached
 	 * their threshold (re-scoring now if any did), runs its plan, takes its actor's location, then, if its re-score is
-	 * due, selects a target for each of its target kinds from Targets, sets its arrival facts, re-scores its goals
-	 * and updates its plan.
+	 * due, re-scores its goals and updates its plan.
+	 * Targets are looked for goal by goal, from the best down, and only for the goals it gets to
+	 * (EcoPlanExecution::UpdatePlan). Before scoring, they are looked for only for a goal that requires
+	 * an arrival fact, and for one that just failed because of its target.
 	 * A plan kept at that re-score changes to a clearly better target if the action that goes to it accepts one
 	 * (FEcoAction::AcceptsNewTarget, FEcoGoalDefinition::TargetInertia). It is then stopped
 	 * if what is left of it can no longer be done (EcoPlanExecution::StopPlanOnTheWay),
 	 * or replaced if another plan for its goal is clearly cheaper (EcoPlanExecution::ChangeToCheaperPlan).
-	 * While a kind reads CannotTell with a reason, every kind is selected again at each update,
-	 * and a changed outcome makes the re-score due now.
+	 * While a set of target kinds reads CannotTell with a reason, every set looked for at the last re-score
+	 * is looked for again at each update, and a changed outcome makes the re-score due now.
 	 * Running the plan first lets a plan that ends this frame be replaced in the same frame;
 	 * the new plan's first action starts on the next frame, while the actions inside one plan chain in the same frame.
 	 * Scratch is the planner's reusable memory, shared by every agent.

@@ -194,6 +194,8 @@ namespace
 		const FString Reason = Selection.FailureReason.ToString();
 		switch (Selection.Outcome)
 		{
+		case EEcoTargetSelectionOutcome::NotLookedFor:
+			return TEXT("not looked for: no goal needed it at the last re-score");
 		case EEcoTargetSelectionOutcome::Chosen:
 		{
 			// Targets are tested best first, so each one out of reach ranked above the one chosen.

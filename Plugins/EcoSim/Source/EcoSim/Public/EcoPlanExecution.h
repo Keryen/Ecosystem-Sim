@@ -154,12 +154,13 @@ namespace EcoPlanExecution
 
 	/**
 	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
-	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell what is in reach.
+	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell whether a target
+	 * the goal can use is in reach. Looks in Targets for those not looked for yet.
 	 * The goal then waits one re-score interval, but may interrupt another plan as if it had not failed.
 	 * Does nothing at any other time, or once the goal has failed in this way for Failed Target Seconds in a row.
-	 * Call it after targets are selected and before goals are scored.
+	 * Call it before goals are scored. Targets is as in UpdatePlan.
 	 */
-	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation);
+	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
@@ -167,19 +168,24 @@ namespace EcoPlanExecution
 	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
 	 * it is skipped until something it can use changes (FEcoAgentPlanning::GoalMeans): a fact changes,
 	 * an action gains or loses its target, or, after a search that ran out of nodes, an action's cost changes.
-	 * An action whose set of target kinds has no target chosen in State.TargetSelections is left out of the search,
-	 * so the caller selects targets first; a new plan keeps, for each set its actions use, the target chosen then.
+	 * Just before a goal is planned, a target is looked for in Targets for each set of target kinds it can use,
+	 * once per re-score; so are those of the goal whose plan is kept. None is looked for on behalf of a goal below
+	 * the one followed, or of one that is met, waits to retry or is held back.
+	 * An action whose set got no target is left out of the search;
+	 * a new plan keeps, for each set its actions use, the target chosen then.
 	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
-	 * Each action costs its Cost plus what its GetExtraCost returns, asked once per call, before any search.
+	 * Each action a goal can use costs its Cost plus what its GetExtraCost returns, asked before the first search
+	 * that needs it and at most once per call.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
 	 * That may be a goal that failed recently, once it has waited one re-score interval.
 	 * If no goal scoring above 0 has a plan, the agent pursues no goal.
 	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.
+	 * Targets is the world's target list; null only in tests that set State.TargetSelections themselves.
 	 * For an agent in a store, call it inside a hold, as Tick.
 	 */
-	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
+	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
 	 * At a re-score that kept the running plan, stops it if an action left can no longer be done, as Tick does before

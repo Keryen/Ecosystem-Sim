@@ -74,6 +74,9 @@ namespace EcoTargetFailure
 /** How a target selection ended. */
 enum class EEcoTargetSelectionOutcome : uint8
 {
+	/** No target was looked for: no goal the agent got to at its last re-score could use one. */
+	NotLookedFor,
+
 	/** A target was chosen. */
 	Chosen,
 
@@ -157,7 +160,7 @@ struct FEcoTargetSwitch
 struct FEcoTargetSelection
 {
 	/** How the selection ended; callers branch on this, not on the reason. */
-	EEcoTargetSelectionOutcome Outcome = EEcoTargetSelectionOutcome::NoneOfKind;
+	EEcoTargetSelectionOutcome Outcome = EEcoTargetSelectionOutcome::NotLookedFor;
 
 	/** The chosen target; set only when Outcome is Chosen. */
 	FEcoTargetHandle TargetHandle;
@@ -176,7 +179,7 @@ struct FEcoTargetSelection
 
 	/**
 	 * Why none was chosen, as the debugger shows it: an EcoTargetFailure reason, EcoMoveFailure::NoLocomotion
-	 * with NoLocomotion, or the locomotion's reason with CannotTell; None when one was chosen.
+	 * with NoLocomotion, or the locomotion's reason with CannotTell; None when one was chosen or none looked for.
 	 */
 	FName FailureReason;
 

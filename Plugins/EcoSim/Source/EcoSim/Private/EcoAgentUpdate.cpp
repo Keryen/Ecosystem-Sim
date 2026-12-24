@@ -9,86 +9,13 @@
 #include "EcoGoalSelection.h"
 #include "EcoPlanCursor.h"
 #include "EcoPlanExecution.h"
-#include "EcoSimLog.h"
 #include "Locomotion/EcoLocomotion.h"
-#include "Math/UnrealMathUtility.h"
-#include "Misc/AssertionMacros.h"
 #include "Misc/Optional.h"
 #include "Targets/EcoTargetList.h"
+#include "Targets/EcoTargetLookup.h"
 
 namespace
 {
-	/**
-	 * How good the target in Context is for the set of target kinds at Set: the priorities that every action of the set
-	 * gives it, multiplied. One below 0 is reported and counts as 0. An action the planner cannot use,
-	 * with a Cost of 0 or less, is not asked.
-	 */
-	float AskTargetPriority(const FEcoTargetPriorityContext& Context, const int32 Set)
-	{
-		const FEcoAgentPlanning& Planning = Context.State.Planning;
-		float Priority = 1.f;
-		for (FEcoActionIndex Index = 0; Index < Planning.ActionTargetKinds.Num(); ++Index)
-		{
-			if (Planning.ActionTargetKinds[Index] != Set || Planning.Actions[Index].Cost <= 0.f)
-			{
-				continue;
-			}
-
-			const float ActionPriority = Context.State.Definitions.Actions[Index].Get().GetTargetPriority(Context);
-			if (ActionPriority < 0.f)
-			{
-				const FString Message = FString::Printf(TEXT("EcoSim: action %s gave a target a priority of %g, which counts as 0; a priority cannot be below 0."), *Planning.Actions[Index].DebugName.ToString(), ActionPriority);
-				UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-				ensureMsgf(false, TEXT("%s"), *Message);
-			}
-
-			Priority *= FMath::Max(ActionPriority, 0.f);
-		}
-
-		return Priority;
-	}
-
-	/**
-	 * Selects a target for each of the agent's sets of kinds, ranked by the actions of the set,
-	 * and sets its arrival facts by them; returns true if any set's outcome differs from the last selection.
-	 */
-	bool SelectTargets(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
-	{
-		State.ForgetOldFailedTargets(Now);
-		const TArray<FGameplayTagContainer>& Kinds = State.Planning.TargetKinds;
-		IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-		bool bChanged = State.TargetSelections.Num() != Kinds.Num();
-		State.TargetSelections.SetNum(Kinds.Num());
-		State.LastTargetSwitches.SetNum(Kinds.Num());
-		for (int32 Index = 0; Index < Kinds.Num(); ++Index)
-		{
-			const auto GetPriority = [&State, Index, Now, Simulation](const FEcoTargetHandle& Handle, const FEcoTarget& Target, const double Distance)
-			{
-				return AskTargetPriority({ .State = State, .Target = Target, .TargetHandle = Handle, .Distance = Distance, .Simulation = Simulation, .Now = Now }, Index);
-			};
-
-			FEcoTargetSelection Selection;
-			if (!Locomotion)
-			{
-				Selection = { .Outcome = EEcoTargetSelectionOutcome::NoLocomotion, .FailureReason = EcoMoveFailure::NoLocomotion };
-			}
-			else if (!State.Location.IsSet())
-			{
-				Selection = { .Outcome = EEcoTargetSelectionOutcome::NoLocation, .FailureReason = EcoTargetFailure::NoLocation };
-			}
-			else
-			{
-				Selection = Targets.Select(Kinds[Index], *State.Location, *Locomotion, State.Definitions.SenseRange, GetPriority, State.FailedTargets);
-			}
-
-			bChanged |= Selection.Outcome != State.TargetSelections[Index].Outcome;
-			State.TargetSelections[Index] = Selection;
-		}
-
-		State.UpdateArrivalFacts();
-		return bChanged;
-	}
-
 	/**
 	 * How good the target at Handle is now for the set of target kinds at Set; 0 if it no longer exists.
 	 * The agent must have a location, as one that just selected a target has.
@@ -97,7 +24,7 @@ namespace
 	{
 		const TOptional<double> Distance = Targets.Measure(Handle, *State.Location);
 		return Distance.IsSet()
-			? AskTargetPriority({ .State = State, .Target = *Targets.Find(Handle), .TargetHandle = Handle, .Distance = *Distance, .Simulation = Simulation, .Now = Now }, Set)
+			? EcoTargetLookup::AskPriority({ .State = State, .Target = *Targets.Find(Handle), .TargetHandle = Handle, .Distance = *Distance, .Simulation = Simulation, .Now = Now }, Set)
 			: 0.f;
 	}
 
@@ -198,26 +125,23 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 	// After the action, which may have moved the agent, so targets are measured from where it is now.
 	State.UpdateLocation();
 
-	// While retrying, every kind is selected again at each update,
-	// and a changed outcome re-scores now, reusing this selection.
-	const bool bRetry = Targets && IsRetryingSelection(State);
-	if (bRetry && SelectTargets(State, *Targets, Now, Simulation))
+	// Every target is looked for afresh at a re-score, by the goals that need one.
+	// Between re-scores, a changed outcome while retrying re-scores now, reusing the selections just made.
+	if (Targets && EcoGoals::IsDue(State, Now))
+	{
+		EcoTargetLookup::StartRescore(State, *Targets, Now, Simulation);
+	}
+	else if (Targets && IsRetryingSelection(State) && EcoTargetLookup::LookAgain(State, *Targets, Now, Simulation))
 	{
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
-	// Before the goals are scored, so that a goal requiring an arrival fact is scored with where the agent is now.
-	if (Targets && !bRetry && EcoGoals::IsDue(State, Now))
-	{
-		SelectTargets(State, *Targets, Now, Simulation);
-	}
-
-	// Before the goals are scored too, as it decides whether a failure counts against its goal.
-	EcoPlanExecution::ForgiveFailedTarget(State, Scratch, Now, Simulation);
+	// Before the goals are scored, as it decides whether a failure counts against its goal.
+	EcoPlanExecution::ForgiveFailedTarget(State, Scratch, Now, Simulation, Targets);
 
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{
-		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation);
+		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation, Targets);
 
 		// After the plan is settled: a new one already holds the targets just selected, so only a kept one can change.
 		if (Targets)
