@@ -13,8 +13,11 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Open questions**: a plan whose rest no longer reaches its goal (M2.8); a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
+- Working agreement: one fuller design note per big task, settled before its first piece (decisions.md). The one for M2.6, M2.7 and M2.8 is proposed (notes/m2-plan-checks.md).
+
 **Next task**
-- M2.5.4.3 Guides (notes/m2-cheaper-plan.md).
+- Enrique settles the five questions of notes/m2-plan-checks.md; then M2.8.1.
+- Close M2.5.4 with M2.5.5 (close-task skill): guide test, study, audit, quiz.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
 **Numbers**: 491 tests passing; benchmarks not run, last results in the entry below.
