@@ -200,8 +200,9 @@ struct ECOSIM_API FEcoAction
 	 * follows, so keep it cheap. Also asked there for the goal whose plan is kept, while the agent could leave that
 	 * plan for a cheaper one: an action the plan uses is then asked about the target the plan holds,
 	 * so the answer must fall as the action gets nearer its end.
-	 * The answer serves every goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for lack of a target,
-	 * nor when its Cost is 0 or less, which no extra cost makes usable.
+	 * The answer serves every goal, so it cannot depend on the goal or on the plan's other actions.
+	 * Not asked while the action is left out for lack of a target, nor when its Cost is 0 or less,
+	 * which no extra cost makes usable.
 	 */
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
 
