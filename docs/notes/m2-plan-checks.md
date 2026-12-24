@@ -73,7 +73,7 @@ Which facts can turn false on their own: only a need's Satisfied Fact, when the 
 - Option 2: a target that appears, goes or moves asks every creature in range for a re-score at once. Faster, but a field of plants growing would make a whole herd think in the same frame, and it loses the spread between creatures.
 
 **Question 4. May a failed goal interrupt a fallback, such as Wander, before its Discouragement Seconds (30) are over?** (m2-executor.md, point 30, left to this task. A failure blamed on a target already does while another target or way is left.)
-- Option 1 (Claude's lean): not yet. Since blocked targets are handled, what is left are failures such as a locked movement or an interrupted walk. Decide with M2.11's rabbit on screen.
+- Option 1 (Claude's lean): not yet. Since blocked targets are handled, what is left are failures such as a locked movement or an interrupted walk. Decide with M2.11's rabbit on screen. **Kept on 2026-12-24 after M2.11.4 (Enrique; decisions.md)**: nothing in the plugin or its sample stops a walk today, so it is decided with the movement lock.
 - Option 2: yes, after one re-score interval, as a fallback has nothing to finish. A goal that keeps failing would then stop the Wander every half second.
 
 **Question 5 (reopened: Option 2). What happens to a change of mind while the creature's movement is locked?** (Found by the guide test of M2.5.4, 2026-12-24.) A hit reaction locks a walking creature: its walk pauses. If at the next re-score it changes to a better target or a cheaper plan, or its target is moved, Move To Target orders a new walk, which is refused as MovementLocked. The goal is then held back, up to 30 s behind a Wander, though no action did anything wrong.

@@ -22,17 +22,18 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Reviewed (high): no fault in how it runs; a missing need now warns in the log, the Done At texts are corrected, and one test covers every way of ending (Enrique: settings are validated in M4). Six mutations (157 to 162), each caught.
 - M2.11.2 Scenarios: the rabbit in code, set up on its component as a designer would, and four short world tests (`EcoSim.Scenarios`) with upper limits in simulation time; a diary of the actions it starts says what broke. Reviewed (high): no bug; one test gap closed (a meal cut short keeps what was eaten) and one comment. Six mutations (163 to 168), each caught.
 - M2.11.3 Thirty minutes: the same rabbit, with two waters and two plants, lives for 30 simulated minutes (`EcoSim.Scenarios.LivesForThirtyMinutes`): 28 drinks, 14 meals and 7 rests, no need above 0.52, no failed plan; exactly the same path in eight runs. The scenarios run once at the end of each piece, next to the full suite (CLAUDE.md, RunTests.bat). Three mutations (169 to 171), each caught. Reviewed (high): no bug that happens today, a possible one is in open-questions.md; its two questions are settled (Enrique; decisions.md): the run also fails if the rabbit stays 15 seconds in one place (6.3 s measured) or a plan is stopped on the way (none is). Mutations 180 and 181, each caught only by its new check.
-- M2.11.4 On screen: the same rabbit on four local maps, one per point of the note; what was seen is in notes/m2-graybox.md. The rhythm and Sense Range stay as they are; a rabbit spawned in the air recovers by itself. Two choices for Enrique, one lead for M5 and a text of the debug view are in open-questions.md. Reviewed (high): no bug; Gap 1 closed (the 30 minutes also fail if a drink, meal or rest is cut short by another goal; mutation 182, caught only by the new check), two texts fixed, and the two choices rewritten.
+- M2.11.4 On screen: the same rabbit on four local maps, one per point of the note; what was seen is in notes/m2-graybox.md. The rhythm and Sense Range stay as they are; a rabbit spawned in the air recovers by itself. One lead for M5 is in open-questions.md. Reviewed (high): no bug; Gap 1 closed (the 30 minutes also fail if a drink, meal or rest is cut short by another goal; mutation 182, caught only by the new check), two texts fixed. Its two choices are settled (Enrique; decisions.md): a failed goal still may not interrupt a fallback early; the other is M2.11.5.
+- M2.11.5 Another target at once: when a target fails and another target or way is left, the agent goes for it in the same update, instead of starting a Wander for half a second. Checked on screen on the same map. Three mutations (183 to 185), each caught.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.11: Enrique's two choices from M2.11.4 (open-questions.md, "On screen"), then close it (close-task skill).
+- M2.11: close it (close-task skill).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 520 tests passing, and the 5 scenarios (the 30 minutes in 12 s); benchmarks not run, last results in the entry below.
+**Numbers**: 522 tests passing, and the 5 scenarios (the 30 minutes in 12 s); benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 

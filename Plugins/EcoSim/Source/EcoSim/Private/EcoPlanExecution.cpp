@@ -500,7 +500,9 @@ void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratc
 	Request.Goal = State.Planning.Goals[Plan.Goal];
 	if (EcoPlanner::Plan(Request, Scratch).Status == EEcoPlanSearchStatus::Found)
 	{
+		// Each failed target is remembered, so without a wait the goal still tries each one only once.
 		State.GoalMemory.LiftDiscouragement(Plan.Goal);
+		State.GoalMemory.LiftRetryWait(Plan.Goal);
 	}
 }
 

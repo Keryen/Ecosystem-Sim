@@ -158,7 +158,8 @@ namespace EcoPlanExecution
 	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
 	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell whether a target
 	 * the goal can use is in reach. Looks in Targets for those not looked for yet.
-	 * The goal then waits one re-score interval, but may interrupt another plan as if it had not failed.
+	 * With such a plan, the goal is planned again in the same update. While the locomotion cannot tell, it waits one
+	 * re-score interval first, but may interrupt another plan as if it had not failed.
 	 * Does nothing at any other time, or once the goal has failed in this way for Failed Target Seconds in a row.
 	 * Call it before goals are scored. Targets is as in UpdatePlan.
 	 */
@@ -180,7 +181,7 @@ namespace EcoPlanExecution
 	 * that needs it and at most once per call.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
-	 * That may be a goal that failed recently, once it has waited one re-score interval.
+	 * That may be a goal that failed recently, once it no longer waits to retry (FEcoGoalMemory::IsWaitingToRetry).
 	 * If no goal scoring above 0 has a plan, the agent pursues no goal.
 	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.

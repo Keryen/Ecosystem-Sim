@@ -2051,7 +2051,10 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 	FEcoTestActionCalls UnusedCalls;
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(UnusedCalls, TAG_TargetTest_Fed, 1, false), Blocked }, { TAG_TargetTest_KnowsFood });
 
-	for (int32 Frame = 0; Frame < 100 && Tried.Num() < 4; ++Frame)
+	RunTargetFrames(Rabbit, Targets, 0, 10);
+	TestEqual(TEXT("With all tried, the goal waits before it tries one again"), Tried.Num(), 3);
+
+	for (int32 Frame = 10; Frame < 100 && Tried.Num() < 4; ++Frame)
 	{
 		RunTargetFrames(Rabbit, Targets, Frame, Frame + 1);
 	}
@@ -2183,11 +2186,14 @@ bool FEcoTargetFailedTest_EveryOtherIsTriedBeforeTheHoldBack::RunTest(const FStr
 	TArray<FEcoTargetHandle> Tried;
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried) }, Fallback);
 
-	RunTargetFrames(Rabbit, Targets, 0, 30);
-	TestTrue(TEXT("Within seconds the goal interrupts the fallback for each target it has not tried"), Tried == TArray<FEcoTargetHandle>{ First, Second, Third } && Fallback.Starts == 3);
+	// Heavy enough to win over the first goal once that one is held back.
+	Rabbit.Definitions.Goals[1].Weight = 2.f;
 
-	RunTargetFrames(Rabbit, Targets, 30, 300);
-	TestTrue(TEXT("With all tried, it is held back and the fallback runs on"), Tried.Num() == 3 && Fallback.Starts == 3);
+	RunTargetFrames(Rabbit, Targets, 0, 10);
+	TestTrue(TEXT("Each failure sends the agent to a target it has not tried at once, and the fallback starts after the last"), Tried == TArray<FEcoTargetHandle>{ First, Second, Third } && Fallback.Starts == 1);
+
+	RunTargetFrames(Rabbit, Targets, 10, 300);
+	TestTrue(TEXT("With all tried, the goal is held back and the fallback runs on"), Tried.Num() == 3 && Fallback.Starts == 1);
 
 	RunTargetFrames(Rabbit, Targets, 300, 330);
 	TestTrue(TEXT("Then it tries the best of them again"), Tried.Num() == 4 && Tried[3] == First);
@@ -2251,7 +2257,10 @@ bool FEcoTargetFailedTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(con
 	TestTrue(TEXT("The first target failed and the fallback took over"), Tried == TArray<FEcoTargetHandle>{ First } && Calls.Ends == 1 && Rabbit.RunningPlan.Goal == 1);
 
 	Legs->ReachAnswers.Reset();
-	RunTargetFrames(Rabbit, Targets, 4, 15);
+	RunTargetFrames(Rabbit, Targets, 4, 6);
+	TestTrue(TEXT("The goal still waits before it is tried again"), Tried.Num() == 1 && Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::WaitingToRetry);
+
+	RunTargetFrames(Rabbit, Targets, 6, 15);
 	TestTrue(TEXT("Once it can tell again, the other target is tried"), Tried == TArray<FEcoTargetHandle>{ First, Second });
 	return true;
 }

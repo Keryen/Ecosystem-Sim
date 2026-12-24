@@ -65,6 +65,7 @@ Label names each use (Drink, Eat, Rest). The debug view needs nothing new: it sh
 - M2.11.2 Scenarios: the rabbit in code, and four short tests with upper limits in simulated time: it drinks; it finds water that appears while it explores; it finishes its drink while hunger passes its threshold; it goes to another plant when its own disappears.
 - M2.11.3 Thirty minutes: the long run (Question 5), and how the slow tests are run (Question 6).
 - M2.11.4 On screen: the same rabbit on a local map. To look at there: whether a failed goal may interrupt a Wander early (m2-plan-checks.md, Question 4); a creature spawned in the air, which reads `OffNavMesh` (open-questions.md); whether Sense Range (20 m) and the rabbit's rhythm look right; whether the short wait after a target fails looks like hesitation (decisions.md, 2026-12-24).
+- M2.11.5 Another target at once: after a failure blamed on a target, the goal goes for another target or way in the same update (m2-blocked-targets.md). Added after M2.11.4.
 
 ## What was seen on screen (M2.11.4, 2026-12-24)
 
@@ -76,7 +77,7 @@ Four local maps (tooling-unreal-mcp.md), in a separate copy of the project at 45
 - **After a target fails** (`RabbitBlockedPlant`, the nearest plant behind a wall the NavMesh does not know): no hesitation, but something else. In the half second Eat waits, Explore starts a Wander in a random direction, which then stops for the other plant; in two of four runs it walked against the same wall.
 - **A failed goal behind a Wander** (`RabbitsFalling`, four of the eight walks stopped once from outside): those four wander beside the water for 30 s, their thirst rising from 0.62 to 0.87, while the others drink within 3 s. Nothing in the graybox stops a walk by itself; a Blueprint that stops the movement, or gives the AI Controller another one, does.
 
-The last two need a choice (open-questions.md).
+The last two were settled the same day (Enrique; decisions.md). A failed goal still may not interrupt a Wander early. The next target is tried at once (M2.11.5): on the same map, in two runs, the rabbit turns from the wall straight to the other plant, with no Wander between.
 
 ## Left out
 

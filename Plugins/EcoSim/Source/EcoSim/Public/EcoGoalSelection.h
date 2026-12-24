@@ -103,8 +103,11 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Notes that Goal (an index into the species' goals) failed at Now; a later failure replaces an earlier one. */
 	void RecordFailure(const int32 Goal, const double Now);
 
-	/** Stops holding Goal's latest failure against it. It still waits to retry (IsWaitingToRetry). */
+	/** Stops holding Goal's latest failure against it. It still waits to retry, unless LiftRetryWait is called too. */
 	void LiftDiscouragement(const int32 Goal);
+
+	/** Lets Goal be planned again at once after its latest failure; the next failure makes it wait again. */
+	void LiftRetryWait(const int32 Goal);
 
 	/** Notes that Goal is met, which ends its row of lifted failures; a discouragement it has stays. */
 	void RecordSuccess(const int32 Goal);
@@ -128,8 +131,8 @@ struct ECOSIM_API FEcoGoalMemory
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * True while Goal failed less than one re-score interval before Now: it is not planned again until the next regular
-	 * re-score, so a goal that keeps failing at once cannot be retried every frame.
+	 * True while Goal failed less than one re-score interval before Now, unless LiftRetryWait was called since: it is
+	 * not planned again until the next regular re-score, so a goal that keeps failing at once cannot be retried every frame.
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
@@ -176,6 +179,9 @@ private:
 
 		/** False once its discouragement was lifted. */
 		bool bDiscourages = true;
+
+		/** False once its wait to retry was lifted. */
+		bool bMustWait = true;
 	};
 
 	/** Each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
@@ -221,7 +227,7 @@ enum class EEcoGoalSkip : uint8
 	 */
 	NothingChanged,
 
-	/** It failed less than one re-score interval ago. */
+	/** It failed less than one re-score interval ago, with no other target or way known to be left. */
 	WaitingToRetry,
 
 	/** It failed recently, so it may not interrupt the plan the agent is following. */
