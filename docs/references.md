@@ -539,7 +539,7 @@ To consider in EcoSim:
 - M1 finishing plan: the benchmark is slow by design, so it lives under its own test prefix (EcoSim.Benchmark) outside RunTests.bat's default filter; each audit-bug regression test is specific and named after its bug.
 - M2 graybox scenario tests (CQTest, already planned): two creatures on a small test map, one scripted (a fox that walks a fixed route, a resource that appears on a signal) and one normal under test; conditions with time-outs as upper bounds ("the rabbit drinks within 20 seconds"); creatures and resources spawned through RAII-style setup or placed in the map. Start with specific perception-style tests (a rabbit notices water in range, not behind a blocker) before scenario tests.
 - M2: the player question maps onto EcoSim's threats. If creature logic only asks "is this a threat?" through threat tags (M4 relations), a test can tag a scripted creature as the threat instead of spawning a player; the player becomes one more tagged threat later.
-- M2: choose between CQTest scenario tests and Functional Testing maps in the graybox task's design note; CQTest keeps tests in code next to the others, Functional Testing keeps setup in content as Skarupke prefers.
+- M2: choose between CQTest scenario tests and Functional Testing maps in the graybox task's design note; CQTest keeps tests in code next to the others, Functional Testing keeps setup in content as Skarupke prefers. (Settled 2026-12-24: our own test world, notes/m2-graybox.md, Question 4.)
 - M3: pause, restart and repeat for scenario tests from the debug tools, to reproduce rare problems.
 
 ## Acting, Planning, and Learning (Malik Ghallab, Dana Nau, Paolo Traverso; Cambridge University Press, 2025)

@@ -18,16 +18,18 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.8.4 Debug view: the Last lost target line becomes Last stopped plan, with why, also for a fact; the Plan line says when a plan was just stopped. Checked on screen on a local map (a target gone; the texts for a fact only in tests). Two mutations (154 and 155), each caught. Reviewed (high): no bug or question, three texts fixed; mutation 156 (the update compares a plan before stopping it) caught.
 - M2.8.5 Guides: when a plan can no longer be done (Actions), what happens when a target disappears (Targets), Last stopped plan (the debug view), and what it means for a C++ action. The precondition tooltips say that the facts are needed when the action starts. M2.8 has all its pieces.
 - Guide test of M2.8 (`guide-reader`): its 14 findings applied, all in the pages; none was a bug. New on the pages: what to do when a need keeps growing back before a plan can finish, where to see that a better goal took over, and that an action done at a target runs where the creature stands. The planner's three warnings stay out, as before.
+- M2.11 Graybox test: design note settled, Option 1 on its six questions (notes/m2-graybox.md).
+- M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Four mutations (157 to 160), each caught.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.11 Graybox test or M2.12 User guide skeleton, for Enrique to choose.
+- M2.11.2 Scenarios: the rabbit in code and four short world tests (notes/m2-graybox.md).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
-**Numbers**: 502 tests passing; benchmarks not run, last results in the entry below.
+**Numbers**: 508 tests passing; benchmarks not run, last results in the entry below.
 
 ## 2026-12-23 (M2.5.2.6 Arrival fact)
 

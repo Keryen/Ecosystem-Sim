@@ -36,7 +36,7 @@ Every action type has these:
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 
-An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough, or give it more relief.
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough: with [Relieve Need](#relieve-need), set **Done At** below the threshold.
 
 How far below the threshold the action leaves the need decides how soon the creature does it again, since the need has to grow back to the threshold first. With the default 180 seconds to desperate, a need grows 0.1 every 18 seconds: a Drink that stops 0.01 under a threshold of 0.5 is repeated in under 2 seconds, while one that brings thirst down to 0 lasts the creature 90 seconds.
 
@@ -47,8 +47,9 @@ How far below the threshold the action leaves the need decides how soon the crea
 | **Wait** | Waits for **Seconds** of simulation time (2 by default), then succeeds. 0 succeeds at once. |
 | **Wander** | Walks to a random point nearby, rests, and repeats. It never succeeds. See [Wander](#wander). |
 | **Move To Target** | Walks to the target chosen for its **Target Kinds**, and succeeds when it arrives. See [Move To Target](#move-to-target). |
+| **Relieve Need** | Lowers one of the creature's needs until it is low enough: drinking, eating, resting. See [Relieve Need](#relieve-need). |
 
-Actions that use a target, such as drinking or eating, are not built in yet; a programmer can write one (see [C++ actions](../programmer/cpp-actions.md)).
+A programmer can write more types (see [C++ actions](../programmer/cpp-actions.md)).
 
 ### Wander
 
@@ -83,8 +84,9 @@ Move To Target walks the creature to the target chosen for its **Target Kinds**.
 
 Give the walk and the action done at the target the same **Target Kinds**, so both work on the same target, and link them with the **Arrival Fact**:
 
-| | Move To Target, labelled Go To Water | The action that drinks |
+| | Move To Target, labelled Go To Water | Relieve Need, labelled Drink |
 |---|---|---|
+| **Need** | | `Need.Thirst` |
 | **Target Kinds** | `Target.Water` | `Target.Water` |
 | **Arrival Fact** | `Fact.Location.Water` | |
 | **Preconditions True** | | `Fact.Location.Water` |
@@ -113,7 +115,7 @@ To let a creature choose between two kinds of food by cost, give each kind its o
 | Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` | `Fact.Location.Grass` |
 | Eat Grass, less nourishing | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
 
-Neither eating action is built in: a programmer writes one type with a Cost and Target Kinds you set, and you add it twice (see [C++ actions](../programmer/cpp-actions.md)). While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
+Both eating actions are a [Relieve Need](#relieve-need) for `Need.Hunger`. While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
 
 Add up each way. The cheaper one is the plan:
 
@@ -160,6 +162,26 @@ A walk that fails is not tried again: the action fails at once, with the move's 
 A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
 
 If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+
+### Relieve Need
+
+Relieve Need brings one of the creature's needs down at a steady speed, then succeeds. Add it once for each thing the creature does about a need, and name each with its **Label**: Drink, Eat, Rest.
+
+| Property | What it does | Default |
+|---|---|---|
+| **Need** | The need it lowers, one of the creature's own **Needs**. | None |
+| **Seconds To Relieve** | Seconds of simulation time to bring the need from 1 (desperate) to 0 (satisfied). A need that starts at 0.5 takes half of it. The smallest value is 0.1. | 5 |
+| **Done At** | The need's value at which the action succeeds, from 0 (satisfied) to 1 (desperate). | 0 |
+
+To make a creature drink, eat or rest:
+
+1. List the need's **Satisfied Fact**, such as `Fact.Hydrated`, in **Effects True**, and keep **Done At** below the need's **Satisfied Threshold**. Otherwise the action counts as failed (see [Action properties](#action-properties)).
+2. For something done at a place, give it the **Target Kinds** of the walk that goes there, and the walk's **Arrival Fact** in **Preconditions True** (see [Walking to a target, then using it](#walking-to-a-target-then-using-it)). For something done anywhere, such as resting, leave both empty.
+
+- **The need does not grow while the action runs.** It grows again at its own speed when the action ends.
+- **What was relieved stays.** A creature interrupted halfway through a drink keeps what it drank, but its satisfied fact stays false, so it comes back to finish.
+- **The target is not used up.** Any number of creatures can drink from one pond for ever.
+- **It only fails when it is set up wrong**: as **NeedMissing** when Need is empty or is not one of the creature's needs, and as **NeedNotRelieved** when Done At is too high. If its target disappears, the plan ends without a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 
@@ -226,8 +248,8 @@ All but the last appear when a creature begins play. They name the action, fact 
 | `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one and fails each time: Move To Target as **NoTarget**, a programmer's action with a reason of its own. | Fill in the action's **Target Kinds**. |
 | `EcoSim: action <action> gives other Target Kinds the arrival fact <fact>, …` | Two walks with different Target Kinds name the same **Arrival Fact**. The fact follows only the kinds named in the message. | Give each different set of Target Kinds a fact of its own. |
 | `EcoSim: need <need> has the Satisfied Fact <fact>, which is also an action's arrival fact, …` | The need and the creature's position keep overwriting the same fact. | Give the need and the walk different facts. |
-| `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | Make the action last longer or relieve more. |
+| `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | With Relieve Need, set **Done At** below the threshold. A programmer's action must last longer or relieve more. |
 
 ## What comes next
 
-- **Lowering needs**: built-in actions such as Drink lowering a need's value as they run. Until then, a programmer can write one (see [C++ actions](../programmer/cpp-actions.md)).
+- **Resources**: water and plants that run out and grow back. For now a target is never used up.

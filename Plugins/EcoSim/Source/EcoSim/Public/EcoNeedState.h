@@ -23,6 +23,9 @@ struct ECOSIM_API FEcoNeedState
 	 */
 	void Reduce(const float Amount, const double Now);
 
+	/** Deficit change per second; negative while the need recovers. */
+	float GetRate() const { return Rate; }
+
 	/** Changes the rate from Now on; the value at Now is unchanged. */
 	void SetRate(const float NewRate, const double Now);
 
