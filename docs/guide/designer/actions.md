@@ -196,9 +196,10 @@ Some facts replace each other, like an enum. Think of the group's parent tag as 
 - An action that makes `Fact.Location.Water` true also makes every other `Fact.Location` fact false, without you listing them in its Effects False.
 - A new location fact joins the group on its own, because it sits under the same parent.
 - Two facts of one group that start true are reported in the log, since they exclude each other. A need's Satisfied Fact can be one of them, as it starts true on its own.
+- All the facts of a group can be false, unlike an enum, which always has a value: a creature that stands at none of its targets is at no `Fact.Location`.
 - Two **Arrival Facts** of one group can both be true, when the creature stands at both their targets, such as food growing beside the water.
 
-The parent tag itself is not a fact; actions and goals use the tags under it.
+The parent tag itself is not a fact; actions and goals use the tags under it. One that uses the parent is reported in the log, because the parent does not become true when a fact under it does.
 
 ## Running actions
 
@@ -245,6 +246,7 @@ All but the last two appear when a creature begins play; those two appear each t
 | `EcoSim: action <n> in the list is empty, …` | An entry of **Actions** has no type. The number is the one the list shows, starting at 0. | Pick a type, or remove the entry. |
 | `EcoSim: fact <fact> kept as an unknown fact; …` (*ensure*) | The creature's actions and goals use more than 64 different facts, and this one did not fit. | Use fewer facts. |
 | `EcoSim: fact <fact> and another fact start true in one exclusive group; …` (*ensure*) | Two facts that exclude each other are both true at the start. | Leave one out of **Starting Facts**. If one is a need's **Satisfied Fact**, move it out of the group. |
+| `EcoSim: an action or goal uses <fact> as a fact, …` | The tag is listed under **Exclusive Fact Groups**, so it names a group. Used as a fact, it does not turn true or false with the facts under it. | Use one of the facts under it. If it is not meant to be a group, remove it from **Exclusive Fact Groups**. |
 | `EcoSim: action <action> needs <fact> to be both true and false, …` | The same fact is in **Preconditions True** and **Preconditions False**. It can never be both, so the planner never uses the action. | Leave the fact in only one of the two lists. |
 | `EcoSim: action <action> makes <fact> both true and false; …` | A fact in **Effects False** is also in **Effects True**, or is the **Arrival Fact** of a Move To Target. It ends up true, so listing it in Effects False does nothing. | Remove it from **Effects False**. If the action should make it false, remove it from **Effects True** instead. |
 | `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one and fails each time: Move To Target as **NoTarget**, a programmer's action with a reason of its own. | Fill in the action's **Target Kinds**. |

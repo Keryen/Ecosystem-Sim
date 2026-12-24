@@ -59,7 +59,7 @@ public:
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
 	 * Facts that exclude each other. Each tag here names a group, like an enum: the tag is a question, the facts under
-	 * it are its answers, and the tag itself is not a fact.
+	 * it are its answers, and the tag itself is not a fact. Unlike in an enum, all of them can be false.
 	 * An action that makes one of the facts under it true also makes the others false, without listing them.
 	 * Two Arrival Facts are both true while the agent stands at both their targets.
 	 * Read once, when the agent starts playing.

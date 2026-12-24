@@ -273,10 +273,16 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	// Groups only after every fact is registered: the registry leaves out members it does not know yet.
 	for (const FGameplayTag& Parent : Definitions.ExclusiveFactGroups)
 	{
+		// Registered only when an action or goal uses it.
+		if (Registry.Find(Parent) != INDEX_NONE)
+		{
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: an action or goal uses %s as a fact, but it names an exclusive fact group; it does not change with the facts under it, so use one of those instead."), *Parent.ToString());
+		}
+
 		TArray<FEcoFactId> Members;
 		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
 		{
-			// The parent itself means "somewhere in this group", which every member implies, so it is no member.
+			// The parent only names the group, so it is no member, even when used as a fact.
 			const FGameplayTag Fact = Registry.GetTag(Id);
 			if (Fact != Parent && Fact.MatchesTag(Parent))
 			{

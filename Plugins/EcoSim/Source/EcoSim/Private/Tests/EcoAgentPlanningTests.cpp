@@ -257,6 +257,7 @@ bool FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup::RunTest(const FString& P
 	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_Location));
 	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
 
+	AddExpectedMessagePlain(TEXT("an action or goal uses Fact.Test.Planning.Location as a fact"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
 
@@ -264,6 +265,31 @@ bool FEcoAgentPlanningTest_ParentTagStaysOutOfItsGroup::RunTest(const FString& P
 	TestNotEqual(TEXT("An action mentions the parent tag, so it is a fact"), Planning.Registry.Find(TAG_PlanningTest_Location), static_cast<FEcoFactId>(INDEX_NONE));
 	TestEqual(TEXT("But it is not a member of its own group: going to the food still only leaves the burrow"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtBurrow });
 	TestTrue(TEXT("And making the parent true leaves no location"), Planning.Actions[2].EffectsFalse.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalUsingAGroupsParentTagIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalUsingAGroupsParentTagIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_GoalUsingAGroupsParentTagIsReported::RunTest(const FString& Parameters)
+{
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
+	FEcoGoalDefinition BeSomewhere;
+	BeSomewhere.RequiredFacts.AddTag(TAG_PlanningTest_Location);
+	Rabbit.Goals = { BeSomewhere, BeSomewhere };
+	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
+
+	// Once for the tag, however many goals and actions use it.
+	AddExpectedMessagePlain(TEXT("an action or goal uses Fact.Test.Planning.Location as a fact"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	// Why it is reported: the goal stays out of reach.
+	FEcoPlanRequest Request;
+	Request.Current = Planning.Facts;
+	Request.Goal = Planning.Goals[0];
+	Request.Actions = Planning.Actions;
+	TestTrue(TEXT("Going to one of the group's facts does not make its parent tag true"), EcoPlanner::Plan(Request).Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 
