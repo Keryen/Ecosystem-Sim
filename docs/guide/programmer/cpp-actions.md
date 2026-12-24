@@ -82,13 +82,13 @@ The creature's plan is a list of actions run in order. For each one:
 | `Running()` | Ticked again next frame. |
 | `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame. After the last one, the creature picks a goal again at once. |
 | `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. The failed goal is held back for a while, and the debug view shows the reason as the creature's last failure. |
-| `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last for its **Failed Target Seconds**, and the goal is held back only when no other target or way is left (see [Working on a target](#working-on-a-target)). |
+| `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last for its **Failed Target Seconds**, and the goal is held back only when no other target or way is left. For an action with no target it is the same as `Failed` (see [Working on a target](#working-on-a-target)). |
 
 A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
 
-An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
+An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when it is left for a cheaper plan (only if its `AcceptsNewTarget` returns true), when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
-The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. The one other change is a need turning its satisfied fact false on its own when it reaches its threshold. Do not write the creature's facts from an action.
+The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. Two other changes come on their own: a need turns its satisfied fact false when it reaches its threshold, and arrival facts follow where the creature stands. Do not write the creature's facts from an action.
 
 ## Per-creature data
 
@@ -253,7 +253,7 @@ FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float Del
 
 ### Walking to the target
 
-Designers have **Move To Target** for this (`Actions/EcoAction_MoveToTarget.h`, see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. So that the planner knows when the creature is there, override `GetArrivalFact`:
+Designers have **Move To Target** for this (see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. Its code is the complete example of what follows: read `Tick` and `End` in `EcoAction_MoveToTarget.cpp`, rather than starting from Go Home, which walks to a fixed point and has no target. So that the planner knows when the creature is there, override `GetArrivalFact`:
 
 ```cpp
 FGameplayTag FMyAction_Sneak::GetArrivalFact() const
@@ -265,7 +265,7 @@ FGameplayTag FMyAction_Sneak::GetArrivalFact() const
 EcoSim counts that fact among the action's true effects, and at each goal re-score sets it to whether the creature stands at the target chosen for the action's Target Kinds, as `IsAt` says. So the action must have Target Kinds, go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the fact turns false at the next re-score.
 
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the creature arrives at the old place.
-- **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target it started with. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
+- **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target its plan was made with, even if it starts much later. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
 - **It can also be left for a cheaper plan.** While an action whose `AcceptsNewTarget` returns true runs, EcoSim compares what is left of its plan with other ways to the same goal, and may change plan (see the designer guide's [Changing to a cheaper way](../designer/actions.md#changing-to-a-cheaper-way)). Your action then gets `End(Aborted)`, as when a better goal takes over, so stop there what you started.
 - **Blame the target when the way to it fails.** Return `TargetFailed(Status.FailureReason)` for `NoPath` and `Stuck`, and `Failed` for every other reason, as Move To Target does. With `Failed` for all of them, as Go Home does because it has no target, the creature does not remember the target and sets off for the same one again.
 - **The distance is not in its cost** unless you override `GetExtraCost`, **nor in its choice of target** unless you override `GetTargetPriority` (both below). Without the second, every target is equally good to the walk: the creature still goes to the nearest, but does not change to a nearer one on the way.
@@ -308,7 +308,7 @@ float FMyAction_Eat::GetTargetPriority(const FEcoTargetPriorityContext& Context)
 }
 ```
 
-`FEcoPriorityCurve` (`EcoPriorityCurve.h`) gives designers a curve type, an input range and an output range, and `Evaluate` turns a value into a priority. By default it maps 0 to 1 onto 0 to 1 in a straight line. Any function that returns 0 or more works as well.
+`FEcoPriorityCurve` (`EcoPriorityCurve.h`) gives designers a curve type, an input range and an output range, and `Evaluate` turns a value into a priority. By default it maps 0 to 1 onto 0 to 1 in a straight line, so give it ranges that fit your value. For a distance the default gives every target from 1 cm on the same priority; Move To Target starts from Exponential Out, 100 to 2000 and 1 to 0.05. Any function that returns 0 or more works as well.
 
 The context gives the `Target` to rank and its `TargetHandle`, the creature's `State`, the straight-line `Distance` to the target in centimetres, `Simulation` (null in a test without a world) and `Now`. It is read-only: change nothing, and add or remove no targets.
 

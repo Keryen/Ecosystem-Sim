@@ -44,7 +44,7 @@ Goals are read once, when the creature begins play; editing a creature that is a
 | **Tag** | The goal's name, a gameplay tag under `Goal` (for example `Goal.Drink`). The debugger shows goals by this tag. | None |
 | **Required Facts** | What must be true for the goal to be reached, usually the satisfied fact of the goal's need (for example `Fact.Hydrated`; see [Coming back to a need](needs.md#coming-back-to-a-need)). The planner turns these into a plan. | Empty |
 | **Need** | The need that makes this goal urgent (for example `Need.Thirst`). Leave empty for a fallback goal. | None |
-| **Weight** | How much the goal matters compared with the creature's other goals. | 1 |
+| **Weight** | How much the goal matters compared with the creature's other goals. 0 or more; at 0 the creature never pursues it. | 1 |
 | **Target Inertia** | How many times better a new target must be before the creature, on its way to another for this goal, changes to it. 1 changes to any better one; higher keeps the creature on its way. Each change makes the next one harder. The smallest value is 1. See [Changing target on the way](targets.md#changing-target-on-the-way). | 1.5 |
 | **Cheaper Plan Margin** | How much cheaper another way to this goal must be before the creature, on its way to a target, leaves its plan for it, in the unit of the actions' **Cost**. With Move To Target's default Cost Per Distance, 0.5 is worth 5 m of walking. Higher keeps the creature on its way. Each change makes the next one harder. The smallest value is 0.1. See [Changing to a cheaper way](actions.md#changing-to-a-cheaper-way). | 0.5 |
 
@@ -54,8 +54,8 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 
 | Property | What it does | Default |
 |---|---|---|
-| **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. | 1.25 |
-| **Failure Discouragement** | Multiplies a goal's score right after an action of its plan failed. 0 blocks the goal at first; 1 does not hold it back. A goal the planner found no way to reach is not a failure and is not held back. | 0.1 |
+| **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. The smallest value is 1. | 1.25 |
+| **Failure Discouragement** | Multiplies a goal's score right after an action of its plan failed. From 0 to 1: 0 blocks the goal at first; 1 does not hold it back. A goal the planner found no way to reach is not a failure and is not held back. | 0.1 |
 | **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then, unless Failure Discouragement is 1, it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
 | **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
 
@@ -67,7 +67,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 - **Creatures turn to another plant too easily, or walk past a better one?** That is the goal's **Target Inertia**, not Current Goal Inertia: raise it to keep them on their way, lower it towards 1 to make them change sooner.
 - **Creatures turn from one kind of food to another on the way, or walk past a cheaper one?** That is the goal's **Cheaper Plan Margin**, when each kind has a walk of its own. If you change your actions' Costs or Cost Per Distance a lot, change it in proportion.
 - **Require what the goal achieves, not where the creature stands.** Drink should require `Fact.Hydrated`, not `Fact.Location.Water`: a location fact such as an **Arrival Fact** stops holding when the creature walks away, so the goal would compete again at once, even at low urgency.
-- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the output log shows a warning naming the goal and the need when the creature begins play.
+- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the output log says `EcoSim: goal <goal> is driven by <need>, a need the creature does not have, …` when the creature begins play.
 - **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
 
 ## Seeing goals in play

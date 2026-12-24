@@ -37,12 +37,24 @@ Failed targets  (each tried last for 60 s)
 Move 12  Arrived
 Last failure  Goal.Eat, GoToFood, Stuck, 12.4 s ago
 Last lost target  Goal.Eat, GoToFood, 3.1 s ago
-Last change of plan  Goal.Eat, cheaper by more than 0.5, 21.7 s ago
-  from GoToClover, EatClover (cost left 3.50)
-  to GoToFood, Eat (cost 2.60)
 Other actions  (cost when the plan was made)
   GoToFood  1.42 (1.00 + 0.42)  Eat  1.00  GoHome  no target  Wander  1.00
 ```
+
+Another creature, on its way to clover, with a walk of its own for each kind of food (part of the view):
+
+```
+Plan for Goal.Eat  (cost 3.50 when made)
+> GoToClover  2.50 (1.00 + 1.50)
+  EatClover  1.00
+  At the last re-score: cost left 3.40; another way costs 3.20, not cheaper by more than 1
+    other way: GoToGrass, EatGrass
+Last change of plan  Goal.Eat, cheaper by more than 0.5, 1.2 s ago
+  from GoToGrass, EatGrass (cost left 4.10)
+  to GoToClover, EatClover (cost 3.50)
+```
+
+It has just left grass 11 m away for clover 15 m away, which is cheaper to eat. Now other grass has grown 2 m from it. That way costs 0.2 less, but after one change it must cost over 1 less, so the creature walks on.
 
 - **Needs**: each need's value now, from 0 (satisfied) to 1 (desperate), and the urgency its curve gives that value. See [Needs](../designer/needs.md).
 - **Goals**: every goal from the creature's last decision, best first, with the need that drives it in brackets (or **(fallback)** for a goal with no need) and each factor behind its score. A goal whose Required Facts are all true shows **met: every required fact holds = 0.00** instead of the factors. **(held)** after the urgency means the need itself is less urgent now, but the running plan keeps the highest urgency its goal has had since the plan was made, so the creature finishes what it started. The goal the creature is pursuing is marked with **>**. Goal names are coloured: green for the goal being pursued, orange for goals that scored but were not chosen, red for goals that scored 0. See [Goals](../designer/goals.md).
@@ -56,11 +68,11 @@ Other actions  (cost when the plan was made)
   - **failed recently; may not interrupt the running plan**: it failed a short while ago, so it can take over a creature with nothing to do, but not interrupt what it is doing.
   - Nothing in brackets: a better goal already had a plan, or this one scored 0, so it was not tried.
 - **Next re-score**: how long until the creature weighs its goals again.
-- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. The heading gives what the whole plan cost when it was made, and each action its own part. That total was then the lowest among the plans that reach the goal within the longest plan allowed, and the costs shown do not change while the plan runs. An action that added to its **Cost** when the plan was made shows both parts in brackets, its Cost and then what it added. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
+- **Plan**: the goal the plan serves and its actions in order. The running action is marked with **>** in green, finished ones are grey. The heading gives what the whole plan cost when it was made, and each action its own part. That total was then the lowest among the plans that reach the goal within the longest plan allowed (without the targets that failed recently, if there was a way without them), and the costs shown do not change while the plan runs. An action that added to its **Cost** when the plan was made shows both parts in brackets, its Cost and then what it added. With no plan, the line says why: no goal scores above 0, no goal above 0 has a plan, the goals are not scored yet (a creature weighs its goals for the first time up to one Evaluation Seconds after it begins play, so creatures added together don't all decide in the same frame), or the creature has no goals.
 - **At the last re-score**, under the plan: how the rest of the plan compared with other ways to the same goal. The creature compares them at each re-score while it is on its way, and changes to one that is clearly cheaper.
   - **cost left**: what the actions not finished yet cost at that moment. It falls as the creature gets nearer.
   - **still the cheapest way**: no other way costs less. The view does not name the second cheapest, because the search only looks for the cheapest.
-  - **another way costs …, not cheaper by more than …**: the cheapest other way, with its actions on the line below. The last number is the goal's **Cheaper Plan Margin**, twice that after one change of target or of plan during the same walk, three times after two.
+  - **another way costs …, not cheaper by more than …**: the cheapest other way, with its actions on the line below, after **other way**. The last number is the goal's **Cheaper Plan Margin**, twice that after one change of target or of plan, three times after two (see [Changing to a cheaper way](../designer/actions.md#changing-to-a-cheaper-way)).
   - **no other way**: the search found no plan. It leaves out the targets that failed recently, so a creature on its way to one of them can read this. **no other way short enough** and **the search for another way hit its node limit** are the limits explained under **Planning**.
   - **no other way** without a failed target, or another way that costs *more* than what is left, means that the rest of the plan no longer reaches the goal: a fact one of its actions needs has turned false since the plan was made. The view does not say so in words yet, and the creature goes on with the plan.
   - **not compared: the running action must finish first**: only an action that accepts a new target, such as Move To Target, can be left for another way.
@@ -77,15 +89,15 @@ Other actions  (cost when the plan was made)
 
   While no target is chosen for a set, the actions naming it are left out of planning, so their goals may read **no plan**.
 - **Last switch**, under a set's line in Targets: the last time a running plan changed its target for that set: both targets with their priorities at that moment, why, and how long ago. Each set keeps its own, also after the plan ends; a set whose target never changed shows none. The reasons:
-  - **more than 1.5 times as good**: the new one's priority was more than that many times the old one's. The number is the goal's **Target Inertia**, twice that for the second change during one walk, three times for the third.
+  - **more than 1.5 times as good**: the new one's priority was more than that many times the old one's. The number is the goal's **Target Inertia**, twice that for the second change, three times for the third; changes of plan count too.
   - **the old one failed recently**: the new one had not.
   - **the old one is out of reach**: the creature could no longer get to it.
   - **not on its way yet**: the action that goes to the target had not started, so the plan takes whichever target the creature chooses at each re-score. That can be a worse one, when the old one is no longer within its Sense Range.
 - **Failed targets**: the targets an action failed on for a cause that lies with the target, each with that action, its reason and how long ago. The creature tries them last for its **Failed Target Seconds** (see [Targets](../designer/targets.md)), given in the heading. One past its time stays in the list until the next re-score. With none, the section is not there.
-- **Move**: the latest move order the creature's locomotion took and how it stands: **Moving**, **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
+- **Move**: the latest move order the creature's locomotion took and how it stands: **Moving** (also while a movement lock pauses it), **Arrived**, or **Failed** with its reason (see [Movement](../designer/movement.md)). The number counts every order the creature has been given. With no move yet the line says **none yet**, and for a creature without a locomotion component, **no locomotion**.
 - **Last failure**: the last plan that failed: its goal, the action that failed, the reason the action gave (see [Actions](../designer/actions.md)) and how long ago.
 - **Last lost target**: the last plan that ended because the target its action was working on no longer existed: its goal, the action, and how long ago. This is not a failure: the goal is not held back, and the creature weighs its goals and chooses its targets again at once. An action that uses its target up before it is done, such as eating a plant too small to fill the creature, ends its plan this way too.
-- **Last change of plan**: the last time the creature left its plan for another way to the same goal, on its way: the goal, why, how long ago, the actions it had left with their cost then, and the new plan with its own. The reasons are **cheaper by more than** the margin, and **the old one used a target that failed recently**, which costs do not decide. This is not a failure: the goal is not held back.
+- **Last change of plan**: the last time the creature left its plan for another way to the same goal, on its way: the goal, why, how long ago, the actions it had left with their cost then, and the new plan with its own. The reasons are **cheaper by more than** the margin, as grown by the changes before it, and **the old one used a target that failed recently**, which costs do not decide. This is not a failure: the goal is not held back.
 - **Other actions**: the creature's actions the running plan does not use, with what each cost when the plan was made, shown as the plan's own actions are. **no target** means none was chosen for the action's **Target Kinds** then, so no plan could use it. **target failed recently** means there was one, but it had failed a short while before, and the creature found a plan without it. As the costs, this is from when the plan was made: the target may have left **Failed targets** since. Empty entries of the Actions list are not shown, and with no plan running the section is not there.
 
 The effects and tags of a creature's Ability System Component are not here: turn on the engine's own **Abilities** category.
@@ -103,9 +115,9 @@ If the selected actor is not a creature, or is not playing yet, the view says so
 - **A goal keeps failing**: the Last failure line names the action and its reason.
 - **A creature turns away from something it was heading for**: if the Last lost target line has just changed, the target no longer exists. During a walk, something else removed it, such as another creature that used it up; during an action like eating, the creature may have used it up itself.
 - **A creature twitches or never gets anywhere**: watch the Move number. A new order replaces the running one, so a number that climbs every moment means an action is giving orders over and over, and the creature restarts its move each time.
-- **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed.
+- **A creature stands still during a plan that should move it**: the Move line says whether a move is under way, and why the last one failed. If it says **Moving**, something may have locked the creature's movement (see **MovementLocked** under [Why a move fails](../designer/movement.md#why-a-move-fails)).
 - **A creature ignores food or water you can see**: read its Targets line. **NoneInRange** means it is not closer than the Sense Range; if the line gives its actor's distance from the stored location, the actor moved without Update Location. **NoneReachable** means the creature cannot reach it: the NavMesh does not connect them (**NoPath**), or the target's pivot lies off the NavMesh (**TargetOffNavMesh**). **NoneOfKind** means no target component names a kind the action asks for.
-- **A creature passes a target near it for one farther away**: if the near one is under **Failed targets**, an action failed on it a moment ago, for the reason shown. If its Targets line gives it as **out of reach**, the creature cannot get to it, for the reason shown. If it is of a kind that only another action names, the creature's plan uses the other kinds: compare what each way costs, under **Other actions**. If none of these, an action may rank the far one higher, or the near one may not be better by enough to leave a walk already under way: the table under [Changing target on the way](../designer/targets.md#changing-target-on-the-way) says how near it must be with the default settings.
+- **A creature passes a target near it for one farther away**: if the near one is under **Failed targets**, an action failed on it a moment ago, for the reason shown. If its Targets line gives it as **out of reach**, the creature cannot get to it, for the reason shown. If it is of a kind that only another action names, the creature's plan uses the other kinds: compare what each way costs, under **Other actions**. If none of these, an action may rank the far one higher, or the near one may not be better by enough to leave a walk already under way: the table under [Changing target on the way](../designer/targets.md#changing-target-on-the-way) says how near it must be with the default settings. The view gives the near one's priority but not that of the target the plan holds. You can work out how far the creature still has to go: with one walk left, it is the **cost left** minus the Cost of each action left, divided by the walk's **Cost Per Distance**.
 - **Failed targets keeps growing with the same action and reason**: the targets may be fine and the action not. Check what the reason means for that action before moving the targets.
 - **A creature changes direction during a walk**: the Last switch line says why if it changed its target, and the Last change of plan line if it changed its plan. If it turns too easily, raise the goal's **Target Inertia** for the first and its **Cheaper Plan Margin** for the second.
 - **A creature does not take a cheaper way you can see**: read the line under the plan. It gives both costs and how much cheaper the other way must be.

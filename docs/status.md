@@ -10,6 +10,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5.5.4, the wait removed (Enrique; decisions.md): a move ordered during a lock fails with `MovementLocked` and blames no target; a walk under way still pauses and goes on. Three mutations (116 to 118), each caught.
 - M2.5.4.2 Debug view of the cheaper plan: under the plan, how its rest compared with other ways at the last re-score, or why nothing was compared; and the last change of plan. Bugs 3 and 4 of the audit fixed (an action whose target failed read "no target"; a goal whose plan had just changed read "following its plan"), with their tests (Gap 7). Six mutations (119 to 124), each caught. Checked on screen on a local map. Reviewed (high): one bug fixed (the cost left missed the way to a target that failed recently), one test gap and two texts of the guide; the other way's actions have their own line. Three mutations (125 to 127), each caught.
 - M2.5.4.3 Guides: changing to a cheaper way on the Actions, Goals, Targets and C++ pages. M2.5.4 and M2.5.5 have all their pieces.
+- Guide test of M2.5.4 (`guide-reader`): 14 of its 15 findings applied, the last only in part (three planner warnings that only code calling the planner directly can cause stay out). One is a question about the code: a change of mind during a movement lock fails the walk (notes/m2-plan-checks.md, Question 5).
 
 **Open questions**: a plan whose rest no longer reaches its goal (M2.8); a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
@@ -17,7 +18,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Enrique settles the five questions of notes/m2-plan-checks.md; then M2.8.1.
-- Close M2.5.4 with M2.5.5 (close-task skill): guide test, study, audit, quiz.
+- Close M2.5.4 with M2.5.5 (close-task skill): study, audit, quiz; the guide test is done.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 
 **Numbers**: 491 tests passing; benchmarks not run, last results in the entry below.

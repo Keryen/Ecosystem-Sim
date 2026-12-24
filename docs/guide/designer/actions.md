@@ -64,7 +64,7 @@ To use it, give the creature a fallback goal (a goal with no Need, see [Goals](g
 
 - Every point is one the creature can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.
 - When no point is found, or a move finds no path or gets stuck, Wander rests and tries another point. Three of these in a row, with no arrival between them, fail it with the last reason: **NoReachablePoint**, **NoPath** or **Stuck**.
-- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
+- Any other reason fails it at once: the creature has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked as it sets off for a point (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
 - When the creature switches to another goal, Wander stops the creature's move.
 - Points and rests are random, so two runs of the same level differ: where a creature is and when it gets somewhere change, and with them its later choices. Each choice is still decided the same way for the same state, so the debug view can explain it.
 
@@ -113,6 +113,8 @@ To let a creature choose between two kinds of food by cost, give each kind its o
 | Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` | `Fact.Location.Grass` |
 | Eat Grass, less nourishing | 2 | `Target.Plant.Grass` | `Fact.Location.Grass` |
 
+Neither eating action is built in: a programmer writes one type with a Cost and Target Kinds you set, and you add it twice (see [C++ actions](../programmer/cpp-actions.md)). While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
+
 Add up each way. The cheaper one is the plan:
 
 | | Clover | Grass | The creature eats |
@@ -140,8 +142,10 @@ With Move To Target's default costs, a creature walking to clover changes to gra
 | 10 m away | 5 m | Never | Never |
 | 5 m away | Never | Never | Never |
 
-- **Only what is left counts.** The part already walked is not in the comparison, so the nearer the creature gets, the harder it is to turn it away.
-- **Each change makes the next one harder**: twice the margin after one, three times after two, until that walk ends. Changes of target count too.
+The other way round, with Eat Grass at 2, a creature walking to grass changes to clover up to 5 m *farther* than the grass it has left, and after one change only to clover nearer than the grass.
+
+- **Only what is left counts.** The part already walked is not in the comparison, so the nearer the creature gets, the harder it is to turn it away. But when the food it goes to costs more to eat than the other by more than the margin, as grass does here, it can turn away right up to arrival.
+- **Each change makes the next one harder**: twice the margin after one, three times after two. Changes of target count too. The count goes on through a change of plan, and starts again when a walk arrives or the creature makes a new plan for any other reason.
 - **Only on its way.** A creature that is eating finishes, however cheap the other way.
 - **Another plant of the same Target Kinds is not another way.** For those the creature compares priorities (see [Changing target on the way](targets.md#changing-target-on-the-way)).
 - **A target that failed recently** is the exception: a creature on its way to one leaves it for any way that uses none, whatever it costs.
@@ -151,7 +155,11 @@ The planner knows only costs. If the nearer food is worse, say so in its **Cost*
 
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)). If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)).
+
+A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, or because its target was moved.
+
+If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 
