@@ -579,7 +579,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
-	// A plan just made was made from the facts and targets of now, so nothing can stop it yet.
+	// A plan just made is left to Tick, which checks it before its first action starts:
+	// ending the old action may have changed what the new plan relies on.
 	const FEcoRunningPlan& Plan = State.RunningPlan;
 	if (!Plan.bActionStarted || !State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get().AcceptsNewTarget())
 	{

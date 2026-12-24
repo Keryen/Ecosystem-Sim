@@ -3433,6 +3433,7 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneEndsTheWalk::RunTest(const FString& Pa
 	TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
 	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
 	TestTrue(TEXT("The debugger can say the plan was on the walk, and the second action lost its target"), Stopped.Action == 0 && Stopped.LostTargetAction == 1);
+	TestTrue(TEXT("The plan is stopped before other ways are compared with it"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotStarted);
 
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The next update plans the way that is left"), Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 2);
@@ -3473,12 +3474,12 @@ bool FEcoPlanCheckUseTest_AFactALaterActionNeedsStopsThePlan::RunTest(const FStr
 		TestEqual(TEXT("One a later action needs ends only an action that may change its target"), Walks.Ends, bAcceptsNewTarget ? 1 : 0);
 
 		// The one that keeps its target finishes; its last tick does not reach the re-score.
-		while (Walks.Ends == 0)
+		for (int32 Tick = 0; Tick < Walk.TicksToFinish && Walks.Ends == 0; ++Tick)
 		{
 			EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
 		}
 
-		TestEqual(TEXT("The later action never starts"), Meals.Starts, 0);
+		TestTrue(TEXT("Either way it has ended, and the later action never starts"), Walks.Ends == 1 && Meals.Starts == 0);
 		TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
 		const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
 		TestEqual(TEXT("The debugger can say which action the plan was on"), Stopped.Action, bAcceptsNewTarget ? 0 : 1);

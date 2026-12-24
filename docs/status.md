@@ -13,12 +13,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Guide test of M2.5.4 (`guide-reader`): 14 of its 15 findings applied, the last only in part (three planner warnings that only code calling the planner directly can cause stay out). One is a question about the code: a change of mind during a movement lock fails the walk (notes/m2-plan-checks.md, Question 5).
 - Working agreement: one fuller design note per big task, settled before its first piece (decisions.md). The one for M2.6, M2.7 and M2.8 is settled, Option 1 on its five questions (notes/m2-plan-checks.md).
 - M2.8.1 The check: `EcoPlanner::FindUnmetFact` says which fact stops the rest of a plan, and who needs it. Reviewed (high): no bug; two questions, Option 1 on both (Enrique): the goal is not checked, arrival facts never are (decisions.md). Seven mutations (128 to 134), each caught.
-- M2.8.2 Using it: a plan whose steps left can no longer be done ends before its next action starts, or at a re-score on the way, without counting as a failure. Closes M2.6 and M2.7. Eleven mutations (135 to 145), each caught.
+- M2.8.2 Using it: a plan whose steps left can no longer be done ends before its next action starts, or at a re-score on the way, without counting as a failure. Closes M2.6 and M2.7. Eleven mutations (135 to 145), each caught. Reviewed (max): one bug, only during a movement lock, left without code (below); three questions settled; a loop without a limit in one test and a missing check of the update's order fixed, and three texts. Mutation 152 caught; 153 stops the run with an engine assertion before that loop.
+- M2.8.3 dropped (Enrique; decisions.md): no code for a movement lock, as nothing locks movement. New rule for reviews in CLAUDE.md: a finding gets code only if it can happen today or with a normal designer setup.
 
 **Open questions**: a plan whose rest no longer reaches its goal (M2.8); a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.8.3: no change of mind while the movement is locked (notes/m2-plan-checks.md, Question 5).
+- M2.8.4 Debug view: Last stopped plan (notes/m2-plan-checks.md).
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
 

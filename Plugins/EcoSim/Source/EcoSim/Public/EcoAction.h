@@ -222,8 +222,8 @@ struct ECOSIM_API FEcoAction
 	 * (FEcoActionResult::TargetFailed) is worse than any that did not.
 	 * The action must read Context.TargetHandle at each Tick instead of keeping it.
 	 * Only the first action of a plan with the same Target Kinds decides, so a target the agent went to stays.
-	 * While an action that returns true runs, its plan can also be left for a clearly cheaper one for the same goal
-	 * (the goal's Cheaper Plan Margin): the action then ends as aborted.
+	 * An action that returns true can also end early, as aborted, at a goal re-score: when a later action of its plan
+	 * can no longer be done, or for a clearly cheaper plan for the same goal (the goal's Cheaper Plan Margin).
 	 */
 	virtual bool AcceptsNewTarget() const;
 
