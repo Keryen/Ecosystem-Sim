@@ -2,7 +2,6 @@
 
 #include "EcoPlanCheck.h"
 #include "EcoPlannerTests.h"
-#include "EcoPlanTypes.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -22,23 +21,37 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCheckTest_NamesTheFirstUnmetFact
 
 bool FEcoPlanCheckTest_NamesTheFirstUnmetFact::RunTest(const FString& Parameters)
 {
-	const FEcoFactId Awake = 0, HasSeed = 1, Fed = 2, Hydrated = 3;
+	const FEcoFactId Awake = 0, HasSeed = 1, Fed = 2;
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = "GatherSeed", .PreconditionsTrue = { Awake }, .EffectsTrue = { HasSeed } },
 		{ .DebugName = "EatSeed", .PreconditionsTrue = { HasSeed, Awake }, .EffectsTrue = { Fed }, .EffectsFalse = { HasSeed } } };
-	const FEcoPlanGoal Goal{ { Fed, Hydrated } };
 	const TArray<FEcoActionIndex> Both = { 0, 1 };
-	const auto Check = [&Actions, &Goal](const TArray<FEcoFactId>& TrueFacts, const TArray<FEcoActionIndex>& StepsLeft)
+	const auto Check = [&Actions](const TArray<FEcoFactId>& TrueFacts, const TArray<FEcoActionIndex>& StepsLeft)
 	{
-		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState(TrueFacts), Goal, Actions, StepsLeft, EEcoFirstStep::NotStarted, FEcoWorldState()));
+		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState(TrueFacts), Actions, StepsLeft, EEcoFirstStep::NotStarted, FEcoWorldState()));
 	};
 
-	TestEqual(TEXT("The steps still reach the goal: each finds what it needs, the seed from the step before"), Check({ Awake, Hydrated }, Both), TEXT("none"));
-	TestEqual(TEXT("Asleep: the first step cannot start"), Check({ Hydrated }, Both), TEXT("action 0 needs fact 0 true"));
-	TestEqual(TEXT("The seed is gone with only the eating left"), Check({ Awake, Hydrated }, { 1 }), TEXT("action 1 needs fact 1 true"));
-	TestEqual(TEXT("Thirsty again: every step can run, but they no longer reach the goal"), Check({ Awake }, Both), TEXT("action -1 needs fact 3 true"));
-	TestEqual(TEXT("With no steps left, only the goal counts: met"), Check({ Fed, Hydrated }, {}), TEXT("none"));
-	TestEqual(TEXT("And not met"), Check({ Hydrated }, {}), TEXT("action -1 needs fact 2 true"));
+	TestEqual(TEXT("Each step finds what it needs, the seed from the step before"), Check({ Awake }, Both), TEXT("none"));
+	TestEqual(TEXT("Asleep: the first step cannot start"), Check({}, Both), TEXT("action 0 needs fact 0 true"));
+	TestEqual(TEXT("The seed is gone with only the eating left"), Check({ Awake }, { 1 }), TEXT("action 1 needs fact 1 true"));
+	TestEqual(TEXT("With no steps left, nothing is in the way"), Check({}, {}), TEXT("none"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCheckTest_AnUnknownFactIsFalse, EcoPlannerTests::FTestBase, "EcoSim.Planner.Check.AnUnknownFactIsFalse", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanCheckTest_AnUnknownFactIsFalse::RunTest(const FString& Parameters)
+{
+	const TArray<FEcoPlanAction> Actions = {
+		{ .DebugName = "NeedsItTrue", .PreconditionsTrue = { INDEX_NONE } },
+		{ .DebugName = "NeedsItFalse", .PreconditionsFalse = { INDEX_NONE } } };
+	const auto Check = [&Actions](const FEcoActionIndex Step)
+	{
+		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(FEcoWorldState(), Actions, TArray<FEcoActionIndex>{ Step }, EEcoFirstStep::NotStarted, FEcoWorldState()));
+	};
+
+	TestEqual(TEXT("A step that needs it true cannot be done"), Check(0), TEXT("action 0 needs fact -1 true"));
+	TestEqual(TEXT("One that needs it false can"), Check(1), TEXT("none"));
 	return true;
 }
 
@@ -50,17 +63,17 @@ bool FEcoPlanCheckTest_FactsNeededFalse::RunTest(const FString& Parameters)
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = "DropTwig", .EffectsFalse = { CarriesTwig } },
 		{ .DebugName = "Sleep", .PreconditionsFalse = { CarriesTwig }, .EffectsTrue = { Rested } },
-		{ .DebugName = "TakeTwig", .EffectsTrue = { CarriesTwig, NestBuilt }, .EffectsFalse = { NestBuilt } } };
-	const FEcoPlanGoal Goal{ { Rested } };
-	const auto Check = [&Actions](const FEcoPlanGoal& ForGoal, const TArray<FEcoActionIndex>& StepsLeft)
+		{ .DebugName = "TakeTwig", .EffectsTrue = { CarriesTwig, NestBuilt }, .EffectsFalse = { NestBuilt } },
+		{ .DebugName = "Hide", .PreconditionsTrue = { NestBuilt } } };
+	const auto Check = [&Actions](const TArray<FEcoActionIndex>& StepsLeft)
 	{
-		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState({ 0 }), ForGoal, Actions, StepsLeft, EEcoFirstStep::NotStarted, FEcoWorldState()));
+		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState({ 0 }), Actions, StepsLeft, EEcoFirstStep::NotStarted, FEcoWorldState()));
 	};
 
-	TestEqual(TEXT("Carrying a twig, it cannot sleep"), Check(Goal, { 1 }), TEXT("action 1 needs fact 0 false"));
-	TestEqual(TEXT("Unless a step drops it first"), Check(Goal, { 0, 1 }), TEXT("none"));
-	TestEqual(TEXT("A step in between can take one again"), Check(Goal, { 0, 2, 1 }), TEXT("action 1 needs fact 0 false"));
-	TestEqual(TEXT("A fact an action makes both false and true ends up true"), Check({ { NestBuilt } }, { 2 }), TEXT("none"));
+	TestEqual(TEXT("Carrying a twig, it cannot sleep"), Check({ 1 }), TEXT("action 1 needs fact 0 false"));
+	TestEqual(TEXT("Unless a step drops it first"), Check({ 0, 1 }), TEXT("none"));
+	TestEqual(TEXT("A step in between can take one again"), Check({ 0, 2, 1 }), TEXT("action 1 needs fact 0 false"));
+	TestEqual(TEXT("A fact an action makes both false and true ends up true"), Check({ 2, 3 }), TEXT("none"));
 	return true;
 }
 
@@ -75,7 +88,7 @@ bool FEcoPlanCheckTest_AStartedStepIsNotAskedAgain::RunTest(const FString& Param
 		{ .DebugName = "EatCalmly", .PreconditionsTrue = { AtFood, Calm }, .EffectsTrue = { Fed } } };
 	const auto Check = [&Actions](const EEcoFirstStep FirstStep, const TArray<FEcoActionIndex>& StepsLeft)
 	{
-		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(FEcoWorldState(), FEcoPlanGoal{ { 2 } }, Actions, StepsLeft, FirstStep, FEcoWorldState()));
+		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(FEcoWorldState(), Actions, StepsLeft, FirstStep, FEcoWorldState()));
 	};
 
 	TestEqual(TEXT("No longer calm, the walk cannot start"), Check(EEcoFirstStep::NotStarted, { 0, 1 }), TEXT("action 0 needs fact 0 true"));
@@ -92,14 +105,13 @@ bool FEcoPlanCheckTest_FactsNotCheckedAreNeverReported::RunTest(const FString& P
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = "Drink", .PreconditionsTrue = { AtWater, Rested }, .PreconditionsFalse = { AtNest }, .EffectsTrue = { Hydrated } } };
 	const FEcoWorldState Places = EcoPlannerTests::MakeState({ AtWater, AtNest });
-	const auto Check = [&Actions, &Places](const TArray<FEcoFactId>& TrueFacts, const FEcoPlanGoal& Goal)
+	const auto Check = [&Actions, &Places](const TArray<FEcoFactId>& TrueFacts)
 	{
-		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState(TrueFacts), Goal, Actions, TArray<FEcoActionIndex>{ 0 }, EEcoFirstStep::NotStarted, Places));
+		return DescribeUnmetFact(EcoPlanner::FindUnmetFact(EcoPlannerTests::MakeState(TrueFacts), Actions, TArray<FEcoActionIndex>{ 0 }, EEcoFirstStep::NotStarted, Places));
 	};
 
-	TestEqual(TEXT("Neither place has the value the step needs, and neither is reported"), Check({ AtNest, Rested }, { { Hydrated } }), TEXT("none"));
-	TestEqual(TEXT("Any other fact still is"), Check({ AtNest }, { { Hydrated } }), TEXT("action 0 needs fact 2 true"));
-	TestEqual(TEXT("Nor is one the goal requires"), Check({ Rested }, { { Hydrated, AtWater } }), TEXT("none"));
+	TestEqual(TEXT("Neither place has the value the step needs, and neither is reported"), Check({ AtNest, Rested }), TEXT("none"));
+	TestEqual(TEXT("Any other fact still is"), Check({ AtNest }), TEXT("action 0 needs fact 2 true"));
 	return true;
 }
 

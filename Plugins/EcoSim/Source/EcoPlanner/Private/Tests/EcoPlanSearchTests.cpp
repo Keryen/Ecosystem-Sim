@@ -1629,15 +1629,14 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TheCheckAgreesWithDoi
 bool FEcoPlanSearchTest_TheCheckAgreesWithDoingThePlan::RunTest(const FString& Parameters)
 {
 	// Each domain's plan is checked from the facts it was made from, where it must work, and again with each fact
-	// in turn changed, where stepping through it with masks says whether it still does.
+	// in turn changed, where stepping through it with masks says whether every step can still be done.
 	int32 NumPlans = 0;
 	int32 NumBroken = 0;
 	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
 	{
 		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
-		const FEcoPlanGoal Goal{ Domain.GoalFacts };
 		const FEcoWorldState Current = EcoPlannerTests::MakeState(Domain.CurrentFacts);
-		const FEcoPlanResult Plan = EcoPlanner::Plan({ Current, Goal, Domain.Actions, MakeRandomDomainBudget() });
+		const FEcoPlanResult Plan = EcoPlanner::Plan({ Current, FEcoPlanGoal{ Domain.GoalFacts }, Domain.Actions, MakeRandomDomainBudget() });
 		if (Plan.Status != EEcoPlanSearchStatus::Found)
 		{
 			continue;
@@ -1659,11 +1658,9 @@ bool FEcoPlanSearchTest_TheCheckAgreesWithDoingThePlan::RunTest(const FString& P
 				State = (State & ~OracleMask(Action.EffectsFalse)) | OracleMask(Action.EffectsTrue);
 			}
 
-			const uint64 GoalMask = OracleMask(Domain.GoalFacts);
-			bWorks = bWorks && (State & GoalMask) == GoalMask;
 			NumBroken += bWorks ? 0 : 1;
 
-			const bool bCheckPasses = !EcoPlanner::FindUnmetFact(Facts, Goal, Domain.Actions, Plan.ActionIndices, EEcoFirstStep::NotStarted, FEcoWorldState()).IsSet();
+			const bool bCheckPasses = !EcoPlanner::FindUnmetFact(Facts, Domain.Actions, Plan.ActionIndices, EEcoFirstStep::NotStarted, FEcoWorldState()).IsSet();
 			if (bCheckPasses != bWorks || (Changed == INDEX_NONE && !bCheckPasses))
 			{
 				AddError(FString::Printf(TEXT("Seed %d with fact %d changed: the plan %s, but the check says it %s"), Seed, Changed, bWorks ? TEXT("works") : TEXT("does not work"), bCheckPasses ? TEXT("does") : TEXT("does not")));

@@ -2,8 +2,6 @@
 
 #include "EcoPlanCheck.h"
 
-#include "EcoPlanTypes.h"
-
 void EcoPlanner::ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Action)
 {
 	for (const FEcoFactId Fact : Action.EffectsFalse)
@@ -17,7 +15,7 @@ void EcoPlanner::ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Actio
 	}
 }
 
-TOptional<FEcoUnmetFact> EcoPlanner::FindUnmetFact(const FEcoWorldState& Current, const FEcoPlanGoal& Goal, TConstArrayView<FEcoPlanAction> Actions, TConstArrayView<FEcoActionIndex> StepsLeft, const EEcoFirstStep FirstStep, const FEcoWorldState& NotChecked)
+TOptional<FEcoUnmetFact> EcoPlanner::FindUnmetFact(const FEcoWorldState& Current, TConstArrayView<FEcoPlanAction> Actions, TConstArrayView<FEcoActionIndex> StepsLeft, const EEcoFirstStep FirstStep, const FEcoWorldState& NotChecked)
 {
 	const auto IsMet = [&NotChecked](const FEcoWorldState& Facts, const FEcoFactId Fact, const bool bNeededValue)
 	{
@@ -50,14 +48,6 @@ TOptional<FEcoUnmetFact> EcoPlanner::FindUnmetFact(const FEcoWorldState& Current
 		}
 
 		ApplyEffects(Facts, Action);
-	}
-
-	for (const FEcoFactId Fact : Goal.RequiredTrue)
-	{
-		if (!IsMet(Facts, Fact, true))
-		{
-			return FEcoUnmetFact{ .Action = INDEX_NONE, .Fact = Fact, .bNeededValue = true };
-		}
 	}
 
 	return {};
