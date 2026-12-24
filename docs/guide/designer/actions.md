@@ -175,13 +175,13 @@ Relieve Need brings one of the creature's needs down at a steady speed, then suc
 
 To make a creature drink, eat or rest:
 
-1. List the need's **Satisfied Fact**, such as `Fact.Hydrated`, in **Effects True**, and keep **Done At** below the need's **Satisfied Threshold**. Otherwise the action counts as failed (see [Action properties](#action-properties)).
+1. List the need's **Satisfied Fact**, such as `Fact.Hydrated`, in **Effects True**, and keep **Done At** clearly below the need's **Satisfied Threshold**. Above it the action counts as failed; at it or just below, the creature repeats the action almost at once (see [Action properties](#action-properties)).
 2. For something done at a place, give it the **Target Kinds** of the walk that goes there, and the walk's **Arrival Fact** in **Preconditions True** (see [Walking to a target, then using it](#walking-to-a-target-then-using-it)). For something done anywhere, such as resting, leave both empty.
 
 - **The need does not grow while the action runs.** It grows again at its own speed when the action ends.
 - **What was relieved stays.** A creature interrupted halfway through a drink keeps what it drank, but its satisfied fact stays false, so it comes back to finish.
 - **The target is not used up.** Any number of creatures can drink from one pond for ever.
-- **It only fails when it is set up wrong**: as **NeedMissing** when Need is empty or is not one of the creature's needs, and as **NeedNotRelieved** when Done At is too high. If its target disappears, the plan ends without a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
+- **It only fails when it is set up wrong**: as **NeedMissing** when Need is empty or is not one of the creature's needs, which the log also reports, and as **NeedNotRelieved** when Done At is above the need's Satisfied Threshold. If its target disappears, the plan ends without a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
 ## Starting Facts
 
@@ -238,7 +238,7 @@ Some changes do not end a plan:
 
 ## Messages in the log
 
-All but the last appear when a creature begins play. They name the action, fact or need, but not the creature: to find it, play with one kind of creature at a time. Messages marked *ensure* also log `Ensure condition failed` with a list of code calls, once per session; the message beside it is what matters.
+All but the last two appear when a creature begins play; those two appear each time the action runs. They name the action, fact or need, but not the creature: to find it, play with one kind of creature at a time. Messages marked *ensure* also log `Ensure condition failed` with a list of code calls, once per session; the message beside it is what matters.
 
 | Message | What it means | What to do |
 |---|---|---|
@@ -249,6 +249,7 @@ All but the last appear when a creature begins play. They name the action, fact 
 | `EcoSim: action <action> gives other Target Kinds the arrival fact <fact>, …` | Two walks with different Target Kinds name the same **Arrival Fact**. The fact follows only the kinds named in the message. | Give each different set of Target Kinds a fact of its own. |
 | `EcoSim: need <need> has the Satisfied Fact <fact>, which is also an action's arrival fact, …` | The need and the creature's position keep overwriting the same fact. | Give the need and the walk different facts. |
 | `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | With Relieve Need, set **Done At** below the threshold. A programmer's action must last longer or relieve more. |
+| `EcoSim: action <action> lowers <need>, a need the creature does not have, …` | A Relieve Need has an empty **Need**, or one that is not among the creature's **Needs**, so it fails as **NeedMissing**. | Pick one of the creature's needs, or add the need. |
 
 ## What comes next
 

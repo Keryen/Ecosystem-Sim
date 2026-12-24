@@ -79,20 +79,25 @@ bool FEcoRelieveNeedTest_ReachesZero::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoRelieveNeedTest_InterruptedKeepsWhatItRelieved, EcoSimTests::FTestBase, "EcoSim.Actions.RelieveNeed.InterruptedKeepsWhatItRelieved", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoRelieveNeedTest_NeedGrowsAgainHoweverItEnds, EcoSimTests::FTestBase, "EcoSim.Actions.RelieveNeed.NeedGrowsAgainHoweverItEnds", EcoSimTests::TestFlags)
 
-bool FEcoRelieveNeedTest_InterruptedKeepsWhatItRelieved::RunTest(const FString& Parameters)
+bool FEcoRelieveNeedTest_NeedGrowsAgainHoweverItEnds::RunTest(const FString& Parameters)
 {
-	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
-	FDrinkForTest Drink;
-	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
+	for (const EEcoActionEnd How : { EEcoActionEnd::Succeeded, EEcoActionEnd::Failed, EEcoActionEnd::Aborted })
+	{
+		FEcoAgentState Agent = MakeThirstyAgent(0.8f);
+		FDrinkForTest Drink;
+		FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
 
-	Drink.Action.Start(Context);
-	Context.Now = 2.0;
-	Drink.Action.End(Context, EEcoActionEnd::Aborted);
+		Drink.Action.Start(Context);
+		Context.Now = 2.0;
+		Drink.Action.End(Context, How);
 
-	TestNearlyEqual(TEXT("What it relieved before the interruption stays"), GetThirst(Agent, 2.0), 0.6f);
-	TestNearlyEqual(TEXT("And the need grows again at the rate it had before"), GetThirst(Agent, 4.0), 0.8f);
+		const FString Ending = FString::Printf(TEXT("Ended as %d: "), static_cast<int32>(How));
+		TestNearlyEqual(Ending + TEXT("what it relieved stays"), GetThirst(Agent, 2.0), 0.6f);
+		TestNearlyEqual(Ending + TEXT("the need grows again at the rate it had before"), GetThirst(Agent, 4.0), 0.8f);
+	}
+
 	return true;
 }
 
@@ -118,7 +123,9 @@ bool FEcoRelieveNeedTest_MissingNeedFails::RunTest(const FString& Parameters)
 	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 	FDrinkForTest Eat;
 	Eat.Action.Need = TAG_RelieveTest_Hunger;
+	Eat.Action.Label = TEXT("Eat");
 	FEcoActionContext Context{ Agent, Eat.Data, nullptr, 0.0 };
+	AddExpectedMessagePlain(TEXT("action Eat lowers Need.Test.Relieve.Hunger, a need the creature does not have"), ELogVerbosity::Warning);
 
 	const FEcoActionResult Result = Eat.Action.Start(Context);
 	Eat.Action.End(Context, EEcoActionEnd::Failed);
@@ -130,18 +137,20 @@ bool FEcoRelieveNeedTest_MissingNeedFails::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoRelieveNeedTest_ZeroSecondsTakesTheShortestTime, EcoSimTests::FTestBase, "EcoSim.Actions.RelieveNeed.ZeroSecondsTakesTheShortestTime", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoRelieveNeedTest_ZeroSecondsRelievesAtOnce, EcoSimTests::FTestBase, "EcoSim.Actions.RelieveNeed.ZeroSecondsRelievesAtOnce", EcoSimTests::TestFlags)
 
-bool FEcoRelieveNeedTest_ZeroSecondsTakesTheShortestTime::RunTest(const FString& Parameters)
+bool FEcoRelieveNeedTest_ZeroSecondsRelievesAtOnce::RunTest(const FString& Parameters)
 {
-	FEcoAgentState Agent = MakeThirstyAgent(1.f);
+	// Not 1: a value that is not a number is clamped to 1, so it would look right.
+	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 	FDrinkForTest Gulp;
 	Gulp.Action.SecondsToRelieve = 0.f;
 	FEcoActionContext Context{ Agent, Gulp.Data, nullptr, 0.0 };
 
 	Gulp.Action.Start(Context);
 
-	TestNearlyEqual(TEXT("Seconds To Relieve set to 0 from code counts as the shortest time the editor allows"), GetThirst(Agent, FEcoAction_RelieveNeed::MinSecondsToRelieve / 2.0), 0.5f);
+	TestNearlyEqual(TEXT("Seconds To Relieve set to 0 from code leaves the need as it is when the action starts"), GetThirst(Agent, 0.0), 0.8f);
+	TestNearlyEqual(TEXT("And the need is relieved by the next frame"), GetThirst(Agent, 0.01), 0.f);
 	return true;
 }
 

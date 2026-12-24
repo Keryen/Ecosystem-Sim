@@ -38,7 +38,7 @@ Only drinking, eating and resting themselves are new; the rest is built and has 
 1. One action type, **Relieve Need**, serves drinking, eating and resting (Question 1). With Target Kinds it works on a target; without, where the creature stands.
 2. While it runs, the need falls at a steady rate instead of growing. It uses `FEcoNeedState::SetRate`, which exists for this and nothing used before: `Start` keeps the rate the need had (`GetRate`) and sets the falling one, `End` gives the first back, however the action ended. No arithmetic each frame, and it cannot run forever because a need grows faster than it is relieved.
 3. It succeeds when the need reaches **Done At**. The existing check still applies: an action that makes a need's Satisfied Fact true must leave the need below its threshold.
-4. It fails with `NeedMissing` if the creature does not have the need.
+4. It fails with `NeedMissing` if the creature does not have the need, and the log warns each time. Checking the settings before play waits for M4's validation (review of M2.11.1, Question 1; Enrique).
 5. It does not accept a new target: once it drinks, it finishes (m2-plan-checks.md, rule 3).
 6. It changes nothing in the target. Water and plants do not run out in M2 (Question 3).
 

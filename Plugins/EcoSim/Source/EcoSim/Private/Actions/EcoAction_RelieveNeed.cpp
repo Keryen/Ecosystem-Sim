@@ -4,6 +4,7 @@
 
 #include "EcoAgentState.h"
 #include "EcoNeedState.h"
+#include "EcoSimLog.h"
 #include "Math/UnrealMathUtility.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoAction_RelieveNeed)
@@ -18,11 +19,15 @@ FEcoActionResult FEcoAction_RelieveNeed::Start(FEcoActionContext& Context) const
 	FEcoNeedState* const NeedState = Context.State.FindNeed(Need);
 	if (!NeedState)
 	{
+		const FName Name = Label.IsNone() ? StaticStruct()->GetFName() : Label;
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s lowers %s, a need the creature does not have, so it fails; fix its Need tag to match one of the creature's needs, or add the need."), *Name.ToString(), *Need.ToString());
 		return FEcoActionResult::Failed(TEXT("NeedMissing"));
 	}
 
 	Context.GetInstanceData<FEcoRelieveNeedInstanceData>().RateBefore = NeedState->GetRate();
-	NeedState->SetRate(-1.f / FMath::Max(SecondsToRelieve, MinSecondsToRelieve), Context.Now);
+
+	// The editor keeps the seconds above 0; code can set 0, which relieves the need by the next frame.
+	NeedState->SetRate(-1.f / FMath::Max(SecondsToRelieve, UE_KINDA_SMALL_NUMBER), Context.Now);
 	return GetProgress(*NeedState, Context.Now);
 }
 

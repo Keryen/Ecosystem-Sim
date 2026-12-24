@@ -19,7 +19,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.8.5 Guides: when a plan can no longer be done (Actions), what happens when a target disappears (Targets), Last stopped plan (the debug view), and what it means for a C++ action. The precondition tooltips say that the facts are needed when the action starts. M2.8 has all its pieces.
 - Guide test of M2.8 (`guide-reader`): its 14 findings applied, all in the pages; none was a bug. New on the pages: what to do when a need keeps growing back before a plan can finish, where to see that a better goal took over, and that an action done at a target runs where the creature stands. The planner's three warnings stay out, as before.
 - M2.11 Graybox test: design note settled, Option 1 on its six questions (notes/m2-graybox.md).
-- M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Four mutations (157 to 160), each caught.
+- M2.11.1 Relieve Need: the built-in action that lowers a need, for drinking, eating and resting, with its guide section. Reviewed (high): no fault in how it runs; a missing need now warns in the log, the Done At texts are corrected, and one test covers every way of ending (Enrique: settings are validated in M4). Six mutations (157 to 162), each caught.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 

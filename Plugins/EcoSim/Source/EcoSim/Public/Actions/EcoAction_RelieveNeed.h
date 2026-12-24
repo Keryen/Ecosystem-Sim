@@ -28,9 +28,6 @@ struct ECOSIM_API FEcoAction_RelieveNeed : public FEcoAction
 {
 	GENERATED_BODY()
 
-	/** Shortest time to relieve the code accepts, in seconds; matches the editor's ClampMin on SecondsToRelieve. */
-	static constexpr float MinSecondsToRelieve = 0.1f;
-
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
@@ -48,8 +45,9 @@ struct ECOSIM_API FEcoAction_RelieveNeed : public FEcoAction
 	float SecondsToRelieve = 5.f;
 
 	/**
-	 * Value of the need at which the action succeeds, from 0 (satisfied) to 1 (desperate). Keep it below the need's
-	 * Satisfied Threshold when Effects True has the need's Satisfied Fact, or the action counts as failed.
+	 * Value of the need at which the action succeeds, from 0 (satisfied) to 1 (desperate).
+	 * When Effects True has the need's Satisfied Fact, keep it clearly below the need's Satisfied Threshold:
+	 * above it the action counts as failed; at it or just below, the agent repeats the action almost at once.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Relieve Need", meta = (ClampMin = "0", ClampMax = "1"))
 	float DoneAt = 0.f;
