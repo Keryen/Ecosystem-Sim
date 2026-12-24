@@ -85,7 +85,7 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/**
 	 * What each of the agent's actions cost in the search that made the plan, at the action's index:
-	 * its Cost plus what it added then. An action left out holds its Cost alone, as it was not asked for more;
+	 * its Cost plus what it added then. An action with no target holds its Cost alone, as it was not asked for more;
 	 * so can one the plan's goal cannot use.
 	 * Kept for the debugger, as what an action adds changes with the situation. Empty with no plan.
 	 */

@@ -146,7 +146,7 @@ namespace
 		/** True for each of those left out because its target failed recently; empty if none was. */
 		TArray<bool> FailedTargetActions;
 
-		/** What each action costs now: its Cost plus what it adds; the Cost alone for one left out or not asked. */
+		/** What each action costs now: its Cost plus what it adds; the Cost alone for one not asked. */
 		TArray<float, TInlineAllocator<32>> Costs;
 
 		/** True for each action asked what it adds, so two goals that use it ask once. */
@@ -220,7 +220,6 @@ namespace
 				// Sized at the first one, so the usual case, with none, allocates nothing.
 				Inputs.FailedTargetActions.SetNumZeroed(State.Planning.Actions.Num());
 				Inputs.FailedTargetActions[Action] = true;
-				Inputs.Costs[Action] = State.Planning.Actions[Action].Cost;
 			}
 		}
 
@@ -697,7 +696,6 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		}
 	}
 
-	// Added up before the failed targets are left out, as an action left out keeps only its own Cost.
 	const FEcoGoalMeans& Means = State.Planning.GoalMeans[Plan.Goal];
 	FSearchInputs Inputs = MakeSearchInputs(State);
 	Inputs.Targets = SetTargets;
