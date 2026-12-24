@@ -39,7 +39,9 @@ To walk a creature to its target, use **Move To Target** (see [Walking to a targ
 
 ## How a creature chooses
 
-At each goal re-score, for each different set of kinds its actions name, the creature chooses the target:
+At each goal re-score the creature goes down its goals from the highest score, and looks for targets just before it plans each one. It looks only for the kinds named by the actions that can help with that goal, and stops at the goal it follows. So a creature that is not thirsty does not look for water, and one that is busy eating does not look for the water of a less urgent Drink.
+
+For each different set of those kinds, it chooses the target:
 
 1. whose Kind matches the set,
 2. that is closer than its **Sense Range**, measured in a straight line from where it stands, height included,
@@ -52,7 +54,9 @@ At each goal re-score, for each different set of kinds its actions name, the cre
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
 | **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature takes to try several targets. After this long without success, the goal is held back as after any failure (see [Goals](goals.md#how-a-creature-chooses)), even with targets left to try. 0 forgets a failed target at once. Read once, when the creature begins play. | 60 |
 
-**While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature chooses targets before it plans.
+**While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature looks for a goal's targets before it plans the goal.
+
+It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs. A goal that requires an **Arrival Fact** is the exception: its target is looked for at every re-score, because the creature cannot score the goal without knowing whether it is there.
 
 ### What makes a target better
 
@@ -139,12 +143,13 @@ The debug view's Targets section shows, for each set, the target chosen or the r
 
 | Reason | What happened | What to check |
 |---|---|---|
+| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and the goals' **Required Facts**. |
 | **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
 | **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view names the nearest and gives its distance, and how far its actor stands from the stored location if it moved. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
 | **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |
 | **NoLocomotion** | The creature has no locomotion component, so it can go to no target. | That its actor has one (see [Making a creature move](movement.md#setting-up-a-creature)). |
 | **NoLocation** | The creature has no location. Only one added from C++ without an actor can read this. | The code that adds it (see [Other creatures](../programmer/cpp-actions.md#other-creatures)). |
-| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature selects every set again at each update until that changes. | The reason. |
+| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature selects again, at each update until that changes, every set it had looked for. | The reason. |
 
 The reasons a locomotion gives, as the NavMesh locomotion does:
 

@@ -262,7 +262,7 @@ FGameplayTag FMyAction_Sneak::GetArrivalFact() const
 }
 ```
 
-EcoSim counts that fact among the action's true effects, and at each goal re-score sets it to whether the creature stands at the target chosen for the action's Target Kinds, as `IsAt` says. So the action must have Target Kinds, go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the fact turns false at the next re-score.
+EcoSim counts that fact among the action's true effects, and at each goal re-score sets it to whether the creature stands at the target chosen for the action's Target Kinds, as `IsAt` says. It is false when the creature looked for no target of those kinds, because no goal it got to needed one. So the action must have Target Kinds, go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the fact turns false at the next re-score.
 
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the creature arrives at the old place.
 - **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target its plan was made with, even if it starts much later. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
@@ -284,7 +284,8 @@ float FEcoAction_MoveToTarget::GetExtraCost(const FEcoActionCostContext& Context
 The context gives the creature's `State`, the `TargetHandle` chosen for the action's Target Kinds and the straight-line `TargetDistance` to it in centimetres (0 with no target), `Simulation` (null in a test without a world) and `Now`. It is read-only: the creature is only planning.
 
 - **Never return less than 0.** A lower value counts as 0, with a warning and an ensure.
-- **Keep it cheap.** It is asked at each goal re-score for every action of every creature, whether or not a search follows, and a second time while the creature is on its way, for the comparison with other plans.
+- **Keep it cheap.** At each goal re-score it is asked for every action that can help with a goal the creature gets to, once however many goals can use it, and whether or not a search follows. While the creature is on its way it is asked a second time, for the comparison with other plans.
+- **Read only its own target.** The creature looks for targets goal by goal, so in `State` the selections of other kinds may still read `NotLookedFor`, with their arrival facts false. The same holds for `GetTargetPriority` below.
 - **It is asked again while the action runs**, with the distance left to the target it is going to. Return what is still to be paid, as Move To Target does: with an answer that does not fall as the creature gets nearer, it can leave its walk for another way just before it arrives.
 - **One answer serves every goal**, so it cannot depend on the goal or on the plan's other actions.
 - **It is not asked** while the action is left out for lack of a target, or when its Cost is 0 or less, which no extra cost makes usable.
@@ -315,7 +316,7 @@ The context gives the `Target` to rank and its `TargetHandle`, the creature's `S
 - **The priorities of every action with the same Target Kinds are multiplied**, as one target serves them all. With the walk's `Priority By Distance` and the eat above, a plant is ranked by its food for the distance. An action of another goal that names the same kinds counts too.
 - **Only the ratio between two targets matters**, so 1 for every target leaves the choice to the other actions.
 - **Never return less than 0.** A lower value counts as 0, with a warning and an ensure. A target at 0 comes after the others, but is still chosen when the creature can reach no other. It also loses its **Target Inertia**: 0 times anything is 0.
-- **Keep it cheap.** It is asked for every target of those kinds within the Sense Range at each goal re-score, and at each update while the locomotion cannot tell what it can reach.
+- **Keep it cheap.** It is asked for every target of those kinds within the Sense Range, at each goal re-score where the creature gets to a goal that can use them, and at each update while the locomotion cannot tell what it can reach.
 - **It is asked about the target the plan holds at any distance**, also past the Sense Range, before the creature changes to another.
 - **Priority or cost?** Priority chooses between targets of one set of kinds; it never reaches the planner. The planner compares ways to a goal by cost, each with the target already chosen for it. So a better target farther away makes its walk dearer. If it should also win against another way to the goal, return less from `GetExtraCost` for a better target; its context has that target's handle.
 

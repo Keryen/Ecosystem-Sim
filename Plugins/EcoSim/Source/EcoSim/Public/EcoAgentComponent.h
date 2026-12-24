@@ -78,8 +78,8 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * How far the agent senses targets, in a straight line in any direction. At each goal re-score it chooses,
-	 * for each action's Target Kinds, a target of those kinds closer than this that it can reach.
+	 * How far the agent senses targets, in a straight line in any direction. When it is about to plan a goal, it
+	 * chooses, for the Target Kinds of each action that can help, a target closer than this that it can reach.
 	 * 0 senses nothing. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Centimeters"))

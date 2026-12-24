@@ -96,7 +96,7 @@ For a goal that requires `Fact.Hydrated`, the creature plans Go To Water, then t
 
 About the Arrival Fact:
 
-- **EcoSim keeps it true or false for you.** It is true while the creature stands at the target chosen for these Target Kinds, and false when it leaves or when none is chosen. It is set when the walk succeeds and again at each goal re-score, so it can be up to one **Evaluation Seconds** out of date. It needs no entry in Effects True, and an entry in Starting Facts does nothing.
+- **EcoSim keeps it true or false for you.** It is true while the creature stands at the target chosen for these Target Kinds, and false when it leaves or when none is chosen, also because no goal needed one (see [How a creature chooses](targets.md#how-a-creature-chooses)). It is set when the walk succeeds and again at each goal re-score, so it can be up to one **Evaluation Seconds** out of date. It needs no entry in Effects True, and an entry in Starting Facts does nothing.
 - **One fact per set of Target Kinds.** Walks that name the same kinds, such as a slow and a fast one, can share a fact. Walks to different kinds each need their own.
 - **Put the facts of different places in one [exclusive fact group](#exclusive-fact-groups)**, such as everything under `Fact.Location`. Otherwise a plan that visits two places counts the creature as still at the first after it walks on to the second, and can use the wrong one.
 - **Don't use a need's Satisfied Fact.** The need and the creature's position would keep overwriting it.
@@ -125,7 +125,7 @@ Add up each way. The cheaper one is the plan:
 | Clover 10 m away, grass 3 m | (1 + 1) + 1 = 3 | (1 + 0.3) + 2 = 3.3 | Clover |
 
 - **One pair of actions that names both kinds** makes no such choice: it goes to the plant with the highest priority, normally the nearest, whatever its kind.
-- **Each way costs what the target chosen for it costs.** The creature first chooses the best target of each set of kinds, then the planner compares the ways. When something other than distance ranks the targets, such as a programmer's action that prefers richer plants, a better plant farther away makes its own way cost more, and another way can win because of it.
+- **Each way costs what the target chosen for it costs.** The creature first chooses the best target of each set of kinds the goal can use, then the planner compares the ways. When something other than distance ranks the targets, such as a programmer's action that prefers richer plants, a better plant farther away makes its own way cost more, and another way can win because of it.
 - **Distance adds at most Sense Range times Cost Per Distance** to a walk, 2 with the defaults. Between ways with one walk each, a larger difference in Cost always decides.
 - **Every distance is measured from where the creature stands when it plans**, even for the second walk of a plan that visits two places.
 - **Between plans of equal cost**, the one with fewer actions wins.
