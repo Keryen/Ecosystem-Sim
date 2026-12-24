@@ -35,7 +35,7 @@ Which facts can turn false on their own: only a need's Satisfied Fact, when the 
 
 1. The check covers every step left (Question 1), but not the goal. A goal's fact can only turn false because a need grew back or, for an arrival fact, because the creature or its target moved (rule 2). For a goal that requires two needs, ending the plan then could send the creature back to eat each time it sets off to drink, forever; finishing it serves the second need, and the goal is planned for again afterwards. Looked at again if the world can change a goal's fact (M5). An action already running is not asked for its own preconditions again (Question 2).
 2. **Arrival facts are never checked again**, whether the plan's walk has finished or it never needed one because the creature was already there. It counts as arrived for the rest of that plan, so a creature whose target is moved during an earlier step still does the next one where it stands. Two reasons found in the code: the facts are about the target last chosen, which can differ from the one the plan holds; and a walk can end slightly short of its target (the Movement guide says so, and that the action there still runs). Checked again, such a creature would walk and drink in a loop.
-3. An action that is using its target is never stopped by the check. Only one that accepts a new target is, as for a cheaper plan. That also holds while the locomotion cannot tell what is within reach, as in a fall, when another target for the later step may exist: rare, and the creature chooses again as soon as it can tell (Enrique, review of M2.8.2).
+3. An action that is using its target is never stopped by the check. Only one that accepts a new target is, as for a cheaper plan. Such a walk ends because of a later step's lost target even while the locomotion cannot tell what is within reach, as in a fall, although another target may exist: rare, and the creature chooses again as soon as it can tell (Enrique, review of M2.8.2).
 4. A plan just made passes the check, as both start from the same facts, so it ends this way only after something else has changed. This does not promise progress: if a fact a step needs keeps turning false before that step's turn, the creature keeps planning again.
 5. On the way, the check runs after the targets were changed and before the comparison with cheaper plans, which then only sees plans that still work.
 6. No throttle in M2. Each re-score at once follows something that happened once, and a failed goal already waits. Shadow of Mordor throttled what caused replans, never the planner. Many creatures replanning in one frame is measured in M8.
@@ -57,7 +57,7 @@ Which facts can turn false on their own: only a need's Satisfied Fact, when the 
 - Reactions such as a hit or a predator: M5 (open-questions.md).
 - A plan step for another creature's sake, and repairing a plan instead of replacing it.
 
-## Questions (settled: Option 1 on each)
+## Questions (settled: Option 1 on 1 to 4, Option 2 on 5)
 
 **Question 1. What is checked before an action starts?**
 - Option 1 (Claude's lean): all the steps left and the goal (the goal was taken out after the review of M2.8.1, rule 1). A creature does not start a step that has become pointless, such as gathering food for a nest that is gone. It is Run-Lazy-Lookahead's plan simulator.

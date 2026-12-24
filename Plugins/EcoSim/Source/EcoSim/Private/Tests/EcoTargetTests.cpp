@@ -3430,13 +3430,13 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneEndsTheWalk::RunTest(const FString& Pa
 	EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("With none left, the walk goes on until the next re-score"), Walks.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
 
+	// Comparing the plan before it is stopped logs a warning, which fails this test.
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("There it ends once, as aborted"), Walks.Ends == 1 && Walks.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
 	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
 	TestTrue(TEXT("The debugger can say the plan was on the walk, and the second action lost its target"), Stopped.Action == 0 && Stopped.LostTargetAction == 1);
 	TestEqual(TEXT("A re-score is asked for now"), Rabbit.NextEvaluationTime, Stopped.Time);
-	TestTrue(TEXT("The plan is stopped before other ways are compared with it"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotStarted);
 
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The next update plans the way that is left"), Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 2);

@@ -120,13 +120,18 @@ A failure with another cause, such as a creature with no AI controller, is not h
 
 ## When a target disappears
 
-A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. The creature notices once the action it is on works on that target; an earlier action of the plan finishes first. Then:
+A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. What happens depends on which action needs it:
 
-- The plan ends. Its running action is stopped and changes no facts.
+- **The action it is on works on that target**: the creature notices at once.
+- **Only a later action of the plan needs it**: if the creature has chosen another target of those kinds and is not yet on its way there, the plan takes that one and goes on, as long as the action that goes there accepts a new one, as Move To Target does. If not, the creature notices before its next action starts or, during a walk, at the next goal re-score (see [When a plan can no longer be done](actions.md#when-a-plan-can-no-longer-be-done)).
+
+Once it notices:
+
+- The plan ends. An action still running is stopped and changes no facts.
 - This is not a failure: the goal is not held back, the target is not remembered as failed, and it is still favoured as the goal the creature was pursuing.
-- The creature chooses goals and targets again at once, so it usually sets off for the next best target.
+- The creature chooses goals and targets again, so it usually sets off for the next best target.
 
-The debug view shows it as the **Last lost target**.
+The debug view shows it under **Last stopped plan**.
 
 ## Why no target is chosen
 

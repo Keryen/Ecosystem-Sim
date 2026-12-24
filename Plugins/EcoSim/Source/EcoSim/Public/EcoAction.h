@@ -244,11 +244,11 @@ struct ECOSIM_API FEcoAction
 	UPROPERTY(EditAnywhere, Category = "Action")
 	FName Label;
 
-	/** Facts that must be true before the planner can choose this action. */
+	/** Facts that must be true when this action starts. Once it runs, they can change. */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsTrue;
 
-	/** Facts that must be false before the planner can choose this action. */
+	/** Facts that must be false when this action starts. Once it runs, they can change. */
 	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsFalse;
 

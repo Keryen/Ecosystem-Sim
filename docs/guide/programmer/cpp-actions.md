@@ -71,7 +71,7 @@ If a designer lists the need's satisfied fact (`Fact.Fed`) in Graze's **Effects 
 
 The creature's plan is a list of actions run in order. For each one:
 
-1. **`Start`** is called once, when the action's turn comes. Claim what the action needs here (a move, an effect), not earlier.
+1. **`Start`** is called once, when the action's turn comes, if everything left of the plan can still be done: its targets exist, and each action's preconditions will hold when its turn comes. Arrival facts are not checked again: the creature may have been moved off its target. Claim what the action needs here (a move, an effect), not earlier.
 2. **`Tick`** is called once a frame, from the next frame on, while the action returns Running.
 3. **`End`** is called once, however the action ended, with how it ended: Succeeded, Failed or Aborted. Release here anything Start or Tick claimed.
 
@@ -86,7 +86,7 @@ The creature's plan is a list of actions run in order. For each one:
 
 A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
 
-An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when it is left for a cheaper plan (only if its `AcceptsNewTarget` returns true), when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
+An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when it is left for a cheaper plan or a later action of its plan can no longer be done (both only if its `AcceptsNewTarget` returns true), when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
 The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. Two other changes come on their own: a need turns its satisfied fact false when it reaches its threshold, and arrival facts follow where the creature stands. Do not write the creature's facts from an action.
 
@@ -266,7 +266,7 @@ EcoSim counts that fact among the action's true effects, and at each goal re-sco
 
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the creature arrives at the old place.
 - **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target its plan was made with, even if it starts much later. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
-- **It can also be left for a cheaper plan.** While an action whose `AcceptsNewTarget` returns true runs, EcoSim compares what is left of its plan with other ways to the same goal, and may change plan (see the designer guide's [Changing to a cheaper way](../designer/actions.md#changing-to-a-cheaper-way)). Your action then gets `End(Aborted)`, as when a better goal takes over, so stop there what you started.
+- **It can also be left early.** While an action whose `AcceptsNewTarget` returns true runs, EcoSim compares what is left of its plan with other ways to the same goal, and may change plan (see the designer guide's [Changing to a cheaper way](../designer/actions.md#changing-to-a-cheaper-way)). It also ends the plan if a later action can no longer be done ([When a plan can no longer be done](../designer/actions.md#when-a-plan-can-no-longer-be-done)). Your action then gets `End(Aborted)`, as when a better goal takes over, so stop there what you started.
 - **Blame the target when the way to it fails.** Return `TargetFailed(Status.FailureReason)` for `NoPath` and `Stuck`, and `Failed` for every other reason, as Move To Target does. With `Failed` for all of them, as Go Home does because it has no target, the creature does not remember the target and sets off for the same one again.
 - **The distance is not in its cost** unless you override `GetExtraCost`, **nor in its choice of target** unless you override `GetTargetPriority` (both below). Without the second, every target is equally good to the walk: the creature still goes to the nearest, but does not change to a nearer one on the way.
 

@@ -27,8 +27,8 @@ Every action type has these:
 | Property | What it does | Default |
 |---|---|---|
 | **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's name. | None |
-| **Preconditions True** | Facts that must be true before the planner can choose this action. | Empty |
-| **Preconditions False** | Facts that must be false before the planner can choose this action. | Empty |
+| **Preconditions True** | Facts that must be true when this action starts, already or because an earlier action of the plan makes them so. Once it runs, they can change. | Empty |
+| **Preconditions False** | Facts that must be false when this action starts, in the same way. | Empty |
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
 | **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
 | **Cost** | How costly the planner considers this action; it prefers the cheapest plan. Some types add to it depending on the situation, as Move To Target does with distance. The smallest value is 0.01. | 1 |
@@ -157,7 +157,7 @@ The planner knows only costs. If the nearer food is worse, say so in its **Cost*
 
 A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try (see [Targets that failed](targets.md#targets-that-failed)).
 
-A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, or because its target was moved.
+A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
 
 If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
@@ -185,9 +185,32 @@ A creature carries out its plan one action at a time, in order. When an action s
 - **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
 - **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
-- **The target the current action works on no longer exists**: the plan ends, and the creature chooses again at once, without holding the goal back (see [When a target disappears](targets.md#when-a-target-disappears)).
+- **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see below).
 
-The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed.
+The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed or was stopped.
+
+### When a plan can no longer be done
+
+Things change while a creature carries out its plan. An action still to come can no longer be done when:
+
+- **its target no longer exists**, and the plan has not taken another (see [When a target disappears](targets.md#when-a-target-disappears));
+- **a fact it needs has changed**, and no earlier action of the plan sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate.
+
+When the creature notices depends on what it is doing:
+
+| The creature is | It notices |
+|---|---|
+| About to start its next action | Before that action starts, so it never starts one that leads nowhere. |
+| Walking to a target with Move To Target | At the next goal re-score, within **Evaluation Seconds**. It does not walk on for nothing. |
+| Doing anything else, such as eating or waiting | When that action ends. |
+
+The plan then ends. This is not a failure: the goal is not held back, a walk under way stops without changing any facts, and the creature chooses again at once or, after a walk, at its next update. You need to set nothing up for this.
+
+Some changes do not end a plan:
+
+- **The preconditions of the action already running.** They matter only when it starts. A creature pushed away from the water while it drinks finishes its drink.
+- **Arrival facts.** Once the plan counts the creature as being at a target, it does so until the plan ends, even if the target is moved.
+- **A fact of the goal itself.** If a goal requires both Fed and Hydrated, and the creature grows hungry again on its way to the water, it still drinks. Then it plans for the goal again.
 
 ## Messages in the log
 
