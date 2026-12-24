@@ -38,9 +38,16 @@ public:
 		return Id;
 	}
 
+	/** Where the move stands; one under way waits for WaitReason. */
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override
 	{
-		return Tracker.GetStatus(Id);
+		FEcoMoveStatus Status = Tracker.GetStatus(Id);
+		if (Status.State == EEcoMoveState::Moving)
+		{
+			Status.WaitReason = WaitReason;
+		}
+
+		return Status;
 	}
 
 	virtual FEcoMoveId GetLatestMove() const override
@@ -99,6 +106,9 @@ public:
 
 	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
 	FName Refusal;
+
+	/** Why a move under way stands still, as a real locomotion says; None while it walks. */
+	FName WaitReason;
 
 	/** True to end every accepted order as arrived as soon as it is given, as when the agent is already there. */
 	bool bArrivesAtOnce = false;

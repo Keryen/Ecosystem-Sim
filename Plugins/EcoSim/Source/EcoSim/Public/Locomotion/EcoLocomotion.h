@@ -70,7 +70,7 @@ enum class EEcoReach : uint8
 	/** No path takes the agent to this point; other points may still be reachable. */
 	Unreachable,
 
-	/** The agent cannot walk now, for a reason of its own rather than the point's; the reason says which. */
+	/** No point can be tested now, whatever the point; the reason says why. */
 	CannotTell
 };
 
@@ -99,7 +99,11 @@ class ECOSIM_API IEcoLocomotion
 	GENERATED_BODY()
 
 public:
-	/** Starts moving as Request asks, replacing any running move, and returns the new move's id. */
+	/**
+	 * Starts moving as Request asks, replacing any running move, and returns the new move's id.
+	 * A move that only has to wait, as for an animation that locked the agent's movement, reads Moving
+	 * with a WaitReason and starts by itself afterwards.
+	 */
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) = 0;
 
 	/**
@@ -135,10 +139,8 @@ public:
 	/**
 	 * Whether a path takes the agent from where it stands to Location, not how long it is. A cheap answer, so a move
 	 * to a point found reachable may still fail; see the locomotion. Unreachable comes with this point's reason;
-	 * CannotTell with the reason the agent cannot walk now, though this point may be reachable once it can,
-	 * so a caller testing points best first stops there. An agent only kept from walking still says Unreachable
-	 * for a point no path leads to, and Reachable for one it already stands at. All but Reachable need a reason,
-	 * which the debugger shows. Not const, so a locomotion can warn about its setup as MoveTo does;
+	 * CannotTell with the reason no point can be tested now, so a caller testing several points can stop at the first;
+	 * both need a reason, which the debugger shows. Not const, so a locomotion can warn about its setup as MoveTo does;
 	 * it must not add or remove targets, as target selection calls it while going through them.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) = 0;

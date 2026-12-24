@@ -19,28 +19,27 @@ namespace EcoNavMeshFailure
 	const FName NoNavigation(TEXT("NoNavigation"));
 	const FName NoNavMesh(TEXT("NoNavMesh"));
 	const FName OffNavMesh(TEXT("OffNavMesh"));
-	const FName MovementLocked(TEXT("MovementLocked"));
 	const FName TargetOffNavMesh(TEXT("TargetOffNavMesh"));
-}
-
-namespace
-{
-	/** Whether something locked the controller's path following, which then refuses every move that needs a path. */
-	bool IsMovementLocked(const AAIController& Controller)
-	{
-		const UPathFollowingComponent* const PathFollowingComponent = Controller.GetPathFollowingComponent();
-		return PathFollowingComponent && PathFollowingComponent->IsResourceLocked();
-	}
 }
 
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 {
-	PrimaryComponentTick.bCanEverTick = false;
+	// Only while an order waits for an unlock, which the engine reports to nobody.
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
 }
 
 FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request)
 {
 	const FEcoMoveId Id = Tracker.Begin();
+	CurrentRequest = Request;
+	StartMove(Id, Request);
+	return Id;
+}
+
+void UEcoNavMeshLocomotionComponent::StartMove(const FEcoMoveId Id, const FEcoMoveRequest Request)
+{
+	SetComponentTickEnabled(false);
 	UnbindMoveEvents();
 	APawn* const Pawn = Cast<APawn>(GetOwner());
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
@@ -60,7 +59,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	if (!Refusal.IsNone())
 	{
 		Tracker.Fail(Id, Refusal);
-		return Id;
+		return;
 	}
 
 	// The engine reports the old move's abort inside MoveTo, before returning the new id;
@@ -104,12 +103,21 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		break;
 	default:
 	{
+		// Locked path following refuses every move that needs a path. The engine only pauses a move under way,
+		// so a new one waits too.
+		if (IsMovementLocked())
+		{
+			CurrentMoveId = Id;
+			SetComponentTickEnabled(true);
+			break;
+		}
+
 		// The engine does not say why it refused. When the cause is the agent, the reason says so,
 		// as every other destination would be refused too. Only the start matters here, so the goal is the agent's
 		// own place: the actor to reach can be gone by now, which the engine's query does not check.
 		FPathFindingQuery Query;
 		FNavLocation Start;
-		const FName AgentProblem = IsMovementLocked(*Controller) ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
+		const FName AgentProblem = BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
 		Tracker.Fail(Id, AgentProblem.IsNone() ? EcoMoveFailure::NoPath : AgentProblem);
 		break;
 	}
@@ -136,12 +144,17 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 			StopControllerMove();
 		}
 	}
-	return Id;
 }
 
 FEcoMoveStatus UEcoNavMeshLocomotionComponent::GetStatus(const FEcoMoveId Id) const
 {
-	return Tracker.GetStatus(Id);
+	FEcoMoveStatus Status = Tracker.GetStatus(Id);
+	if (Status.State == EEcoMoveState::Moving && IsMovementLocked())
+	{
+		Status.WaitReason = EcoMoveWait::MovementLocked;
+	}
+
+	return Status;
 }
 
 FEcoMoveId UEcoNavMeshLocomotionComponent::GetLatestMove() const
@@ -198,7 +211,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 		// so the search starts from the agent's place on the NavMesh.
 		FPathFindingQuery Query;
 		FNavLocation Start;
-		const FName AgentProblem = IsMovementLocked(*Controller) ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
+		const FName AgentProblem = BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
 		if (!AgentProblem.IsNone())
 		{
 			return FEcoReachablePoint{ .FailureReason = AgentProblem };
@@ -274,13 +287,6 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoMoveFailure::NoPath };
 	}
 
-	// Last, so a lock never hides that a point is out of reach.
-	// A move to where the agent stands arrives before the engine looks at the lock.
-	if (IsMovementLocked(*Controller) && !IsAt(Location))
-	{
-		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = EcoNavMeshFailure::MovementLocked };
-	}
-
 	return FEcoReachTest{ .Result = EEcoReach::Reachable };
 }
 
@@ -352,6 +358,16 @@ void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 	Super::EndPlay(EndPlayReason);
 }
 
+void UEcoNavMeshLocomotionComponent::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (!IsMovementLocked())
+	{
+		StartMove(CurrentMoveId, CurrentRequest);
+	}
+}
+
 void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID RequestId, const FPathFollowingResult& Result)
 {
 	// Only the current move's result counts: an older move's abort, or a move that finished inside MoveTo, is ignored.
@@ -362,6 +378,15 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 
 	CurrentRequestId = FAIRequestID::InvalidRequest;
 	MovingController.Reset();
+
+	// An unlock found the agent moved off the path meanwhile. The same order is given again from where it is,
+	// at the next tick, as this move is still ending.
+	if (Result.Code == EPathFollowingResult::OffPath)
+	{
+		SetComponentTickEnabled(true);
+		return;
+	}
+
 	UnbindMoveEvents();
 
 	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
@@ -442,6 +467,7 @@ void UEcoNavMeshLocomotionComponent::UnbindMoveEvents()
 
 void UEcoNavMeshLocomotionComponent::StopControllerMove()
 {
+	SetComponentTickEnabled(false);
 	UnbindMoveEvents();
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;
@@ -453,6 +479,12 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 	{
 		Controller->StopMovement();
 	}
+}
+
+bool UEcoNavMeshLocomotionComponent::IsMovementLocked() const
+{
+	const UPathFollowingComponent* const PathFollowingComponent = BoundPathFollowingComponent.Get();
+	return PathFollowingComponent && PathFollowingComponent->IsResourceLocked();
 }
 
 FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const AAIController* const Controller)

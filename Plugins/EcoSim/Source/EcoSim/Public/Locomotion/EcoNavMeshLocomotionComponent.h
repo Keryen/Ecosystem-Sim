@@ -43,9 +43,6 @@ namespace EcoNavMeshFailure
 	 */
 	ECOSIM_API extern const FName OffNavMesh;
 
-	/** Something locked the agent's path following, as an animation can, so it takes no move until unlocked. */
-	ECOSIM_API extern const FName MovementLocked;
-
 	/**
 	 * The point to reach lies where the agent's NavMesh does not reach (beyond the NavMesh's Default Query Extent,
 	 * by default 50 cm beside it or 250 cm above or below it, or on ground its controller's filter forbids),
@@ -67,7 +64,12 @@ class ECOSIM_API UEcoNavMeshLocomotionComponent : public UActorComponent, public
 public:
 	UEcoNavMeshLocomotionComponent();
 
+	/**
+	 * While something has locked the agent's path following, the move waits and starts once unlocked.
+	 * An agent moved off its path during a lock finds a new path to the same destination.
+	 */
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) override;
+
 	virtual FEcoMoveStatus GetStatus(const FEcoMoveId Id) const override;
 	virtual FEcoMoveId GetLatestMove() const override;
 	virtual void Stop(const FEcoMoveId Id) override;
@@ -78,8 +80,7 @@ public:
 	 * With the NavMesh's default filter it tests only that both ends are connected through NavMesh clusters,
 	 * which is cheaper. That search and a move's each stop at a limit of their own, so on a very large NavMesh
 	 * either can answer NoPath where the other finds a way. With a filter of the controller's own,
-	 * it searches a full path. It cannot tell while the agent stands off its NavMesh, nor, while path following
-	 * is locked, for a point a path leads to, unless the agent already stands there.
+	 * it searches a full path. A lock on path following changes nothing here, as a move waits for the unlock.
 	 */
 	virtual FEcoReachTest CanReach(const FVector& Location) override;
 
@@ -92,7 +93,7 @@ public:
 
 	/**
 	 * How this locomotion reads the result the engine's path following ends a move with:
-	 * Arrived, or Failed with the reason the debugger shows.
+	 * Arrived, or Failed with the reason the debugger shows. Not for OffPath: that move is ordered again.
 	 */
 	static FEcoMoveStatus ToMoveStatus(const FPathFollowingResult& Result);
 
@@ -119,7 +120,19 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	/** Runs only while an order waits: starts it once nothing locks the agent's path following. */
+	virtual void TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
 private:
+	/**
+	 * Orders the move Id from the AI controller, or leaves it waiting for an unlock.
+	 * Request is a copy, as the engine can call back into MoveTo meanwhile.
+	 */
+	void StartMove(const FEcoMoveId Id, const FEcoMoveRequest Request);
+
+	/** Whether something locked the path following of the current move, so the agent stands still until unlocked. */
+	bool IsMovementLocked() const;
+
 	/** Reports the end of the AI controller's move to the tracker, if it is the current move's. */
 	void OnRequestFinished(FAIRequestID RequestId, const FPathFollowingResult& Result);
 
@@ -165,8 +178,11 @@ private:
 	/** The id rules every locomotion shares. */
 	FEcoMoveTracker Tracker;
 
-	/** The move the AI controller is running for this locomotion. */
+	/** The move the AI controller is running for this locomotion, or the one waiting to start. */
 	FEcoMoveId CurrentMoveId;
+
+	/** What the latest move was asked to do, to start it, or start it again, after an unlock. */
+	FEcoMoveRequest CurrentRequest;
 
 	/** The engine's id for the move in progress; invalid when there is none. */
 	FAIRequestID CurrentRequestId;
