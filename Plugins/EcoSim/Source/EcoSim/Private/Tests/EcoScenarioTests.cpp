@@ -191,6 +191,15 @@ namespace
 			return LongestStay;
 		}
 
+		/** How many drinks, meals and rests ended since the world began, whether finished or cut short. */
+		int32 CountReliefsEnded() const
+		{
+			const TArray<FName> Reliefs = { Drink, Eat, Rest };
+			const int32 Started = Diary.FilterByPredicate([&Reliefs](const FName Action) { return Reliefs.Contains(Action); }).Num();
+			const bool bIsAtOne = LastAction != INDEX_NONE && Reliefs.Contains(GetState().Planning.Actions[LastAction].DebugName);
+			return Started - (bIsAtOne ? 1 : 0);
+		}
+
 		/** The need's value now. */
 		float GetNeed(const FGameplayTag& Need) const
 		{
@@ -425,10 +434,12 @@ bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
 	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, -1000.0, 0.0));
 
 	// Needs can stay low while every drink is cut short, so each must also be satisfied in every 10 minutes.
+	int32 TimesSatisfied = 0;
 	for (int32 Minute = 0; Minute < 30; Minute += 10)
 	{
 		for (const FRabbitScenario::FNeedRecord& Record : Rabbit.RunAndWatchNeeds(600.0))
 		{
+			TimesSatisfied += Record.TimesSatisfied;
 			const FString What = FString::Printf(TEXT("%s, minutes %d to %d: "), *Record.Need.GetTagLeafName().ToString(), Minute, Minute + 10);
 			AddInfo(FString::Printf(TEXT("%ssatisfied %d times, highest value %.2f"), *What, Record.TimesSatisfied, Record.Highest));
 			TestTrue(What + TEXT("satisfied at least once"), Record.TimesSatisfied > 0);
@@ -438,6 +449,7 @@ bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
 
 	Rabbit.TestNoPlanFailed(*this);
 	Rabbit.TestNoPlanStopped(*this);
+	TestEqual(TEXT("Every drink, meal and rest that ended had satisfied its need"), TimesSatisfied, Rabbit.CountReliefsEnded());
 
 	// No pause, drink, meal or rest lasts this long, so a rabbit that does is stuck, even with every need met.
 	AddInfo(FString::Printf(TEXT("Longest time in one place: %.1f s"), Rabbit.GetLongestStay()));

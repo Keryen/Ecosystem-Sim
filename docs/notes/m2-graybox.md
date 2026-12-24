@@ -70,7 +70,7 @@ Label names each use (Drink, Eat, Rest). The debug view needs nothing new: it sh
 
 Four local maps (tooling-unreal-mcp.md), in a separate copy of the project at 452841b, with a temporary log of each action's start.
 
-- **Rhythm** (`Rabbit`, the ground of the 30 minutes): it drinks every minute, eats every two and rests at four, for about 2.6 s each time. It stands still 63 % of the time, in pauses of 1 to 3 s, and walks at about 5.4 m/s, the Character's default speed. Nothing to change in the plugin.
+- **Rhythm** (`Rabbit`, the ground of the 30 minutes): it drinks every minute, eats every two and rests at four, for about 2.6 s each time. It stands still 63 % of the time, in pauses of 1 to 3 s, and walks at 6 m/s, the Character's default speed. Nothing to change in the plugin.
 - **Sense Range** (`RabbitThirsty`, the only water 30 m away and the plant 60 m from it): it finds the water while it explores and goes to it from 20 m. After drinking it wanders off and does not know the water any more: its thirst reaches 1.00 with the water 47.8 m away. A longer range only moves that distance; what is missing is a memory (open-questions.md).
 - **Spawned in the air** (`RabbitsFalling`, eight thirsty rabbits from 1 to 30 m): only Explore fails, with `OffNavMesh`, every half second. Drink does not: in the air the agent cannot tell which water it can reach, so it has no target. Each one goes to the water within half a second of coming near the ground, some just before they land.
 - **After a target fails** (`RabbitBlockedPlant`, the nearest plant behind a wall the NavMesh does not know): no hesitation, but something else. In the half second Eat waits, Explore starts a Wander in a random direction, which then stops for the other plant; in two of four runs it walked against the same wall.
@@ -106,7 +106,7 @@ The last two need a choice (open-questions.md).
 - Option 3: Functional Testing on a map. Setup in content, as Skarupke prefers, so designers can see and change it. Worth another look when species are assets (M4).
 
 **Question 5. What makes the 30-minute run pass?**
-- Option 1 (Claude's lean): no need ever reaches 1; no plan fails or is stopped on the way; each of Drink, Eat and Rest finishes at least once in every 10 minutes; and the rabbit never stays 15 seconds in one place. The last two catch a rabbit that lives but is stuck: in a loop, or standing still. Run with one fixed random seed, so that a failure can be repeated. (The stopped plan and the 15 seconds were added on 2026-12-24, after the review of M2.11.3: decisions.md.)
+- Option 1 (Claude's lean): no need ever reaches 1; no plan fails or is stopped on the way; each of Drink, Eat and Rest finishes at least once in every 10 minutes, and none of them ends unfinished; and the rabbit never stays 15 seconds in one place. The last two catch a rabbit that lives but is stuck: in a loop, or standing still. Run with one fixed random seed, so that a failure can be repeated. (The stopped plan, the unfinished ones and the 15 seconds were added on 2026-12-24, after the reviews of M2.11.3 and M2.11.4: decisions.md.)
 - Option 2: the same with several seeds. It finds more, and costs about 15 s for each. Easy to add if the first run finds problems.
 
 **Question 6. When do the slow tests run?**
