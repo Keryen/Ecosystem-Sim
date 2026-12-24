@@ -2297,6 +2297,27 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AWayWithoutATargetIsNoOtherWay, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AWayWithoutATargetIsNoOtherWay", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_AWayWithoutATargetIsNoOtherWay::RunTest(const FString& Parameters)
+{
+	// The other way needs water, and there is none.
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls OtherCalls;
+	FEcoTestActionCalls Fallback;
+	TArray<FEcoTargetHandle> Tried;
+	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_KnowsFood, 1000, false);
+	OtherWay.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), OtherWay }, Fallback);
+
+	RunTargetFrames(Rabbit, Targets, 0, 30);
+	TestTrue(TEXT("The goal is held back after one try, and the fallback goes on"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 0 && Rabbit.RunningPlan.Goal == 1 && Fallback.Starts == 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AMetGoalStartsAfresh, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AMetGoalStartsAfresh", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_AMetGoalStartsAfresh::RunTest(const FString& Parameters)

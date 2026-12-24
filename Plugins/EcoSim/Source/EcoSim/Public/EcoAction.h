@@ -114,7 +114,10 @@ struct ECOSIM_API FEcoActionContext
 /** What an action may read to say what it costs now. It must change nothing: the agent is only planning. */
 struct ECOSIM_API FEcoActionCostContext
 {
-	/** The agent planning. */
+	/**
+	 * The agent planning. The target selections of the kinds that no goal has needed yet at this re-score
+	 * read NotLookedFor, and their arrival facts are false.
+	 */
 	const FEcoAgentState& State;
 
 	/**
@@ -137,8 +140,8 @@ struct ECOSIM_API FEcoActionCostContext
 struct ECOSIM_API FEcoTargetPriorityContext
 {
 	/**
-	 * The agent choosing. Its target selections and arrival facts are being renewed,
-	 * so they can still be those of the last selection.
+	 * The agent choosing. Its target selections and arrival facts are being renewed: at a goal re-score,
+	 * those of a set of target kinds not looked for yet read NotLookedFor and false.
 	 */
 	const FEcoAgentState& State;
 
@@ -193,11 +196,12 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
-	 * ensure. Asked at each goal re-score, whether or not a search follows, and once more there while the agent could
-	 * leave its plan for a cheaper one, so keep it cheap. That second time, an action the plan uses is asked about the
-	 * target the plan holds, so the answer must fall as the action gets nearer its end. The answer serves every
-	 * goal, so it cannot depend on the goal or on the plan's other actions. Not asked while the action is left out for
-	 * lack of a target, nor when its Cost is 0 or less, which no extra cost makes usable.
+	 * ensure. Asked at a goal re-score that gets to a goal this action can serve, whether or not a search follows,
+	 * and once more there while the agent could leave its plan for a cheaper one, so keep it cheap.
+	 * That second time, an action the plan uses is asked about the target the plan holds, so the answer must fall
+	 * as the action gets nearer its end. The answer serves every goal, so it cannot depend on the goal
+	 * or on the plan's other actions. Not asked while the action is left out for lack of a target,
+	 * nor when its Cost is 0 or less, which no extra cost makes usable.
 	 */
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const;
 
@@ -208,8 +212,8 @@ struct ECOSIM_API FEcoAction
 	 * targets matters. At 0 a target comes last, but is still chosen when no other can be reached. Targets that failed
 	 * recently (FEcoActionResult::TargetFailed) come after all others, ranked among themselves the same way.
 	 * Never below 0: a lower one counts as 0 and raises an ensure.
-	 * Asked for every target of the kinds within Sense Range, at each goal re-score and at each update while
-	 * the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
+	 * Asked for every target of the kinds within Sense Range, at a goal re-score that looks for them and at each update
+	 * while the locomotion cannot tell what it can reach, so keep it cheap. Asked again about the target the agent
 	 * is going to, at any distance, before it changes to another. Not asked when the action's Cost is 0 or less.
 	 */
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const;
@@ -278,8 +282,8 @@ struct ECOSIM_API FEcoAction
 
 	/**
 	 * The kinds of target this action works on, tags under Target; empty for an action with no target.
-	 * At each goal re-score the agent chooses a target whose kind is one of these or under one of them,
-	 * within its Sense Range, that it can reach: the nearest, unless an action with these kinds
+	 * When the agent is about to plan a goal this action can serve, it chooses a target whose kind is one of these
+	 * or under one of them, within its Sense Range, that it can reach: the nearest, unless an action with these kinds
 	 * ranks targets otherwise. Target itself matches every kind.
 	 * While no target is chosen, the planner leaves this action out.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
