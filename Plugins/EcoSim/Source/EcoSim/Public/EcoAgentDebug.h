@@ -213,12 +213,13 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	double SecondsSinceFailure = 0.0;
 
 	/**
-	 * The last plan that ended because its action's target no longer existed: its goal and action by name,
-	 * and how long ago; LostTargetGoal is empty if none did.
+	 * The last plan that ended because one of its actions could no longer be done: its goal and the action it was on
+	 * by name, why in words, and how long ago; StoppedGoal is empty if none did.
 	 */
-	FString LostTargetGoal;
-	FString LostTargetAction;
-	double SecondsSinceLostTarget = 0.0;
+	FString StoppedGoal;
+	FString StoppedAction;
+	FString StopReason;
+	double SecondsSinceStopped = 0.0;
 
 	/**
 	 * The last time a plan was changed for another one for the same goal: the goal by name, the actions left and the

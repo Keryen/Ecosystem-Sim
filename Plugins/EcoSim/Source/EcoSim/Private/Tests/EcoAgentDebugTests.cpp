@@ -218,7 +218,6 @@ bool FEcoAgentDebugTest_ComparesThePlanWithOtherWays::RunTest(const FString& Par
 	TestEqual(TEXT("After a change, the comparison was the old plan's"), Describe(EEcoPlanComparisonOutcome::ChangedForCheaper), NotYet);
 	TestEqual(TEXT("Also when a target had failed"), Describe(EEcoPlanComparisonOutcome::ChangedForFailedTarget), NotYet);
 	TestEqual(TEXT("An action that is finished first"), Describe(EEcoPlanComparisonOutcome::MustFinishAction), FString(TEXT("other ways not compared: the running action must finish first")));
-	TestEqual(TEXT("A target gone"), Describe(EEcoPlanComparisonOutcome::TargetGone), FString(TEXT("other ways not compared: a target the plan needs no longer exists")));
 	TestEqual(TEXT("The running plan is the cheapest"), Describe(EEcoPlanComparisonOutcome::StillCheapest), FString(TEXT("cost left 2.50; still the cheapest way")));
 	TestTrue(TEXT("Which names no other way"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherPlan.IsEmpty());
 	TestEqual(TEXT("Another is not cheaper by enough: its cost and the margin"), Describe(EEcoPlanComparisonOutcome::NotClearlyCheaper),
@@ -267,9 +266,18 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	Rabbit.LastEvaluation.Ranked[0].PlanStatus = EEcoPlanSearchStatus::NoPlan;
 	const FEcoAgentDebugInfo Stuck = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
+	// Stopping a plan asks for a re-score now, which comes at the next update.
+	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .LostTargetAction = 0, .Time = 2.0 };
+	Rabbit.NextEvaluationTime = 2.0;
+	const FEcoAgentDebugInfo Stopped = EcoDebug::DescribeAgent(Rabbit, 2.0, FEcoTargetList());
+	Rabbit.NextEvaluationTime = 2.6;
+	const FEcoAgentDebugInfo ScoredSince = EcoDebug::DescribeAgent(Rabbit, 2.1, FEcoTargetList());
+
 	TestTrue(TEXT("With no plan, no steps are listed"), Calm.PlanSteps.IsEmpty() && Calm.CurrentStep == INDEX_NONE && Calm.PlanGoal.IsEmpty());
 	TestEqual(TEXT("When no goal scores above 0, it says so"), Calm.NoPlanReason, FString(TEXT("no goal scores above 0")));
 	TestEqual(TEXT("When goals score but none has a plan, it says so"), Stuck.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
+	TestEqual(TEXT("When its plan was just stopped, it says so"), Stopped.NoPlanReason, FString(TEXT("its plan was stopped; it chooses again at the next update")));
+	TestEqual(TEXT("But not once its goals were scored again"), ScoredSince.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
 	TestEqual(TEXT("Before its first re-score, it says the goals are not scored yet"), NotScored.NoPlanReason, FString(TEXT("goals not scored yet")));
 	TestEqual(TEXT("A creature with no goals says so"), NoGoals.NoPlanReason, FString(TEXT("the creature has no goals")));
 	return true;
@@ -342,24 +350,31 @@ bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastLostTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesLastLostTarget", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastStoppedPlan, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesLastStoppedPlan", EcoSimTests::TestFlags)
 
-bool FEcoAgentDebugTest_DescribesLastLostTarget::RunTest(const FString& Parameters)
+bool FEcoAgentDebugTest_DescribesLastStoppedPlan::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
-	const FEcoAgentDebugInfo NeverLost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
+	Rabbit.Planning.Registry.Register(TAG_AgentDebugTest_AtPlant);
+	const FEcoFactId AtWater = Rabbit.Planning.Registry.Register(TAG_AgentDebugTest_AtWater);
+	const FEcoAgentDebugInfo NeverStopped = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	Rabbit.GoalMemory.LastPlanFailure = { .Goal = 1, .Action = 0, .Reason = TEXT("NoPath"), .Time = 1.0 };
 	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .LostTargetAction = 1, .Time = 2.0 };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
-	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .UnmetFact = FEcoUnmetFact{ .Action = 1, .Fact = 0 }, .Time = 2.0 };
-	const FEcoAgentDebugInfo StoppedByAFact = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
+	TestTrue(TEXT("An agent whose plans were never stopped shows none"), NeverStopped.StoppedGoal.IsEmpty());
+	TestEqual(TEXT("The stopped plan names its goal"), Info.StoppedGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
+	TestEqual(TEXT("The action it was on"), Info.StoppedAction, FString(TEXT("GoToWater")));
+	TestEqual(TEXT("The action whose target is gone, which can be a later one"), Info.StopReason, FString(TEXT("the target of Drink no longer exists")));
+	TestNearlyEqual(TEXT("And how long ago it was"), Info.SecondsSinceStopped, 3.25);
 
-	TestTrue(TEXT("A plan stopped by a fact lost no target"), StoppedByAFact.LostTargetGoal.IsEmpty());
-	TestTrue(TEXT("A creature that never lost a target shows none"), NeverLost.LostTargetGoal.IsEmpty());
-	TestEqual(TEXT("The lost target names the goal of its plan"), Info.LostTargetGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
-	TestEqual(TEXT("The action that worked on it"), Info.LostTargetAction, FString(TEXT("Drink")));
-	TestNearlyEqual(TEXT("And how long ago it was"), Info.SecondsSinceLostTarget, 3.25);
+	for (const bool bNeededValue : { true, false })
+	{
+		Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .UnmetFact = FEcoUnmetFact{ .Action = 1, .Fact = AtWater, .bNeededValue = bNeededValue }, .Time = 2.0 };
+		TestEqual(TEXT("Stopped by a fact, it names the fact, the action that needs it, and how"), EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList()).StopReason,
+			FString(bNeededValue ? TEXT("Drink needs Fact.Test.AgentDebug.AtWater to be true") : TEXT("Drink needs Fact.Test.AgentDebug.AtWater to be false")));
+	}
+
 	TestEqual(TEXT("The last failure stays, as it can still hold its goal back"), Info.FailureReason, FString(TEXT("NoPath")));
 	return true;
 }
@@ -683,9 +698,10 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("Stuck");
 	Info.SecondsSinceFailure = 12.5;
-	Info.LostTargetGoal = TEXT("Goal.Drink");
-	Info.LostTargetAction = TEXT("GoToWater");
-	Info.SecondsSinceLostTarget = 3.5;
+	Info.StoppedGoal = TEXT("Goal.Drink");
+	Info.StoppedAction = TEXT("GoToWater");
+	Info.StopReason = TEXT("the target of Drink no longer exists");
+	Info.SecondsSinceStopped = 3.5;
 	Info.ChangedPlanGoal = TEXT("Goal.Eat");
 	Info.ChangedPlanFrom = TEXT("GoToFood, Eat (cost left 3.00)");
 	Info.ChangedPlanTo = TEXT("Graze (cost 1.90)");

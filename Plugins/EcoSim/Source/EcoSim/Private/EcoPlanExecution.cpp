@@ -629,12 +629,13 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 			continue;
 		}
 
-		// The rest of a plan with a target gone has no cost to compare; StopPlanOnTheWay ends such a plan first.
 		const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
 		const TOptional<double> Distance = Targets.Measure(HeldHandle, *State.Location);
 		if (!Distance.IsSet())
 		{
-			Comparison.Outcome = EEcoPlanComparisonOutcome::TargetGone;
+			const FString Message = FString::Printf(TEXT("EcoSim: compared a plan whose target no longer exists, for %s; call StopPlanOnTheWay first."), *State.Planning.Actions[Action].DebugName.ToString());
+			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+			ensureMsgf(false, TEXT("%s"), *Message);
 			return;
 		}
 

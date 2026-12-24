@@ -184,9 +184,9 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		CanvasContext.Printf(TEXT("{white}Last failure  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Info.FailedGoal, *Info.FailedAction, *Info.FailureReason, Info.SecondsSinceFailure);
 	}
 
-	if (!Info.LostTargetGoal.IsEmpty())
+	if (!Info.StoppedGoal.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Last lost target  {orange}%s{grey}, %s, %.1f s ago"), *Info.LostTargetGoal, *Info.LostTargetAction, Info.SecondsSinceLostTarget);
+		CanvasContext.Printf(TEXT("{white}Last stopped plan  {orange}%s{grey} at %s, {yellow}%s{grey}, %.1f s ago"), *Info.StoppedGoal, *Info.StoppedAction, *Info.StopReason, Info.SecondsSinceStopped);
 	}
 
 	if (!Info.ChangedPlanGoal.IsEmpty())

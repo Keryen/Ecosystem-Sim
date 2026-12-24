@@ -20,9 +20,6 @@ enum class EEcoPlanComparisonOutcome : uint8
 	/** Not compared: the running action does not accept a new target, so it is finished first. */
 	MustFinishAction,
 
-	/** Not compared: a target the rest of the plan needs no longer exists, so that rest has no cost. */
-	TargetGone,
-
 	/** The search found no plan; SearchStatus says how it ended. */
 	NoOtherWay,
 
@@ -206,7 +203,8 @@ namespace EcoPlanExecution
 	 * except that the running action has not arrived until it finishes.
 	 * The running action ends as aborted; no goal is discouraged, and the goal and its held urgency stay.
 	 * How the comparison ended is kept in State.LastPlanComparison, and a change in State.LastCheaperPlan too.
-	 * Call it after UpdatePlan, after any change of the plan's targets and after StopPlanOnTheWay.
+	 * Call it after UpdatePlan, after any change of the plan's targets and after StopPlanOnTheWay, which ends a plan
+	 * with a target gone: called on one, it warns, raises an ensure and compares nothing.
 	 * Simulation is passed to the action ended; null in world-free tests.
 	 * For an agent in a store, call it inside a hold, as Tick.
 	 */

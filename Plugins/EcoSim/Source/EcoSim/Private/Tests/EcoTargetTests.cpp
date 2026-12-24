@@ -2895,8 +2895,10 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		TestEqual(TEXT("While both targets exist, both steps are compared"), Rabbit.LastPlanComparison.StepsLeft.Num(), 2);
 		Targets.Remove(Plant);
 		FEcoPlanScratch Scratch;
+		const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("compared a plan whose target no longer exists")) != nullptr; });
+		AddExpectedMessagePlain(TEXT("compared a plan whose target no longer exists"), ELogVerbosity::Warning);
 		EcoPlanExecution::ChangeToCheaperPlan(Rabbit, Scratch, Rabbit.NextEvaluationTime, nullptr, Targets);
-		TestTrue(TEXT("With a later target gone, the rest has no cost"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::TargetGone);
+		TestTrue(TEXT("Called on a plan with a later target gone, which an update stops first, it compares nothing"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotStarted && Calls.Ends == 0);
 		TestTrue(TEXT("And nothing stays of the comparison before"), Rabbit.LastPlanComparison.StepsLeft.IsEmpty() && Rabbit.LastPlanComparison.CostLeft == 0.f);
 	}
 	return true;
@@ -3433,6 +3435,7 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneEndsTheWalk::RunTest(const FString& Pa
 	TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
 	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
 	TestTrue(TEXT("The debugger can say the plan was on the walk, and the second action lost its target"), Stopped.Action == 0 && Stopped.LostTargetAction == 1);
+	TestEqual(TEXT("A re-score is asked for now"), Rabbit.NextEvaluationTime, Stopped.Time);
 	TestTrue(TEXT("The plan is stopped before other ways are compared with it"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotStarted);
 
 	RunRescore(Rabbit, Targets);
