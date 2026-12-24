@@ -27,8 +27,8 @@ namespace
 	};
 
 	/**
-	 * True when every id fits in a world state, 0 to MaxFacts - 1. Anything else, such as INDEX_NONE for a fact past the
-	 * limit, is an unknown fact and can never become true.
+	 * True when every id fits in a world state, 0 to MaxFacts - 1. Any other id is an unknown fact and can never become
+	 * true; the registry gives INDEX_NONE to a fact past the limit.
 	 */
 	bool AreAllWithinFactLimit(const TConstArrayView<FEcoFactId> Facts)
 	{
