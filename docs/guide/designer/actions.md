@@ -27,7 +27,7 @@ Every action type has these:
 | Property | What it does | Default |
 |---|---|---|
 | **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's name. | None |
-| **Preconditions True** | Facts that must be true when this action starts, already or because an earlier action of the plan makes them so. Once it runs, they can change. | Empty |
+| **Preconditions True** | Facts that must be true when this action starts, already or because an earlier action of the plan makes them so. Once it runs, they can change. So a condition for a whole trip, such as being fed to go and mate, belongs on the action done at the end of it, not on the walk (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)). | Empty |
 | **Preconditions False** | Facts that must be false when this action starts, in the same way. | Empty |
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
 | **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
@@ -182,21 +182,21 @@ The parent tag itself is not a fact; use the tags under it.
 
 A creature carries out its plan one action at a time, in order. When an action succeeds, its effects apply and the next one starts at once. When the last one succeeds, the creature chooses a goal again.
 
-- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
+- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while, unless the target was to blame and there is another to try (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
 - **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
 - **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see below).
 
-The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed or was stopped.
+The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed or could no longer be done.
 
 ### When a plan can no longer be done
 
-Things change while a creature carries out its plan. An action still to come can no longer be done when:
+Things change while a creature carries out its plan. The plan can no longer be done when:
 
-- **its target no longer exists**, and the plan has not taken another (see [When a target disappears](targets.md#when-a-target-disappears));
-- **a fact it needs has changed**, and no earlier action of the plan sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate.
+- **a target no longer exists**: the one the current action works on, or one that an action still to come needs, if the plan has not taken another (see [When a target disappears](targets.md#when-a-target-disappears));
+- **a fact that an action still to come needs has changed**, and no action before it sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate. Apart from arrival facts (below), the only fact that changes on its own is a need's **Satisfied Fact**: it turns false when the need grows past its threshold.
 
-When the creature notices depends on what it is doing:
+If the target of the *current* action disappears, the food it is eating or walking to, the creature notices at once. If only an *action still to come* is affected, it depends on what the creature is doing:
 
 | The creature is | It notices |
 |---|---|
@@ -204,7 +204,9 @@ When the creature notices depends on what it is doing:
 | Walking to a target with Move To Target | At the next goal re-score, within **Evaluation Seconds**. It does not walk on for nothing. |
 | Doing anything else, such as eating or waiting | When that action ends. |
 
-The plan then ends. This is not a failure: the goal is not held back, a walk under way stops without changing any facts, and the creature chooses again at once or, after a walk, at its next update. You need to set nothing up for this.
+The plan then ends. This is not a failure: the goal is not held back, a walk under way stops without changing any facts, and the creature chooses again at once or, after a walk, at its next update.
+
+This is normal now and then. If the same fact stops the same goal again and again, the need grows back before the plan can finish: the rabbit eats, sets off, grows hungry on the way and turns back to eat, without ever mating. Nothing fails, so the log says nothing; the debug view's **Last stopped plan** line shows it. Give the creature more time: bring the need further down when it eats, raise its **Satisfied Threshold**, make it grow more slowly, or put what it walks to nearer.
 
 Some changes do not end a plan:
 

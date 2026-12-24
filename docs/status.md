@@ -17,11 +17,12 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.8.3 dropped (Enrique; decisions.md): no code for a movement lock, as nothing locks movement. New rule for reviews in CLAUDE.md: a finding gets code only if it can happen today or with a normal designer setup.
 - M2.8.4 Debug view: the Last lost target line becomes Last stopped plan, with why, also for a fact; the Plan line says when a plan was just stopped. Checked on screen on a local map (a target gone; the texts for a fact only in tests). Two mutations (154 and 155), each caught. Reviewed (high): no bug or question, three texts fixed; mutation 156 (the update compares a plan before stopping it) caught.
 - M2.8.5 Guides: when a plan can no longer be done (Actions), what happens when a target disappears (Targets), Last stopped plan (the debug view), and what it means for a C++ action. The precondition tooltips say that the facts are needed when the action starts. M2.8 has all its pieces.
+- Guide test of M2.8 (`guide-reader`): its 14 findings applied, all in the pages; none was a bug. New on the pages: what to do when a need keeps growing back before a plan can finish, where to see that a better goal took over, and that an action done at a target runs where the creature stands. The planner's three warnings stay out, as before.
 
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- The guide test of M2.8 (`guide-reader`).
+- M2.11 Graybox test or M2.12 User guide skeleton, for Enrique to choose.
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).

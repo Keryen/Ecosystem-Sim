@@ -71,7 +71,7 @@ If a designer lists the need's satisfied fact (`Fact.Fed`) in Graze's **Effects 
 
 The creature's plan is a list of actions run in order. For each one:
 
-1. **`Start`** is called once, when the action's turn comes, if everything left of the plan can still be done: its targets exist, and each action's preconditions will hold when its turn comes. Arrival facts are not checked again: the creature may have been moved off its target. Claim what the action needs here (a move, an effect), not earlier.
+1. **`Start`** is called once, when the action's turn comes, if everything left of the plan can still be done: its targets exist, and each action's preconditions will hold when its turn comes. Arrival facts are not checked again, so the creature may stand away from its target if either was moved. That is by design: it does the action where it stands. Do not fail because `Context.Locomotion->IsAt` says no, as it can be false right after a normal walk. Claim what the action needs here (a move, an effect), not earlier.
 2. **`Tick`** is called once a frame, from the next frame on, while the action returns Running.
 3. **`End`** is called once, however the action ended, with how it ended: Succeeded, Failed or Aborted. Release here anything Start or Tick claimed.
 
@@ -80,11 +80,11 @@ The creature's plan is a list of actions run in order. For each one:
 | Result | What happens next |
 |---|---|
 | `Running()` | Ticked again next frame. |
-| `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame. After the last one, the creature picks a goal again at once. |
+| `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame, if the rest of the plan can still be done; otherwise the plan ends there. So never leave anything for the next action to clean up. After the last one, the creature picks a goal again at once. |
 | `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. The failed goal is held back for a while, and the debug view shows the reason as the creature's last failure. |
 | `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last for its **Failed Target Seconds**, and the goal is held back only when no other target or way is left. For an action with no target it is the same as `Failed` (see [Working on a target](#working-on-a-target)). |
 
-A **reason** is a short name such as `TargetGone` or `NoPath`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
+A **reason** is a short name such as `NoPath` or `NeedMissing`, shown to designers in the debug view, so pick one a designer can act on. `Failed` and `TargetFailed` must always get one.
 
 An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when it is left for a cheaper plan or a later action of its plan can no longer be done (both only if its `AcceptsNewTarget` returns true), when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
@@ -101,8 +101,8 @@ struct FMyGrazeInstanceData
 {
 	GENERATED_BODY()
 
-	/** The plant being eaten; weak, since the plant can be destroyed while the action runs. */
-	TWeakObjectPtr<AActor> Plant;
+	/** The tuft of grass shown in its mouth; weak, since it can be destroyed while the action runs. */
+	TWeakObjectPtr<AActor> Tuft;
 
 	/** The eating animation, kept loaded while the action runs. */
 	UPROPERTY()
@@ -121,7 +121,7 @@ FMyGrazeInstanceData& Data = Context.GetInstanceData<FMyGrazeInstanceData>();
 - A fresh, default-constructed instance is made just before `Start` and dropped just after `End`. Nothing carries over from one run to the next.
 - `GetInstanceData<T>()` must name the type `GetInstanceDataType` returns. An action that returns nullptr has no instance data and must not ask for it.
 - **Assets** the action uses while it runs (a montage, a curve): an object pointer marked `UPROPERTY()`. EcoSim reports instance data to the garbage collector through its reflected properties, so an unmarked pointer is not seen and the object can be collected under the running action.
-- **Actors**: `TWeakObjectPtr`, and check it in every `Tick`. Keeping an actor referenced does not stop it from being destroyed. If it is gone, fail with a reason such as `TargetGone`.
+- **Actors**: `TWeakObjectPtr`, and check it in every `Tick`. Keeping an actor referenced does not stop it from being destroyed. If the action cannot go on without it, fail with a reason that names it. This is not for the action's target: find that through `Context.TargetHandle`, and don't fail when it is gone (see [Working on a target](#working-on-a-target)).
 - **Other creatures**: their `FEcoAgentHandle`, never a pointer (see [Other creatures](#other-creatures)).
 
 ## Time
@@ -253,7 +253,7 @@ FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float Del
 
 ### Walking to the target
 
-Designers have **Move To Target** for this (see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. Its code is the complete example of what follows: read `Tick` and `End` in `EcoAction_MoveToTarget.cpp`, rather than starting from Go Home, which walks to a fixed point and has no target. So that the planner knows when the creature is there, override `GetArrivalFact`:
+Designers have **Move To Target** for this (see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. Its code is the complete example of what follows: read `Start`, `Tick` and `End` in `EcoAction_MoveToTarget.cpp` (where its `Start` calls `EcoMoveEffect::Apply`, which is private to the plugin, call `EcoAbilitySystem::ApplyEffect`), rather than starting from Go Home, which walks to a fixed point and has no target. So that the planner knows when the creature is there, override `GetArrivalFact`:
 
 ```cpp
 FGameplayTag FMyAction_Sneak::GetArrivalFact() const
@@ -375,7 +375,7 @@ The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the ful
 
 The subsystem runs every action of its creatures, and has no way yet to run one from outside its update. Its store is private, and `FindAgent` only gives you a pointer outside any hold, which is the unprotected case described below. So do not call `EcoPlanExecution::Tick`, `UpdatePlan` or `Abort` on the subsystem's creatures. To stop one, use `RemoveAgent`.
 
-On an `FEcoAgentStore` you own (in a test or a tool), call them inside `HoldChanges` (or `ForEach`). Actions can add and remove creatures, and only a hold keeps the store from changing under the call. Outside a hold, an action that removes its own creature is caught (see the warning below), but an action that adds a creature can move the running creature's data under it.
+On an `FEcoAgentStore` you own (in a test or a tool), call them inside `HoldChanges` (or `ForEach`). After `UpdatePlan`, call `StopPlanOnTheWay` and then `ChangeToCheaperPlan`, in that order: without the first, a creature walks on when a later action can no longer be done. Actions can add and remove creatures, and only a hold keeps the store from changing under the call. Outside a hold, an action that removes its own creature is caught (see the warning below), but an action that adds a creature can move the running creature's data under it.
 
 ## Log messages
 
@@ -383,7 +383,7 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 
 | Message starts with | What it means | What to do |
 |---|---|---|
-| `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` or `TargetFailed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("TargetGone"))`. |
+| `EcoSim: <action> failed without a reason` (warning), with `EcoSim: an action failed without a reason` (*ensure*, from `FEcoActionResult::Failed`) | An action returned `Failed` or `TargetFailed` with no name, so the debug view cannot say why. | Pass a reason: `Failed(TEXT("NeedMissing"))`. |
 | `EcoSim: action <action> costs <n>, so the planner never uses it`, with `EcoPlanner: action <action> costs <n> (its own cost), so this search never uses it; a cost must be above 0` (*ensure*, from the planner) | The action's Cost is 0 or less. The editor doesn't allow that (its minimum is 0.01), so it comes from a C++ default or from code setting it. | Give Cost a value above 0. |
 | `EcoSim: action <action> returned an extra cost of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetExtraCost` returned a value below 0. | Return 0 or more (see [What an action costs](#what-an-action-costs)). |
 | `EcoSim: action <action> gave a target a priority of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetTargetPriority` returned a value below 0. | Return 0 or more (see [How good a target is](#how-good-a-target-is)). |
@@ -398,6 +398,7 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 | `EcoSim: the creature store's loop started inside another loop or a removal` (*ensure*) | `ForEach` was called on a store that was already looping or removing a creature. That loop was skipped, so it visited no creature. Only code that owns a store can cause this; the subsystem's own update never does. | Don't start a loop on a store from inside its own loop or removal. |
 | `EcoSim: GetStatus was given move <n>, which <creature>'s locomotion never issued` (*ensure*; also `Stop`, and `Arrive` or `Fail` from a locomotion) | An action asked about a move before ordering one (a default id, `0`), or kept an id from another locomotion. `GetStatus` then reads Failed, `UnknownMove`. From `Arrive` or `Fail`, a locomotion lost its own move's id. | Order the move before polling it, and ask the locomotion that issued the id. |
 | `EcoSim: <creature> had no Ability System Component when it began play, so <effect> is not applied` (warning) | An action applied an effect to a creature whose actor had no Ability System Component when it began play; one added later is not seen. The action goes on without it. It appears once per creature. | Add the component to the creature before it begins play, or clear the effect on the action. |
+| `EcoSim: compared a plan whose target no longer exists, for <action>` (warning, with an *ensure*) | Code that runs plans itself called `ChangeToCheaperPlan` on a plan with a target gone. Nothing was compared. | Call `StopPlanOnTheWay` first (see [Running plans from your own code](#running-plans-from-your-own-code)). |
 | `EcoSim: a plan reached action slot <n>, which is empty or missing` (*ensure*) | Should never happen: the planner never chooses an empty slot. The plan fails with the reason `MissingAction`. | Report it as a bug. |
 | `EcoSim: a creature's needs (…), need definitions (…) and satisfied facts (…) do not line up` (*ensure*) | A creature's state was built without going through the subsystem (in a test, say), so its needs and their satisfied facts don't match. | Create creatures with `AddAgent`. |
 | `EcoSim: the locomotion of <creature> answered a reach test without a reason` (warning, with an *ensure*) | A locomotion returned `Unreachable` or `CannotTell` from `CanReach` with no reason. The answer still counts, and the debug view shows `MissingReason`. | Return a reason with every answer that is not `Reachable`, such as `NoPath` (see [Writing a locomotion](#writing-a-locomotion)). |

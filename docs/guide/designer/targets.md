@@ -128,7 +128,7 @@ A target can go while a creature is on its way to it or using it: another creatu
 Once it notices:
 
 - The plan ends. An action still running is stopped and changes no facts.
-- This is not a failure: the goal is not held back, the target is not remembered as failed, and it is still favoured as the goal the creature was pursuing.
+- This is not a failure: the goal is not held back, the target is not remembered as failed, and it keeps its **Current Goal Inertia**. But it is scored with the need as it is now: a creature that has eaten part of its fill can turn to drinking instead of the next plant.
 - The creature chooses goals and targets again, so it usually sets off for the next best target.
 
 The debug view shows it under **Last stopped plan**.
