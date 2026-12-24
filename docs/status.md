@@ -31,7 +31,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 **Open questions**: a failure forgiven for another set's sake; reactions in M5; what a walk refused for a lock costs its goal (open-questions.md).
 
 **Next task**
-- M2.15: its study, audit and quiz (close-task skill).
+- M2.15: its planning-chat audit. Postponed (Enrique): its study and quiz.
 - M2.11: close it (close-task skill).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
