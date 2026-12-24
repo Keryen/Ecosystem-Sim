@@ -99,11 +99,7 @@ class ECOSIM_API IEcoLocomotion
 	GENERATED_BODY()
 
 public:
-	/**
-	 * Starts moving as Request asks, replacing any running move, and returns the new move's id.
-	 * A move that only has to wait, as for an animation that locked the agent's movement, reads Moving
-	 * with a WaitReason and starts by itself afterwards.
-	 */
+	/** Starts moving as Request asks, replacing any running move, and returns the new move's id. */
 	virtual FEcoMoveId MoveTo(const FEcoMoveRequest& Request) = 0;
 
 	/**

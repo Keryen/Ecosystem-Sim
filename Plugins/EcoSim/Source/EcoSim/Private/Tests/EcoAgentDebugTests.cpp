@@ -307,9 +307,6 @@ bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
 	TestEqual(TEXT("A move shows its id"), Walking.MoveId, First.Value);
 	TestEqual(TEXT("And that it is under way"), Walking.MoveStatus, FString(TEXT("Moving")));
 
-	Legs->WaitReason = EcoMoveWait::MovementLocked;
-	TestEqual(TEXT("One that waits says for what"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).MoveStatus, FString(TEXT("Waiting, MovementLocked")));
-
 	Legs->Fail(First, EcoMoveFailure::Stuck);
 	TestEqual(TEXT("A failed move shows its reason"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).MoveStatus, FString(TEXT("Failed, Stuck")));
 

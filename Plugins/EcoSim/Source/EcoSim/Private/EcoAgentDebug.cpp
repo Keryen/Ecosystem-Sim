@@ -306,7 +306,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		switch (Status.State)
 		{
 		case EEcoMoveState::Moving:
-			Info.MoveStatus = Status.WaitReason.IsNone() ? FString(TEXT("Moving")) : FString::Printf(TEXT("Waiting, %s"), *Status.WaitReason.ToString());
+			Info.MoveStatus = TEXT("Moving");
 			break;
 		case EEcoMoveState::Arrived:
 			Info.MoveStatus = TEXT("Arrived");

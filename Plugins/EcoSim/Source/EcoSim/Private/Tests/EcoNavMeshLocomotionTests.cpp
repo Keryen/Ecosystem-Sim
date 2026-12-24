@@ -215,6 +215,7 @@ bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Par
 	Expect(TEXT("A path that became unusable, as when a repath finds no path at all, has no path"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::InvalidPath), EEcoMoveState::Failed, EcoMoveFailure::NoPath);
 	Expect(TEXT("Another system's move on the same controller interrupts"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::NewRequest), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	Expect(TEXT("So does another system stopping the controller"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::UserAbort), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
+	Expect(TEXT("And leaving the path after someone else paused the move"), FPathFollowingResult(EPathFollowingResult::OffPath, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	return true;
 }
 

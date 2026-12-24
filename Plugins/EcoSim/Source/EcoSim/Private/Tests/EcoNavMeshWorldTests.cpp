@@ -189,7 +189,7 @@ bool FEcoNavMeshWorldTest_ARefusalOfTheAgentSaysSo::RunTest(const FString& Param
 
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 500.0));
 	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
-	TestTrue(TEXT("One whose movement is locked is not refused"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).State == EEcoMoveState::Moving);
+	TestEqual(TEXT("One whose movement is locked is refused for that"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).FailureReason, EcoNavMeshFailure::MovementLocked);
 
 	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
 	TestTrue(TEXT("Unlocked, it moves"), Legs->GetStatus(MoveToPoint(*Legs, Reachable)).State == EEcoMoveState::Moving);
@@ -210,90 +210,26 @@ bool FEcoNavMeshWorldTest_ALockPausesTheWalk::RunTest(const FString& Parameters)
 	NavWorld.TickFor(1.0);
 	TestTrue(TEXT("Locked on its way, the agent stands still"), PausedAt.X > 50.0 && FVector::Dist2D(Where(*Legs->GetOwner()), PausedAt) < StoppedDrift);
 	TestTrue(TEXT("Its move is only paused"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
-	TestEqual(TEXT("Saying why it stands still"), Legs->GetStatus(Id).WaitReason, EcoMoveWait::MovementLocked);
 
 	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(0.5);
 	TestTrue(TEXT("Unlocked, it walks on"), Where(*Legs->GetOwner()).X > PausedAt.X + 50.0);
-	TestEqual(TEXT("With nothing to wait for"), Legs->GetStatus(Id).WaitReason, FName());
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_AnOrderWaitsForTheUnlock, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.AnOrderWaitsForTheUnlock", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_AnOrderWaitsForTheUnlock::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const FEcoMoveId Paused = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
-	NavWorld.TickFor(0.3);
-	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
-	const FVector LockedAt = Where(*Legs->GetOwner());
-
-	const FVector Elsewhere(0.0, 600.0, 0.0);
-	const FEcoMoveId Id = MoveToPoint(*Legs, Elsewhere);
-	TestEqual(TEXT("A new order replaces the paused move"), Legs->GetStatus(Paused).FailureReason, EcoMoveFailure::Replaced);
-	NavWorld.TickFor(1.0);
-	const FEcoMoveStatus Waiting = Legs->GetStatus(Id);
-	TestTrue(TEXT("And waits for the unlock instead of failing"), Waiting.State == EEcoMoveState::Moving && Waiting.WaitReason == EcoMoveWait::MovementLocked);
-	TestTrue(TEXT("Where the agent stands"), FVector::Dist2D(Where(*Legs->GetOwner()), LockedAt) < StoppedDrift);
-
-	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
-	TestTrue(TEXT("Unlocked, the move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("Where the new order asked"), FVector::Dist2D(Where(*Legs->GetOwner()), Elsewhere) < 100.0);
-	TestTrue(TEXT("Still as the same move"), Legs->GetLatestMove() == Id);
 
 	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
-	TestTrue(TEXT("A move to where it stands needs no unlock"), Legs->GetStatus(MoveToPoint(*Legs, Where(*Legs->GetOwner()))).State == EEcoMoveState::Arrived);
-	const FEcoMoveId ToIsland = MoveToPoint(*Legs, EcoSimTests::FNavMeshTestWorld::IslandCentre());
+	const FEcoMoveId Second = MoveToPoint(*Legs, FVector(0.0, 900.0, 0.0));
+	TestEqual(TEXT("A new order replaces the paused move"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Replaced);
+	TestEqual(TEXT("And is refused for the lock"), Legs->GetStatus(Second).FailureReason, EcoNavMeshFailure::MovementLocked);
+
+	const FVector RefusedAt = Where(*Legs->GetOwner());
 	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
-	NavWorld.TickFor(0.2);
-	TestEqual(TEXT("A place no path reaches fails with its own reason once unlocked"), Legs->GetStatus(ToIsland).FailureReason, EcoMoveFailure::NoPath);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_AWaitingOrderCanEnd, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.AWaitingOrderCanEnd", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_AWaitingOrderCanEnd::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UWorld& World = *NavWorld.TestWorld.World;
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(World, StandingAt(0.0, 0.0));
-	UPathFollowingComponent& PathFollowingComponent = PathFollowingOf(*Legs);
-	PathFollowingComponent.LockResource(EAIRequestPriority::HardScript);
-
-	const FEcoMoveId Stopped = MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0));
-	Legs->Stop(Stopped);
-	TestEqual(TEXT("A waiting move can be stopped"), Legs->GetStatus(Stopped).FailureReason, EcoMoveFailure::Stopped);
-	PathFollowingComponent.ClearResourceLock(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(0.5);
-	TestTrue(TEXT("And does not start at the unlock"), Where(*Legs->GetOwner()).Size() < StoppedDrift);
-
-	PathFollowingComponent.LockResource(EAIRequestPriority::HardScript);
-	ACharacter* const Friend = World.SpawnActor<ACharacter>(StandingAt(800.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest ToFriend;
-	ToFriend.SetTargetActor(Friend);
-	const FEcoMoveId Following = Legs->MoveTo(ToFriend);
-	TestTrue(TEXT("A move to an actor waits too"), Legs->GetStatus(Following).State == EEcoMoveState::Moving);
-	Friend->Destroy();
-	TestEqual(TEXT("And fails when the actor leaves play"), Legs->GetStatus(Following).FailureReason, EcoMoveFailure::TargetGone);
-
-	const FEcoMoveId Orphan = MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0));
-	CastChecked<APawn>(Legs->GetOwner())->GetController()->UnPossess();
-	TestEqual(TEXT("Or when the agent loses its controller"), Legs->GetStatus(Orphan).FailureReason, EcoNavMeshFailure::NoController);
-
-	UEcoNavMeshLocomotionComponent* const Removed = SpawnWalker(World, StandingAt(0.0, 600.0));
-	PathFollowingOf(*Removed).LockResource(EAIRequestPriority::HardScript);
-	const FEcoMoveId Unfinished = MoveToPoint(*Removed, FVector(800.0, 600.0, 0.0));
-	Removed->DestroyComponent();
-	TestEqual(TEXT("Or when its locomotion is removed"), Removed->GetStatus(Unfinished).FailureReason, EcoMoveFailure::Interrupted);
+	TestTrue(TEXT("So unlocking resumes neither"), FVector::Dist2D(Where(*Legs->GetOwner()), RefusedAt) < StoppedDrift);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_UnlockedAsItIsRefusedAnOrderGoesOn, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.UnlockedAsItIsRefusedAnOrderGoesOn", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_UnlockedAsItIsRefusedItStillSaysLocked, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.UnlockedAsItIsRefusedItStillSaysLocked", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_UnlockedAsItIsRefusedAnOrderGoesOn::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_UnlockedAsItIsRefusedItStillSaysLocked::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
@@ -307,54 +243,29 @@ bool FEcoNavMeshWorldTest_UnlockedAsItIsRefusedAnOrderGoesOn::RunTest(const FStr
 	});
 
 	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0));
-	TestTrue(TEXT("Refused for a lock that is gone by the answer, the order is not failed"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
-	TestTrue(TEXT("It ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
+	TestFalse(TEXT("The lock is gone by the answer"), PathFollowingComponent.IsResourceLocked());
+	TestEqual(TEXT("The move still fails for the lock, not for want of a path"), Legs->GetStatus(Id).FailureReason, EcoNavMeshFailure::MovementLocked);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TurningTheComponentOnOrOffChangesNoMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TurningTheComponentOnOrOffChangesNoMove", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_MovedOffItsPathWhileLockedItIsInterrupted, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.MovedOffItsPathWhileLockedItIsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_TurningTheComponentOnOrOffChangesNoMove::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(800.0, 0.0));
-
-	// Auto Activate does the same as the agent enters play.
-	Legs->Activate(true);
-	NavWorld.TickFor(0.5);
-	TestTrue(TEXT("Activated with no order, the agent stays where it is"), FVector::Dist2D(Where(*Legs->GetOwner()), FVector(800.0, 0.0, 0.0)) < StoppedDrift);
-
-	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(0.0, 0.0, 0.0));
-	Legs->Deactivate();
-	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
-	TestTrue(TEXT("Deactivated while its order waits, the order still ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_MovedOffItsPathWhileLockedItStillArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.MovedOffItsPathWhileLockedItStillArrives", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_MovedOffItsPathWhileLockedItStillArrives::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_MovedOffItsPathWhileLockedItIsInterrupted::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const FVector Goal(1200.0, 0.0, 0.0);
-	const FEcoMoveId Id = MoveToPoint(*Legs, Goal);
+	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1200.0, 0.0, 0.0));
 	NavWorld.TickFor(0.3);
 
 	// Onto NavMesh its path does not cross, where the engine ends a paused move instead of resuming it.
-	// No warning either: an unexpected one fails the test.
 	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
 	Legs->GetOwner()->SetActorLocation(StandingAt(0.0, -1500.0));
 	NavWorld.TickFor(0.3);
-	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
+	TestTrue(TEXT("Moved off its path while locked, the move stays paused"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
 
-	TestTrue(TEXT("Moved off its path while locked, the move goes on"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
-	TestTrue(TEXT("It ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("At its destination"), FVector::Dist2D(Where(*Legs->GetOwner()), Goal) < 100.0);
+	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	PathFollowingOf(*Legs).ClearResourceLock(EAIRequestPriority::HardScript);
+	TestEqual(TEXT("Unlocked, it fails as interrupted"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Interrupted);
 	return true;
 }
 
@@ -894,15 +805,12 @@ bool FEcoNavMeshWorldTest_ALockChangesNothingWithinReach::RunTest(const FString&
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-
-	// The locomotion looks for a lock only on the path following of a move it has ordered.
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0));
 	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
-	TestEqual(TEXT("The locomotion sees the lock"), Legs->GetStatus(Id).WaitReason, EcoMoveWait::MovementLocked);
 
-	TestTrue(TEXT("A locked agent reaches what it reaches unlocked, as its move would wait"), Legs->CanReach(FVector(800.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
+	TestTrue(TEXT("A locked agent reaches what it reaches unlocked"), Legs->CanReach(FVector(800.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
 	TestTrue(TEXT("And no more"), Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre()).Result == EEcoReach::Unreachable);
 	TestTrue(TEXT("It finds random points too"), Legs->FindRandomReachablePoint(1000.f).Location.IsSet());
+	TestTrue(TEXT("A move to where it stands needs no unlock"), Legs->GetStatus(MoveToPoint(*Legs, FVector(30.0, 0.0, 0.0))).State == EEcoMoveState::Arrived);
 	return true;
 }
 

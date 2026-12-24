@@ -15,8 +15,3 @@ namespace EcoMoveFailure
 	const FName NoLocomotion(TEXT("NoLocomotion"));
 	const FName NoTarget(TEXT("NoTarget"));
 }
-
-namespace EcoMoveWait
-{
-	const FName MovementLocked(TEXT("MovementLocked"));
-}

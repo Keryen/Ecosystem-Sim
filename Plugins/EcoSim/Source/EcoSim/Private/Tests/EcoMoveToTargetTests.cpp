@@ -212,11 +212,14 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	const FEcoActionResult Interrupted = GoToFood.Start(Context);
 	TestTrue(TEXT("A move something else ended fails the action without blaming the target"), Interrupted.Status == EEcoActionStatus::Failed && !Interrupted.bTargetFailed);
 
-	Data.InitializeAs(GoToFood.GetInstanceDataType());
-	Legs->Refusal = EcoNavMeshFailure::OffNavMesh;
-	const FEcoActionResult OfTheAgent = GoToFood.Start(Context);
-	TestTrue(TEXT("So does a move refused because of the agent"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed);
-	TestEqual(TEXT("With its reason too"), OfTheAgent.Reason, EcoNavMeshFailure::OffNavMesh);
+	for (const FName Reason : { EcoNavMeshFailure::OffNavMesh, EcoNavMeshFailure::MovementLocked })
+	{
+		Data.InitializeAs(GoToFood.GetInstanceDataType());
+		Legs->Refusal = Reason;
+		const FEcoActionResult OfTheAgent = GoToFood.Start(Context);
+		TestTrue(TEXT("So does a move refused because of the agent"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed && OfTheAgent.Reason == Reason);
+	}
+
 	return true;
 }
 
@@ -638,9 +641,9 @@ bool FEcoMoveToTargetTest_StaysUntilItsTargetIsGoneOnTheNavMesh::RunTest(const F
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ALockedAgentWaitsOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ALockedAgentWaitsOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ALockedAgentIsRefusedItsWalkOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoMoveToTargetTest_ALockedAgentWaitsOnTheNavMesh::RunTest(const FString& Parameters)
+bool FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UWorld& World = *NavWorld.TestWorld.World;
@@ -667,19 +670,20 @@ bool FEcoMoveToTargetTest_ALockedAgentWaitsOnTheNavMesh::RunTest(const FString& 
 	};
 
 	NavWorld.TickFor(3.0);
-	const FEcoMoveStatus Waiting = Legs->GetStatus(Legs->GetLatestMove());
-	TestTrue(TEXT("While its movement is locked, the agent's walk waits"), Waiting.State == EEcoMoveState::Moving && Waiting.WaitReason == EcoMoveWait::MovementLocked);
+	TestEqual(TEXT("While its movement is locked, the agent's walk fails for that"), Legs->GetStatus(Legs->GetLatestMove()).FailureReason, EcoNavMeshFailure::MovementLocked);
+	TestTrue(TEXT("Its target is not blamed"), Simulation->FindAgent(Rabbit)->FailedTargets.IsEmpty());
 
 	PathFollowingComponent->ClearResourceLock(EAIRequestPriority::HardScript);
-	NavWorld.TickFor(0.2);
-	TestTrue(TEXT("Once unlocked it sets off"), Legs->GetOwner()->GetActorLocation().X > 20.0);
+	NavWorld.TickFor(1.0);
+	TestTrue(TEXT("Once unlocked, with nothing else to do, its walk is soon accepted"), Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Failed);
 	TestTrue(TEXT("It arrives"), NavWorld.TickUntil(IsAtFood, 10.0));
+	const FEcoMoveId Walk = Legs->GetLatestMove();
 
 	// As an animation played at the target does.
 	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(3.0);
 	TestTrue(TEXT("Locked there, it is still at its target"), IsAtFood());
-	TestEqual(TEXT("And has walked once"), Legs->GetLatestMove().Value, 1u);
+	TestTrue(TEXT("And orders no other walk"), Legs->GetLatestMove() == Walk);
 	return true;
 }
 

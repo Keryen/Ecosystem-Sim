@@ -31,7 +31,7 @@ Settled by Enrique on 2026-12-10: Claude's leans on all eleven points, after he 
    | Blocked (the engine's block detection) | Failed, `Stuck` |
    | Invalid | Failed, `NoPath` |
    | Aborted with InvalidPath (the path became unusable, as when a repath finds no path at all) | Failed, `NoPath` |
-   | Any other Aborted, and OffPath (since M2.5.5.4 an OffPath move is ordered again: m2-blocked-targets.md, point 6) | Failed, `Interrupted` (new standard reason), with a warning |
+   | Any other Aborted, and OffPath | Failed, `Interrupted` (new standard reason), with a warning |
 
    Every other Aborted on the current move comes from outside the adapter, since it records its own Stop and new orders first: `AAIController::Reset`, `OnUnableToMove`, or another system's `MoveTo` or `StopMovement` on the same controller. OffPath only follows a pause by a resource lock, also someone else. The adapter assumes it alone moves its controller, hence the warning. Skipped is deprecated and never reported. In 2c the table is `EcoNavMesh::ToMoveStatus` in a private header, tested without a world; since Wander 3a it is `UEcoNavMeshLocomotionComponent::ToMoveStatus`. Review of 2c: unpossessing (controller destroyed, `UnPossess`, another `Possess`, every pawn death or stream-out) clears path following with `Cleanup()`, which reports no result, so the move would read Moving forever; while a move runs, the adapter listens to the pawn's `ReceiveControllerChangedDelegate` and fails it with `NoController`, without a warning since every dying pawn is unpossessed first.
 

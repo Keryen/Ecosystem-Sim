@@ -188,7 +188,7 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	uint32 MoveId = 0;
 
 	/**
-	 * How that move stands, in words: Moving, Waiting with what it waits for, Arrived, or Failed with its reason;
+	 * How that move stands, in words: Moving, Arrived, or Failed with its reason;
 	 * "none yet" or "no locomotion" without one.
 	 */
 	FString MoveStatus;

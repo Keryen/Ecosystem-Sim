@@ -23,7 +23,7 @@ struct FEcoMoveId
 /** Where a move order stands. */
 enum class EEcoMoveState : uint8
 {
-	/** Still on its way, or waiting to go on; the status says for what. */
+	/** Still on its way. */
 	Moving,
 
 	/** Reached its destination. */
@@ -33,7 +33,7 @@ enum class EEcoMoveState : uint8
 	Failed
 };
 
-/** A move order's state, why it failed when it did, and what it waits for while it stands still. */
+/** A move order's state, and why it failed when it did. */
 struct FEcoMoveStatus
 {
 	/** Where the move stands. */
@@ -41,17 +41,7 @@ struct FEcoMoveStatus
 
 	/** Why the move failed, as the debugger shows it; None unless State is Failed. */
 	FName FailureReason;
-
-	/** What a move under way waits for, as the debugger shows it; None while the agent walks, and once it ended. */
-	FName WaitReason;
 };
-
-/** Standard reasons a move under way stands still; a locomotion may add its own. It goes on by itself afterwards. */
-namespace EcoMoveWait
-{
-	/** Something locked the agent's movement, as an animation can, and has not unlocked it yet. */
-	ECOSIM_API extern const FName MovementLocked;
-}
 
 /**
  * Standard reasons a move fails, a point query finds no point,
