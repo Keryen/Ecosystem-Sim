@@ -157,7 +157,10 @@ bool FEcoActionTest_PriorityCurveMapsItsRanges::RunTest(const FString& Parameter
 	Curve.CurveType = EAlphaBlendOption::CircularIn;
 	TestTrue(TEXT("And stays at them outside the input range"), Curve.Evaluate(-5000.f) == 6.f && Curve.Evaluate(5000.f) == 2.f);
 
-	Curve.InputRange = FFloatInterval(200.f, 200.f);
+	// Volatile, so the compiler does not work the range out in advance
+	// and report the division by 0 that Evaluate avoids.
+	const volatile float Step = 200.f;
+	Curve.InputRange = FFloatInterval(Step, Step);
 	TestTrue(TEXT("An input range of one value steps there"), Curve.Evaluate(199.f) == 6.f && Curve.Evaluate(200.f) == 2.f);
 	return true;
 }
