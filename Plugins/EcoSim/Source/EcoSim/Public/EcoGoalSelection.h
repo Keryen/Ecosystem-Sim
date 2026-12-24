@@ -4,6 +4,7 @@
 
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
+#include "EcoPlanCheck.h"
 #include "EcoPlanTypes.h"
 #include "Math/NumericLimits.h"
 #include "Misc/Optional.h"
@@ -73,14 +74,23 @@ struct ECOSIM_API FEcoPlanFailure
 	FEcoTargetHandle BlamedTargetHandle;
 };
 
-/** The last time an agent's plan ended because its action's target no longer existed, kept for the debugger. */
-struct ECOSIM_API FEcoLostTarget
+/**
+ * The last time an agent's plan ended because one of its steps could no longer be done, kept for the debugger.
+ * Either LostTargetAction or UnmetFact says why.
+ */
+struct ECOSIM_API FEcoStoppedPlan
 {
-	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a target is lost. */
+	/** The goal the plan served, as an index into the species' goals; INDEX_NONE until a plan is stopped. */
 	int32 Goal = INDEX_NONE;
 
-	/** The action working on it, as an index into the species' actions; INDEX_NONE until a target is lost. */
+	/** The action the plan was on, running or about to start, as an index into the species' actions. */
 	FEcoActionIndex Action = INDEX_NONE;
+
+	/** The action, that one or a later one, whose target no longer exists; INDEX_NONE if no target is the reason. */
+	FEcoActionIndex LostTargetAction = INDEX_NONE;
+
+	/** The fact that is not as an action still to start needs it, and which action; unset if no fact is the reason. */
+	TOptional<FEcoUnmetFact> UnmetFact;
 
 	/** Simulation time when the plan ended. */
 	double Time = 0.0;
@@ -144,10 +154,10 @@ struct ECOSIM_API FEcoGoalMemory
 	FEcoPlanFailure LastPlanFailure;
 
 	/**
-	 * The agent's last lost target. Apart from LastPlanFailure, as it is no failure:
+	 * The agent's last plan that could no longer be done. Apart from LastPlanFailure, as it is no failure:
 	 * the goal is not discouraged, and the last failure may still explain one that is.
 	 */
-	FEcoLostTarget LastLostTarget;
+	FEcoStoppedPlan LastStoppedPlan;
 
 private:
 	/** Marks a goal that never failed: so far in the past that the discouragement formula already gives 1. */

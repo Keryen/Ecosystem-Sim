@@ -378,12 +378,12 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.SecondsSinceFailure = FMath::Max(Now - Failure.Time, 0.0);
 	}
 
-	const FEcoLostTarget& Lost = State.GoalMemory.LastLostTarget;
-	if (Lost.Goal != INDEX_NONE)
+	const FEcoStoppedPlan& Stopped = State.GoalMemory.LastStoppedPlan;
+	if (Stopped.LostTargetAction != INDEX_NONE)
 	{
-		Info.LostTargetGoal = GetGoalName(State, Lost.Goal);
-		Info.LostTargetAction = GetActionName(State, Lost.Action);
-		Info.SecondsSinceLostTarget = FMath::Max(Now - Lost.Time, 0.0);
+		Info.LostTargetGoal = GetGoalName(State, Stopped.Goal);
+		Info.LostTargetAction = GetActionName(State, Stopped.LostTargetAction);
+		Info.SecondsSinceLostTarget = FMath::Max(Now - Stopped.Time, 0.0);
 	}
 
 	const FEcoPlanComparison& Changed = State.LastCheaperPlan;

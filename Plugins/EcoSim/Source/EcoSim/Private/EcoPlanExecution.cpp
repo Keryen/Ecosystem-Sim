@@ -67,12 +67,9 @@ namespace
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
 	}
 
-	/**
-	 * The target the plan holds for the set of the running action's kinds; a default handle for an action with no set.
-	 */
-	FEcoTargetHandle FindRunningActionTarget(const FEcoAgentState& State)
+	/** The target the plan holds for the set of Action's kinds; a default handle for an action with no set. */
+	FEcoTargetHandle FindHeldTarget(const FEcoAgentState& State, const FEcoActionIndex Action)
 	{
-		const FEcoActionIndex Action = State.RunningPlan.Cursor.GetCurrentAction();
 		const TArray<int32>& ActionSets = State.Planning.ActionTargetKinds;
 		const int32 Set = ActionSets.IsValidIndex(Action) ? ActionSets[Action] : INDEX_NONE;
 		const TArray<FEcoTargetHandle>& TargetHandles = State.RunningPlan.TargetHandles;
@@ -247,7 +244,7 @@ namespace
 	bool EndAction(FEcoAgentState& State, const FEcoAction& Action, const EEcoActionEnd How, const double Now, UEcoSimSubsystem* const Simulation)
 	{
 		FEcoRunningPlan& Plan = State.RunningPlan;
-		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindRunningActionTarget(State) };
+		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), FindHeldTarget(State, Plan.Cursor.GetCurrentAction()) };
 		Plan.bInActionCall = true;
 		Action.End(Context, How);
 		Plan.bInActionCall = false;
@@ -276,25 +273,62 @@ namespace
 		return EndAction(State, Action, EEcoActionEnd::Aborted, Now, Simulation);
 	}
 
-	/**
-	 * Ends the agent's plan because its current action's target no longer exists: ends the action as aborted if it
-	 * had started, and asks for a re-score now. Not a failure: nothing is discouraged, and the agent keeps its goal.
-	 */
-	void EndPlanForLostTarget(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
+	/** The running plan's actions that have not finished, in order, the current one first. */
+	TConstArrayView<FEcoActionIndex> GetStepsLeft(const FEcoRunningPlan& Plan)
 	{
-		const FEcoLostTarget Lost{ .Goal = State.RunningPlan.Goal, .Action = State.RunningPlan.Cursor.GetCurrentAction(), .Time = Now };
+		return Plan.Cursor.GetActions().RightChop(Plan.Cursor.GetStep());
+	}
 
+	/**
+	 * Why Steps can no longer all be done; unset if they can.
+	 * They are the running plan's current action and any that follow it. Each needs the target the plan holds for it
+	 * to exist, and its preconditions to hold when its turn comes.
+	 * An action already started is not asked for its preconditions again. Arrival facts are asked of none:
+	 * they are about the targets last chosen, not the ones held, and a walk can end slightly short of its target.
+	 * With no Targets, no target is looked up.
+	 */
+	TOptional<FEcoStoppedPlan> FindWhatStops(const FEcoAgentState& State, const TConstArrayView<FEcoActionIndex> Steps, const FEcoTargetList* const Targets, const double Now)
+	{
+		const FEcoRunningPlan& Plan = State.RunningPlan;
+		FEcoStoppedPlan Stopped{ .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Time = Now };
+		for (const FEcoActionIndex Action : Steps)
+		{
+			const FEcoTargetHandle HeldHandle = FindHeldTarget(State, Action);
+			if (Targets && HeldHandle.IsSet() && !Targets->Find(HeldHandle))
+			{
+				Stopped.LostTargetAction = Action;
+				return Stopped;
+			}
+		}
+
+		FEcoWorldState ArrivalFacts;
+		for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+		{
+			ArrivalFacts.Set(Arrival.Fact, true);
+		}
+
+		const EEcoFirstStep FirstStep = Plan.bActionStarted ? EEcoFirstStep::Started : EEcoFirstStep::NotStarted;
+		Stopped.UnmetFact = EcoPlanner::FindUnmetFact(State.Planning.Facts, State.Planning.Actions, Steps, FirstStep, ArrivalFacts);
+		return Stopped.UnmetFact.IsSet() ? Stopped : TOptional<FEcoStoppedPlan>();
+	}
+
+	/**
+	 * Ends the agent's plan because of Stopped: ends its action as aborted if it had started, and asks for a re-score
+	 * now. Not a failure: nothing is discouraged, and the agent keeps its goal.
+	 */
+	void StopPlan(FEcoAgentState& State, const FEcoStoppedPlan& Stopped, const double Now, UEcoSimSubsystem* const Simulation)
+	{
 		// An action that aborts its agent while ending has already dropped the plan and the goal.
 		if (AbortRunningAction(State, Now, Simulation))
 		{
 			return;
 		}
 
-		State.GoalMemory.LastLostTarget = Lost;
+		State.GoalMemory.LastStoppedPlan = Stopped;
 		DropPlan(State);
 
-		// Kept through the re-score, so the goal competes with its inertia for another target.
-		State.GoalMemory.CurrentGoal = Lost.Goal;
+		// Kept through the re-score, so the goal competes with its inertia for another plan.
+		State.GoalMemory.CurrentGoal = Stopped.Goal;
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 }
@@ -318,13 +352,16 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
-		const FEcoTargetHandle TargetHandle = FindRunningActionTarget(State);
-		if (Targets && TargetHandle.IsSet() && !Targets->Find(TargetHandle))
+		// Before an action starts, everything left is checked, so none starts that leads nowhere.
+		// Once it runs, it only needs its own target and finishes whatever else changes.
+		const TConstArrayView<FEcoActionIndex> StepsLeft = GetStepsLeft(Plan);
+		if (const TOptional<FEcoStoppedPlan> Stopped = FindWhatStops(State, Plan.bActionStarted ? StepsLeft.Left(1) : StepsLeft, Targets, Now))
 		{
-			EndPlanForLostTarget(State, Now, Simulation);
+			StopPlan(State, *Stopped, Now, Simulation);
 			return;
 		}
 
+		const FEcoTargetHandle TargetHandle = FindHeldTarget(State, Index);
 		FEcoActionContext Context{ State, Plan.InstanceData, Simulation, Now, State.Locomotion.Get(), TargetHandle };
 		FEcoActionResult Result;
 		Plan.bInActionCall = true;
@@ -540,6 +577,21 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	DropPlan(State);
 }
 
+void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
+{
+	// A plan just made was made from the facts and targets of now, so nothing can stop it yet.
+	const FEcoRunningPlan& Plan = State.RunningPlan;
+	if (!Plan.bActionStarted || !State.Definitions.Actions[Plan.Cursor.GetCurrentAction()].Get().AcceptsNewTarget())
+	{
+		return;
+	}
+
+	if (const TOptional<FEcoStoppedPlan> Stopped = FindWhatStops(State, GetStepsLeft(Plan), &Targets, Now))
+	{
+		StopPlan(State, *Stopped, Now, Simulation);
+	}
+}
+
 void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
@@ -567,7 +619,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	FEcoWorldState Facts = State.Planning.Facts;
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
 	const FEcoPlanAction& RunningAction = State.Planning.Actions[Plan.Cursor.GetCurrentAction()];
-	const TConstArrayView<FEcoActionIndex> StepsLeft = Plan.Cursor.GetActions().RightChop(Plan.Cursor.GetStep());
+	const TConstArrayView<FEcoActionIndex> StepsLeft = GetStepsLeft(Plan);
 	for (const FEcoActionIndex Action : StepsLeft)
 	{
 		const int32 Set = State.Planning.ActionTargetKinds[Action];
@@ -576,7 +628,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 			continue;
 		}
 
-		// The rest of a plan with a target gone has no cost to compare; it ends when that target's turn comes.
+		// The rest of a plan with a target gone has no cost to compare; StopPlanOnTheWay ends such a plan first.
 		const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
 		const TOptional<double> Distance = Targets.Measure(HeldHandle, *State.Location);
 		if (!Distance.IsSet())

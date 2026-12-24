@@ -224,7 +224,10 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		{
 			SwitchTargets(State, *Targets, Now, Simulation);
 
-			// Last, so the plan is compared with the targets it keeps.
+			// With the targets it keeps, so a target another one replaced does not end the plan.
+			EcoPlanExecution::StopPlanOnTheWay(State, Now, Simulation, *Targets);
+
+			// Last, so only a plan that can still be done is compared, with the targets it keeps.
 			EcoPlanExecution::ChangeToCheaperPlan(State, Scratch, Now, Simulation, *Targets);
 		}
 	}

@@ -349,10 +349,13 @@ bool FEcoAgentDebugTest_DescribesLastLostTarget::RunTest(const FString& Paramete
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
 	const FEcoAgentDebugInfo NeverLost = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	Rabbit.GoalMemory.LastPlanFailure = { .Goal = 1, .Action = 0, .Reason = TEXT("NoPath"), .Time = 1.0 };
-	Rabbit.GoalMemory.LastLostTarget = { .Goal = 0, .Action = 1, .Time = 2.0 };
+	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .LostTargetAction = 1, .Time = 2.0 };
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
+	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .UnmetFact = FEcoUnmetFact{ .Action = 1, .Fact = 0 }, .Time = 2.0 };
+	const FEcoAgentDebugInfo StoppedByAFact = EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList());
 
+	TestTrue(TEXT("A plan stopped by a fact lost no target"), StoppedByAFact.LostTargetGoal.IsEmpty());
 	TestTrue(TEXT("A creature that never lost a target shows none"), NeverLost.LostTargetGoal.IsEmpty());
 	TestEqual(TEXT("The lost target names the goal of its plan"), Info.LostTargetGoal, FString(TEXT("Goal.Test.AgentDebug.Drink")));
 	TestEqual(TEXT("The action that worked on it"), Info.LostTargetAction, FString(TEXT("Drink")));

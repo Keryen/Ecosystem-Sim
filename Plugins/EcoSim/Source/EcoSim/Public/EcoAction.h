@@ -36,7 +36,7 @@ enum class EEcoActionEnd : uint8
 
 	/**
 	 * It was stopped before finishing: the agent changed goal or plan, or was removed,
-	 * or its target no longer exists.
+	 * or its plan could no longer be done, as when its target no longer exists.
 	 */
 	Aborted,
 };

@@ -140,9 +140,11 @@ namespace EcoPlanExecution
 	 * Runs the agent's plan for one frame: starts the current action, or ticks it if it already started. An action
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
 	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now.
-	 * Before each Start and Tick, the target the plan holds for the action is looked up in Targets. If it no longer
-	 * exists, the plan ends there: the action ends as aborted if it had started, and nothing is discouraged. The
-	 * agent keeps its current goal for that re-score. A target only later actions use is checked when they run.
+	 * Before an action starts, the plan is stopped if any action left can no longer be done: the target the plan holds
+	 * for it no longer exists, or a fact it needs, arrival facts aside, is not as the actions before it leave it.
+	 * Before each Tick, only the running action's own target is looked up. A stopped plan is no failure:
+	 * its action ends as aborted if it had started, nothing is discouraged, and the agent keeps its current goal
+	 * for that re-score. Why it stopped is kept in FEcoGoalMemory::LastStoppedPlan.
 	 * Simulation is the subsystem running the agent, passed to its actions; null in world-free tests.
 	 * Targets is the world's target list; null only in tests with no list, where no target is looked up.
 	 * For an agent in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges,
@@ -183,6 +185,17 @@ namespace EcoPlanExecution
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation);
 
 	/**
+	 * At a re-score that kept the running plan, stops it if an action left can no longer be done, as Tick does before
+	 * an action starts, so the agent does not walk on for nothing.
+	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget):
+	 * any other finishes first. The agent then has no plan until its next update, which re-scores.
+	 * Call it after any change of the plan's targets, so a target another one replaced stops nothing.
+	 * Simulation is passed to the action ended; null in world-free tests.
+	 * For an agent in a store, call it inside a hold, as Tick.
+	 */
+	ECOSIM_API void StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
+
+	/**
 	 * At a re-score that kept the running plan, replaces it with another plan for the same goal that is clearly
 	 * cheaper: by more than the goal's Cheaper Plan Margin, against what the rest of the running plan costs now.
 	 * A rest that uses a target that failed recently is left for any plan that uses none, whatever they cost.
@@ -193,7 +206,7 @@ namespace EcoPlanExecution
 	 * except that the running action has not arrived until it finishes.
 	 * The running action ends as aborted; no goal is discouraged, and the goal and its held urgency stay.
 	 * How the comparison ended is kept in State.LastPlanComparison, and a change in State.LastCheaperPlan too.
-	 * Call it after UpdatePlan and after any change of the plan's targets.
+	 * Call it after UpdatePlan, after any change of the plan's targets and after StopPlanOnTheWay.
 	 * Simulation is passed to the action ended; null in world-free tests.
 	 * For an agent in a store, call it inside a hold, as Tick.
 	 */
