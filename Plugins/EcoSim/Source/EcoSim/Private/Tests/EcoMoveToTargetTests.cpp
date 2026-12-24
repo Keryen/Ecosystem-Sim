@@ -212,11 +212,11 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	const FEcoActionResult Interrupted = GoToFood.Start(Context);
 	TestTrue(TEXT("A move something else ended fails the action without blaming the target"), Interrupted.Status == EEcoActionStatus::Failed && !Interrupted.bTargetFailed);
 
-
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	Legs->Refusal = EcoNavMeshFailure::OffNavMesh;
 	const FEcoActionResult OfTheAgent = GoToFood.Start(Context);
 	TestTrue(TEXT("So does a move refused because of the agent"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed);
+	TestEqual(TEXT("With its reason too"), OfTheAgent.Reason, EcoNavMeshFailure::OffNavMesh);
 	return true;
 }
 

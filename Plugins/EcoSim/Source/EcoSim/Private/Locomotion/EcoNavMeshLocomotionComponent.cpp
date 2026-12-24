@@ -9,6 +9,7 @@
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationData.h"
 #include "NavigationSystem.h"
+#include "TimerManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(EcoNavMeshLocomotionComponent)
 
@@ -24,9 +25,7 @@ namespace EcoNavMeshFailure
 
 UEcoNavMeshLocomotionComponent::UEcoNavMeshLocomotionComponent()
 {
-	// Only while an order waits for an unlock, which the engine reports to nobody.
-	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = false;
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
 FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request)
@@ -39,7 +38,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 
 void UEcoNavMeshLocomotionComponent::StartMove(const FEcoMoveId Id, const FEcoMoveRequest Request)
 {
-	SetComponentTickEnabled(false);
+	CancelWaitingMove();
 	UnbindMoveEvents();
 	APawn* const Pawn = Cast<APawn>(GetOwner());
 	AAIController* const Controller = Pawn ? Cast<AAIController>(Pawn->GetController()) : nullptr;
@@ -80,6 +79,9 @@ void UEcoNavMeshLocomotionComponent::StartMove(const FEcoMoveId Id, const FEcoMo
 
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
+
+	// Read before the order: the engine reports a refused move as finished, and what listens can unlock it there.
+	const bool bWasLocked = IsMovementLocked();
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
 	switch (Result.Code)
 	{
@@ -105,10 +107,10 @@ void UEcoNavMeshLocomotionComponent::StartMove(const FEcoMoveId Id, const FEcoMo
 	{
 		// Locked path following refuses every move that needs a path. The engine only pauses a move under way,
 		// so a new one waits too.
-		if (IsMovementLocked())
+		if (bWasLocked)
 		{
 			CurrentMoveId = Id;
-			SetComponentTickEnabled(true);
+			StartMoveNextTick();
 			break;
 		}
 
@@ -333,8 +335,8 @@ FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowing
 		break;
 	}
 
-	// Any other abort, and OffPath, come from something else using the controller: this locomotion ends its own
-	// moves in the tracker before it stops or replaces them.
+	// Any other abort comes from something else using the controller: this locomotion ends its own moves
+	// in the tracker before it stops or replaces them.
 	return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::Interrupted };
 }
 
@@ -358,13 +360,27 @@ void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 	Super::EndPlay(EndPlayReason);
 }
 
-void UEcoNavMeshLocomotionComponent::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* const ThisTickFunction)
+void UEcoNavMeshLocomotionComponent::StartMoveNextTick()
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	WaitTimer = GetWorld()->GetTimerManager().SetTimerForNextTick(this, &UEcoNavMeshLocomotionComponent::StartWaitingMove);
+}
 
-	if (!IsMovementLocked())
+void UEcoNavMeshLocomotionComponent::StartWaitingMove()
+{
+	if (IsMovementLocked())
 	{
-		StartMove(CurrentMoveId, CurrentRequest);
+		StartMoveNextTick();
+		return;
+	}
+
+	StartMove(CurrentMoveId, CurrentRequest);
+}
+
+void UEcoNavMeshLocomotionComponent::CancelWaitingMove()
+{
+	if (WaitTimer.IsValid())
+	{
+		GetWorld()->GetTimerManager().ClearTimer(WaitTimer);
 	}
 }
 
@@ -383,7 +399,7 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	// at the next tick, as this move is still ending.
 	if (Result.Code == EPathFollowingResult::OffPath)
 	{
-		SetComponentTickEnabled(true);
+		StartMoveNextTick();
 		return;
 	}
 
@@ -467,7 +483,7 @@ void UEcoNavMeshLocomotionComponent::UnbindMoveEvents()
 
 void UEcoNavMeshLocomotionComponent::StopControllerMove()
 {
-	SetComponentTickEnabled(false);
+	CancelWaitingMove();
 	UnbindMoveEvents();
 	AAIController* const Controller = MovingController.Get();
 	const FAIRequestID RequestId = CurrentRequestId;

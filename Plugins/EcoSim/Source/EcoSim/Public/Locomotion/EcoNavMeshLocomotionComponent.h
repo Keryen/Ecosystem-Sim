@@ -120,15 +120,21 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Runs only while an order waits: starts it once nothing locks the agent's path following. */
-	virtual void TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-
 private:
 	/**
 	 * Orders the move Id from the AI controller, or leaves it waiting for an unlock.
 	 * Request is a copy, as the engine can call back into MoveTo meanwhile.
 	 */
 	void StartMove(const FEcoMoveId Id, const FEcoMoveRequest Request);
+
+	/** Leaves the current move waiting until the next tick, which looks for the unlock the engine reports to nobody. */
+	void StartMoveNextTick();
+
+	/** Starts the waiting move, or leaves it waiting while something still locks the agent's path following. */
+	void StartWaitingMove();
+
+	/** Drops the start of a waiting move, if there is one. */
+	void CancelWaitingMove();
 
 	/** Whether something locked the path following of the current move, so the agent stands still until unlocked. */
 	bool IsMovementLocked() const;
@@ -183,6 +189,9 @@ private:
 
 	/** What the latest move was asked to do, to start it, or start it again, after an unlock. */
 	FEcoMoveRequest CurrentRequest;
+
+	/** The next look for the unlock, while a move waits. */
+	FTimerHandle WaitTimer;
 
 	/** The engine's id for the move in progress; invalid when there is none. */
 	FAIRequestID CurrentRequestId;

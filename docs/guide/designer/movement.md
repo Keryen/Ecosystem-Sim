@@ -36,7 +36,7 @@ An action can send the creature to an actor, such as a carrot or another rabbit,
 
 ## Telling the animation how it moves
 
-**Wander** and **Move To Target** have a **Move Effect**: a Gameplay Effect the creature has while it walks. EcoSim applies it when the creature sets off and removes it when the creature stops, whether it arrived, got stuck or was interrupted. The tags the effect grants are yours, and anything that reads the creature's tags can use them: its animation, its sounds, other abilities. Leave it empty if nothing needs to know.
+**Wander** and **Move To Target** have a **Move Effect**: a Gameplay Effect the creature has while it walks. EcoSim applies it when the walk starts and removes it when the walk ends, whether the creature arrived, got stuck or was interrupted. A walk that [waits](#when-a-move-waits) has not ended, so the creature keeps the effect while it stands still. The tags the effect grants are yours, and anything that reads the creature's tags can use them: its animation, its sounds, other abilities. Leave it empty if nothing needs to know.
 
 1. **The component.** Add an **Ability System Component** to the creature's Blueprint. EcoSim looks for it once, when the creature begins play, so don't add or remove it later. Without one the effect is not applied, and the log warns.
 2. **The effect.** Create a Blueprint with **Gameplay Effect** as its parent class. Set its **Duration Policy** to **Infinite**: EcoSim removes it, an effect with a duration can end before the walk does, and an **Instant** one grants no tags; the log warns about both. If something else applies the same effect to your creatures, give it no stack limit: once at the limit, a walk adds no stack but still removes one when it ends. Under **Components**, add **Grant Tags to Target Actor**, and put your tag, such as `Movement.Walk`, in **Add to Inherited**.
@@ -70,7 +70,12 @@ Every failed move, and every failed search for a point (as Wander makes), has on
 
 ## When a move waits
 
-The Blueprint node **Lock AIResources with Animation** locks a creature's movement, so an animation can hold it in place. That fails nothing: a walk under way pauses, a new one waits, and both go on once the movement is unlocked, also if the creature was moved meanwhile, as by a hit reaction. The debug view's Move line then says **Waiting, MovementLocked**.
+The Blueprint node **Lock AIResources with Animation** locks a creature's movement, so an animation can hold it in place. The lock itself fails nothing: a walk under way pauses, a new one waits, and both go on once the movement is unlocked. The debug view's Move line then says **Waiting, MovementLocked**.
+
+If the creature was moved during the lock, as by a hit reaction, it finds a new way from where it is. Two cases can still fail the walk:
+
+- **It was moved to where no way starts or leads**: the walk fails with **OffNavMesh** or **NoPath** once unlocked.
+- **It was pushed back along the way it came, past a corner**: the engine takes it for still on its path and sends it straight on, so it can walk into the corner and end **Stuck**.
 
 A creature that waits forever is missing an unlock: each lock needs its **Unlock AIResources with Animation**, also when the animation is interrupted.
 
