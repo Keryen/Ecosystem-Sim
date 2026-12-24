@@ -94,7 +94,7 @@ Label names each use (Drink, Eat, Rest). The debug view needs nothing new: it sh
 - Option 3: Functional Testing on a map. Setup in content, as Skarupke prefers, so designers can see and change it. Worth another look when species are assets (M4).
 
 **Question 5. What makes the 30-minute run pass?**
-- Option 1 (Claude's lean): no need ever reaches 1; no plan fails; and each of Drink, Eat and Rest finishes at least once in every 10 minutes. The last one catches a rabbit that lives but is stuck in a loop. Run with one fixed random seed, so that a failure can be repeated.
+- Option 1 (Claude's lean): no need ever reaches 1; no plan fails or is stopped on the way; each of Drink, Eat and Rest finishes at least once in every 10 minutes; and the rabbit never stays 15 seconds in one place. The last two catch a rabbit that lives but is stuck: in a loop, or standing still. Run with one fixed random seed, so that a failure can be repeated. (The stopped plan and the 15 seconds were added on 2026-12-24, after the review of M2.11.3: decisions.md.)
 - Option 2: the same with several seeds. It finds more, and costs about 15 s for each. Easy to add if the first run finds problems.
 
 **Question 6. When do the slow tests run?**

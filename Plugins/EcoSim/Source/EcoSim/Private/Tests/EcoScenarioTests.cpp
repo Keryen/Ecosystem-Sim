@@ -150,6 +150,7 @@ namespace
 			NavWorld.TickUntil([this, &Records]
 			{
 				WriteDiary();
+				WatchPlace();
 				for (int32 Index = 0; Index < Records.Num(); ++Index)
 				{
 					FNeedRecord& Record = Records[Index];
@@ -176,6 +177,18 @@ namespace
 		void TestNoPlanFailed(FAutomationTestBase& Test) const
 		{
 			Test.TestEqual(TEXT("The reason of its last failed plan, with none expected"), GetState().GoalMemory.LastPlanFailure.Reason, FName());
+		}
+
+		/** Checks that none of the rabbit's plans was stopped on the way since the world began, which is not a failure. */
+		void TestNoPlanStopped(FAutomationTestBase& Test) const
+		{
+			Test.TestEqual(TEXT("The goal of its last stopped plan, with none expected"), GetState().GoalMemory.LastStoppedPlan.Goal, static_cast<int32>(INDEX_NONE));
+		}
+
+		/** The longest time the rabbit stayed in one place, in seconds, in the runs that watch its needs. */
+		double GetLongestStay() const
+		{
+			return LongestStay;
 		}
 
 		/** The need's value now. */
@@ -271,6 +284,20 @@ namespace
 			LastAction = Action;
 		}
 
+		/** Starts a new stay when the rabbit has left its place, and keeps the longest one. */
+		void WatchPlace()
+		{
+			const FVector Location = AgentComponent->GetOwner()->GetActorLocation();
+			const double Now = Simulation->GetTimeSeconds();
+			if (FVector::Dist2D(Location, Place) > PlaceRadius)
+			{
+				Place = Location;
+				StaySince = Now;
+			}
+
+			LongestStay = FMath::Max(LongestStay, Now - StaySince);
+		}
+
 		/** The world the rabbit lives in. */
 		EcoSimTests::FNavMeshTestWorld NavWorld;
 
@@ -285,6 +312,18 @@ namespace
 
 		/** The action that ran at the last frame, an index into the rabbit's actions; INDEX_NONE if none did. */
 		FEcoActionIndex LastAction = INDEX_NONE;
+
+		/** How far from its place the rabbit can be and still count as staying there, in centimetres. */
+		static constexpr double PlaceRadius = 50.0;
+
+		/** Where the rabbit is staying; it starts at the centre of the ground. */
+		FVector Place = FVector::ZeroVector;
+
+		/** When it came to that place. */
+		double StaySince = 0.0;
+
+		/** The longest it stayed in one place. */
+		double LongestStay = 0.0;
 	};
 }
 
@@ -398,6 +437,11 @@ bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
 	}
 
 	Rabbit.TestNoPlanFailed(*this);
+	Rabbit.TestNoPlanStopped(*this);
+
+	// No pause, drink, meal or rest lasts this long, so a rabbit that does is stuck, even with every need met.
+	AddInfo(FString::Printf(TEXT("Longest time in one place: %.1f s"), Rabbit.GetLongestStay()));
+	TestTrue(TEXT("It never stays 15 seconds in one place"), Rabbit.GetLongestStay() < 15.0);
 	return true;
 }
 
