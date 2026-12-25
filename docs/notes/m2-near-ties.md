@@ -18,7 +18,7 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 | The best goal has no plan | The margin is measured from the best goal that has one |
 | A plan is running, and no goal ranked above its own has a plan | It goes on, as today; a goal that only ties with its own is not compared |
 | A plan is running, and a better goal has one | The goals tied with the better one are planned too, but only those ranked above the current goal; the cheapest plan replaces the running one |
-| Two fallback goals are within the margin | The cheaper one always wins, so give them different weights |
+| Two fallback goals are within the margin | The cheaper one always wins, so give them weights further apart than the margin |
 
 ## Rules
 
@@ -32,7 +32,7 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 
 ## Questions
 
-**Question 1. While a plan is running.** First settled as Option 1; Option 2 since the review of M2.17.1 (Enrique, 2026-12-25). A wander never ends by itself, so an agent with one as its fallback is almost never free: a wandering rabbit still walked past a plant 4 m away to a pond 12 m away.
+**Question 1. While a plan is running.** First settled as Option 1; Option 2 since the review of M2.17.1 (Enrique, 2026-12-25). A wander never ends by itself, so an agent with one as its fallback is almost never free: a wandering rabbit still walked past a plant 4 m away to a pond 12 m away. Measured after the change: that is solved only when both goals become possible at the same re-score. When the needs grow by themselves, the first to reach its threshold ends the wander alone and then has its inertia, so the rabbit still passes the plant, and no two goals tied in the scenarios' 40 minutes. Open: whether that is enough.
 - Option 1: only a free agent compares.
 - Option 2 (taken): an agent that leaves its plan for a better goal compares too, among the goals ranked above its current one. A rival must still beat the current goal clearly, and the goal chosen then gets the inertia, so there is no turning back and forth.
 - Option 3: only the plan of a goal with no need counts as free. Narrower, but fallback goals become a special case.
