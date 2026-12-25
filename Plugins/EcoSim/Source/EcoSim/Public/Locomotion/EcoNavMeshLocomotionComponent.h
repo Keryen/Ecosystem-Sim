@@ -62,7 +62,7 @@ namespace EcoNavMeshFailure
  * controller (Auto Possess AI set to Placed in World or Spawned) and a movement component the controller can drive.
  * The pawn sets its own speed.
  */
-UCLASS(ClassGroup = (EcoSim), meta = (BlueprintSpawnableComponent))
+UCLASS(ClassGroup = (EcoSim), AutoExpandCategories = ("EcoSim|Locomotion"), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoNavMeshLocomotionComponent : public UActorComponent, public IEcoLocomotion
 {
 	GENERATED_BODY()

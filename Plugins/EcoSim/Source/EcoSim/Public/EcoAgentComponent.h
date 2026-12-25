@@ -16,7 +16,7 @@
  * outlives the actor; the component only holds the handle. Does not tick. The actor's locomotion and Ability System
  * Component are found when it begins play, so add them before that and keep them while the agent plays.
  */
-UCLASS(ClassGroup = "EcoSim", meta = (BlueprintSpawnableComponent))
+UCLASS(ClassGroup = "EcoSim", AutoExpandCategories = ("EcoSim|Needs", "EcoSim|Goals", "EcoSim|Actions", "EcoSim|Targets"), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoAgentComponent : public UActorComponent
 {
 	GENERATED_BODY()

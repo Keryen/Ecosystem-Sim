@@ -12,7 +12,7 @@
  * EcoSim subsystem from the moment the actor begins play until it ends play; the component only holds its handle.
  * The target stays where the actor was when it began play: after moving the actor, call Update Location. Does not tick.
  */
-UCLASS(ClassGroup = "EcoSim", meta = (BlueprintSpawnableComponent))
+UCLASS(ClassGroup = "EcoSim", AutoExpandCategories = ("EcoSim|Target"), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoTargetComponent : public UActorComponent
 {
 	GENERATED_BODY()
