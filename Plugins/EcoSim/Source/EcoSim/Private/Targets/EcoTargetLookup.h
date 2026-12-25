@@ -19,15 +19,11 @@ namespace EcoTargetLookup
 	 */
 	float AskPriority(const FEcoTargetPriorityContext& Context, const int32 Set);
 
-	/**
-	 * Starts a re-score: every set of target kinds reads NotLookedFor again and its arrival facts are false.
-	 * Then looks for the sets whose arrival fact a goal requires, as that goal cannot be scored without knowing
-	 * whether the agent is there.
-	 */
-	void StartRescore(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation);
+	/** Starts a re-score: every set of target kinds reads NotLookedFor again and its arrival fact is false. */
+	void StartRescore(FEcoAgentState& State, const double Now);
 
 	/**
-	 * Selects a target for each of Sets that reads NotLookedFor, and sets its arrival facts.
+	 * Selects a target for each of Sets that reads NotLookedFor, and sets its arrival fact.
 	 * With no Targets, as in tests that set the selections themselves, does nothing.
 	 */
 	void LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList* const Targets, const double Now, const UEcoSimSubsystem* const Simulation);

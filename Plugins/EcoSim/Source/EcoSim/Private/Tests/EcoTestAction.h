@@ -72,11 +72,6 @@ struct FEcoTestAction : public FEcoAction
 		return bWorksFromAfar;
 	}
 
-	virtual FGameplayTag GetArrivalFact() const override
-	{
-		return ArrivalFact;
-	}
-
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override
 	{
 		return ExtraCost ? ExtraCost(Context) : 0.f;
@@ -138,9 +133,6 @@ struct FEcoTestAction : public FEcoAction
 
 	/** Whether it works from wherever the agent stands, so a test needs a walk only when it says otherwise. */
 	bool bWorksFromAfar = true;
-
-	/** The fact that says the agent is at its target; none if unset. */
-	FGameplayTag ArrivalFact;
 
 	/** What it adds to its cost in a search; nothing if unset. */
 	TFunction<float(const FEcoActionCostContext&)> ExtraCost;

@@ -38,8 +38,6 @@ namespace
 
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Nest, "Target.Test.Benchmark.Nest");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Shade, "Target.Test.Benchmark.Shade");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_AtNest, "Fact.Test.Benchmark.AtNest");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_AtShade, "Fact.Test.Benchmark.AtShade");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Watered, "Fact.Test.Benchmark.Watered");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Rested, "Fact.Test.Benchmark.Rested");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Cool, "Fact.Test.Benchmark.Cool");
@@ -79,14 +77,13 @@ namespace
 		struct FSet
 		{
 			FGameplayTag Kind;
-			FGameplayTag AtTarget;
 			FGameplayTag Satisfied;
 		};
 		const FSet Sets[] = {
-			{ TAG_AgentBenchmark_Plant, TAG_AgentBenchmark_AtPlant, TAG_AgentBenchmark_Fed },
-			{ TAG_AgentBenchmark_Water, TAG_AgentBenchmark_AtWater, TAG_AgentBenchmark_Watered },
-			{ TAG_AgentBenchmark_Nest, TAG_AgentBenchmark_AtNest, TAG_AgentBenchmark_Rested },
-			{ TAG_AgentBenchmark_Shade, TAG_AgentBenchmark_AtShade, TAG_AgentBenchmark_Cool },
+			{ TAG_AgentBenchmark_Plant, TAG_AgentBenchmark_Fed },
+			{ TAG_AgentBenchmark_Water, TAG_AgentBenchmark_Watered },
+			{ TAG_AgentBenchmark_Nest, TAG_AgentBenchmark_Rested },
+			{ TAG_AgentBenchmark_Shade, TAG_AgentBenchmark_Cool },
 		};
 
 		FEcoAgentState Agent;
@@ -94,12 +91,11 @@ namespace
 		{
 			FEcoAction_MoveToTarget Walk;
 			Walk.TargetKinds = FGameplayTagContainer(Set.Kind);
-			Walk.ArrivalFact = Set.AtTarget;
 			Agent.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk));
 
 			FEcoTestAction Use;
 			Use.TargetKinds = FGameplayTagContainer(Set.Kind);
-			Use.PreconditionsTrue.AddTag(Set.AtTarget);
+			Use.bWorksFromAfar = false;
 			Use.EffectsTrue.AddTag(Set.Satisfied);
 			Agent.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Use));
 

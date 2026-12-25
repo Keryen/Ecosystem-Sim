@@ -1647,17 +1647,15 @@ bool FEcoTargetAgentTest_DestroyedActorIsALostTarget::RunTest(const FString& Par
 
 namespace
 {
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_AtFood, "Fact.Test.Target.AtFood");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_AtPond, "Fact.Test.Target.AtPond");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Washed, "Fact.Test.Target.Washed");
 
-	/** A walk to the nearest plant that takes one tick, whose arrival fact is AtFood. */
+	/** A walk to the nearest plant that takes one tick. */
 	FEcoTestAction MakeGoToFood(FEcoTestActionCalls& Calls, const FEcoTargetList& Targets, UEcoFakeLocomotion& Legs)
 	{
 		FEcoTestAction GoToFood;
 		GoToFood.Calls = &Calls;
 		GoToFood.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
-		GoToFood.ArrivalFact = TAG_TargetTest_AtFood;
+		GoToFood.bGoesToTarget = true;
 		GoToFood.OnTick = [&Targets, &Legs](FEcoActionContext& Context)
 		{
 			if (const FEcoTarget* const Plant = Targets.Find(Context.TargetHandle))
@@ -1668,12 +1666,18 @@ namespace
 		return GoToFood;
 	}
 
-	/** Eats a plant for 10 ticks, once the agent is at the food. */
+	/** Eats a plant for 10 ticks, where the plant is. */
 	FEcoTestAction MakeEatAtFood(FEcoTestActionCalls& Calls)
 	{
 		FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
-		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_AtFood);
+		Eat.bWorksFromAfar = false;
 		return Eat;
+	}
+
+	/** The fact that says the agent is at its target, of an agent with one set of target kinds something is done at. */
+	FEcoFactId GetOnlyArrivalFact(const FEcoAgentState& State)
+	{
+		return State.Planning.ArrivalFacts.Num() == 1 ? State.Planning.ArrivalFacts[0].Fact : INDEX_NONE;
 	}
 
 	/** Updates the agent every 0.1 s from frame First up to but not including frame Last. */
@@ -1695,13 +1699,12 @@ bool FEcoTargetAgentTest_ArrivalFactFollowsTheCreature::RunTest(const FString& P
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
 	FEcoTestActionCalls Calls;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 1, false);
-	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_AtFood);
+	FEcoTestAction Eat = MakeEatAtFood(Calls);
 	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Never);
 
 	// The goal needs to know whether the agent is at the food, but never has a plan, so nothing runs.
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Calls, Targets, *Legs), Eat }, { TAG_TargetTest_Fed });
-	const FEcoFactId AtFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood);
+	const FEcoFactId AtFood = GetOnlyArrivalFact(Rabbit);
 	FEcoPlanScratch Scratch;
 	const auto IsAtFoodAfterRescore = [&]
 	{
@@ -1733,11 +1736,8 @@ bool FEcoTargetAgentTest_GoesToItsTargetWithNoFactNamed::RunTest(const FString& 
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Walks;
 	FEcoTestActionCalls Meals;
-	FEcoTestAction GoToFood = MakeGoToFood(Walks, Targets, *Legs);
-	GoToFood.ArrivalFact = FGameplayTag();
-	GoToFood.bGoesToTarget = true;
-	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_Fed, 1, true);
-	Eat.bWorksFromAfar = false;
+	const FEcoTestAction GoToFood = MakeGoToFood(Walks, Targets, *Legs);
+	FEcoTestAction Eat = MakeEatAtFood(Meals);
 	FVector AteAt = FVector::ZeroVector;
 	Eat.OnStart = [&AteAt](FEcoActionContext& Context) { AteAt = *Context.State.Location; };
 
@@ -1752,63 +1752,29 @@ bool FEcoTargetAgentTest_GoesToItsTargetWithNoFactNamed::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AGoalToBeThereIsMetOnArrival, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AGoalToBeThereIsMetOnArrival", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_AGoalToBeThereIsMetOnArrival::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
-	FEcoTestActionCalls Calls;
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Calls, Targets, *Legs) }, { TAG_TargetTest_AtFood });
-
-	RunTargetFrames(Rabbit, Targets, 0, 30);
-	TestEqual(TEXT("The creature walks there once and stays"), Calls.Starts, 1);
-	TestEqual(TEXT("With no goal left"), Rabbit.GoalMemory.CurrentGoal, static_cast<int32>(INDEX_NONE));
-
-	// Pushed away: the re-score that finds it away also sees its goal unmet, so it sets off within one interval.
-	MoveAgent(Rabbit, *Legs, FVector::ZeroVector);
-	Rabbit.NextEvaluationTime = 3.0;
-	RunTargetFrames(Rabbit, Targets, 30, 32);
-	TestEqual(TEXT("Moved away, it walks back"), Calls.Starts, 2);
-
-	FEcoTestActionCalls NeverWalks;
-	Legs->Location = FVector(500.0, 0.0, 0.0);
-	FEcoAgentState Settled = MakePlanningCreature(*Legs, { MakeGoToFood(NeverWalks, Targets, *Legs) }, { TAG_TargetTest_AtFood });
-	RunTargetFrames(Settled, Targets, 0, 1);
-	TestTrue(TEXT("For a creature already there, the first re-score finds the goal met"), Settled.LastEvaluation.Ranked.Num() == 1 && Settled.LastEvaluation.Ranked[0].bIsMet);
-	RunTargetFrames(Settled, Targets, 1, 10);
-	TestEqual(TEXT("And it never walks"), NeverWalks.Starts, 0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AMetGoalHoldsNoOtherBack", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parameters)
 {
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(1000.0, 0.0, 0.0) });
+	const FEcoTargetList Targets;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Meals;
-	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Rests;
 	FEcoTestActionCalls Fallback;
 	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
 	Eat.bFails = true;
-	FEcoTestAction Walk = MakeActionFor(Walks, TAG_TargetTest_AtFood, 1000, true);
-	Walk.EffectsTrue.Reset();
-	Walk.ArrivalFact = TAG_TargetTest_AtFood;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, Walk, MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_AtFood, TAG_TargetTest_Fed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rests, TAG_TargetTest_Rested, 1000, false), MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Rested, TAG_TargetTest_Fed });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 	Rabbit.Definitions.Goals[2].Weight = 0.2f;
 
 	RunTargetFrames(Rabbit, Targets, 0, 15);
-	TestTrue(TEXT("The failed goal does not interrupt the walk"), Meals.Starts == 1 && Walks.Starts == 1 && Walks.Ends == 0);
+	TestTrue(TEXT("The failed goal does not interrupt the rest"), Meals.Starts == 1 && Rests.Starts == 1 && Rests.Ends == 0);
 
-	// Another place of the same kind where the agent stands: the walk's goal is met while it still walks to the first.
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(10.0, 0.0, 0.0) });
+	// Something else meets the rest's goal before the rest ends.
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
 	Rabbit.NextEvaluationTime = 1.5;
 	RunTargetFrames(Rabbit, Targets, 15, 17);
-	TestTrue(TEXT("Once the walk's goal is met, the walk ends and the failed goal takes its turn"), Walks.Ends == 1 && Meals.Starts == 2);
+	TestTrue(TEXT("Once the rest's goal is met, the rest ends and the failed goal takes its turn"), Rests.Ends == 1 && Meals.Starts == 2);
 	TestEqual(TEXT("Before the fallback"), Fallback.Starts, 0);
 	return true;
 }
@@ -1823,9 +1789,9 @@ bool FEcoTargetAgentTest_AnotherGoalMetChangesNothing::RunTest(const FString& Pa
 	FEcoTestActionCalls Rest;
 	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
 	Eat.bFails = true;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rest, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed, TAG_TargetTest_AtFood });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rest, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed, TAG_TargetTest_Rested });
 	Rabbit.Definitions.Goals[0].Weight = 20.f;
-	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood), true);
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
 
 	RunTargetFrames(Rabbit, Targets, 0, 30);
 	TestTrue(TEXT("With a third goal met, the running action goes on"), Rest.Starts == 1 && Rest.Ends == 0);
@@ -3240,12 +3206,12 @@ bool FEcoCheaperPlanTest_AnAbortWhileLeavingDropsThePlan::RunTest(const FString&
 
 namespace
 {
-	/** A way to Kind that ends with Fact true, the walk's arrival fact, instead of feeding the agent. */
-	FEcoTestAction MakeWalkWithArrival(FEcoTestActionCalls& Calls, const FGameplayTag Kind, const FGameplayTag Fact)
+	/** A way to Kind that ends with the agent at its target, instead of feeding it. */
+	FEcoTestAction MakeWalkTo(FEcoTestActionCalls& Calls, const FGameplayTag Kind)
 	{
 		FEcoTestAction Walk = MakeWayTo(Calls, Kind);
 		Walk.EffectsTrue.Reset();
-		Walk.ArrivalFact = Fact;
+		Walk.bGoesToTarget = true;
 		return Walk;
 	}
 }
@@ -3286,7 +3252,7 @@ bool FEcoCheaperPlanTest_BeingAtAnotherTargetIsNotArriving::RunTest(const FStrin
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Walks;
 	FEcoTestActionCalls Meals;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkWithArrival(Walks, TAG_TargetTest_Plant, TAG_TargetTest_AtFood), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkTo(Walks, TAG_TargetTest_Plant), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
 	// As good as the one it goes to, so it is chosen for being nearer, but the plan keeps its own.
@@ -3307,13 +3273,13 @@ bool FEcoCheaperPlanTest_TheWalkDecidesWhenItArrives::RunTest(const FString& Par
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Walks;
 	FEcoTestActionCalls Meals;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkWithArrival(Walks, TAG_TargetTest_Plant, TAG_TargetTest_AtFood), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkTo(Walks, TAG_TargetTest_Plant), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
 	// Near its target in a straight line, as behind a thin wall its path goes round.
 	MoveAgent(Rabbit, *Legs, FVector(990.0, 0.0, 0.0));
 	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("The arrival fact is true while the walk goes on"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood)));
+	TestTrue(TEXT("The arrival fact is true while the walk goes on"), Rabbit.Planning.Facts.Get(GetOnlyArrivalFact(Rabbit)));
 	TestEqual(TEXT("The walk is not cut short for a plan without it"), Walks.Ends, 0);
 	return true;
 }
@@ -3330,12 +3296,12 @@ bool FEcoCheaperPlanTest_LaterTargetsAreCheckedWhereTheyAre::RunTest(const FStri
 		FEcoTestAction Wash = MakeActionFor(Calls, TAG_TargetTest_Washed, 10, false);
 		Wash.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
 		Wash.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-		Wash.PreconditionsTrue.AddTag(TAG_TargetTest_AtPond);
+		Wash.bWorksFromAfar = false;
 		FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
 		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Washed);
 		FEcoTestAction Sniff = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 10, false);
 		Sniff.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
-		return MakePlanningCreature(Legs, { Fetch, Wash, Eat, MakeWalkWithArrival(Calls, TAG_TargetTest_Water, TAG_TargetTest_AtPond), Sniff }, { TAG_TargetTest_Fed });
+		return MakePlanningCreature(Legs, { Fetch, Wash, Eat, MakeWalkTo(Calls, TAG_TargetTest_Water), Sniff }, { TAG_TargetTest_Fed });
 	};
 	const auto AllowSniff = [](FEcoAgentState& Rabbit)
 	{
@@ -3624,13 +3590,10 @@ bool FEcoPlanCheckUseTest_ArrivalFactsAreNotAskedForAgain::RunTest(const FString
 	FEcoTestAction Drink = MakeActionFor(Drinks, TAG_TargetTest_Fed, 1000, false);
 	Drink.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
 	Drink.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-	Drink.PreconditionsTrue.AddTag(TAG_TargetTest_AtPond);
-	FEcoTestAction ToPond = MakeWayTo(Walks, TAG_TargetTest_Water);
-	ToPond.EffectsTrue.Reset();
-	ToPond.ArrivalFact = TAG_TargetTest_AtPond;
+	Drink.bWorksFromAfar = false;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Sniffs, TAG_TargetTest_KnowsFood, 3, false), Drink, ToPond }, { TAG_TargetTest_Fed });
-	const FEcoFactId AtPond = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtPond);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Sniffs, TAG_TargetTest_KnowsFood, 3, false), Drink, MakeWalkTo(Walks, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	const FEcoFactId AtPond = GetOnlyArrivalFact(Rabbit);
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 	TestTrue(TEXT("At the pond already, the agent plans no walk"), Sniffs.Starts == 1 && Rabbit.RunningPlan.Cursor.GetActions().Num() == 2);
 
@@ -3795,32 +3758,23 @@ bool FEcoTargetLookupTest_GoalsThatShareASetAskOnce::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_AnArrivalFactAGoalRequiresComesBeforeScoring, EcoSimTests::FTestBase, "EcoSim.Targets.Lookup.AnArrivalFactAGoalRequiresComesBeforeScoring", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_TheArrivalFactOfKindsNotLookedForIsFalse, EcoSimTests::FTestBase, "EcoSim.Targets.Lookup.TheArrivalFactOfKindsNotLookedForIsFalse", EcoSimTests::TestFlags)
 
-bool FEcoTargetLookupTest_AnArrivalFactAGoalRequiresComesBeforeScoring::RunTest(const FString& Parameters)
+bool FEcoTargetLookupTest_TheArrivalFactOfKindsNotLookedForIsFalse::RunTest(const FString& Parameters)
 {
-	// A better goal runs all along, so the goal to be at the food is never reached in the list.
-	const FVector PlantPlace(300.0, 0.0, 0.0);
+	// The only goal is already met, so nothing is looked for, though the agent is at the plant.
 	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(PlantPlace));
-	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
+	Targets.Add(MakePlantAt(FVector::ZeroVector));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Legs->Location = PlantPlace;
 	FEcoTestActionCalls Calls;
-	FEcoTestAction GoToFood = MakeGoToFood(Calls, Targets, *Legs);
-	FEcoTestAction GoToPond = MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed);
-	GoToPond.ArrivalFact = TAG_TargetTest_AtPond;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Calls, TAG_TargetTest_Rested, 1000000, false), GoToFood, GoToPond }, { TAG_TargetTest_Rested, TAG_TargetTest_AtFood, TAG_TargetTest_Washed });
-	Rabbit.Definitions.Goals[0].Weight = 10.f;
-	const FEcoFactId AtFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood);
-	const FEcoFactId AtPond = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtPond);
-	Rabbit.Planning.Facts.Set(AtPond, true);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Calls, Targets, *Legs), MakeEatAtFood(Calls) }, { TAG_TargetTest_Fed });
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Fed), true);
+	const FEcoFactId AtFood = GetOnlyArrivalFact(Rabbit);
+	Rabbit.Planning.Facts.Set(AtFood, true);
 
 	RunRescore(Rabbit, Targets);
-	const FEcoGoalScore* const BeThere = Rabbit.LastEvaluation.Ranked.FindByPredicate([](const FEcoGoalScore& Score) { return Score.Goal == 1; });
-	TestTrue(TEXT("The goal to be there is scored as met"), BeThere && BeThere->bIsMet && Rabbit.Planning.Facts.Get(AtFood));
-	TestTrue(TEXT("Only for its own arrival fact: the pond is not looked for"), Legs->ReachQueries == TArray<FVector>{ PlantPlace });
-	TestFalse(TEXT("The arrival fact of kinds not looked for is false"), Rabbit.Planning.Facts.Get(AtPond));
+	TestTrue(TEXT("The plant is not looked for"), Legs->ReachQueries.IsEmpty());
+	TestFalse(TEXT("So the agent does not count as being there"), Rabbit.Planning.Facts.Get(AtFood));
 	return true;
 }
 
@@ -3879,27 +3833,29 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryUpdatesTheArr
 
 bool FEcoTargetLookupTest_ARetryUpdatesTheArrivalFacts::RunTest(const FString& Parameters)
 {
-	// The agent stands at the only plant all along, but cannot tell at first.
+	// The best goal's water cannot be told about, so the agent looks again at each update while it goes to eat.
 	const FVector PlantPlace(300.0, 0.0, 0.0);
+	const FVector PondPlace(0.0, 300.0, 0.0);
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(PlantPlace));
+	Targets.Add(MakePondAt(PondPlace));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Legs->Location = PlantPlace;
-	Legs->ReachAnswers.Add(PlantPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
+	Legs->ReachAnswers.Add(PondPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
+	FEcoTestActionCalls Drinks;
 	FEcoTestActionCalls Walks;
-	FEcoTestActionCalls Rests;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Walks, Targets, *Legs), MakeActionFor(Rests, TAG_TargetTest_Rested, 1000000, false) }, { TAG_TargetTest_AtFood, TAG_TargetTest_Rested });
+	FEcoTestActionCalls Meals;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeUseOf(Drinks, TAG_TargetTest_Water, TAG_TargetTest_Washed), MakeWalkTo(Walks, TAG_TargetTest_Plant), MakeEatAtFood(Meals) }, { TAG_TargetTest_Washed, TAG_TargetTest_Fed });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
-	const FEcoFactId AtFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_AtFood);
+	const FEcoFactId AtFood = GetOnlyArrivalFact(Rabbit);
 
-	RunTargetFrames(Rabbit, Targets, 0, 3);
-	TestTrue(TEXT("While it cannot tell, it does not count as being there, and rests"), !Rabbit.Planning.Facts.Get(AtFood) && Rabbit.RunningPlan.Goal == 1 && Rests.Starts == 1);
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	TestTrue(TEXT("It walks to the plant, and is not there yet"), Walks.Starts == 1 && !Rabbit.Planning.Facts.Get(AtFood));
 
-	Legs->ReachAnswers.Reset();
-	RunTargetFrames(Rabbit, Targets, 3, 4);
-	const FEcoGoalScore* const BeThere = Rabbit.LastEvaluation.Ranked.FindByPredicate([](const FEcoGoalScore& Score) { return Score.Goal == 0; });
-	TestTrue(TEXT("Once it can tell, the goal to be there is scored as met"), BeThere && BeThere->bIsMet && Rabbit.Planning.Facts.Get(AtFood));
-	TestTrue(TEXT("So the rest goes on"), Rabbit.RunningPlan.Goal == 1 && Rests.Ends == 0 && Walks.Starts == 0);
+	// No outcome changes, so no re-score comes before its time.
+	MoveAgent(Rabbit, *Legs, PlantPlace);
+	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
+	RunTargetFrames(Rabbit, Targets, 2, 3);
+	TestTrue(TEXT("At the plant, the retry says so without a re-score"), Rabbit.Planning.Facts.Get(AtFood) && Rabbit.NextEvaluationTime == NextEvaluationTime);
 	return true;
 }
 
@@ -3958,7 +3914,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyTheGoalsOwnKind
 
 bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack::RunTest(const FString& Parameters)
 {
-	// The best goal is to be at the water, looked for before scoring, and cannot tell; the next one's only plant fails.
+	// The best goal needs the water, which cannot be told about; the next one's only plant fails.
 	const FVector PondPlace(0.0, 300.0, 0.0);
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -3967,9 +3923,7 @@ bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack::RunTest(const FSt
 	Legs->ReachAnswers.Add(PondPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
 	FEcoTestActionCalls Calls;
 	TArray<FEcoTargetHandle> Tried;
-	FEcoTestAction GoToPond = MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed);
-	GoToPond.ArrivalFact = TAG_TargetTest_AtPond;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { GoToPond, MakeBlocked(Calls, Tried) }, { TAG_TargetTest_AtPond, TAG_TargetTest_KnowsFood });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed), MakeBlocked(Calls, Tried) }, { TAG_TargetTest_Washed, TAG_TargetTest_KnowsFood });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 
 	RunTargetFrames(Rabbit, Targets, 0, 3);

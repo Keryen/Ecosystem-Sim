@@ -646,12 +646,12 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Burrow, "Target.Test.Planning.Burrow");
 
-	/** A walk to a target of Kind that ends with Arrival true. */
-	TInstancedStruct<FEcoAction> MakeWalk(const FGameplayTag Kind, const FGameplayTag Arrival)
+	/** A walk to a target of Kind, which also makes Made true if that is set. */
+	TInstancedStruct<FEcoAction> MakeWalk(const FGameplayTag Kind, const FGameplayTag Made = FGameplayTag())
 	{
 		FEcoAction_MoveToTarget Walk;
 		Walk.TargetKinds = FGameplayTagContainer(Kind);
-		Walk.ArrivalFact = Arrival;
+		Walk.EffectsTrue.AddTag(Made);
 		return TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk);
 	}
 
@@ -692,7 +692,7 @@ bool FEcoAgentPlanningTest_AnActionIsDoneAtItsTarget::RunTest(const FString& Par
 	// Nothing here names a place: the Target Kinds alone say that both uses are done where the walk goes.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, TAG_PlanningTest_Hydrated)));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Bathe"), TAG_PlanningTest_Water, TAG_PlanningTest_Asleep)));
 	Rabbit.Goals.Add(MakeStayHydrated());
 	FEcoAgentPlanning Planning;
@@ -724,8 +724,8 @@ bool FEcoAgentPlanningTest_AWalkLeavesTheOtherPlaces::RunTest(const FString& Par
 {
 	// Nothing is done at the burrow, and no exclusive group is set: going there must still count as leaving the water.
 	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, FGameplayTag()));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_Asleep));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, TAG_PlanningTest_Hydrated)));
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -756,10 +756,32 @@ bool FEcoAgentPlanningTest_AnActionFromAfarNeedsNoWalk::RunTest(const FString& P
 	TestTrue(TEXT("It needs nothing, and its kinds get no fact"), Planning.Actions[0].PreconditionsTrue.IsEmpty() && Planning.ArrivalFacts.IsEmpty());
 
 	Call.bWorksFromAfar = false;
-	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Call), MakeWalk(TAG_PlanningTest_Burrow, FGameplayTag()) };
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Call), MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_Asleep) };
 	AddExpectedMessagePlain(TEXT("action Call is done at its target, but no action goes to Target.Test.Planning.Water"), ELogVerbosity::Warning);
 	Planning.Build(Rabbit);
 	TestEqual(TEXT("Done at its target, it needs to be there, though only walks to other kinds exist"), Planning.Actions[0].PreconditionsTrue.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AWalkToWhereNothingIsDoneIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.AWalkToWhereNothingIsDoneIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_AWalkToWhereNothingIsDoneIsReported::RunTest(const FString& Parameters)
+{
+	// Drinking names no Target Kinds, so nothing says that it is done where the walk goes.
+	FEcoAction Drink;
+	Drink.EffectsTrue.AddTag(TAG_PlanningTest_Hydrated);
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make(Drink), MakeWalk(TAG_PlanningTest_Water) };
+	AddExpectedMessagePlain(TEXT("goes to Target.Test.Planning.Water, but no action is done there"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	// A walk with an effect of its own has a use; a warning the test does not expect fails it.
+	FEcoAction_MoveToTarget Leave;
+	Leave.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	Leave.EffectsFalse.AddTag(TAG_PlanningTest_Thirsty);
+	Rabbit.Actions = { MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_Asleep), TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Leave) };
+	Planning.Build(Rabbit);
 	return true;
 }
 
@@ -778,7 +800,7 @@ bool FEcoAgentPlanningTest_NoRoomForTheTargetFactMakesTheActionUnusable::RunTest
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, Greedy.PreconditionsTrue.First())));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
 	AddExpectedMessagePlain(TEXT("no room for the fact of being at Target.Test.Planning.Water"), ELogVerbosity::Warning);
 	// Handles only that ensure, so any other still fails the test.
 	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("no room for the fact of being at")) != nullptr; });
@@ -799,12 +821,10 @@ bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Param
 	// from either end, is not enough. Two steps use one target, as a walk and what is done there do.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_Thirsty, TAG_PlanningTest_Hydrated)));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_AtWater));
-	FEcoAction AtTheWater = MakeStep(TAG_PlanningTest_AtWater, TAG_PlanningTest_Thirsty);
-	AtTheWater.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(AtTheWater));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_AtBurrow, TAG_PlanningTest_Asleep)));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_AtBurrow));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Smell"), TAG_PlanningTest_Water, TAG_PlanningTest_Thirsty)));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Nap"), TAG_PlanningTest_Burrow, TAG_PlanningTest_Asleep)));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow));
 	FEcoGoalDefinition Sleep;
 	Sleep.RequiredFacts.AddTag(TAG_PlanningTest_Asleep);
 	FEcoGoalDefinition Fallback;
@@ -825,7 +845,6 @@ bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Param
 	TestTrue(TEXT("Another goal has its own steps"), Planning.GoalMeans[1].Actions == TArray<bool>{ false, false, false, true, true });
 	TestTrue(TEXT("And its own kinds"), Planning.GoalMeans[1].TargetKinds == TArray<int32>{ Burrow });
 	FEcoWorldState WaterFacts;
-	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_AtWater), true);
 	WaterFacts.Set(FindAtTargetFact(Planning, Water), true);
 	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Thirsty), true);
 	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Hydrated), true);
@@ -838,8 +857,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansCountFact
 
 bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString& Parameters)
 {
-	// Resting needs the agent neither thirsty nor at the food, nor at the water.
-	// Only going to the burrow makes "at the food" false, as both are places of one group.
+	// Resting needs three facts false. Only the action that makes the burrow's true makes the food's false,
+	// as both are in one exclusive group; the one for the water's does the opposite of what is needed.
 	FEcoAction Rest;
 	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_Thirsty);
 	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_AtFood);
@@ -854,8 +873,13 @@ bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Rest));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Sip));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(FreeSip));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_AtBurrow));
-	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, TAG_PlanningTest_AtWater));
+	for (const FGameplayTag& Made : { TAG_PlanningTest_AtBurrow.GetTag(), TAG_PlanningTest_AtWater.GetTag() })
+	{
+		FEcoAction Action;
+		Action.EffectsTrue.AddTag(Made);
+		Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Action));
+	}
+
 	Rabbit.ExclusiveFactGroups.AddTag(TAG_PlanningTest_Location);
 	FEcoGoalDefinition Sleep;
 	Sleep.RequiredFacts.AddTag(TAG_PlanningTest_Asleep);
@@ -869,10 +893,8 @@ bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString
 	TestTrue(TEXT("An action that makes a fact false helps one that needs it false"), Means.Actions[1]);
 	TestFalse(TEXT("One the planner cannot use does not"), Means.Actions[2]);
 	TestTrue(TEXT("Nor is one left out that does it through an exclusive group"), Means.Actions[3]);
-	TestFalse(TEXT("Going to the water does not help an action that must not be there"), Means.Actions[4]);
+	TestFalse(TEXT("One that makes a fact true does not help an action that needs it false"), Means.Actions[4]);
 	TestTrue(TEXT("A fact needed false is one of the goal's facts"), Means.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Thirsty)));
-	TestTrue(TEXT("But whether the agent is there must be known, so its kinds count"),
-		Means.TargetKinds == TArray<int32>{ Planning.ActionTargetKinds[3], Planning.ActionTargetKinds[4] });
 	return true;
 }
 

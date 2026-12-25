@@ -14,7 +14,7 @@ struct FEcoAgentDefinitions;
 /** A fact that is true while the agent stands at the target chosen for one set of target kinds. */
 struct FEcoArrivalFact
 {
-	/** The fact; always one the registry knows. */
+	/** The fact, an untagged one of the registry. */
 	FEcoFactId Fact = INDEX_NONE;
 
 	/** The set's index in FEcoAgentPlanning::TargetKinds. */
@@ -32,7 +32,7 @@ struct FEcoGoalMeans
 
 	/**
 	 * The sets of target kinds a search for the goal depends on, as indices in FEcoAgentPlanning::TargetKinds,
-	 * once each: those of its Actions, and those whose arrival fact the goal or one of its Actions needs.
+	 * once each: those of its Actions.
 	 */
 	TArray<int32> TargetKinds;
 
@@ -88,7 +88,7 @@ struct ECOSIM_API FEcoAgentPlanning
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
 
-	/** Every arrival fact, once each, with the set it follows: those the actions name, then the untagged ones. */
+	/** One for each set of TargetKinds that an action is done at. */
 	TArray<FEcoArrivalFact> ArrivalFacts;
 
 	/** One per goal, at the same index: the actions and target kinds a plan for it can use. */

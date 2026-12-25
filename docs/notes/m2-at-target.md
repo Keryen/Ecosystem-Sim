@@ -15,6 +15,7 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 |---|---|
 | A walk and a drink name the same Target Kinds | The planner puts the walk first, or skips it when the agent is already at the chosen target |
 | An action has Target Kinds that no walk of the agent goes to | It can only be done where the agent already stands; the log warns when the agent is added |
+| A walk goes to a target where no action is done, and has no effect of its own | No plan can use it; the log warns when the agent is added |
 | A plan goes to two places | Walking to one counts as leaving the other. If they are side by side, the second walk ends at once |
 | The agent stands at two chosen targets at once | It is at both, as today |
 | The set was not looked for, or no target was chosen | It is not at the target, as today |
@@ -22,14 +23,14 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 
 ## Rules
 
-1. The walk says in C++ that it goes to its target (`GoesToTarget`, replacing `GetArrivalFact`). Any other action with Target Kinds is done at the target, unless it says that it works from afar (`WorksFromAfar`, Question 1).
+1. The walk says in C++ that it goes to its target (`GoesToTarget`). Any other action with Target Kinds is done at the target, unless it says that it works from afar (`WorksFromAfar`, Question 1).
 2. Two actions share a target only with exactly the same Target Kinds, as today.
 3. These facts count towards the limit of 64, as the tags do now. They have a name for the debugger, and no tag.
-4. Leaving the other places is automatic, so places need no Exclusive Fact Group. The groups stay for other facts.
+4. Leaving the other places is automatic, so places need no Exclusive Fact Group. Only a walk to a target counts as leaving them, not an action that moves the agent without one (open-questions.md). The groups stay for other facts.
 
 ## Settings and debug view
 
-One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. The debug view keeps "at it" on the target's line and drops the line with the fact's tag; a stopped plan says that the action needs the agent to be at its target.
+One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. The debug view keeps "at it" on the target's line and drops the line with the fact's tag; "at it" is what the agent believes now, not what it knew at its last re-score.
 
 ## Questions
 
@@ -43,7 +44,7 @@ One setting fewer on Move To Target, one precondition fewer on each action done 
 
 ## Pieces
 
-- M2.16.1 The fact per set, made in `Build`, beside the tag. Until M2.16.4 the guide still describes the tag, and a walk written in C++ needs both `GetArrivalFact` and `GoesToTarget`.
+- M2.16.1 The fact per set, made in `Build`, beside the tag. Until M2.16.4 the guide still describes the tag.
 - M2.16.2 The tag goes: Move To Target, the scenarios' rabbit, the lookup before scoring (Question 2).
 - M2.16.3 The debug view.
 - M2.16.4 Guides: Actions, Targets, A first creature and the C++ page.

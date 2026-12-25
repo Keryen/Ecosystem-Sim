@@ -2,6 +2,7 @@
 
 #include "AIController.h"
 #include "Actions/EcoAction_MoveToTarget.h"
+#include "Actions/EcoAction_Wait.h"
 #include "Actions/EcoAction_Wander.h"
 #include "EcoAction.h"
 #include "EcoAgentPlanning.h"
@@ -33,10 +34,8 @@ namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Plant, "Target.Test.MoveToTarget.Plant");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Water, "Target.Test.MoveToTarget.Water");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_AtFood, "Fact.Test.MoveToTarget.AtFood");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_AtWater, "Fact.Test.MoveToTarget.AtWater");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Fed, "Fact.Test.MoveToTarget.Fed");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_GoalEat, "Goal.Test.MoveToTarget.Eat");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_MoveToTargetTest_Hunger, "Need.Test.MoveToTarget.Hunger");
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_WalksToTheStoredLocation, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.WalksToTheStoredLocation", EcoSimTests::TestFlags)
@@ -387,6 +386,7 @@ bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parame
 	FEcoAction_MoveToTarget GoToFood;
 	GoToFood.Label = TEXT("GoToFood");
 	GoToFood.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
+	GoToFood.EffectsTrue.AddTag(TAG_MoveToTargetTest_Fed);
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wander>());
@@ -412,154 +412,29 @@ bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parame
 
 namespace
 {
-	/** A Move To Target to targets of Kind, with this arrival fact. */
-	FEcoAction_MoveToTarget MakeMoveTo(const FGameplayTag& Kind, const FGameplayTag& ArrivalFact)
+	/** Gives an agent Walk to the plants, a meal there that never ends, and the goal it serves. */
+	void AddMealAtPlant(FEcoAgentDefinitions& Definitions, FEcoAction_MoveToTarget Walk = FEcoAction_MoveToTarget())
 	{
-		FEcoAction_MoveToTarget Move;
-		Move.TargetKinds.AddTag(Kind);
-		Move.ArrivalFact = ArrivalFact;
-		return Move;
-	}
-}
+		Walk.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk));
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactIsAnEffect, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactIsAnEffect", EcoSimTests::TestFlags)
+		FEcoAction_Wait Eat;
+		Eat.TargetKinds = Walk.TargetKinds;
+		Eat.EffectsTrue.AddTag(TAG_MoveToTargetTest_Fed);
+		Eat.Seconds = 1000.f;
+		Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wait>(Eat));
 
-bool FEcoMoveToTargetTest_ArrivalFactIsAnEffect::RunTest(const FString& Parameters)
-{
-	// The move to the water also lists its fact as an effect, which changes nothing.
-	FEcoAction_MoveToTarget GoToWater = MakeMoveTo(TAG_MoveToTargetTest_Water, TAG_MoveToTargetTest_AtWater);
-	GoToWater.EffectsTrue.AddTag(TAG_MoveToTargetTest_AtWater);
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToWater));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, FGameplayTag())));
-	Rabbit.ExclusiveFactGroups.AddTag(TAG_MoveToTargetTest_AtFood.GetTag().RequestDirectParent());
-	FEcoAgentPlanning Planning;
-	Planning.Build(Rabbit);
-
-	const FEcoFactId AtFood = Planning.Registry.Find(TAG_MoveToTargetTest_AtFood);
-	const FEcoFactId AtWater = Planning.Registry.Find(TAG_MoveToTargetTest_AtWater);
-	TestTrue(TEXT("The arrival fact becomes a fact"), AtFood != INDEX_NONE);
-	TestEqual(TEXT("The planner reads that the move makes it true"), Planning.Actions[0].EffectsTrue, TArray<FEcoFactId>{ AtFood });
-	TestEqual(TEXT("And the others of its exclusive group false"), Planning.Actions[0].EffectsFalse, TArray<FEcoFactId>{ AtWater });
-	TestEqual(TEXT("Also listed as an effect, it counts once"), Planning.Actions[1].EffectsTrue, TArray<FEcoFactId>{ AtWater });
-	TestEqual(TEXT("A move without one has no effect of its own"), Planning.Actions[2].EffectsTrue.Num(), 0);
-	if (TestEqual(TEXT("Each arrival fact is kept once"), Planning.ArrivalFacts.Num(), 2))
-	{
-		TestTrue(TEXT("The food's follows the plants"), Planning.ArrivalFacts[0].Fact == AtFood && Planning.ArrivalFacts[0].TargetKinds == Planning.ActionTargetKinds[0]);
-		TestTrue(TEXT("The water's follows the water"), Planning.ArrivalFacts[1].Fact == AtWater && Planning.ArrivalFacts[1].TargetKinds == Planning.ActionTargetKinds[1]);
-		TestTrue(TEXT("Which are two different sets"), Planning.ActionTargetKinds[0] != Planning.ActionTargetKinds[1]);
+		FEcoGoalDefinition& BeFed = Definitions.Goals.AddDefaulted_GetRef();
+		BeFed.Tag = TAG_MoveToTargetTest_GoalEat;
+		BeFed.RequiredFacts.AddTag(TAG_MoveToTargetTest_Fed);
 	}
 
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_OneArrivalFactForTwoSetsIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.OneArrivalFactForTwoSetsIsReported", EcoSimTests::TestFlags)
-
-bool FEcoMoveToTargetTest_OneArrivalFactForTwoSetsIsReported::RunTest(const FString& Parameters)
-{
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	FEcoAgentPlanning Planning;
-
-	// Two ways to walk to the same kinds share one fact; a warning the test does not expect fails it.
-	Planning.Build(Rabbit);
-	TestEqual(TEXT("Two moves to the same kinds share one arrival fact"), Planning.ArrivalFacts.Num(), 1);
-
-	FEcoAction_MoveToTarget GoToWater = MakeMoveTo(TAG_MoveToTargetTest_Water, TAG_MoveToTargetTest_AtFood);
-	GoToWater.Label = TEXT("GoToWater");
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToWater));
-	AddExpectedMessagePlain(TEXT("action GoToWater gives other Target Kinds the arrival fact Fact.Test.MoveToTarget.AtFood"), ELogVerbosity::Warning);
-	Planning.Build(Rabbit);
-	if (TestEqual(TEXT("A move to other kinds does not get the same fact too"), Planning.ArrivalFacts.Num(), 1))
+	/** Whether the agent is at the meal of AddMealAtPlant. */
+	bool IsEating(const UEcoSimSubsystem& Simulation, const FEcoAgentHandle Agent)
 	{
-		TestEqual(TEXT("It keeps following the first kinds that named it"), Planning.ArrivalFacts[0].TargetKinds, 0);
+		const FEcoAgentState* const State = Simulation.FindAgent(Agent);
+		return State && State->RunningPlan.bActionStarted && State->RunningPlan.Cursor.GetCurrentAction() == 1;
 	}
-
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactWithNoKindsFollowsNothing, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactWithNoKindsFollowsNothing", EcoSimTests::TestFlags)
-
-bool FEcoMoveToTargetTest_ArrivalFactWithNoKindsFollowsNothing::RunTest(const FString& Parameters)
-{
-	FEcoAction_MoveToTarget GoNowhere;
-	GoNowhere.Label = TEXT("GoNowhere");
-	GoNowhere.ArrivalFact = TAG_MoveToTargetTest_AtFood;
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoNowhere));
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	AddExpectedMessagePlain(TEXT("action GoNowhere needs a target but has no Target Kinds"), ELogVerbosity::Warning);
-	FEcoAgentPlanning Planning;
-
-	// The second move must not be reported as naming other kinds: that warning would fail the test.
-	Planning.Build(Rabbit);
-	if (TestEqual(TEXT("A move with no kinds has no selection for its fact to follow"), Planning.ArrivalFacts.Num(), 1))
-	{
-		TestEqual(TEXT("So the fact follows the move that has them"), Planning.ArrivalFacts[0].TargetKinds, Planning.ActionTargetKinds[1]);
-	}
-
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactNothingSetsIsReported", EcoSimTests::TestFlags)
-
-bool FEcoMoveToTargetTest_ArrivalFactNothingSetsIsReported::RunTest(const FString& Parameters)
-{
-	// Unlike Move To Target, this action type does not say that it needs a target.
-	FEcoTestAction Teleport;
-	Teleport.Label = TEXT("Teleport");
-	Teleport.ArrivalFact = TAG_MoveToTargetTest_AtFood;
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Teleport));
-	AddExpectedMessagePlain(TEXT("action Teleport has the arrival fact Fact.Test.MoveToTarget.AtFood but no Target Kinds"), ELogVerbosity::Warning);
-	FEcoAgentPlanning Planning;
-	Planning.Build(Rabbit);
-	TestEqual(TEXT("With no kinds there is no selection for the fact to follow"), Planning.ArrivalFacts.Num(), 0);
-
-	// With kinds the fact is set at each selection; a warning the test does not expect fails it.
-	Teleport.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
-	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Teleport) };
-	Planning.Build(Rabbit);
-	TestEqual(TEXT("With kinds it follows them"), Planning.ArrivalFacts.Num(), 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactMadeFalseIsReported", EcoSimTests::TestFlags)
-
-bool FEcoMoveToTargetTest_ArrivalFactMadeFalseIsReported::RunTest(const FString& Parameters)
-{
-	// The arrival fact is a true effect, though Effects True does not list it.
-	FEcoAction_MoveToTarget GoToFood = MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood);
-	GoToFood.Label = TEXT("GoToFood");
-	GoToFood.EffectsFalse.AddTag(TAG_MoveToTargetTest_AtFood);
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
-	AddExpectedMessagePlain(TEXT("action GoToFood makes Fact.Test.MoveToTarget.AtFood both true and false; true wins"), ELogVerbosity::Warning);
-	FEcoAgentPlanning Planning;
-	Planning.Build(Rabbit);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.ArrivalFactOfANeedIsReported", EcoSimTests::TestFlags)
-
-bool FEcoMoveToTargetTest_ArrivalFactOfANeedIsReported::RunTest(const FString& Parameters)
-{
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	FEcoNeedDefinition& Hunger = Rabbit.Needs.AddDefaulted_GetRef();
-	Hunger.Tag = TAG_MoveToTargetTest_Hunger;
-	Hunger.SatisfiedFact = TAG_MoveToTargetTest_AtWater;
-	FEcoAgentPlanning Planning;
-
-	// A need with a fact of its own is right; a warning the test does not expect fails it.
-	Planning.Build(Rabbit);
-
-	Hunger.SatisfiedFact = TAG_MoveToTargetTest_AtFood;
-	AddExpectedMessagePlain(TEXT("need Need.Test.MoveToTarget.Hunger has the Satisfied Fact Fact.Test.MoveToTarget.AtFood, which is also an action's arrival fact"), ELogVerbosity::Warning);
-	Planning.Build(Rabbit);
-	return true;
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh, EcoSimTests::FTestBase, "EcoSim.Actions.MoveToTarget.WalksToTheNearestOnTheNavMesh", EcoSimTests::NavMeshWorldTestFlags)
@@ -580,27 +455,17 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
 
 	FEcoAction_MoveToTarget GoToFood;
-	GoToFood.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
-	GoToFood.ArrivalFact = TAG_MoveToTargetTest_AtFood;
 	GoToFood.MoveEffect = UEcoTestMoveEffect::StaticClass();
 	FEcoAgentDefinitions Definitions;
-	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoToFood));
-	FEcoGoalDefinition& Eat = Definitions.Goals.AddDefaulted_GetRef();
-	Eat.Tag = TAG_MoveToTargetTest_GoalEat;
-	Eat.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+	AddMealAtPlant(Definitions, GoToFood);
 
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
 	UAbilitySystemComponent& ASC = EcoSimTests::AddAbilitySystem(*this, *Legs->GetOwner());
 	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, &ASC, Legs->GetOwner());
 	const auto IsWalking = [&ASC] { return ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking); };
-	const auto IsAtFood = [Simulation, Rabbit]
-	{
-		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
-		return State && State->Planning.Facts.Get(State->Planning.Registry.Find(TAG_MoveToTargetTest_AtFood));
-	};
 
 	TestTrue(TEXT("The creature plans and sets off, which applies its Move Effect"), NavWorld.TickUntil(IsWalking, 5.0));
-	TestTrue(TEXT("It arrives, which makes its fact true"), NavWorld.TickUntil(IsAtFood, 10.0));
+	TestTrue(TEXT("It arrives and eats"), NavWorld.TickUntil([&] { return IsEating(*Simulation, Rabbit); }, 10.0));
 	TestFalse(TEXT("And ends the effect"), IsWalking());
 	const FVector Stands = CastChecked<APawn>(Legs->GetOwner())->GetNavAgentLocation();
 	TestTrue(TEXT("It stands at the nearer plant, not the farther one nor the nearer water"), FVector::Dist2D(Stands, Near) < 150.0);
@@ -636,10 +501,7 @@ bool FEcoMoveToTargetTest_StaysUntilItsTargetIsGoneOnTheNavMesh::RunTest(const F
 	const FEcoTargetHandle Near = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(400.0, 0.0, 200.0) });
 	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Far });
 	FEcoAgentDefinitions Definitions;
-	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	FEcoGoalDefinition& BeAtFood = Definitions.Goals.AddDefaulted_GetRef();
-	BeAtFood.Tag = TAG_MoveToTargetTest_GoalEat;
-	BeAtFood.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+	AddMealAtPlant(Definitions);
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
 	Simulation->AddAgent(Definitions, Legs, nullptr, Legs->GetOwner());
 
@@ -671,19 +533,11 @@ bool FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh::RunTest(cons
 
 	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(400.0, 0.0, 0.0) });
 	FEcoAgentDefinitions Definitions;
-	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	FEcoGoalDefinition& BeAtFood = Definitions.Goals.AddDefaulted_GetRef();
-	BeAtFood.Tag = TAG_MoveToTargetTest_GoalEat;
-	BeAtFood.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+	AddMealAtPlant(Definitions);
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
 	UPathFollowingComponent* const PathFollowingComponent = CastChecked<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController())->GetPathFollowingComponent();
 	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
 	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions, Legs, nullptr, Legs->GetOwner());
-	const auto IsAtFood = [Simulation, Rabbit]
-	{
-		const FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
-		return State && State->Planning.Facts.Get(State->Planning.Registry.Find(TAG_MoveToTargetTest_AtFood));
-	};
 
 	NavWorld.TickFor(3.0);
 	TestEqual(TEXT("While its movement is locked, the agent's walk fails for that"), Legs->GetStatus(Legs->GetLatestMove()).FailureReason, EcoNavMeshFailure::MovementLocked);
@@ -692,13 +546,13 @@ bool FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh::RunTest(cons
 	PathFollowingComponent->ClearResourceLock(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(1.0);
 	TestTrue(TEXT("Once unlocked, with nothing else to do, its walk is soon accepted"), Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Failed);
-	TestTrue(TEXT("It arrives"), NavWorld.TickUntil(IsAtFood, 10.0));
+	TestTrue(TEXT("It arrives and eats"), NavWorld.TickUntil([&] { return IsEating(*Simulation, Rabbit); }, 10.0));
 	const FEcoMoveId Walk = Legs->GetLatestMove();
 
 	// As an animation played at the target does.
 	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(3.0);
-	TestTrue(TEXT("Locked there, it is still at its target"), IsAtFood());
+	TestTrue(TEXT("Locked there, it goes on eating"), IsEating(*Simulation, Rabbit));
 	TestTrue(TEXT("And orders no other walk"), Legs->GetLatestMove() == Walk);
 	return true;
 }
@@ -718,10 +572,7 @@ bool FEcoMoveToTargetTest_ChangesToANearerTargetOnTheNavMesh::RunTest(const FStr
 	const FVector Beside(0.0, 200.0, 0.0);
 	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(-600.0, 0.0, 0.0) });
 	FEcoAgentDefinitions Definitions;
-	Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(MakeMoveTo(TAG_MoveToTargetTest_Plant, TAG_MoveToTargetTest_AtFood)));
-	FEcoGoalDefinition& BeAtFood = Definitions.Goals.AddDefaulted_GetRef();
-	BeAtFood.Tag = TAG_MoveToTargetTest_GoalEat;
-	BeAtFood.RequiredFacts.AddTag(TAG_MoveToTargetTest_AtFood);
+	AddMealAtPlant(Definitions);
 
 	// Slow, so a re-score comes long before it arrives.
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));

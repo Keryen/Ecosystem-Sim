@@ -59,20 +59,12 @@ float EcoTargetLookup::AskPriority(const FEcoTargetPriorityContext& Context, con
 	return Priority;
 }
 
-void EcoTargetLookup::StartRescore(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
+void EcoTargetLookup::StartRescore(FEcoAgentState& State, const double Now)
 {
 	State.ForgetOldFailedTargets(Now);
 	State.TargetSelections.Init(FEcoTargetSelection(), State.Planning.TargetKinds.Num());
 	State.LastTargetSwitches.SetNum(State.Planning.TargetKinds.Num());
 	State.UpdateArrivalFacts();
-
-	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
-	{
-		if (State.Planning.Goals.ContainsByPredicate([&Arrival](const FEcoPlanGoal& Goal) { return Goal.RequiredTrue.Contains(Arrival.Fact); }))
-		{
-			LookFor(State, { Arrival.TargetKinds }, &Targets, Now, Simulation);
-		}
-	}
 }
 
 void EcoTargetLookup::LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList* const Targets, const double Now, const UEcoSimSubsystem* const Simulation)

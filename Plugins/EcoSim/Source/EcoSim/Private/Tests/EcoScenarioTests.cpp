@@ -29,9 +29,6 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Fed, "Fact.Test.Scenario.Fed");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Rested, "Fact.Test.Scenario.Rested");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Explored, "Fact.Test.Scenario.Explored");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_Location, "Fact.Test.Scenario.Location");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_AtWater, "Fact.Test.Scenario.Location.Water");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_AtFood, "Fact.Test.Scenario.Location.Food");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalDrink, "Goal.Test.Scenario.Drink");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalEat, "Goal.Test.Scenario.Eat");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ScenarioTest_GoalRest, "Goal.Test.Scenario.Rest");
@@ -79,12 +76,11 @@ namespace
 			Exploring.Label = Wander;
 			Exploring.EffectsTrue.AddTag(TAG_ScenarioTest_Explored);
 			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wander>(Exploring));
-			AddWalk(GoToWater, TAG_ScenarioTest_Water, TAG_ScenarioTest_AtWater);
-			AddRelief(Drink, TAG_ScenarioTest_Thirst, TAG_ScenarioTest_Hydrated, TAG_ScenarioTest_Water, TAG_ScenarioTest_AtWater);
-			AddWalk(GoToFood, TAG_ScenarioTest_Plant, TAG_ScenarioTest_AtFood);
-			AddRelief(Eat, TAG_ScenarioTest_Hunger, TAG_ScenarioTest_Fed, TAG_ScenarioTest_Plant, TAG_ScenarioTest_AtFood);
-			AddRelief(Rest, TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, FGameplayTag(), FGameplayTag());
-			AgentComponent->ExclusiveFactGroups.AddTag(TAG_ScenarioTest_Location);
+			AddWalk(GoToWater, TAG_ScenarioTest_Water);
+			AddRelief(Drink, TAG_ScenarioTest_Thirst, TAG_ScenarioTest_Hydrated, TAG_ScenarioTest_Water);
+			AddWalk(GoToFood, TAG_ScenarioTest_Plant);
+			AddRelief(Eat, TAG_ScenarioTest_Hunger, TAG_ScenarioTest_Fed, TAG_ScenarioTest_Plant);
+			AddRelief(Rest, TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, FGameplayTag());
 
 			// The rabbit begins play here, so everything above must be set by now.
 			AgentComponent->RegisterComponent();
@@ -237,17 +233,16 @@ namespace
 			Goal.Weight = Weight;
 		}
 
-		void AddWalk(const FName Label, const FGameplayTag& TargetKind, const FGameplayTag& ArrivalFact) const
+		void AddWalk(const FName Label, const FGameplayTag& TargetKind) const
 		{
 			FEcoAction_MoveToTarget Walk;
 			Walk.Label = Label;
 			Walk.TargetKinds.AddTag(TargetKind);
-			Walk.ArrivalFact = ArrivalFact;
 			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(Walk));
 		}
 
 		/** An action that lowers Need, at a target of TargetKind, or where the rabbit stands if that is unset. */
-		void AddRelief(const FName Label, const FGameplayTag& Need, const FGameplayTag& SatisfiedFact, const FGameplayTag& TargetKind, const FGameplayTag& ArrivalFact) const
+		void AddRelief(const FName Label, const FGameplayTag& Need, const FGameplayTag& SatisfiedFact, const FGameplayTag& TargetKind) const
 		{
 			FEcoAction_RelieveNeed Relief;
 			Relief.Label = Label;
@@ -256,7 +251,6 @@ namespace
 			if (TargetKind.IsValid())
 			{
 				Relief.TargetKinds.AddTag(TargetKind);
-				Relief.PreconditionsTrue.AddTag(ArrivalFact);
 			}
 
 			AgentComponent->Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_RelieveNeed>(Relief));

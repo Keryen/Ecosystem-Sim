@@ -41,7 +41,6 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual bool NeedsTarget() const override;
 	virtual bool GoesToTarget() const override;
-	virtual FGameplayTag GetArrivalFact() const override;
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override;
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override;
 	virtual bool AcceptsNewTarget() const override;
@@ -65,18 +64,6 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target")
 	FEcoPriorityCurve PriorityByDistance = { .CurveType = EAlphaBlendOption::ExpOut, .InputRange = FFloatInterval(100.f, 2000.f), .OutputRange = FFloatInterval(1.f, 0.05f) };
-
-	/**
-	 * A fact, under Fact, that is true while the agent stands at the target chosen for this action's Target Kinds,
-	 * and false while it does not or while none is chosen. Give it as a precondition to the actions done at the target.
-	 * This action makes it true, so it needs no entry in Effects True. It is set again at each goal re-score, whatever
-	 * other effects or the starting facts say. Each different set of Target Kinds needs a fact of its own.
-	 * Put the facts of different places in one of the agent's Exclusive Fact Groups: without it, a plan that walks
-	 * on to a second place counts the agent as still at the first, and can use the wrong one.
-	 * If empty, the agent does not know when it is already there.
-	 */
-	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target", meta = (Categories = "Fact"))
-	FGameplayTag ArrivalFact;
 
 	/**
 	 * A Gameplay Effect the agent has from the start of a walk until the walk ends, also while something

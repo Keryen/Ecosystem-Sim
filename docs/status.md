@@ -8,7 +8,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The audit found no bugs. Gap 1: three details of the retry while the locomotion cannot tell (`EcoTargetLookup::LookAgain`) had no test. Gap 2: nor had looking only for the failed goal's sets (`EcoPlanExecution::ForgiveFailedTarget`). Four tests, no code changed; four mutations (188 to 191), each caught. Texts 1 to 3 applied in two guide pages and two comments.
 - M2.11 is closed: studied, and its quiz done (Enrique).
 - M2.15: quiz done. Two ideas of Enrique's from it have settled notes: M2.16 At the target, without a tag (notes/m2-at-target.md) and M2.17 Near ties between goals (notes/m2-near-ties.md).
-- M2.16.1 At the target: `Build` makes one untagged fact per set of Target Kinds that an action is done at, beside the Arrival Fact tag. Seven mutations (192 to 198), each caught. Reviewed (high): no bug; its design questions wait for Enrique. 538 tests passing, scenarios included.
+- M2.16.1 At the target: `Build` makes one untagged fact per set of Target Kinds that an action is done at, beside the Arrival Fact tag. Seven mutations (192 to 198), each caught. Reviewed (high): no bug; its four design questions are settled (decisions.md).
+- M2.16.2 The tag goes: Move To Target loses its Arrival Fact, and nothing is looked for before scoring any more except for a failed target. A walk to a target where nothing is done, with no effect of its own, logs a warning. The tests about the tag went with it, the others now say the same with Target Kinds. Seven mutations (199 to 205), each caught. An agent set up before must drop the tag from its Preconditions True: the local check maps still have it, and the guide describes it until M2.16.4.
 
 - M2.5 ticked: it does what its "Done when" asks. One thing m2-executor.md left to it was never settled: an action that keeps failing although its goal has another way (open-questions.md, wanted before M2 closes).
 - M2.12 User guide closed. New page: Reading a creature from code; its examples, and the Go Home action now printed whole on the C++ page, were compiled in a game module and the first ones run in a test world. Guide test of the whole guide (`guide-reader`): its findings applied, except one outside the guide (the plugin's own description names species assets and off-screen populations, which do not exist yet) and small ones; none was a bug. What was wrong on the pages: Simulate opens the debugger from the viewport's Show menu, not with the key, and code that reads the running action or a fact also needs the `EcoPlanner` module. Measured: a Static Mesh added to a creature cuts the NavMesh under it, so it never moves, unless it doesn't affect navigation.
@@ -17,9 +18,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Open questions**: two added, for M5 (another goal's actions rank a target) and M8 (looking for targets the agent cannot change to).
 
-**Next task**: the notes of M2.16 and M2.17 are settled. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
+**Next task**: M2.16.3 Debug view, then M2.16.4 Guides and M2.17. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
 
-**Numbers**: 538 tests passing, scenarios included; benchmarks not run.
+**Numbers**: 532 tests passing, scenarios included; benchmarks not run.
 
 ## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
 

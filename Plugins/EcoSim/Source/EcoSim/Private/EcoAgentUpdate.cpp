@@ -129,7 +129,7 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 	// Between re-scores, a changed outcome while retrying re-scores now, reusing the selections just made.
 	if (Targets && EcoGoals::IsDue(State, Now))
 	{
-		EcoTargetLookup::StartRescore(State, *Targets, Now, Simulation);
+		EcoTargetLookup::StartRescore(State, Now);
 	}
 	else if (Targets && IsRetryingSelection(State) && EcoTargetLookup::LookAgain(State, *Targets, Now, Simulation))
 	{

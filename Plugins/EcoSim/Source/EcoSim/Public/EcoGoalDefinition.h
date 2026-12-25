@@ -27,7 +27,7 @@ struct ECOSIM_API FEcoGoalDefinition
 
 	/**
 	 * Facts the agent's plan must make true to reach this goal, usually its need's satisfied fact. Require what the
-	 * goal achieves, not where the agent stands: a location fact stops holding as soon as the agent walks away.
+	 * goal achieves, not where the agent stands: it goes to a place because an action of its plan is done there.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (Categories = "Fact"))
 	FGameplayTagContainer RequiredFacts;

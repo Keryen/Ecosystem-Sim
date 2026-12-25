@@ -13,7 +13,6 @@ Settled by Enrique on 2026-12-24: Option 1 on the three questions. Enrique decid
 
 | Situation | Targets looked for |
 |---|---|
-| A goal requires an arrival fact ("be at the nest") | The sets of that fact, before scoring (Question 1) |
 | A goal is already met | None for it |
 | A goal waits to retry, or is held back while the creature is busy | None for it |
 | A goal scores above 0 and its turn comes | Its sets, just before it is planned |
@@ -40,7 +39,7 @@ No new setting. The debug view says which sets were not looked for, and why (Que
 
 ## Questions
 
-**Question 1. A goal that requires an arrival fact** ("be at the nest"). Such a goal can only be scored once the creature knows whether it is there. The guide advises against these goals, but they work today.
+**Question 1. A goal that requires an arrival fact** ("be at the nest"). Gone since M2.16.2: no goal can name a place any more (m2-at-target.md, Question 2), so nothing is looked for before scoring except for a failed target. As settled for M2.15: such a goal could only be scored once the creature knew whether it was there; the guide advised against these goals, but they worked.
 - Option 1 (taken): look for the targets of those facts before scoring, only for creatures with such a goal. They go on working, and nobody else pays.
 - Option 2: score them with what the creature knew at its last re-score. No special case, but the creature can set off for the place where it already stands.
 
@@ -55,7 +54,7 @@ No new setting. The debug view says which sets were not looked for, and why (Que
 ## Pieces
 
 - M2.15.1 Benchmark: what looking for targets costs today (below).
-- M2.15.2 The actions and sets each goal can use: worked out in `Build` (`FEcoAgentPlanning::GoalMeans`). Nothing uses them yet. A set also counts when the goal, or an action it can use, needs its arrival fact, true or false, even if no action of the goal goes there.
+- M2.15.2 The actions and sets each goal can use: worked out in `Build` (`FEcoAgentPlanning::GoalMeans`). Nothing uses them yet. A set also counted when the goal, or an action it can use, needed its arrival fact; since M2.16.2 the actions' own sets are enough.
 - M2.15.3 Goal by goal, in two steps:
   - M2.15.3.1 Each goal's own memory: a goal with no plan is searched again only when something it can use changes (rule 2).
   - M2.15.3.2 The new order of the update, with rules 3 and 4. The benchmark again.

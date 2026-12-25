@@ -202,13 +202,6 @@ struct ECOSIM_API FEcoAction
 	virtual bool WorksFromAfar() const;
 
 	/**
-	 * A fact that is true while the agent stands at the target chosen for this action's Target Kinds; none unless
-	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
-	 * The action needs Target Kinds, or no selection sets it, and must go to the target's Location, not to its actor.
-	 */
-	virtual FGameplayTag GetArrivalFact() const;
-
-	/**
 	 * What this action adds to its Cost now; 0 unless overridden. Never below 0: a lower one counts as 0 and raises an
 	 * ensure. Asked at a goal re-score that is about to plan a goal this action can serve, whether or not a search
 	 * follows, so keep it cheap. Also asked there for the goal whose plan is kept, while the agent could leave that
@@ -301,7 +294,7 @@ struct ECOSIM_API FEcoAction
 	 * or under one of them, within its Sense Range, that it can reach: the nearest, unless an action with these kinds
 	 * ranks targets otherwise. Target itself matches every kind.
 	 * While no target is chosen, the planner leaves this action out.
-	 * The action is done at that target, so the agent needs a Move To Target with the same set to get there.
+	 * An action done at its target needs a Move To Target with the same set, which takes the agent there.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Target", meta = (Categories = "Target"))
