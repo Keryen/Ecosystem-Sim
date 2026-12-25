@@ -28,7 +28,7 @@ The rabbit goes to drink. While it does, Drink gets the inertia bonus (6 × 1.25
 
 ## Setting up goals
 
-Goals are set on the creature's **Eco Agent** component, under **Goals** (see [Needs](needs.md) for adding the component).
+Goals are set on the creature's **Eco Agent** component, under **Eco Sim > Goals** (see [Needs](needs.md) for adding the component).
 
 1. Under **Goals**, add one entry per goal and fill in its properties.
 2. Under **Goal Selection**, adjust how the creature chooses, or keep the defaults.

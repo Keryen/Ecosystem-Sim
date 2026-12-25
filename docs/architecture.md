@@ -75,7 +75,7 @@ struct FEcoAction_Drink : public FEcoAction
     GENERATED_BODY()
 
     // Thirst removed per second while drinking
-    UPROPERTY(EditAnywhere, Category = "Drink", meta = (ClampMin = "0"))
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Drink", meta = (ClampMin = "0"))
     float ThirstReliefPerSecond = 0.2f;
 
     virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
@@ -100,31 +100,31 @@ class ECOSIM_API UEcoSpeciesDefinition : public UPrimaryDataAsset
 
 public:
     // Tag identifying this species in diets, threats and population stats
-    UPROPERTY(EditAnywhere, Category = "Identity")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Identity")
     FGameplayTag SpeciesTag;
 
     // Needs and how they change over time
-    UPROPERTY(EditAnywhere, Category = "Needs")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Needs")
     TArray<FEcoNeedDefinition> Needs;
 
     // Goals and how needs score them
-    UPROPERTY(EditAnywhere, Category = "Goals")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Goals")
     TArray<FEcoGoalDefinition> Goals;
 
     // Actions available to this species, picked from every FEcoAction-derived struct
-    UPROPERTY(EditAnywhere, Category = "Actions")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Actions")
     TArray<TInstancedStruct<FEcoAction>> Actions;
 
     // Species tags this one eats
-    UPROPERTY(EditAnywhere, Category = "Ecology")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Ecology")
     FGameplayTagContainer Diet;
 
     // Species tags this one flees from
-    UPROPERTY(EditAnywhere, Category = "Ecology")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Ecology")
     FGameplayTagContainer Threats;
 
     // Lifespan, maturity, litter size
-    UPROPERTY(EditAnywhere, Category = "Life")
+    UPROPERTY(EditAnywhere, Category = "EcoSim|Life")
     FEcoLifeCycle LifeCycle;
 };
 ```

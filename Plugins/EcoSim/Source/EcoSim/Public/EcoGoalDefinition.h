@@ -22,28 +22,28 @@ struct ECOSIM_API FEcoGoalDefinition
 	float GetUrgency(const FEcoAgentState& State, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions, const double Now) const;
 
 	/** Name of the goal, under Goal. The debugger shows goals by this tag. */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Goal"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (Categories = "Goal"))
 	FGameplayTag Tag;
 
 	/**
 	 * Facts the agent's plan must make true to reach this goal, usually its need's satisfied fact. Require what the
 	 * goal achieves, not where the agent stands: a location fact stops holding as soon as the agent walks away.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (Categories = "Fact"))
 	FGameplayTagContainer RequiredFacts;
 
 	/**
 	 * The need that makes this goal urgent. Leave empty for a fallback goal:
 	 * its score is then always its weight, so keep that weight low.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (Categories = "Need"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (Categories = "Need"))
 	FGameplayTag Need;
 
 	/**
 	 * How much this goal matters compared with the agent's other goals; its score is its need's urgency times this.
 	 * Use tiers: survival goals about ten times the weight of everyday ones.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (ClampMin = "0"))
 	float Weight = 1.f;
 
 	/**
@@ -55,7 +55,7 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * (see Failed Target Seconds) when another can be reached; and one that failed recently is never better
 	 * than one that did not.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (ClampMin = "1"))
 	float TargetInertia = 1.5f;
 
 	/**
@@ -66,6 +66,6 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * three times after two. Another target of the same Target Kinds is a matter for Target Inertia instead.
 	 * Whatever this value, a plan that uses a target that failed recently is left for any that uses none.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal", meta = (ClampMin = "0.1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (ClampMin = "0.1"))
 	float CheaperPlanMargin = 0.5f;
 };

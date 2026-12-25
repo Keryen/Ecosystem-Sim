@@ -32,7 +32,7 @@ public:
 	 * The agent's needs: what each is called, how fast it grows and how urgent it feels.
 	 * Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Needs")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Needs")
 	TArray<FEcoNeedDefinition> Needs;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -40,12 +40,12 @@ public:
 	 * The agent's goals: what each wants, which need drives it and how much it matters.
 	 * Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goals")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goals")
 	TArray<FEcoGoalDefinition> Goals;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/** How the agent chooses between its goals and how often it re-scores them. */
-	UPROPERTY(EditAnywhere, Category = "Goals")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goals")
 	FEcoGoalSelectionSettings GoalSelection;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -53,7 +53,7 @@ public:
 	 * What the agent can do. Each action's facts tell the planner when it can
 	 * run and what it achieves. Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Actions")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions")
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -64,7 +64,7 @@ public:
 	 * Two Arrival Facts are both true while the agent stands at both their targets.
 	 * Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -73,7 +73,7 @@ public:
 	 * A fact that none of the agent's actions or goals mentions is ignored.
 	 * A need's satisfied fact starts true on its own when the need starts below its threshold.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Actions", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer StartingFacts;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -82,7 +82,7 @@ public:
 	 * chooses, for the Target Kinds of each action that can help, a target closer than this that it can reach.
 	 * 0 senses nothing. Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Centimeters"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Centimeters"))
 	float SenseRange = 2000.f;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
@@ -92,7 +92,7 @@ public:
 	 * after this long without success, the goal is held back as after any failure, even with targets left to try.
 	 * 0 forgets a failed target at once. Read once, when the agent starts playing.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Targets", meta = (ClampMin = "0", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))
 	float FailedTargetSeconds = 60.f;
 
 protected:

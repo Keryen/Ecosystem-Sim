@@ -54,7 +54,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 * targets are nearer. 0 or more; 0 ignores distance.
 	 * It changes neither which goal is pursued nor which target is chosen: Priority By Distance chooses the target.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (ClampMin = "0"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
 
 	/**
@@ -63,7 +63,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 * Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
 	 * Equal priorities go to the nearest target, so outside Input Range distance only breaks ties.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Move To Target")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target")
 	FEcoPriorityCurve PriorityByDistance = { .CurveType = EAlphaBlendOption::ExpOut, .InputRange = FFloatInterval(100.f, 2000.f), .OutputRange = FFloatInterval(1.f, 0.05f) };
 
 	/**
@@ -75,7 +75,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 * on to a second place counts the agent as still at the first, and can use the wrong one.
 	 * If empty, the agent does not know when it is already there.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Move To Target", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target", meta = (Categories = "Fact"))
 	FGameplayTag ArrivalFact;
 
 	/**
@@ -87,6 +87,6 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	 * but still removes one when it ends.
 	 * The agent needs an Ability System Component when it begins play; without one the log warns.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Move To Target")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target")
 	TSubclassOf<UGameplayEffect> MoveEffect;
 };

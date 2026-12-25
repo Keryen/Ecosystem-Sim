@@ -13,12 +13,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.5 ticked: it does what its "Done when" asks. One thing m2-executor.md left to it was never settled: an action that keeps failing although its goal has another way (open-questions.md, wanted before M2 closes).
 - M2.12 User guide closed. New page: Reading a creature from code; its examples, and the Go Home action now printed whole on the C++ page, were compiled in a game module and the first ones run in a test world. Guide test of the whole guide (`guide-reader`): its findings applied, except one outside the guide (the plugin's own description names species assets and off-screen populations, which do not exist yet) and small ones; none was a bug. What was wrong on the pages: Simulate opens the debugger from the viewport's Show menu, not with the key, and code that reads the running action or a fact also needs the `EcoPlanner` module. Measured: a Static Mesh added to a creature cuts the NavMesh under it, so it never moves, unless it doesn't affect navigation.
 - Audit prompt given for the plugin code that no planning-chat audit has read: M2.5.4.2 to M2.5.5, M2.8, M2.11 and ten small commits.
+- Every property and function category starts with `EcoSim|` (Enrique; decisions.md): 49 lines in 12 headers, no change in behaviour. The guide names the sections as the editor shows them. Checked on screen on the three components, in a separate copy.
 
 **Open questions**: two added, for M5 (another goal's actions rank a target) and M8 (looking for targets the agent cannot change to).
 
 **Next task**: the notes of M2.16 and M2.17 are settled. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
 
-**Numbers**: 532 tests passing, scenarios included; benchmarks not run.
+**Numbers**: 538 tests passing, scenarios included; benchmarks not run.
 
 ## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
 

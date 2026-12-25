@@ -34,14 +34,14 @@ struct ECOSIM_API FEcoAction_RelieveNeed : public FEcoAction
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
 
 	/** The need this action lowers, one of the agent's own; the action fails if the agent does not have it. */
-	UPROPERTY(EditAnywhere, Category = "Relieve Need", meta = (Categories = "Need"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Relieve Need", meta = (Categories = "Need"))
 	FGameplayTag Need;
 
 	/**
 	 * Seconds of simulation time to bring the need from 1 (desperate) to 0 (satisfied).
 	 * A need that starts lower, or a Done At above 0, takes a part of it.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Relieve Need", meta = (ClampMin = "0.1", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Relieve Need", meta = (ClampMin = "0.1", Units = "Seconds"))
 	float SecondsToRelieve = 5.f;
 
 	/**
@@ -49,7 +49,7 @@ struct ECOSIM_API FEcoAction_RelieveNeed : public FEcoAction
 	 * When Effects True has the need's Satisfied Fact, keep it clearly below the need's Satisfied Threshold:
 	 * above it the action counts as failed; at it or just below, the agent repeats the action almost at once.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Relieve Need", meta = (ClampMin = "0", ClampMax = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Relieve Need", meta = (ClampMin = "0", ClampMax = "1"))
 	float DoneAt = 0.f;
 
 private:

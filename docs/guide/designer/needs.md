@@ -15,7 +15,7 @@ A need is something a creature has to keep satisfied: thirst, hunger, rest. Each
 
 1. Open the creature's Blueprint (or select the actor in the level).
 2. Add the **Eco Agent** component (under EcoSim in the Add Component list). It makes the actor a creature in the ecosystem.
-3. In the component's details, under **Needs**, add one entry per need and fill in its properties (below).
+3. In the component's details, under **Eco Sim > Needs**, add one entry per need and fill in its properties (below).
 
 Needs are read once, when the creature begins play. Changing them on a creature that is already playing has no effect; edit the Blueprint or the placed actor instead.
 

@@ -29,18 +29,18 @@ struct ECOSIM_API FEcoNeedDefinition
 	FEcoNeedState MakeState(const double Now) const;
 
 	/** Name of the need, under Need. Goals, actions and the debugger refer to the need by this tag. */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Need"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need", meta = (Categories = "Need"))
 	FGameplayTag Tag;
 
 	/**
 	 * Seconds of simulation time for this need to go from satisfied to desperate
 	 * when nothing satisfies it. Smaller values make it grow faster.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "1", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need", meta = (ClampMin = "1", Units = "Seconds"))
 	float SecondsToDesperate = 180.f;
 
 	/** Value of this need when an agent is spawned: 0 is satisfied, 1 is desperate. */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0", ClampMax = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need", meta = (ClampMin = "0", ClampMax = "1"))
 	float StartingValue = 0.f;
 
 	/**
@@ -48,7 +48,7 @@ struct ECOSIM_API FEcoNeedDefinition
 	 * Vertical axis: urgency, from 0 (can wait) to 1 (most urgent). The default straight line makes urgency equal
 	 * to the need. Urgency outside 0-1 is clamped.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Need")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need")
 	FRuntimeFloatCurve UrgencyCurve;
 
 	/**
@@ -56,13 +56,13 @@ struct ECOSIM_API FEcoNeedDefinition
 	 * need reaches Satisfied Threshold, and only an action that lists it as an effect makes it true again. A goal that
 	 * requires this fact is how an agent comes back to the need. Leave empty if no goal needs it.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need", meta = (Categories = "Fact"))
 	FGameplayTag SatisfiedFact;
 
 	/**
 	 * Value of this need at which Satisfied Fact turns false: 0 is satisfied, 1 is desperate. The smallest value is
 	 * 0.01, so the fact never turns false right after the need is satisfied.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Need", meta = (ClampMin = "0.01", ClampMax = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Need", meta = (ClampMin = "0.01", ClampMax = "1"))
 	float SatisfiedThreshold = 0.5f;
 };

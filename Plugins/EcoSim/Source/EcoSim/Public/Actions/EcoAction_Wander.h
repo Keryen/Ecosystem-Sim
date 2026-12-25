@@ -58,7 +58,7 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 	 * it almost never finds one, and small radii also often miss on large open ground (below about 300 cm).
 	 * Each time no point is found counts as a failure.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Centimeters"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Wander", meta = (ClampMin = "0", Units = "Centimeters"))
 	float Radius = 1000.f;
 
 	/**
@@ -70,17 +70,17 @@ struct ECOSIM_API FEcoAction_Wander : public FEcoAction
 	 * but still removes one when it ends.
 	 * The agent needs an Ability System Component when it begins play; without one the log warns.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Wander")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Wander")
 	TSubclassOf<UGameplayEffect> MoveEffect;
 
 	/**
 	 * Shortest rest, in simulation seconds, after each point and before each new try when a point could not be found or
 	 * reached. Each rest is random between Min Pause and Max Pause; keep Min Pause at or below Max Pause.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Wander", meta = (ClampMin = "0", Units = "Seconds"))
 	float MinPause = 1.f;
 
 	/** Longest rest, in simulation seconds, after each point and before each new try. */
-	UPROPERTY(EditAnywhere, Category = "Wander", meta = (ClampMin = "0", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Wander", meta = (ClampMin = "0", Units = "Seconds"))
 	float MaxPause = 3.f;
 };

@@ -29,7 +29,7 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	 * its score is multiplied by this, so a rival must beat it clearly before the agent switches.
 	 * 1 means no favour; higher values make agents stick to what they do.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "1"))
 	float CurrentGoalInertia = 1.25f;
 
 	/**
@@ -37,7 +37,7 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	 * then recovers over Discouragement Seconds. 0 blocks the goal at first; 1 does not hold it back.
 	 * A goal the planner found no way to reach is not a failure and is not held back.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
 	float FailureDiscouragement = 0.1f;
 
 	/**
@@ -46,13 +46,13 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	 * A failure because of a target is not either if, at that moment, the goal has another target or way to try;
 	 * for at most Failed Target Seconds in a row.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
 
 	/**
 	 * How often the agent re-scores its goals, in seconds of simulation time. Shorter reacts faster but costs more.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Goal Selection", meta = (ClampMin = "0.05", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "0.05", Units = "Seconds"))
 	float EvaluationSeconds = 0.5f;
 };
 

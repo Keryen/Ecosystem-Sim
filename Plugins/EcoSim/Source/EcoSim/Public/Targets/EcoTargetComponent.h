@@ -38,7 +38,7 @@ public:
 	 * Add your own kinds under Target in the project's gameplay tags.
 	 * Without a kind, the actor is not a target. Read once, when the actor begins play.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Target", meta = (Categories = "Target"))
 	FGameplayTag Kind;
 
 protected:

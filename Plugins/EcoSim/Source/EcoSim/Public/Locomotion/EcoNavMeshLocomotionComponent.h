@@ -106,7 +106,7 @@ public:
 	 * Bumping into a target also counts as arrived, unless the target has moved where no path reaches it.
 	 * For an actor whose pivot is off walkable ground, move to a chosen point on the ground.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "Centimeters"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Locomotion", meta = (ClampMin = "0", Units = "Centimeters"))
 	float DefaultAcceptanceRadius = 50.f;
 
 	/**
@@ -114,7 +114,7 @@ public:
 	 * (its capsule's radius); off, from its centre, so it walks closer by its radius. Only arrival: how far paths
 	 * keep from walls is the NavMesh's agent radius, in Project Settings > Navigation System > Supported Agents.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Locomotion")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Locomotion")
 	bool bUseAgentRadius = true;
 
 protected:

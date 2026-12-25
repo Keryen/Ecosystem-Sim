@@ -260,39 +260,39 @@ struct ECOSIM_API FEcoAction
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 
 	/** Name shown in the debugger, for telling apart two actions of the same type. */
-	UPROPERTY(EditAnywhere, Category = "Action")
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Action")
 	FName Label;
 
 	/**
 	 * Facts that must be true when this action starts. Once it runs, they can change.
 	 * If one is also in Preconditions False, the planner never uses the action.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsTrue;
 
 	/**
 	 * Facts that must be false when this action starts. Once it runs, they can change.
 	 * If one is also in Preconditions True, the planner never uses the action.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer PreconditionsFalse;
 
 	/**
 	 * Facts this action makes true when it succeeds. If one is a need's satisfied fact, the action must bring that need
 	 * below its Satisfied Threshold, or it counts as failed.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsTrue;
 
 	/** Facts this action makes false when it succeeds. A fact also in Effects True ends up true. */
-	UPROPERTY(EditAnywhere, Category = "Planning", meta = (Categories = "Fact"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (Categories = "Fact"))
 	FGameplayTagContainer EffectsFalse;
 
 	/**
 	 * How costly the planner considers this action; it prefers the cheapest plan. Must be above 0.
 	 * Some action types add to it depending on the situation.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Planning", meta = (ClampMin = "0.01"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (ClampMin = "0.01"))
 	float Cost = 1.f;
 
 	/**
@@ -304,6 +304,6 @@ struct ECOSIM_API FEcoAction
 	 * The action is done at that target, so the agent needs a Move To Target with the same set to get there.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Target", meta = (Categories = "Target"))
 	FGameplayTagContainer TargetKinds;
 };

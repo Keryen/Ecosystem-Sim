@@ -26,6 +26,6 @@ struct ECOSIM_API FEcoAction_Wait : public FEcoAction
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
 
 	/** Seconds of simulation time to wait before succeeding. 0 succeeds at once. */
-	UPROPERTY(EditAnywhere, Category = "Wait", meta = (ClampMin = "0", Units = "Seconds"))
+	UPROPERTY(EditAnywhere, Category = "EcoSim|Wait", meta = (ClampMin = "0", Units = "Seconds"))
 	float Seconds = 2.f;
 };

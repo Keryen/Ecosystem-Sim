@@ -24,6 +24,8 @@ In **Project Settings > Gameplay Tags**, add:
 
 ## 4. The Eco Agent's settings
 
+All of them are under **Eco Sim** in the component's details.
+
 **Needs** (see [Needs](needs.md)):
 
 | Tag | Seconds To Desperate | Starting Value | Satisfied Fact |
