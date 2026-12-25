@@ -61,7 +61,7 @@ public:
 	 * Facts that exclude each other. Each tag here names a group, like an enum: the tag is a question, the facts under
 	 * it are its answers, and the tag itself is not a fact. Unlike in an enum, all of them can be false.
 	 * An action that makes one of the facts under it true also makes the others false, without listing them.
-	 * Places need no group: the agent counts as at its target only while it is there.
+	 * Places need no group: going to one target counts as leaving the others.
 	 * Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions", meta = (Categories = "Fact"))

@@ -767,11 +767,12 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AWalkToWhereNothin
 
 bool FEcoAgentPlanningTest_AWalkToWhereNothingIsDoneIsReported::RunTest(const FString& Parameters)
 {
-	// Drinking names no Target Kinds, so nothing says that it is done where the walk goes.
+	// Drinking names no Target Kinds, so nothing says that it is done where its walk goes. The burrow is in use.
 	FEcoAction Drink;
 	Drink.EffectsTrue.AddTag(TAG_PlanningTest_Hydrated);
 	FEcoAgentDefinitions Rabbit;
-	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make(Drink), MakeWalk(TAG_PlanningTest_Water) };
+	const TInstancedStruct<FEcoAction> Nap = TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Nap"), TAG_PlanningTest_Burrow, TAG_PlanningTest_Asleep));
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make(Drink), MakeWalk(TAG_PlanningTest_Water), Nap, MakeWalk(TAG_PlanningTest_Burrow) };
 	AddExpectedMessagePlain(TEXT("goes to Target.Test.Planning.Water, but no action is done there"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);

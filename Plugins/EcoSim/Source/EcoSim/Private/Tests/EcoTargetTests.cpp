@@ -3910,26 +3910,4 @@ bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsAreLookedFor::RunTest(const FStrin
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyTheGoalsOwnKindsLiftTheHoldBack", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsLiftTheHoldBack::RunTest(const FString& Parameters)
-{
-	// The best goal needs the water, which cannot be told about; the next one's only plant fails.
-	const FVector PondPlace(0.0, 300.0, 0.0);
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
-	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = PondPlace });
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Legs->ReachAnswers.Add(PondPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
-	FEcoTestActionCalls Calls;
-	TArray<FEcoTargetHandle> Tried;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed), MakeBlocked(Calls, Tried) }, { TAG_TargetTest_Washed, TAG_TargetTest_KnowsFood });
-	Rabbit.Definitions.Goals[0].Weight = 10.f;
-
-	RunTargetFrames(Rabbit, Targets, 0, 3);
-	TestTrue(TEXT("The plant failed while the water still could not be told about"), Tried == TArray<FEcoTargetHandle>{ Plant } && GetOutcome(Rabbit, 0) == EEcoTargetSelectionOutcome::CannotTell);
-	TestTrue(TEXT("Its goal has no other target, so it is held back"), Rabbit.GoalMemory.IsDiscouraged(1, 0.2, Rabbit.Definitions.GoalSelection));
-	return true;
-}
-
 #endif

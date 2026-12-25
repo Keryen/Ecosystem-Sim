@@ -294,7 +294,8 @@ struct ECOSIM_API FEcoAction
 	 * or under one of them, within its Sense Range, that it can reach: the nearest, unless an action with these kinds
 	 * ranks targets otherwise. Target itself matches every kind.
 	 * While no target is chosen, the planner leaves this action out.
-	 * An action done at its target needs a Move To Target with the same set, which takes the agent there.
+	 * The action is done at that target, so the agent needs a Move To Target with the same set to get there.
+	 * Only action types that go to their target, or work on it from afar, need none.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Target", meta = (Categories = "Target"))

@@ -810,6 +810,8 @@ bool FEcoNavMeshWorldTest_ALockChangesNothingWithinReach::RunTest(const FString&
 	TestTrue(TEXT("A locked agent reaches what it reaches unlocked"), Legs->CanReach(FVector(800.0, 0.0, 0.0)).Result == EEcoReach::Reachable);
 	TestTrue(TEXT("And no more"), Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre()).Result == EEcoReach::Unreachable);
 	TestTrue(TEXT("It finds random points too"), Legs->FindRandomReachablePoint(1000.f).Location.IsSet());
+	TestTrue(TEXT("It is still at the place where it stands"), Legs->IsAt(FVector(30.0, 0.0, 0.0)));
+	TestFalse(TEXT("And at no other"), Legs->IsAt(FVector(800.0, 0.0, 0.0)));
 	TestTrue(TEXT("A move to where it stands needs no unlock"), Legs->GetStatus(MoveToPoint(*Legs, FVector(30.0, 0.0, 0.0))).State == EEcoMoveState::Arrived);
 	return true;
 }
