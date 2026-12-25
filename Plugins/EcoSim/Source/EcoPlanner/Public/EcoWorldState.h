@@ -3,7 +3,6 @@
 #pragma once
 
 #include "EcoFactRegistry.h"
-#include "Templates/TypeHash.h"
 
 /**
  * The value of every fact, one bit per id of an FEcoFactRegistry.
@@ -38,12 +37,6 @@ struct ECOPLANNER_API FEcoWorldState
 	bool operator==(const FEcoWorldState& Other) const
 	{
 		return Bits == Other.Bits;
-	}
-
-	/** Hash for TSet and TMap keys. Valid within one run only. */
-	friend uint32 GetTypeHash(const FEcoWorldState& State)
-	{
-		return GetTypeHash(State.Bits);
 	}
 
 private:

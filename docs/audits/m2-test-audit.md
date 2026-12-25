@@ -181,4 +181,5 @@ By Enrique, 2026-12-25.
 - Gap 16: the benchmark's goals are no longer met but have no plan, so each re-score looks for every set, which it now checks (notes/m2-target-selection.md).
 - Texts 1 to 3: fixed.
 - The merges: done, 47 tests into 20. Every deliberate bug that failed one of the old tests fails the merged test in its place. Six more (330 to 335), for the merges that no bug touched, fail them too.
-- The four questions: open.
+- Question 3: `GetTypeHash(FEcoWorldState)` is removed, and its line in the equality test.
+- Questions 1, 2 and 4: open; 1 and 2 for the M2 close, 4 after M2.18.

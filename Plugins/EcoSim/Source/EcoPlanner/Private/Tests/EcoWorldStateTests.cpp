@@ -39,9 +39,9 @@ bool FEcoWorldStateTest_IgnoresInvalidIds::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_EqualityAndHash, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.EqualityAndHash", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_EqualityIgnoresOrder, EcoPlannerTests::FTestBase, "EcoSim.Planner.WorldState.EqualityIgnoresOrder", EcoPlannerTests::TestFlags)
 
-bool FEcoWorldStateTest_EqualityAndHash::RunTest(const FString& Parameters)
+bool FEcoWorldStateTest_EqualityIgnoresOrder::RunTest(const FString& Parameters)
 {
 	FEcoWorldState First;
 	FEcoWorldState Second;
@@ -51,7 +51,6 @@ bool FEcoWorldStateTest_EqualityAndHash::RunTest(const FString& Parameters)
 	Second.Set(1, true);
 
 	TestTrue(TEXT("States with the same facts are equal, whatever the order they were set in"), First == Second);
-	TestEqual(TEXT("Equal states hash equal"), GetTypeHash(First), GetTypeHash(Second));
 
 	Second.Set(7, true);
 	TestFalse(TEXT("States differ after one more fact"), First == Second);
