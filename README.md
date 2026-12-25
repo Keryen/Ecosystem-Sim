@@ -1,6 +1,6 @@
 # EcoSim
 
-> **In development.** The action planner works; the features below describe the finished plugin.
+> **In development.** The action planner and the creature runtime work, so one creature keeps itself alive; the features below describe the finished plugin.
 
 EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
@@ -52,14 +52,14 @@ Nobody wrote that sequence; it falls out of the actions available. These two cas
 
 ## Debugging decisions
 
-Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan, and the action being executed. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
+Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan with the action being executed, the targets it chose, and why its last plan failed or was stopped. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
 
 ## Documentation
 
 The [user guide](docs/guide/README.md) is where to start:
 
-- [Designer guide](docs/guide/designer/README.md): building creatures in the editor without code (species, needs, goals and actions).
-- [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint.
+- [Designer guide](docs/guide/designer/README.md): building creatures in the editor without code, starting with a first creature (species, needs, goals, actions, movement and targets).
+- [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint, and reading a creature from your own code.
 - [Debugging guide](docs/guide/debugging/README.md): the in-game debug view and what each part means.
 
 ## Requirements
@@ -80,7 +80,8 @@ The batch files read the engine folder from the `UE_ROOT` environment variable: 
 
 ```
 RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions, EcoSim.Targets, EcoSim.Locomotion)
-RunTests.bat EcoSim.Benchmark   the planner benchmarks (slow by design)
+RunTests.bat EcoSim.Scenarios   one rabbit living in a test world, for up to 30 simulated minutes
+RunTests.bat EcoSim.Benchmark   the planner and creature benchmarks (slow by design)
 RunTests.bat EcoSim             everything
 ```
 
