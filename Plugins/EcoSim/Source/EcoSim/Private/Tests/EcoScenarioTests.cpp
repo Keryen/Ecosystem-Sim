@@ -3,20 +3,25 @@
 #include "Actions/EcoAction_MoveToTarget.h"
 #include "Actions/EcoAction_RelieveNeed.h"
 #include "Actions/EcoAction_Wander.h"
+#include "Components/CapsuleComponent.h"
 #include "EcoAgentComponent.h"
 #include "EcoAgentState.h"
+#include "EcoGoalSelection.h"
 #include "EcoNavMeshTestWorld.h"
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "EcoTestLocomotion.h"
+#include "Engine/CollisionProfile.h"
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Locomotion/EcoMoveTypes.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "StructUtils/InstancedStruct.h"
 #include "Targets/EcoTargetComponent.h"
+#include "Targets/EcoTargetList.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -52,6 +57,12 @@ namespace
 
 		/** Every scenario draws the same random numbers each time, so one that fails can be repeated. */
 		static constexpr int32 RandomSeed = 1;
+
+		/**
+		 * The highest a need may get with water and food in range. A thirsty or hungry rabbit sets off
+		 * soon after the need passes 0.5, so one that gets this high was kept from what it needs.
+		 */
+		static constexpr float HighestNeed = 0.65f;
 
 		/** Builds the world and puts the rabbit at the centre of its ground, with these needs and no fatigue. */
 		FRabbitScenario(FAutomationTestBase& Test, const float Thirst, const float Hunger)
@@ -94,6 +105,21 @@ namespace
 			Target->Kind = Kind;
 			Target->RegisterComponent();
 			return Actor;
+		}
+
+		/**
+		 * Puts a pillar that the NavMesh does not show at Location, as a mesh set not to affect navigation is.
+		 * A walk to its middle ends stuck; a walk past it slides round it.
+		 */
+		void AddHiddenPillar(const FVector& Location) const
+		{
+			AActor* const Actor = NavWorld.TestWorld.World->SpawnActor<ATargetPoint>(Location, FRotator::ZeroRotator);
+			UCapsuleComponent* const Pillar = NewObject<UCapsuleComponent>(Actor);
+			Pillar->InitCapsuleSize(100.f, 300.f);
+			Pillar->SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
+			Pillar->SetCanEverAffectNavigation(false);
+			Pillar->SetupAttachment(Actor->GetRootComponent());
+			Pillar->RegisterComponent();
 		}
 
 		/** Runs until the rabbit starts Action, from now on; false if MaxSeconds of simulation time pass first. */
@@ -159,6 +185,35 @@ namespace
 				return false;
 			}, Seconds);
 			return Records;
+		}
+
+		/** One of the rabbit's plans that failed. */
+		struct FFailureRecord
+		{
+			/** What failed and why. */
+			FEcoPlanFailure Failure;
+
+			/** How many actions the rabbit had started by then, so the next one is at this index of the diary. */
+			int32 ActionsBefore = 0;
+		};
+
+		/** Every plan of the rabbit that failed since the world began, in order. */
+		const TArray<FFailureRecord>& GetFailures() const
+		{
+			return Failures;
+		}
+
+		/** The labels of the actions the rabbit started, in order. */
+		const TArray<FName>& GetDiary() const
+		{
+			return Diary;
+		}
+
+		/** The actor of the target that Failure blames; null if it blames none or that one is gone. */
+		const AActor* FindBlamed(const FEcoPlanFailure& Failure) const
+		{
+			const FEcoTarget* const Target = Simulation->FindTarget(Failure.BlamedTargetHandle);
+			return Target ? Target->Actor.Get() : nullptr;
 		}
 
 		/** Checks what the rabbit did, as the labels of the actions it started, and that none of its plans failed. */
@@ -285,6 +340,13 @@ namespace
 			}
 
 			LastAction = Action;
+
+			// The next plan starts a frame later at the earliest, so the diary does not hold its first action yet.
+			const FEcoPlanFailure& Failure = State.GoalMemory.LastPlanFailure;
+			if (Failure.Goal != INDEX_NONE && (Failures.IsEmpty() || Failures.Last().Failure.Time < Failure.Time))
+			{
+				Failures.Add({ .Failure = Failure, .ActionsBefore = Diary.Num() });
+			}
 		}
 
 		/** Starts a new stay when the rabbit has left its place, and keeps the longest one. */
@@ -312,6 +374,9 @@ namespace
 
 		/** The label of each action the rabbit started, in order, except those that ended in the frame they started. */
 		TArray<FName> Diary;
+
+		/** The rabbit's plans that failed, in order. */
+		TArray<FFailureRecord> Failures;
 
 		/** The action that ran at the last frame, an index into the rabbit's actions; INDEX_NONE if none did. */
 		FEcoActionIndex LastAction = INDEX_NONE;
@@ -437,7 +502,7 @@ bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
 			const FString What = FString::Printf(TEXT("%s, minutes %d to %d: "), *Record.Need.GetTagLeafName().ToString(), Minute, Minute + 10);
 			AddInfo(FString::Printf(TEXT("%ssatisfied %d times, highest value %.2f"), *What, Record.TimesSatisfied, Record.Highest));
 			TestTrue(What + TEXT("satisfied at least once"), Record.TimesSatisfied > 0);
-			TestTrue(What + TEXT("never desperate"), Record.Highest < 1.f);
+			TestTrue(What + TEXT("never as high as if the rabbit were kept from what it needs"), Record.Highest < FRabbitScenario::HighestNeed);
 		}
 	}
 
@@ -448,6 +513,48 @@ bool FEcoScenarioTest_LivesForThirtyMinutes::RunTest(const FString& Parameters)
 	// No pause, drink, meal or rest lasts this long, so a rabbit that does is stuck, even with every need met.
 	AddInfo(FString::Printf(TEXT("Longest time in one place: %.1f s"), Rabbit.GetLongestStay()));
 	TestTrue(TEXT("It never stays 15 seconds in one place"), Rabbit.GetLongestStay() < 15.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_LivesBesideABlockedPlant, EcoSimTests::FTestBase, "EcoSim.Scenarios.LivesBesideABlockedPlant", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_LivesBesideABlockedPlant::RunTest(const FString& Parameters)
+{
+	// Hungry and nearer the blocked plant, so its first walk to food ends at the pillar, whatever it does later.
+	// The other plant is within Sense Range from every side of the pillar.
+	FRabbitScenario Rabbit(*this, 0.f, 0.5f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(-1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, -700.0, 0.0));
+	const FVector Blocked(0.0, 600.0, 0.0);
+	const AActor* const BlockedPlant = Rabbit.AddTarget(TAG_ScenarioTest_Plant, Blocked);
+	Rabbit.AddHiddenPillar(Blocked);
+
+	for (const FRabbitScenario::FNeedRecord& Record : Rabbit.RunAndWatchNeeds(600.0))
+	{
+		const FString Need = Record.Need.GetTagLeafName().ToString();
+		AddInfo(FString::Printf(TEXT("%s: satisfied %d times, highest value %.2f"), *Need, Record.TimesSatisfied, Record.Highest));
+		TestTrue(Need + TEXT(": never as high as if the rabbit were kept from what it needs"), Record.Highest < FRabbitScenario::HighestNeed);
+	}
+
+	int32 TimesBlocked = 0;
+	for (const FRabbitScenario::FFailureRecord& Record : Rabbit.GetFailures())
+	{
+		const FString When = FString::Printf(TEXT("The failure at %.1f s"), Record.Failure.Time);
+		TestEqual(When + TEXT(" is a walk that got stuck"), Record.Failure.Reason, EcoMoveFailure::Stuck);
+
+		// Of the last failure, the run may end before what follows.
+		const TArray<FName>& Diary = Rabbit.GetDiary();
+		if (Rabbit.FindBlamed(Record.Failure) == BlockedPlant && Diary.IsValidIndex(Record.ActionsBefore + 1))
+		{
+			++TimesBlocked;
+			TestTrue(When + TEXT(" sends the rabbit to the other plant at once, and it eats there"),
+				Diary[Record.ActionsBefore] == FRabbitScenario::GoToFood && Diary[Record.ActionsBefore + 1] == FRabbitScenario::Eat);
+		}
+	}
+
+	AddInfo(FString::Printf(TEXT("Walks that ended at the pillar: %d"), TimesBlocked));
+	TestTrue(TEXT("The pillar stopped it at least once"), TimesBlocked > 0);
 	return true;
 }
 

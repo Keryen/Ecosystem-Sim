@@ -89,7 +89,8 @@ public:
 	/**
 	 * Seconds of simulation time the agent tries a target last after an action failed because of that target:
 	 * after any other target and any other way to its goal. Keep it longer than trying several targets takes:
-	 * after this long without success, the goal is held back as after any failure, even with targets left to try.
+	 * once a goal has failed on its targets for this long, it is held back as after any failure, even with targets
+	 * left to try. That time starts again when the goal is met or a target it was using is gone.
 	 * 0 forgets a failed target at once. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))

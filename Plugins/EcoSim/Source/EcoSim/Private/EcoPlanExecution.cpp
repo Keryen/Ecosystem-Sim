@@ -342,7 +342,8 @@ namespace
 
 	/**
 	 * Ends the agent's plan because of Stopped: ends its action as aborted if it had started, and asks for a re-score
-	 * now. Not a failure: nothing is discouraged, and the agent keeps its goal.
+	 * now. Not a failure: nothing is discouraged, and the agent keeps its goal. A target that is gone also ends the
+	 * goal's row of failures.
 	 */
 	void StopPlan(FEcoAgentState& State, const FEcoStoppedPlan& Stopped, const double Now, UEcoSimSubsystem* const Simulation)
 	{
@@ -353,6 +354,12 @@ namespace
 		}
 
 		State.GoalMemory.LastStoppedPlan = Stopped;
+		if (Stopped.LostTargetAction != INDEX_NONE)
+		{
+			// An agent that uses its targets up one after another has not been failing since its first failure.
+			State.GoalMemory.EndFailureRow(Stopped.Goal);
+		}
+
 		DropPlan(State);
 
 		// Kept through the re-score, so the goal competes with its inertia for another plan.
@@ -515,7 +522,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	{
 		if (Score.bIsMet)
 		{
-			State.GoalMemory.RecordSuccess(Score.Goal);
+			State.GoalMemory.EndFailureRow(Score.Goal);
 			bIsPlansGoalMet |= Score.Goal == Plan.Goal;
 		}
 	}

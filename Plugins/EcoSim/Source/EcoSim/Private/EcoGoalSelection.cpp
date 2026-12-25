@@ -59,7 +59,7 @@ void FEcoGoalMemory::LiftRetryWait(const int32 Goal)
 	}
 }
 
-void FEcoGoalMemory::RecordSuccess(const int32 Goal)
+void FEcoGoalMemory::EndFailureRow(const int32 Goal)
 {
 	if (LastFailures.IsValidIndex(Goal) && !LastFailures[Goal].bDiscourages)
 	{

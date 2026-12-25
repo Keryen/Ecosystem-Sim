@@ -34,7 +34,7 @@ Targets  (sense range 20.0 m; chosen at the last re-score)
   Target.Water  BP_Pond_2, 0.9 m, priority 1, at it  (plan)
     Fact.Location.Water true
   Target.Plant.Clover, Target.Plant.Grass  not looked for: a goal ranked above Goal.Eat had a plan
-    Last switch  BP_Clover_6 (priority 0.21) to BP_Clover_4 (priority 0.48), more than 1.5 times as good, 15.2 s ago
+    Last switch  (removed) (priority 0.21) to BP_Clover_4 (priority 0.48), more than 1.5 times as good, 20.6 s ago
   Target.Burrow  not looked for: Goal.Rest is met
 Failed targets  (each tried last for 60 s)
   BP_Clover_4, GoToFood, Stuck, 12.4 s ago

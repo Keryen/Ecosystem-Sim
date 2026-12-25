@@ -109,12 +109,12 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Lets Goal be planned again at once after its latest failure; the next failure makes it wait again. */
 	void LiftRetryWait(const int32 Goal);
 
-	/** Notes that Goal is met, which ends its row of lifted failures; a discouragement it has stays. */
-	void RecordSuccess(const int32 Goal);
+	/** Ends Goal's row of lifted failures, so its next failure starts a new one; a discouragement it has stays. */
+	void EndFailureRow(const int32 Goal);
 
 	/**
 	 * Seconds from the first to Now of Goal's failures in a row, its latest one and the lifted ones before it;
-	 * 0 for a goal that never failed or whose row a success ended.
+	 * 0 for a goal that never failed or whose row was ended.
 	 */
 	double GetSecondsFailing(const int32 Goal, const double Now) const;
 

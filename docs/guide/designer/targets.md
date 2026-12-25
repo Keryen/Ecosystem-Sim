@@ -57,7 +57,7 @@ For each different set of those kinds, it chooses the target:
 | Property (Eco Agent component) | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
-| **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature takes to try several targets. After this long without success, the goal is held back as after any failure (see [Goals](goals.md#how-a-creature-chooses)), even with targets left to try. 0 forgets a failed target at once. Read once, when the creature begins play. | 60 |
+| **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature takes to try several targets. Once a goal has failed on its targets for this long, it is held back as after any failure (see [Goals](goals.md#how-a-creature-chooses)), even with targets left to try. That time starts again when the goal is met, or when a target it was using is gone, such as a plant eaten whole. 0 forgets a failed target at once. Read once, when the creature begins play. | 60 |
 
 **A creature knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty creature turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your creatures roam.
 

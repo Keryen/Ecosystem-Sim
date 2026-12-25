@@ -82,7 +82,7 @@ Needs, goal choice and plan execution, so a single rabbit keeps itself alive.
 
 Study and quiz still due for the M2 tasks finished before 2026-12-22 (close-task skill), one after each big task that closes from now on, in this order: M2.4 with M2.3, M2.5.1, M2.9, M2.2 with M2.1, M2.10. Remove each when done. M2.5.2 (with M2.13 and M2.14) is also due, and comes first: Enrique postponed its study and quiz on 2026-12-23, and those of M2.5.3 the same day (its guide test is done), so work goes on with M2.5.4 meanwhile. Those of M2.5.4 with M2.5.5 were postponed on 2026-12-24 (their guide test is done), and those of M2.8 with M2.6 and M2.7 the same day (guide test done), and of M2.15 too (guide test, audit and quiz done; only its study is left).
 
-**Done when:** One creature runs for 30 simulated minutes without getting stuck or starving.
+**Done when:** One creature runs for 30 simulated minutes, on open ground with water and food in range, without getting stuck or starving.
 
 **Learning goals:**
 - Utility scoring for choosing goals vs planning for reaching them
