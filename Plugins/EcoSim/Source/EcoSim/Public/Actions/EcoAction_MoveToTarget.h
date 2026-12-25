@@ -18,14 +18,14 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 {
 	GENERATED_BODY()
 
-	/** Where the latest move goes; unused before the first order. */
-	FVector Destination = FVector::ZeroVector;
-
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId MoveId;
 
 	/** The Move Effect applied to the agent; names no effect while it stands still. */
 	FActiveGameplayEffectHandle MoveEffectHandle;
+
+	/** Where the latest move goes; unused before the first order. */
+	FVector Destination = FVector::ZeroVector;
 };
 
 /**
