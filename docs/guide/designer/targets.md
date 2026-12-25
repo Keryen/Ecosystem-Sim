@@ -38,7 +38,7 @@ An action that works on a target names its kinds in **Target Kinds** (see [Actio
 - A target counts if its Kind is one of the action's kinds or under one of them: `Target.Plant` takes `Target.Plant.Clover`. `Target` alone takes every target.
 - With several kinds, the creature picks the best target of any of them. One action naming every kind a creature eats picks one food among them all; separate actions per kind each pick the best of their own, and the planner compares their costs (see [Two ways to reach one goal](actions.md#two-ways-to-reach-one-goal)).
 - **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
-- Leave Target Kinds empty for an action with no target, such as Wait or Wander.
+- Leave Target Kinds empty for an action done anywhere, such as Wander. A Wait with Target Kinds is done at its target, like any other action.
 
 An action with Target Kinds is done at its target, so the planner puts a walk there before it. For the walk, use **Move To Target** with the same kinds (see [Walking to a target, then using it](actions.md#walking-to-a-target-then-using-it)).
 
@@ -160,7 +160,7 @@ The debug view's Targets section shows, for each set, the target chosen or the r
 
 | Reason | What happened | What to check |
 |---|---|---|
-| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and **Effects False**, and the goals' **Required Facts**. For a walk, check that its **Arrival Fact** is set, and that the action done at the target has it in **Preconditions True**. |
+| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and **Effects False**, and the goals' **Required Facts**. For a walk, check that an action done at the target has exactly the same **Target Kinds**. |
 | **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
 | **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view names the nearest and gives its distance, and how far its actor stands from the stored location if it moved. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
 | **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |

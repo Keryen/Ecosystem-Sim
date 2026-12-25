@@ -14,7 +14,7 @@ In **Project Settings > Gameplay Tags**, add:
 ## 2. The level
 
 1. Place a **Nav Mesh Bounds Volume** over flat ground, about 40 m across, and press **P** to check that the ground turns green (see [Making a creature move](movement.md#setting-up-a-creature)). On much larger ground the rabbit can wander away from its water and food: it only knows of targets within its **Sense Range**, 20 m.
-2. Around the place where the rabbit will start, about 10 m from it, place four **Target Point** actors on the ground. Give each an **Eco Target** component, two with the **Kind** `Target.Water` and two with `Target.Plant`. Real plants and ponds come later: their collision needs some care (see [Making an actor a target](targets.md#making-an-actor-a-target)).
+2. Around the place where the rabbit will start, about 10 m from it, place four **Target Point** actors on the ground. Give each an **Eco Target** component, two with the **Kind** `Target.Water`, on opposite sides, and two with `Target.Plant`, on the other two. Real plants and ponds come later: their collision needs some care (see [Making an actor a target](targets.md#making-an-actor-a-target)).
 
 ## 3. The Blueprint
 
@@ -76,6 +76,6 @@ The Starting Values are high so that you see everything within a minute:
 | 24 seconds | Goes to a plant and eats. |
 | 48 seconds | Rests where it stands. |
 
-Drinking, eating and resting each take about 2.5 seconds. The rabbit only stands still meanwhile, as [Relieve Need](actions.md#relieve-need) plays no animation. Afterwards it drinks about once a minute, eats every two and rests every four. Once it works, lower the Starting Values.
+The times are longer when its exploring has taken it far away. Drinking, eating and resting each take about 2.5 seconds. The rabbit only stands still meanwhile, as [Relieve Need](actions.md#relieve-need) plays no animation. Afterwards it drinks about once a minute, eats every two and rests every four. Once it works, lower the Starting Values.
 
 If something doesn't happen, select the rabbit in the [debug view](../debugging/debug-view.md) and look for what you see under [Reading it](../debugging/debug-view.md#reading-it).

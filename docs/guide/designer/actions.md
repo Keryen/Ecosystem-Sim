@@ -28,7 +28,7 @@ Every action type has these:
 
 | Property | What it does | Default |
 |---|---|---|
-| **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's name. | None |
+| **Label** | The name the debugger shows, for telling apart two actions of the same type (Go To Water, Go To Food). Empty shows the type's internal name, such as `EcoAction_MoveToTarget`, so give every action one. | None |
 | **Preconditions True** | Facts that must be true when this action starts, already or because an earlier action of the plan makes them so. Once it runs, they can change. So a condition for a whole trip, such as being fed to go and mate, belongs on the action done at the end of it, not on the walk (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)). | Empty |
 | **Preconditions False** | Facts that must be false when this action starts, in the same way. | Empty |
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
@@ -104,6 +104,18 @@ About being at a target:
 
 What counts as standing at a target is in [Arriving at a target](movement.md#arriving-at-a-target).
 
+#### Sending a creature to a place
+
+A creature goes to a place because it has something to do there. To make a rabbit rest at its burrow:
+
+1. Give the burrow an **Eco Target** with a **Kind** of its own, such as `Target.Burrow`, within the creature's **Sense Range** of where it roams.
+2. Add a Move To Target for `Target.Burrow`.
+3. Give the action done there the same **Target Kinds**: here, the Rest of [A first creature](first-creature.md).
+
+Its goal stays as it was. The rabbit now walks to the burrow whenever it is tired, because its need keeps growing back.
+
+With no need behind it, the action can be a **Wait** that makes a fact such as `Fact.BurrowChecked` true, for a goal that requires that fact and has a **Weight** above the fallback goal's. The creature then goes only once: nothing turns such a fact false again, unless another action has it in **Effects False**.
+
 #### Two ways to reach one goal
 
 To let a creature choose between two kinds of food by cost, give each kind its own walk and its own action, with their own **Target Kinds**. Both eating actions make `Fact.Fed` true:
@@ -115,7 +127,9 @@ To let a creature choose between two kinds of food by cost, give each kind its o
 | Go To Grass (Move To Target) | 1, plus distance | `Target.Plant.Grass` |
 | Eat Grass, the second choice | 2 | `Target.Plant.Grass` |
 
-Both eating actions are a [Relieve Need](#relieve-need) for `Need.Hunger`. While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
+Both eating actions are a [Relieve Need](#relieve-need) for `Need.Hunger`. Give each plant in the level the **Kind** `Target.Plant.Clover` or `Target.Plant.Grass`. If you start from [A first creature](first-creature.md), these four replace its Go To Food and Eat: that pair takes any plant, so it would nearly always be the cheapest way.
+
+While you test, start the creature hungry, with a **Starting Value** above the need's **Satisfied Threshold**: below it Eat is already met, and the creature ignores the food.
 
 Add up each way. The cheaper one is the plan:
 
@@ -258,7 +272,7 @@ All but the last two appear when a creature begins play; those two appear each t
 | `EcoSim: action <action> makes <fact> both true and false; …` | A fact in **Effects False** is also in **Effects True**. It ends up true, so listing it in Effects False does nothing. | Remove it from **Effects False**. If the action should make it false, remove it from **Effects True** instead. |
 | `EcoSim: action <action> needs a target but has no Target Kinds, …` | The action works on a target, but names no kinds, so it never gets one and fails each time: Move To Target as **NoTarget**, a programmer's action with a reason of its own. | Fill in the action's **Target Kinds**. |
 | `EcoSim: action <action> is done at its target, but no action goes to <kinds>, …` | No Move To Target names exactly these **Target Kinds**, so the creature can use the action only when it already stands at such a target. | Add a Move To Target with the same Target Kinds, or make the two sets the same. |
-| `EcoSim: action <action> goes to <kinds>, but no action is done there, …` | A walk leads to a target where the creature has nothing to do, so it never uses the walk. | Give the action to do there the same **Target Kinds**, or remove the walk. |
+| `EcoSim: action <action> goes to <kinds>, but no action is done there, …` | A walk leads to a target where the creature has nothing to do, so it never uses the walk. A walk with effects of its own gets no message, as a goal may need them. | Give the action to do there the same **Target Kinds**, or remove the walk. |
 | `EcoSim: no room for the fact of being at <kinds>, …` (*ensure*) | Being at each different set of Target Kinds takes one of the 64 facts, and this one did not fit. The creature never uses the action the message names. | Use fewer facts. |
 | `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | With Relieve Need, set **Done At** below the threshold. A programmer's action must last longer or relieve more. |
 | `EcoSim: action <action> lowers <need>, a need the creature does not have, …` | A Relieve Need has an empty **Need**, or one that is not among the creature's **Needs**, so it fails as **NeedMissing**. | Pick one of the creature's needs, or add the need. |

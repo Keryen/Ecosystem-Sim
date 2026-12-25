@@ -29,9 +29,9 @@ A programmer's action can send the creature to an actor, such as a carrot or ano
 
 ## Arriving at a target
 
-**Move To Target** goes to where its target is stored, a point, not to the target's actor, so bumping into the actor does not count as arrived. The creature stands at the target when a new move there would arrive without a step: the point, taken to the NavMesh, is within the **Default Acceptance Radius**, measured flat, and within about the creature's half-height above or below its feet. Then the actions done at that target need no walk, and the debug view shows **(at its target)**.
+**Move To Target** goes to where its target is stored, a point, not to the target's actor, so bumping into the actor does not count as arrived. The creature stands at the target when a new move there would arrive without a step: the point, taken to the NavMesh, is within the creature's arrival distance, measured flat, and within about the creature's half-height above or below its feet. The arrival distance is the **Default Acceptance Radius**, plus 1.1 times the capsule radius with **Use Agent Radius** on. When the creature stands there, the actions done at that target need no walk, and the debug view shows **(at its target)**.
 
-- **It is measured in a straight line**, not along the path. A creature on one side of a thin wall can count as at a target on the other side. Keep targets farther from walls than the creature's arrival distance (its **Default Acceptance Radius**, plus 1.1 times its capsule radius with **Use Agent Radius** on).
+- **It is measured in a straight line**, not along the path. A creature on one side of a thin wall can count as at a target on the other side. Keep targets farther from walls than the arrival distance.
 - **A walk can end slightly short.** When the path turns a corner, or crosses the border of a nav area, just before the target, the creature can arrive without counting as at the target at the next re-score. An action done at the target still runs as planned.
 
 ## Telling the animation how it moves
