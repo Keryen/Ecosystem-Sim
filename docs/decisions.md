@@ -247,6 +247,7 @@ Add new decisions under "Current decisions": date, decision, why, in a few lines
 - 2026-12-25: `UEcoNavMeshLocomotionComponent::MoveTo` no longer looks for a move that another controller still follows (Enrique; test audit, bug 308). Why: it cannot happen; the engine announces that the old controller let go before a new one takes over (`AController::OnPossess`), and `OnControllerChanged` ends the move there. A refused order still stops the old move.
 - 2026-12-25: The four tests of points 41 and 42 (an agent removed or added by an action that runs outside a hold) are removed (Enrique; test audit, Question 2). Why: the plugin runs every action call inside a hold.
   - 2026-12-25 change: the code goes too (Enrique took Option 1; notes/m2-executor.md, point 41). A function that can run an action refuses an agent whose store has no changes held: a warning, an ensure, then nothing. Why: it covers every case, also an action that adds agents, which nothing protected. Others: refuse the removal, which cannot see one nested in another removal; only remove the code, which turns misuse into a crash with no message.
+- 2026-12-25: The target tests are split by the group in their name, one or more groups per file (Enrique; test audit, Question 4). Why: one file held 3,766 lines on five subjects. A helper that several of the files use lives in `EcoTargetTestHelpers.h`; one that a single file uses stays in it.
 
 ## Superseded (kept for history)
 

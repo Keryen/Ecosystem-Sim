@@ -184,4 +184,4 @@ By Enrique, 2026-12-25.
 - Question 3: `GetTypeHash(FEcoWorldState)` is removed, and its line in the equality test.
 - Question 1: `IEcoWorldCheck` is removed, with its flag, its trace event and its four remaining tests.
 - Question 2: the four tests are removed. The code they covered is replaced by a refusal: an action of an agent in a store no longer runs outside a hold (point 41 of notes/m2-executor.md), with one test.
-- Question 4: open, for after M2.18.
+- Question 4: split into five files by test name (`EcoTargetTests.cpp`, `EcoTargetAgentTests.cpp`, `EcoTargetFailedTests.cpp`, `EcoTargetSwitchTests.cpp`, `EcoTargetPlanTests.cpp`), with their shared helpers in `EcoTargetTestHelpers.h`. No test changed.
