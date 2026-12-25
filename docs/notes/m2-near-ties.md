@@ -1,0 +1,54 @@
+# M2.17 Near ties between goals
+
+Proposed on 2026-12-25, not settled: Enrique chose the idea (a hungry and equally thirsty rabbit should take what is nearer) and asked for a setting to balance it. Changes "Distance chooses between plans for one goal, never between goals" (m2-costs.md). Sources re-read by Claude on 2026-12-25: Graham, An Introduction to Utility Theory (consider the options within, say, 10% of the highest score); Dill, Dual-Utility Reasoning, 3.2 (drop the options below a percentage of the best; the percentage is configurable). Both then pick at random. Here the cheapest plan wins, so the choice stays explainable (m2-goal-selection.md).
+
+## Design note (what and why)
+
+- Today the highest score wins, however close the next one is, and equal scores go to the goal listed first. A rabbit about as hungry as it is thirsty walks past a plant to a far pond.
+- After this change, goals that score nearly as high as the best one count as tied: each is planned, and the cheapest plan wins.
+- When one goal is clearly ahead nothing changes, and no other goal's targets are looked for, so M2.15's saving stays.
+
+## What happens in each situation
+
+| Situation | What happens |
+|---|---|
+| One goal is clearly ahead | As today |
+| The agent is free, and several goals are within the margin | Each looks for its targets and is planned; the cheapest plan is followed, and equal costs go to the higher score |
+| A tied goal has no plan, or waits to retry | It drops out, as today |
+| The best goal has no plan | The margin is measured from the best goal that has one |
+| A plan is running | As today (Question 1) |
+| Two fallback goals are within the margin | The cheaper one always wins, so give them different weights |
+
+## Rules
+
+1. A goal is tied when its score is at least the best score times (1 - margin). Scores are the final ones, with weight, inertia and discouragement.
+2. The chosen goal must keep its plan at the next re-score, when its score is multiplied by Current Goal Inertia. That holds while the margin is below 1 - 1 / inertia: 0.2 with the default 1.25. The log warns above that.
+
+## Settings and debug view
+
+`Near Tie Margin`, in Goal Selection beside Current Goal Inertia: from 0 to 1, a share of the best score; 0 turns it off. The Goals section says which goals were tied and what each plan cost.
+
+## Questions
+
+**Question 1. While a plan is running.**
+- Option 1 (Claude's lean): only a free agent compares. On the way, a rival must beat the current goal clearly, as today. No turning back and forth.
+- Option 2: also on the way, so a rabbit walking to a far pond turns to a plant it passes. More opportunistic, but it needs a second margin against flicker, as cheaper plans do.
+
+**Question 2. What is compared.**
+- Option 1 (Claude's lean): the whole plan's cost, which the debug view already shows. The Costs of eating and drinking then matter against each other, and the guide must say so.
+- Option 2: only what the plan adds for distance. Closer to "the nearest", but a second kind of cost to explain.
+
+**Question 3. The default.**
+- Option 1 (Claude's lean): 0.1, Graham's example. It works without being set up.
+- Option 2: 0, off until a designer turns it on.
+
+## Pieces
+
+- M2.17.1 The choice and its setting, with the scenarios run before and after.
+- M2.17.2 The debug view.
+- M2.17.3 Guides: Goals, and the debug view.
+
+## Left out
+
+- Random choice among tied goals: M6 (decisions.md, 2026-12-03). It would choose from this same group.
+- Distance in every goal's score: every goal would need its targets before scoring.
