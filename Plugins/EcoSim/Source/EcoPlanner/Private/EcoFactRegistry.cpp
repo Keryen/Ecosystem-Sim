@@ -26,8 +26,7 @@ FEcoFactId FEcoFactRegistry::Register(const FGameplayTag& Tag)
 
 FEcoFactId FEcoFactRegistry::AddUntagged()
 {
-	const bool bIsFull = Tags.Num() >= MaxFacts;
-	return bIsFull ? INDEX_NONE : Tags.Add(FGameplayTag());
+	return Tags.Num() < MaxFacts ? Tags.Add(FGameplayTag()) : INDEX_NONE;
 }
 
 FEcoFactId FEcoFactRegistry::Find(const FGameplayTag& Tag) const
