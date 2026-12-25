@@ -25,7 +25,7 @@ Needs are read once, when the creature begins play. Changing them on a creature 
 
 | Property | What it does | Default |
 |---|---|---|
-| **Tag** | The need's name, a gameplay tag under `Need` (for example `Need.Thirst`). Goals, actions and the debugger refer to the need by this tag. The picker only shows tags under `Need`. | None |
+| **Tag** | The need's name, a gameplay tag under `Need` (for example `Need.Thirst`). Goals, actions and the debugger refer to the need by this tag. The picker only shows tags under `Need`. Give each need of a creature a tag of its own: with the same tag twice, they all use the first need that has it. | None |
 | **Seconds To Desperate** | Seconds of simulation time for the need to go from satisfied (0) to desperate (1) when nothing satisfies it. Smaller is faster. The smallest value accepted is 1 second. | 180 (3 minutes) |
 | **Starting Value** | The need's value when the creature is spawned, from 0 (satisfied) to 1 (desperate). | 0 |
 | **Urgency Curve** | How urgent the need feels at each value. See below. | A straight line from (0, 0) to (1, 1) |
@@ -66,6 +66,6 @@ The built-in action that lowers a need is [Relieve Need](actions.md#relieve-need
 | Hunger | 240 | 0 | 0.5 | Straight line |
 | Fatigue | 480 | 0 | 0.6 | Near 0 until about 0.6, then rises steeply |
 
-## What comes next
+## See also
 
 - **Seeing needs in play**: the [debug view](../debugging/debug-view.md) shows each creature's needs and their urgency by tag name.

@@ -49,7 +49,7 @@ The first Ability System Component in a level may log `No GameplayCueNotifyPaths
 
 ## Why a move fails
 
-Every failed move, and every failed search for a point (as Wander makes), has one of these reasons. In the [debug view](../debugging/debug-view.md), a failed move shows on the creature's Move line. A failed search orders no move, so it shows only as the last failure, once the action fails with it.
+Every failed move, and every failed search for a point (as Wander makes), has one of these reasons, or one added by your programmers. In the [debug view](../debugging/debug-view.md), a failed move shows on the creature's Move line. A failed search orders no move, so it shows only as the last failure, once the action fails with it.
 
 | Reason | What happened | What to check |
 |---|---|---|

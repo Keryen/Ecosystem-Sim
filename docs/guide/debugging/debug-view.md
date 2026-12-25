@@ -5,11 +5,13 @@ The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is t
 ## Opening it
 
 1. Play in the editor (PIE), or use Simulate.
-2. Press the **apostrophe key (')** to open the Gameplay Debugger.
+2. Open the Gameplay Debugger:
+   - **In game**: press the **apostrophe key (')**.
+   - **In Simulate**: the key does nothing. In the viewport's **Show** menu, under **Developer**, turn on **AI Debug**.
 3. Select a creature:
    - **In game**: look at the creature and hold the apostrophe key. The debugger picks the visible creature closest to the centre of the view. It only offers pawns with collision.
    - **In Simulate**: select the creature in the level as usual.
-4. Use the number shown beside **EcoSim** at the top of the debugger to turn the category on if it is off. The keys are those of the numeric keypad; without one, choose others in **Project Settings > Gameplay Debugger**, under Input.
+4. Use the number shown beside **EcoSim** at the top of the debugger to turn the category on if it is off. The keys are those of the numeric keypad; without one, choose others in **Project Settings > Gameplay Debugger**, under Input. The apostrophe can be changed there too.
 
 ## What it shows
 

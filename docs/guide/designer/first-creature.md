@@ -13,12 +13,12 @@ In **Project Settings > Gameplay Tags**, add:
 
 ## 2. The level
 
-1. Place a **Nav Mesh Bounds Volume** over flat ground, and press **P** to check that the ground turns green (see [Making a creature move](movement.md#setting-up-a-creature)).
+1. Place a **Nav Mesh Bounds Volume** over flat ground, about 40 m across, and press **P** to check that the ground turns green (see [Making a creature move](movement.md#setting-up-a-creature)). On much larger ground the rabbit can wander away from its water and food: it only knows of targets within its **Sense Range**, 20 m.
 2. Around the place where the rabbit will start, about 10 m from it, place four **Target Point** actors on the ground. Give each an **Eco Target** component, two with the **Kind** `Target.Water` and two with `Target.Plant`. Real plants and ponds come later: their collision needs some care (see [Making an actor a target](targets.md#making-an-actor-a-target)).
 
 ## 3. The Blueprint
 
-1. Create a Blueprint based on **Character**, and give it a mesh so you can see it.
+1. Create a Blueprint based on **Character**, and give its **Mesh** component a mesh so you can see it. If you add a **Static Mesh** component instead, such as a cube, turn off **Can Ever Affect Navigation** on it, as Unreal already does for the Character's own mesh: a creature should not change the NavMesh it walks on.
 2. Set **Auto Possess AI** to **Placed in World or Spawned**.
 3. Add two components: **Eco Agent** and **Eco Nav Mesh Locomotion**.
 
@@ -60,7 +60,11 @@ Most mistakes are a tag that differs between two places that must match. No mess
 - A walk's **Arrival Fact** is in the **Preconditions True** of the action done there, and both name the same **Target Kinds**.
 - The **Kind** of the actors in the level is one of those kinds, or sits under one.
 
+Many other mistakes, such as a **Need** that the creature does not have, are named in the **Output Log**, in lines with `EcoSim:` (see [Messages in the log](actions.md#messages-in-the-log)).
+
 ## 5. Play
+
+Compile the Blueprint, drag one rabbit into the level between the four targets, on green ground, and press Play.
 
 The Starting Values are high so that you see everything within a minute:
 

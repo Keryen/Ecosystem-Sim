@@ -9,9 +9,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.11 is closed: studied, and its quiz done (Enrique).
 - M2.15: quiz done. Two ideas of Enrique's from it have settled notes: M2.16 At the target, without a tag (notes/m2-at-target.md) and M2.17 Near ties between goals (notes/m2-near-ties.md).
 
+- M2.5 ticked: it does what its "Done when" asks. One thing m2-executor.md left to it was never settled: an action that keeps failing although its goal has another way (open-questions.md, wanted before M2 closes).
+- M2.12 User guide closed. New page: Reading a creature from code; its examples, and the Go Home action now printed whole on the C++ page, were compiled in a game module and the first ones run in a test world. Guide test of the whole guide (`guide-reader`): its findings applied, except one outside the guide (the plugin's own description names species assets and off-screen populations, which do not exist yet) and small ones; none was a bug. What was wrong on the pages: Simulate opens the debugger from the viewport's Show menu, not with the key, and code that reads the running action or a fact also needs the `EcoPlanner` module.
+- Audit prompt given for the plugin code that no planning-chat audit has read: M2.5.4.2 to M2.5.5, M2.8, M2.11 and ten small commits.
+
 **Open questions**: two added, for M5 (another goal's actions rank a target) and M8 (looking for targets the agent cannot change to).
 
-**Next task**: the postponed studies, listed in the entry below and in plan.md, before the next big task.
+**Next task**: the notes of M2.16 and M2.17 are settled. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
 
 **Numbers**: 532 tests passing, scenarios included; benchmarks not run.
 

@@ -141,9 +141,56 @@ An action moves its creature through `Context.Locomotion`, an `IEcoLocomotion` (
 
 Where the creature stands is not the locomotion's to say: read `Context.State.Location`, which EcoSim takes from the creature's actor once per update, after the running action's `Tick` (a Character's feet). It has no value for a creature that never had an actor, unless your code set it.
 
-Go Home walks to a point set on the action, `Burrow`, and keeps the move's id in its instance data (an `FEcoMoveId MoveId`, see [Per-creature data](#per-creature-data)):
+Go Home walks to a point set on the action, `Burrow`, and keeps the move's id in its instance data (see [Per-creature data](#per-creature-data)):
 
 ```cpp
+// MyAction_GoHome.h
+#pragma once
+
+#include "EcoAction.h"
+#include "Locomotion/EcoMoveTypes.h"
+#include "MyAction_GoHome.generated.h"
+
+/** What one creature's Go Home remembers while it runs. */
+USTRUCT()
+struct FMyGoHomeInstanceData
+{
+	GENERATED_BODY()
+
+	/** The move Start ordered. */
+	FEcoMoveId MoveId;
+};
+
+/** Walks to the burrow. */
+USTRUCT(meta = (DisplayName = "Go Home"))
+struct FMyAction_GoHome : public FEcoAction
+{
+	GENERATED_BODY()
+
+	virtual const UScriptStruct* GetInstanceDataType() const override;
+	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
+	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
+	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
+
+	/** Where the burrow is, in the world. */
+	UPROPERTY(EditAnywhere, Category = "Go Home")
+	FVector Burrow = FVector::ZeroVector;
+};
+```
+
+```cpp
+// MyAction_GoHome.cpp
+#include "MyAction_GoHome.h"
+
+#include "Locomotion/EcoLocomotion.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(MyAction_GoHome)
+
+const UScriptStruct* FMyAction_GoHome::GetInstanceDataType() const
+{
+	return FMyGoHomeInstanceData::StaticStruct();
+}
+
 FEcoActionResult FMyAction_GoHome::Start(FEcoActionContext& Context) const
 {
 	if (!Context.Locomotion)
@@ -389,7 +436,7 @@ The NavMesh locomotion (`Locomotion/EcoNavMeshLocomotionComponent.h`) is the ful
   Graze.DoneAt = 0.1f;
   RabbitActions.Add(TInstancedStruct<FEcoAction>::Make<FMyAction_Graze>(Graze));
   ```
-- **Reading a creature.** `FindAgent(Handle)` returns a pointer to use straight away. Do not keep it: it can be invalidated when creatures are added. Keep the handle, and call `FindAgent` again next time. A handle to a removed creature finds nothing (nullptr), even if a new creature has reused its slot.
+- **Reading a creature.** `FindAgent(Handle)` returns a pointer to use straight away. Do not keep it: it can be invalidated when creatures are added. Keep the handle, and call `FindAgent` again next time. A handle to a removed creature finds nothing (nullptr), even if a new creature has reused its slot. From code outside an action, see [Reading a creature from code](reading-creatures.md).
 
 ## What End cannot promise
 

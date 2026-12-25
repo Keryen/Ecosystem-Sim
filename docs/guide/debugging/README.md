@@ -1,6 +1,6 @@
 # Debugging guide
 
-How to see why a creature did what it did. Every decision EcoSim makes can be explained in the debugger, by tag and action names, never raw numbers or ids.
+How to see why a creature did what it did. Every decision EcoSim makes can be explained in the debugger, by the names of its tags and actions.
 
 ## Pages
 
