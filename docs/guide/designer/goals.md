@@ -1,11 +1,11 @@
 # Goals
 
-A goal is something a creature tries to achieve: drink, eat, rest, explore. Needs make goals urgent; the creature pursues the highest-scoring goal it can reach, and the planner works out the actions to reach it.
+A goal is something a creature tries to achieve: drink, eat, rest, explore. Needs make goals urgent; the creature pursues the highest-scoring goal it can reach (of goals that score almost the same, the cheapest to reach), and the planner works out the actions to reach it.
 
 ## How a creature chooses
 
 - Each goal is driven by one need (Drink by thirst, Eat by hunger). Its **score** is that need's urgency times the goal's **weight**. See [Needs](needs.md) for how urgency comes from a need.
-- The goal with the **highest score wins**, if the planner finds a way to reach it; otherwise the creature tries the next goal down. Of two equal scores, the goal listed first ranks first. The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
+- The goal with the **highest score wins**, if the planner finds a way to reach it; otherwise the creature tries the next goal down. Of two equal scores, the goal listed first ranks first. When another goal scores almost as much as the best, the cost of reaching them decides (see [Near ties](#near-ties)). The choice is deterministic: the same situation always gives the same choice, so you can always see why a creature did what it did. Two creatures differ because their needs differ.
 - A goal with **no need** is a fallback goal, such as exploring. Its score is simply its weight, so it wins only when nothing else is urgent. Give every creature one, so it is never left without a goal. A fallback with no Required Facts makes the creature idle until its next re-score.
 - **Goals already reached.** A goal whose Required Facts all hold is met and scores 0, so the creature turns to something else. It competes again once one of those facts turns false, for example when its need grows past the threshold (see [Coming back to a need](needs.md#coming-back-to-a-need)). A goal with no Required Facts is never met.
 - **Sticking to a goal.** The goal the creature is already pursuing gets its score multiplied by **Current Goal Inertia**, so a rival must beat it clearly before the creature switches. This stops creatures flicking between two goals with similar scores.
@@ -16,15 +16,37 @@ A goal is something a creature tries to achieve: drink, eat, rest, explore. Need
 
 ### A worked example
 
-A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.6 and its hunger urgency 0.55, and both needs are past their **Satisfied Threshold** (0.5 by default); below it their goals would be met and score 0.
+A rabbit has Drink (weight 10, thirst), Eat (weight 10, hunger) and Explore (weight 0.2, no need). Its thirst urgency is 0.6 and its hunger urgency 0.52, and both needs are past their **Satisfied Threshold** (0.5 by default); below it their goals would be met and score 0.
 
 | Goal | Score |
 |---|---|
 | Drink | 0.6 × 10 = 6 |
-| Eat | 0.55 × 10 = 5.5 |
+| Eat | 0.52 × 10 = 5.2 |
 | Explore | 0.2 |
 
-The rabbit goes to drink. While it does, Drink gets the inertia bonus (6 × 1.25 = 7.5), so hunger has to climb above 0.75 before Eat takes over. That stays true while it drinks: thirst falls, but Drink keeps scoring at least 7.5 until its plan ends.
+Eat scores less than 90% of Drink's 6, which is 5.4, so this is not a near tie (see below) and the rabbit goes to drink. While it does, Drink gets the inertia bonus (6 × 1.25 = 7.5), so hunger has to climb above 0.75 before Eat takes over. That stays true while it drinks: thirst falls, but Drink keeps scoring at least 7.5 until its plan ends.
+
+### Near ties
+
+A rabbit about as hungry as it is thirsty should take whichever is nearer. So when a creature is about to follow a new plan, every goal that scores at least 90% of the score of the best goal it can reach counts as tied with it. The creature plans each tied goal and follows the plan that **costs least**, with the costs of all its actions added up. If the costs are equal too, the higher score wins. **Near Tie Margin** sets how close a score must come: 0.1 means within 10% of the best.
+
+Take the same rabbit with a hunger urgency of 0.55. The pond is 12 m away and the nearest plant 4 m, and its actions have their default costs:
+
+| Goal | Score | Cost of its plan |
+|---|---|---|
+| Drink | 6 | (1 + 1.2) + 1 = 3.2 |
+| Eat | 5.5, above 5.4 | (1 + 0.4) + 1 = 2.4 |
+
+It eats first. On the way Eat gets the inertia bonus (5.5 × 1.25 = 6.88), so Drink does not take over at the next re-score.
+
+- **When one goal is clearly ahead, costs play no part.** However near the plant is, a rabbit that is much thirstier goes to the pond. Nor does a goal already met tie: it scores 0 until its need passes the **Satisfied Threshold**.
+- **The inertia counts too.** When a plan is cut short, for example because the plant is gone, its goal still has the inertia bonus as the creature chooses again. At equal hunger and thirst of 0.6, Eat then scores 7.5 and Drink 6: no tie, so the rabbit goes to the next plant.
+- **Goals are compared only when a new plan is chosen**: when the creature has no plan, or when a goal ranked above its current one can be reached. In the second case, only the goals ranked above the current one compete. A tie alone never ends a plan.
+- **A creature on its way does not turn to something nearer for another goal.** If thirst passes its **Satisfied Threshold** first, the rabbit sets off for the pond, and it walks past a plant even if it grows as hungry on the way.
+- **The costs of different goals count against each other.** With Move To Target's default Cost Per Distance, giving Eat a **Cost** of 2 instead of 1 makes a plant count as 10 m farther away in a near tie.
+- **Keep fallback goals apart.** Of two fallback goals whose weights are within the margin, the creature always takes the cheaper one. A goal with no Required Facts costs nothing, so it wins any near tie: keep its weight well below the others.
+- **Keep the margin narrower than the inertia can make up for**, or the creature can drop the goal it chose at the next re-score. With a Current Goal Inertia of 1.25 the margin must stay below 0.2; with another, below 1 − 1 / inertia. With an inertia of 1, only 0 works, which turns near ties off. A margin too wide is reported in the log (see [Messages in the log](#messages-in-the-log)).
+- **Stay well below that limit if your creatures walk far.** The other need keeps growing on the way, and a goal chosen from the edge of the margin has only a small lead. With the needs of [A first creature](first-creature.md) and thirst at 0.7, thirst turns a rabbit away from its plant after about 28 seconds with a margin of 0.1, 14 with 0.15 and 3 with 0.19. Steeper urgency curves shorten this.
 
 ## Setting up goals
 
@@ -42,7 +64,7 @@ Goals are read once, when the creature begins play; editing a creature that is a
 | Property | What it does | Default |
 |---|---|---|
 | **Tag** | The goal's name, a gameplay tag under `Goal` (for example `Goal.Drink`). The debugger shows goals by this tag. | None |
-| **Required Facts** | What must be true for the goal to be reached, usually the satisfied fact of the goal's need (for example `Fact.Hydrated`; see [Coming back to a need](needs.md#coming-back-to-a-need)). The planner turns these into a plan. | Empty |
+| **Required Facts** | What must be true for the goal to be reached, usually the satisfied fact of the goal's need (for example `Fact.Hydrated`; see [Coming back to a need](needs.md#coming-back-to-a-need)). The planner turns these into a plan. With none, the goal needs no action, so the creature stands idle whenever this goal wins. | Empty |
 | **Need** | The need that makes this goal urgent (for example `Need.Thirst`). Leave empty for a fallback goal. | None |
 | **Weight** | How much the goal matters compared with the creature's other goals. 0 or more; at 0 the creature never pursues it. | 1 |
 | **Target Inertia** | How many times better a new target must be before the creature, on its way to another for this goal, changes to it. 1 changes to any better one; higher keeps the creature on its way. Each change makes the next one harder. The smallest value is 1. See [Changing target on the way](targets.md#changing-target-on-the-way). | 1.5 |
@@ -55,6 +77,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 | Property | What it does | Default |
 |---|---|---|
 | **Current Goal Inertia** | Multiplies the score of the goal the creature is pursuing. 1 means no favour; higher makes creatures stick to what they are doing. The smallest value is 1. | 1.25 |
+| **Near Tie Margin** | How close to the best score another goal must come to count as tied, as a share of that score, from 0 to 1. Of tied goals, the creature follows the one whose plan costs least. Higher lets cost decide more often; 0 always takes the best score. See [Near ties](#near-ties). | 0.1 |
 | **Failure Discouragement** | Multiplies a goal's score right after an action of its plan failed. From 0 to 1: 0 blocks the goal at first; 1 does not hold it back. A goal the planner found no way to reach is not a failure and is not held back. | 0.1 |
 | **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then, unless Failure Discouragement is 1, it cannot interrupt what the creature is doing. 0 means failures are not held against a goal. | 30 |
 | **Evaluation Seconds** | How often the creature re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
@@ -63,12 +86,22 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 
 - **Use weight tiers.** Survival goals (drink, eat, flee) about ten times the weight of everyday ones (rest, socialise), and the fallback goal far below both. Then a desperate need always wins, and everyday goals fill the gaps.
 - **Creatures switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
-- **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1.
+- **Creatures stay on a goal too long?** Lower Current Goal Inertia towards 1. At 1.11 or less, lower Near Tie Margin too (see [Near ties](#near-ties)).
+- **Creatures set off for something far away when another need, almost as urgent, could be met nearby?** Raise Near Tie Margin a little (0.15), within the limits under [Near ties](#near-ties). If they go for the nearer thing when the other need is clearly more urgent, lower it.
 - **Creatures turn to another plant too easily, or walk past a better one?** That is the goal's **Target Inertia**, not Current Goal Inertia: raise it to keep them on their way, lower it towards 1 to make them change sooner.
 - **Creatures turn from one kind of food to another on the way, or walk past a cheaper one?** That is the goal's **Cheaper Plan Margin**, when each kind has a walk of its own. If you change your actions' Costs or Cost Per Distance a lot, change it in proportion.
 - **Require what the goal achieves, not where the creature stands.** Drink requires `Fact.Hydrated`; no fact says that the creature is at the water. To send a creature to a place, give it something to do there: see [Sending a creature to a place](actions.md#sending-a-creature-to-a-place).
-- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the output log says `EcoSim: goal <goal> is driven by <need>, a need the creature does not have, …` when the creature begins play.
+- **A creature never pursues a goal?** Check that its Need tag matches one of the creature's needs exactly; a goal driven by a need the creature does not have never scores above 0, and the log reports it (see [Messages in the log](#messages-in-the-log)).
 - **A creature keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
+
+## Messages in the log
+
+Both appear in the output log when a creature begins play. They do not name the creature: to find it, play with one kind of creature at a time.
+
+| Message | What it means | What to do |
+|---|---|---|
+| `EcoSim: goal <goal> is driven by <need>, a need the creature does not have, …` | No need of the creature has the goal's **Need** tag, so the goal always scores 0. A goal with no **Tag** is named by its place in the list, starting at 0. | Pick one of the creature's needs, or add the need. Leave **Need** empty only for a fallback goal. |
+| `EcoSim: Near Tie Margin is <n>, too wide for a Current Goal Inertia of <n>, …` | The creature can leave the goal it chose in a near tie at the next re-score (see [Near ties](#near-ties)). | Lower **Near Tie Margin** or raise **Current Goal Inertia**. A margin of 0 turns near ties off. |
 
 ## Seeing goals in play
 

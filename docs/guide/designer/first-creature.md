@@ -61,7 +61,7 @@ Most mistakes are a tag that differs between two places that must match. No mess
 - A need's **Satisfied Fact** is the fact its goal has in **Required Facts**, and the one its Relieve Need has in **Effects True**.
 - The **Kind** of the actors in the level is one of the actions' **Target Kinds**, or sits under one.
 
-Many other mistakes, such as a **Need** that the creature does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see [Messages in the log](actions.md#messages-in-the-log)).
+Many other mistakes, such as a **Need** that the creature does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see the messages about [actions](actions.md#messages-in-the-log) and [goals](goals.md#messages-in-the-log)).
 
 ## 5. Play
 

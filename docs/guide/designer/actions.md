@@ -33,7 +33,7 @@ Every action type has these:
 | **Preconditions False** | Facts that must be false when this action starts, in the same way. | Empty |
 | **Effects True** | Facts this action makes true when it succeeds. | Empty |
 | **Effects False** | Facts this action makes false when it succeeds. A fact in both lists ends up true. | Empty |
-| **Cost** | How costly the planner considers this action; it prefers the cheapest plan. Some types add to it depending on the situation, as Move To Target does with distance. The smallest value is 0.01. | 1 |
+| **Cost** | How costly the planner considers this action; it prefers the cheapest plan, also between goals that score almost the same (see [Near ties](goals.md#near-ties)). Some types add to it depending on the situation, as Move To Target does with distance. The smallest value is 0.01. | 1 |
 | **Target Kinds** | The kinds of target this action works on, tags under `Target`; empty for an action with no target. While the creature has chosen no target of these kinds, the planner leaves the action out. The action is done at that target, so the creature needs a Move To Target with the same kinds to get there. See [Targets](targets.md). | Empty |
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
@@ -77,7 +77,7 @@ Move To Target walks the creature to the target chosen for its **Target Kinds**.
 
 | Property | What it does | Default |
 |---|---|---|
-| **Cost Per Distance** | What each centimetre between the creature and its target, in a straight line, adds to **Cost**, so the planner prefers plans whose targets are nearer. At 0.001, 10 m add 1, as much as one more action with the default Cost. 0 ignores distance. It changes neither which goal the creature pursues nor which target is chosen: Priority By Distance does that. | 0.001 |
+| **Cost Per Distance** | What each centimetre between the creature and its target, in a straight line, adds to **Cost**, so the planner prefers plans whose targets are nearer. At 0.001, 10 m add 1, as much as one more action with the default Cost. 0 ignores distance. It affects which goal the creature pursues only in a [near tie](goals.md#near-ties), and never which target is chosen: Priority By Distance does that. | 0.001 |
 | **Priority By Distance** | How good a target is by its straight-line distance: a curve type, a range of distances and the priority at each end. The creature goes to the target with the highest priority it can reach. See [What makes a target better](targets.md#what-makes-a-target-better). | The nearer, the better |
 | **Move Effect** | A Gameplay Effect the creature has while it walks; its tags tell the animation and other systems. See [Telling the animation how it moves](movement.md#telling-the-animation-how-it-moves). | None |
 

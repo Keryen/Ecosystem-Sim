@@ -51,7 +51,8 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	/**
 	 * How much each centimetre between the agent and its target adds to Cost, so the planner prefers plans whose
 	 * targets are nearer. 0 or more; 0 ignores distance.
-	 * It changes neither which goal is pursued nor which target is chosen: Priority By Distance chooses the target.
+	 * It affects which goal is pursued only when goals tie (Near Tie Margin),
+	 * and never which target is chosen: Priority By Distance chooses the target.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;

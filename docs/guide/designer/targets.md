@@ -44,7 +44,7 @@ An action with Target Kinds is done at its target, so the planner puts a walk th
 
 ## How a creature chooses
 
-At each goal re-score the creature goes down its goals from the highest score, and looks for targets just before it plans each one. It looks only for the kinds named by the actions that can help with that goal, and stops at the goal it follows. So a creature that is not thirsty does not look for water, and one that is busy eating does not look for the water of a less urgent Drink.
+At each goal re-score the creature goes down its goals from the highest score, and looks for targets just before it plans each one. It looks only for the kinds named by the actions that can help with that goal, and stops at the goal it follows, or, before it chooses a new plan, after the goals tied with the best one it can reach (see [Near ties](goals.md#near-ties)). So a creature that is not thirsty does not look for water, and one that is busy eating does not look for the water of a less urgent Drink.
 
 For each different set of those kinds, it chooses the target:
 
