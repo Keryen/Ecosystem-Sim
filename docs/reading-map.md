@@ -211,7 +211,7 @@ Volume Three's full contents were checked on Routledge (https://www.routledge.co
 ## Recordings to check later
 
 Talks whose recording was not available or not found on 2026-11-25. Check again when the related milestone starts.
-- Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026): GDC Vault recording not accessible yet (M2)
+- Ben Sunshine-Hill, Best Practices for Character Navigation (GDC 2026): GDC Vault recording not accessible yet (M4)
 - AI and Games Conference 2026 talks (all seen in person by Enrique; transcripts to be added when the videos are public): Kogelnig, Stepping off the shortest path; Marko, Navigation in Kingdom Come: Deliverance; Gieroba, From NPCs to Armies; Erode Mani, SCUM's wildlife; Orkin, narrative planning with HTNs; Seth, cognitive models; Moya García, perception and reaction at scale; Brown, climbing navigation; Fray, test automation workshop
 - Vehkala and Merrill, Out of Sight, Out of Mind (GDC 2014), GDC Vault: https://gdcvault.com/play/1020590/Out-of-Sight-Out-of (M3; Claude has read the slides, Enrique has not seen the talk yet)
 - CAPCOM Open Conference RE:2026, demo segments only (the speaker scripts are already summarised): Hashimoto, slides 23–24, 37, 46, 52–53 (M9); Abe et al., slides 34–35, 42, 73–74 (M8)
