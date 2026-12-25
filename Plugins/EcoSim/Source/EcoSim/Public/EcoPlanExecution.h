@@ -148,9 +148,7 @@ namespace EcoPlanExecution
 	 * Targets is the world's target list; null only in tests with no list, where no target is looked up.
 	 * For an agent in a store, call it inside a hold (FEcoAgentStore::ForEach or HoldChanges,
 	 * EcoAgentUpdate::Remove): its actions may add or remove agents, and only a hold keeps the store from changing
-	 * under the call. Outside one, the store protects the agent only once its own action removes it:
-	 * that raises an ensure, and the agent is neither freed nor moved until the next hold.
-	 * Any other add made outside a hold can move it under the call.
+	 * under the call. Outside one it logs a warning, raises an ensure and does nothing.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 

@@ -390,6 +390,11 @@ namespace
 
 void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::Tick")))
+	{
+		return;
+	}
+
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
 	// Loops only while actions finish in this frame, so at most once per action of the plan.
@@ -535,6 +540,11 @@ void EcoPlanExecution::ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratc
 
 void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::UpdatePlan")))
+	{
+		return;
+	}
+
 	// However a goal came to be met, its failures before no longer count as in a row with later ones.
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	bool bIsPlansGoalMet = false;
@@ -674,6 +684,11 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::StopPlanOnTheWay")))
+	{
+		return;
+	}
+
 	// A plan just made is left to Tick, which checks it before its first action starts:
 	// ending the old action may have changed what the new plan relies on.
 	const FEcoRunningPlan& Plan = State.RunningPlan;
@@ -690,6 +705,11 @@ void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now,
 
 void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::ChangeToCheaperPlan")))
+	{
+		return;
+	}
+
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	FEcoPlanComparison& Comparison = State.LastPlanComparison;
 	Comparison = { .Outcome = EEcoPlanComparisonOutcome::NotStarted, .Goal = Plan.Goal, .Time = Now };
@@ -808,6 +828,11 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 
 void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::Abort")))
+	{
+		return;
+	}
+
 	// Ending the action now would run End inside its own Start, Tick or End;
 	// Tick carries the abort out when the call returns.
 	if (State.RunningPlan.bInActionCall)

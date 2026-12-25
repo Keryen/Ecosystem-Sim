@@ -22,8 +22,6 @@ public:
 	/**
 	 * Adds an agent of the given kind, its needs starting now and its first goal re-score staggered,
 	 * and returns its handle. Added during the subsystem's tick or a removal, the agent exists only once that ends.
-	 * While an agent removed during its own action call waits to be freed, an add outside the tick waits too,
-	 * until the next tick or RemoveAgent after that call returns; its handle finds nothing until then.
 	 * Locomotion is what moves the agent, a component on its actor; an agent that never moves has none.
 	 * ASC is its actor's Ability System Component, which its actions apply effects to; none if it uses no GAS.
 	 * Actor is the one that shows the agent, whose location the agent takes at each update; without one, the location
@@ -35,8 +33,8 @@ public:
 	/**
 	 * Removes the agent, first ending its running action as aborted so the action can release what it holds.
 	 * Returns true if the handle named a living agent when the call began, or an agent whose add still waits
-	 * (added during the current tick or removal, or while a removed agent waits to be freed), which it cancels;
-	 * false otherwise. Safe during and outside the subsystem's tick, even from the agent's own action.
+	 * (added during the current tick or removal), which it cancels; false otherwise.
+	 * Safe during and outside the subsystem's tick, even from the agent's own action.
 	 */
 	bool RemoveAgent(const FEcoAgentHandle Handle);
 

@@ -23,6 +23,7 @@
 class AActor;
 class FReferenceCollector;
 class UAbilitySystemComponent;
+struct FEcoAgentStore;
 
 // TODO(Enrique) - replace these per-agent copies with a pointer
 // to the shared species asset when the species-as-data task (M4) adds it.
@@ -117,6 +118,16 @@ struct ECOSIM_API FEcoAgentState
 
 	/** This agent's handle in the store that holds it, so its actions can name it to the subsystem. */
 	FEcoAgentHandle Handle;
+
+	/** The store this agent is in; null for a state in none. */
+	const FEcoAgentStore* Store = nullptr;
+
+	/**
+	 * True if the agent is in a store whose changes are not held. The function named Call must then do nothing, as an
+	 * action it runs could free or move the agent under it. Logs a warning (every time) and raises an ensure (once per
+	 * session) when true.
+	 */
+	bool RefuseOutsideHold(const TCHAR* const Call) const;
 
 	/** What kind of agent this is. */
 	FEcoAgentDefinitions Definitions;

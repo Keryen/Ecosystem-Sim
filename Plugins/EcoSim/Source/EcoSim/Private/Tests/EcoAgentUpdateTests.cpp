@@ -542,6 +542,40 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentUpdateTest_ActionCallsOutsideAHoldAreRefused, EcoSimTests::FTestBase, "EcoSim.Agents.Update.ActionCallsOutsideAHoldAreRefused", EcoSimTests::TestFlags)
+
+bool FEcoAgentUpdateTest_ActionCallsOutsideAHoldAreRefused::RunTest(const FString& Parameters)
+{
+	FEcoAgentStore Store;
+	FEcoPlanScratch Scratch;
+	const FEcoTargetList Targets;
+	FEcoTestActionCalls Calls;
+	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 10);
+	TickStore(Store, Scratch, 0);
+	GetTestAction(Store, Rabbit).OnTick = MakeRemoval(Store, Rabbit);
+
+	for (const TCHAR* const Call : { TEXT("EcoAgentUpdate::Tick"), TEXT("EcoPlanExecution::Tick"), TEXT("EcoPlanExecution::UpdatePlan"), TEXT("EcoPlanExecution::StopPlanOnTheWay"), TEXT("EcoPlanExecution::ChangeToCheaperPlan"), TEXT("EcoPlanExecution::Abort") })
+	{
+		AddExpectedMessagePlain(FString::Printf(TEXT("%s was called outside a hold"), Call), ELogVerbosity::Warning);
+	}
+
+	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("was called outside a hold")) != nullptr; });
+	FEcoAgentState& State = *Store.Find(Rabbit);
+	const double Now = 1 * FrameSeconds;
+	EcoAgentUpdate::Tick(State, Scratch, Now, FrameDelta, nullptr, nullptr);
+	EcoPlanExecution::Tick(State, Now, FrameDelta, nullptr, nullptr);
+	EcoPlanExecution::UpdatePlan(State, Scratch, Now, nullptr, nullptr);
+	EcoPlanExecution::StopPlanOnTheWay(State, Now, nullptr, Targets);
+	EcoPlanExecution::ChangeToCheaperPlan(State, Scratch, Now, nullptr, Targets);
+	EcoPlanExecution::Abort(State, Now, nullptr);
+
+	TestTrue(TEXT("The rabbit's action, which would remove it, neither ran nor ended"), Store.Find(Rabbit) == &State && State.RunningPlan.bActionStarted && Calls.Ends == 0);
+
+	TickStore(Store, Scratch, 2);
+	TestTrue(TEXT("The next loop holds changes, so the same action runs and removes it"), Store.Find(Rabbit) == nullptr && Calls.Ends == 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt, EcoSimTests::FTestBase, "EcoSim.Agents.Location.FollowsItsActorAndOutlivesIt", EcoSimTests::TestFlags)
 
 bool FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt::RunTest(const FString& Parameters)

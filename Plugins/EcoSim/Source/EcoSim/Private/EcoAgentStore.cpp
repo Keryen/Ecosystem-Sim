@@ -9,7 +9,7 @@
 
 FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion, UAbilitySystemComponent* const ASC, const AActor* const Actor)
 {
-	if (MustAddWait())
+	if (AreChangesHeld())
 	{
 		// The agent takes the next slot past the end once held changes are applied; new slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
@@ -39,7 +39,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle Handle)
 		return false;
 	}
 
-	if (!AreChangesHeld() && !MustWaitForActionCall(Handle.Index))
+	if (!AreChangesHeld())
 	{
 		Vacate(Handle.Index);
 		return true;
@@ -113,6 +113,7 @@ void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinition
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Handle = { Index, Slot.Generation };
+	Slot.State.Store = this;
 	Slot.State.Definitions = MoveTemp(InDefinitions);
 	const FEcoAgentDefinitions& Definitions = Slot.State.Definitions;
 	Slot.State.Locomotion = Locomotion;
@@ -139,49 +140,14 @@ void FEcoAgentStore::Vacate(const int32 Index)
 	FreeSlots.Add(Index);
 }
 
-bool FEcoAgentStore::MustWaitForActionCall(const int32 Index) const
-{
-	const FEcoRunningPlan& Plan = Slots[Index].State.RunningPlan;
-	if (!Plan.bInActionCall)
-	{
-		return false;
-	}
-
-	const TArray<FEcoPlanAction>& Actions = Slots[Index].State.Planning.Actions;
-	const FEcoActionIndex Action = Plan.Cursor.GetCurrentAction();
-	const FName Name = Actions.IsValidIndex(Action) ? Actions[Action].DebugName : NAME_None;
-	const FString Message = FString::Printf(TEXT("EcoSim: a creature removed during its own action %s outside a hold waits for the next hold to free it."), *Name.ToString());
-
-	// The warning repeats for every such removal; the ensure, with its callstack, fires once per session.
-	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-	ensureMsgf(false, TEXT("%s"), *Message);
-	return true;
-}
-
 void FEcoAgentStore::ApplyPending()
 {
-	// An agent still inside one of its action calls stays listed,
-	// and is freed by the first apply that finds it out of the call.
-	TArray<FEcoAgentHandle> StillInCall;
 	for (const FEcoAgentHandle& Handle : PendingRemovals)
 	{
-		if (MustWaitForActionCall(Handle.Index))
-		{
-			StillInCall.Add(Handle);
-			continue;
-		}
-
 		Vacate(Handle.Index);
 	}
 
-	PendingRemovals = MoveTemp(StillInCall);
-
-	// Creating an agent can grow the array and move every slot,
-	// so adds wait while a kept agent's call may still run.
-	if (MustAddWait())
-	{
-		return;
-	}
+	PendingRemovals.Reset();
 
 	// Every pending agent gets the slot its handle names, even a cancelled one, which is then vacated at once.
 	for (const FPendingAdd& Pending : PendingAdds)
@@ -200,8 +166,7 @@ void FEcoAgentStore::ApplyPending()
 
 void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// Slots removed during a hold stay in use until it returns,
-	// or until a later hold for an agent that was inside an action call then.
+	// Slots removed during a hold stay in use until it returns.
 	for (FSlot& Slot : Slots)
 	{
 		if (Slot.bInUse)

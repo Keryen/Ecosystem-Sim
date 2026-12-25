@@ -2,6 +2,7 @@
 
 #include "EcoAgentState.h"
 #include "Containers/UnrealString.h"
+#include "EcoAgentStore.h"
 #include "EcoSimLog.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
@@ -101,4 +102,17 @@ void FEcoAgentState::ForgetOldFailedTargets(const double Now)
 bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const
 {
 	return FailedTargets.ContainsByPredicate([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
+}
+
+bool FEcoAgentState::RefuseOutsideHold(const TCHAR* const Call) const
+{
+	if (!Store || Store->AreChangesHeld())
+	{
+		return false;
+	}
+
+	const FString Message = FString::Printf(TEXT("EcoSim: %s was called outside a hold on an agent of a store, so it did nothing; call it inside HoldChanges."), Call);
+	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+	ensureMsgf(false, TEXT("%s"), *Message);
+	return true;
 }

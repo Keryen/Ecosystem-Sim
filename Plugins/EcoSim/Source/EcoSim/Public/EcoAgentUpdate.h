@@ -29,6 +29,7 @@ namespace EcoAgentUpdate
 	 * Scratch is the planner's reusable memory, shared by every agent.
 	 * Simulation is the subsystem running the agent, passed to its actions; null in world-free tests.
 	 * Targets is the world's target list, the subsystem's own; null only in tests that select nothing.
+	 * For an agent in a store, call it inside a hold, as EcoPlanExecution::Tick.
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 

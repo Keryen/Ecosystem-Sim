@@ -115,6 +115,11 @@ namespace
 
 void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
+	if (State.RefuseOutsideHold(TEXT("EcoAgentUpdate::Tick")))
+	{
+		return;
+	}
+
 	if (State.UpdateSatisfiedFacts(Now))
 	{
 		EcoGoals::RequestEvaluation(State, Now);
