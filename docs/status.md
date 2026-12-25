@@ -2,14 +2,15 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
-## 2026-12-25 (Planning-chat audit of M2.15)
+## 2026-12-25 (Planning-chat audit of M2.15; M2.11 closed)
 
 **Done**
 - The audit found no bugs. Gap 1: three details of the retry while the locomotion cannot tell (`EcoTargetLookup::LookAgain`) had no test. Gap 2: nor had looking only for the failed goal's sets (`EcoPlanExecution::ForgiveFailedTarget`). Four tests, no code changed; four mutations (188 to 191), each caught. Texts 1 to 3 applied in two guide pages and two comments.
+- M2.11 is closed: studied, and its quiz done (Enrique).
 
 **Open questions**: two added, for M5 (another goal's actions rank a target) and M8 (looking for targets the agent cannot change to).
 
-**Next task**: M2.11's close; the postponed studies are listed in the entry below and in plan.md.
+**Next task**: the postponed studies, listed in the entry below and in plan.md, before the next big task.
 
 **Numbers**: 532 tests passing, scenarios included; benchmarks not run.
 
@@ -45,7 +46,6 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Next task**
 - Postponed (Enrique): the study and quiz of M2.15.
-- M2.11: its quiz (close-task skill).
 - Postponed (Enrique): the study, audit and quiz of M2.8 with M2.6 and M2.7.
 - Postponed (Enrique): the study, audit and quiz of M2.5.4 with M2.5.5.
 - Postponed (Enrique): the studies and quizzes of M2.5.2 and M2.5.3 (entry below).
