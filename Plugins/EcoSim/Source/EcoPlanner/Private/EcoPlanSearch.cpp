@@ -215,6 +215,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 	}
+
 	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
 
 	// Reserve only allocates when capacity is smaller; buffers still grow past MaxNodes when a search needs it.
@@ -256,6 +257,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 		}
+
 		const bool bIsUsable = bHasValidCost && AreAllWithinFactLimit(Action.PreconditionsTrue) && !bIsLeftOut;
 		const uint64 EffectsTrue = bIsUsable ? MakeMask(Action.EffectsTrue) : 0;
 		const uint64 EffectsFalse = bIsUsable ? MakeMask(Action.EffectsFalse) & ~EffectsTrue : 0;

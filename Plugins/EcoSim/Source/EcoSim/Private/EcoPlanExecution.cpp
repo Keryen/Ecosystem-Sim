@@ -12,6 +12,7 @@
 #include "EcoSimLog.h"
 #include "EcoWorldState.h"
 #include "Locomotion/EcoLocomotion.h"
+#include "Math/UnrealMathUtility.h"
 #include "Misc/Optional.h"
 #include "Targets/EcoTargetList.h"
 #include "Targets/EcoTargetLookup.h"

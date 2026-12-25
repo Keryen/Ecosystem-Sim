@@ -42,6 +42,6 @@ private:
 	/** Deficit change per second; negative while the need recovers. */
 	float Rate = 0.f;
 
-	/** Game time of the last change to Value or Rate. */
+	/** Simulation time of the last change to Value or Rate. */
 	double LastChangeTime = 0.0;
 };

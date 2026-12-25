@@ -106,7 +106,7 @@ public:
 	 * Bumping into a target also counts as arrived, unless the target has moved where no path reaches it.
 	 * For an actor whose pivot is off walkable ground, move to a chosen point on the ground.
 	 */
-	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "cm"))
+	UPROPERTY(EditAnywhere, Category = "Locomotion", meta = (ClampMin = "0", Units = "Centimeters"))
 	float DefaultAcceptanceRadius = 50.f;
 
 	/**

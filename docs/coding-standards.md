@@ -42,7 +42,7 @@ Base: Epic's C++ coding standard for the engine version in use (5.9). The rules 
 - Floats are treated as valid numbers: no NaN checks. A NaN comes only from a bug upstream (0/0, normalising a zero vector), and is fixed there.
 - `CastChecked` when the type is known; avoid repeated casts; `TWeakObjectPtr` only when needed; don't call `IsValid()` and `Get()` back to back.
 - Use `EndPlay` as the counterpart of `BeginPlay`; destroy only actors you own.
-- `UE_INLINE_GENERATED_CPP_BY_NAME` is allowed.
+- A .cpp whose header includes a `.generated.h` includes the matching `.gen.cpp` with `UE_INLINE_GENERATED_CPP_BY_NAME`, after the other includes.
 - Report garbage-collection references in code (`AddReferencedObjects`). UPROPERTY is for settings shown in the editor, exposed to Blueprint or needed for debugging, never only to keep an object alive. Exception: inside instanced structs (actions and their instance data), mark object pointers `UPROPERTY()`, since `FInstancedStruct::AddStructReferencedObjects` reports only reflected properties.
 
 ## Errors and misuse

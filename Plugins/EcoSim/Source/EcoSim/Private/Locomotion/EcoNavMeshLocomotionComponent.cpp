@@ -5,6 +5,7 @@
 #include "EcoSimLog.h"
 #include "GameFramework/NavMovementInterface.h"
 #include "GameFramework/Pawn.h"
+#include "Math/UnrealMathUtility.h"
 #include "NavFilters/NavigationQueryFilter.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationData.h"
@@ -104,6 +105,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: %s's move ended as it started, on a path update or a custom nav link of its AI controller."), *GetOwner()->GetActorNameOrLabel());
 			Tracker.Fail(Id, EcoMoveFailure::Interrupted);
 		}
+
 		break;
 	default:
 	{
@@ -139,6 +141,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 			StopControllerMove();
 		}
 	}
+
 	return Id;
 }
 
@@ -318,6 +321,7 @@ FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowing
 			// The path became unusable, as when a repath finds no path at all.
 			return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 		}
+
 		break;
 	default:
 		break;
@@ -343,6 +347,7 @@ void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 	{
 		Tracker.Fail(CurrentMoveId, EcoMoveFailure::Interrupted);
 	}
+
 	StopControllerMove();
 	UnbindPathFollowing();
 	Super::EndPlay(EndPlayReason);
@@ -369,6 +374,7 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	{
 		Final = FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 	}
+
 	const bool bEnded = Final.State == EEcoMoveState::Arrived ? Tracker.Arrive(CurrentMoveId) : Tracker.Fail(CurrentMoveId, Final.FailureReason);
 
 	if (bEnded && Final.FailureReason == EcoMoveFailure::Interrupted)
@@ -417,6 +423,7 @@ void UEcoNavMeshLocomotionComponent::UnbindPathFollowing()
 	{
 		PathFollowingComponent->OnRequestFinished.Remove(RequestFinishedHandle);
 	}
+
 	BoundPathFollowingComponent.Reset();
 	RequestFinishedHandle.Reset();
 }
@@ -427,12 +434,14 @@ void UEcoNavMeshLocomotionComponent::UnbindMoveEvents()
 	{
 		Target->OnEndPlay.RemoveDynamic(this, &UEcoNavMeshLocomotionComponent::OnTargetEndPlay);
 	}
+
 	BoundTarget.Reset();
 
 	if (APawn* const Pawn = BoundPawn.Get())
 	{
 		Pawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &UEcoNavMeshLocomotionComponent::OnControllerChanged);
 	}
+
 	BoundPawn.Reset();
 }
 

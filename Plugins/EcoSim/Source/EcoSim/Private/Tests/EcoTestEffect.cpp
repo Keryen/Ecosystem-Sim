@@ -6,6 +6,8 @@
 
 #include "GameplayEffectComponents/TargetTagsGameplayEffectComponent.h"
 
+#include UE_INLINE_GENERATED_CPP_BY_NAME(EcoTestEffect)
+
 UE_DEFINE_GAMEPLAY_TAG(TAG_EffectTest_Walking, "Test.Effect.Walking");
 
 UEcoTestMoveEffect::UEcoTestMoveEffect()

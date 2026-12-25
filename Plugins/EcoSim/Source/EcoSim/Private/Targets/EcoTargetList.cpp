@@ -140,6 +140,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 	{
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind };
 	}
+
 	if (Candidates.IsEmpty())
 	{
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeHandle = NearestOutOfRangeHandle };
@@ -196,6 +197,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 				Selection.NearestUnreachableHandle = Handle;
 				Selection.NearestUnreachableReason = Reach.FailureReason;
 			}
+
 			break;
 		}
 	}
