@@ -186,20 +186,6 @@ bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoPlanRunsNothing, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoPlanRunsNothing", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_NoPlanRunsNothing::RunTest(const FString& Parameters)
-{
-	FEcoAgentState Rabbit;
-	Rabbit.NextEvaluationTime = 100.0;
-
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-
-	TestEqual(TEXT("A creature with no plan does not ask for a re-score"), Rabbit.NextEvaluationTime, 100.0);
-	TestFalse(TEXT("And runs no action"), Rabbit.RunningPlan.bActionStarted);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.EmptyActionSlotFailsPlan", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Parameters)
@@ -837,32 +823,6 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostCompetesWithAnActionWithoutTarget", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_ExtraCostCompetesWithAnActionWithoutTarget::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Calls;
-	TInstancedStruct<FEcoAction> ReachClover = MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant);
-	AddTravelCost(ReachClover);
-	TInstancedStruct<FEcoAction> Forage = MakeActionMaking(Calls, TAG_ExecutionTest_Fed, 1);
-	Forage.GetMutable().Cost = 5.f;
-
-	// The empty slot takes index 0: it is never asked, and the actions after it keep their own costs.
-	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
-	const auto PlanWithCloverAt = [&](const double Distance)
-	{
-		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f) }, { TInstancedStruct<FEcoAction>(), ReachClover, Forage });
-		Rabbit.TargetSelections = { MakeChosen(TestClover, Distance) };
-		FEcoPlanScratch Scratch;
-		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
-		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
-	};
-
-	TestEqual(TEXT("Near clover costs 1 + 3, less than foraging at 5"), PlanWithCloverAt(3000.0), 1);
-	TestEqual(TEXT("Far clover costs 1 + 6, so it forages where it stands"), PlanWithCloverAt(6000.0), 2);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ExtraCostReadsTheSituation, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ExtraCostReadsTheSituation", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_ExtraCostReadsTheSituation::RunTest(const FString& Parameters)
@@ -1153,7 +1113,6 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Explored, "Fact.Test.Execution.Explored");
 
 	/** Gives the agent a need at Value and a goal of weight 1 driven by it, requiring the need's satisfied fact. */
 	void AddNeedWithGoal(FEcoAgentState& State, const FGameplayTag Need, const FGameplayTag SatisfiedFact, const float Value)
@@ -1227,31 +1186,6 @@ bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(con
 	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr, nullptr);
 	TestTrue(TEXT("It finishes and succeeds"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
 	TestTrue(TEXT("And Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_FallbackDoesNotInterruptRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.FallbackDoesNotInterruptRelief", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_FallbackDoesNotInterruptRelief::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Drink;
-	FEcoTestActionCalls Explore;
-	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.8f);
-	Rabbit.Definitions.Goals.Add(MakeGoal(TAG_ExecutionTest_Explored, 0.2f));
-	Rabbit.Definitions.Actions.Add(MakeActionMaking(Explore, TAG_ExecutionTest_Explored, 10));
-	FEcoPlanScratch Scratch;
-	StartFirstPlan(Rabbit, Scratch);
-
-	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(1.f, 1.0);
-	Rescore(Rabbit, Scratch, 1.0);
-	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr, nullptr);
-
-	TestTrue(TEXT("The Drink that brought thirst to 0 still finishes, although the fallback always scores above 0"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Succeeded);
-	TestTrue(TEXT("So Hydrated turns true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
-
-	Rescore(Rabbit, Scratch, 1.2);
-	TestEqual(TEXT("And with its goal met, the creature turns to the fallback"), Rabbit.RunningPlan.Goal, 1);
 	return true;
 }
 

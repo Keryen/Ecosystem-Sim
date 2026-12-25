@@ -72,17 +72,4 @@ public:
 	}
 };
 
-/** An AI controller whose MoveTo hands back no path, as a project's own controller overriding it could. */
-UCLASS(Hidden, NotBlueprintable)
-class AEcoTestPathHidingController : public AAIController
-{
-	GENERATED_BODY()
-
-public:
-	virtual FPathFollowingRequestResult MoveTo(const FAIMoveRequest& MoveRequest, FNavPathSharedPtr* OutPath = nullptr) override
-	{
-		return Super::MoveTo(MoveRequest);
-	}
-};
-
 #endif

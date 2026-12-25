@@ -95,23 +95,6 @@ bool FEcoNavMeshWorldTest_ActionRadiusIsUsed::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.WithoutAgentRadiusArrivalCountsFromCentre", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_WithoutAgentRadiusArrivalCountsFromCentre::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	Legs->bUseAgentRadius = false;
-	const FVector Burrow(800.0, 300.0, 0.0);
-
-	const FEcoMoveId Id = MoveToPoint(*Legs, Burrow);
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("Once its centre is within the acceptance radius, walking closer than with its body counted"), FVector::Dist2D(Where(*Legs->GetOwner()), Burrow) <= Legs->DefaultAcceptanceRadius);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.NegativeRadiusMovesWithZero", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Parameters)
@@ -132,19 +115,6 @@ bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Pa
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	TestTrue(TEXT("With a radius of 0: its body reaches the point"), FVector::Dist2D(Where(*Legs->GetOwner()), Burrow) <= ReachRadius);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.PointWhereItStandsArrivesAtOnce", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_PointWhereItStandsArrivesAtOnce::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector::ZeroVector);
-
-	TestTrue(TEXT("A move to where the creature stands arrives inside MoveTo"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	return true;
 }
 
@@ -364,24 +334,6 @@ bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_CreatureTargetIsReached, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.CreatureTargetIsReached", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_CreatureTargetIsReached::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const ACharacter* const Friend = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(800.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest ToFriend;
-	ToFriend.SetTargetActor(Friend);
-
-	const FEcoMoveId Id = Legs->MoveTo(ToFriend);
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestTrue(TEXT("As arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
-	TestTrue(TEXT("Within the default radius of the target's centre, counted from the mover's body"), FVector::Dist2D(Where(*Legs->GetOwner()), Where(*Friend)) <= Legs->DefaultAcceptanceRadius + ReachRadius);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_BumpingTheTargetArrives, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.BumpingTheTargetArrives", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parameters)
@@ -418,21 +370,6 @@ bool FEcoNavMeshWorldTest_TargetRadiusIsNotAdded::RunTest(const FString& Paramet
 	const FEcoMoveId Id = Legs->MoveTo(ToFriend);
 
 	TestTrue(TEXT("A creature just beyond reach is walked to, as it would be while moving, not arrived at at once"), Legs->GetStatus(Id).State == EEcoMoveState::Moving);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_UnpossessingFailsTheMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.UnpossessingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_UnpossessingFailsTheMove::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
-	NavWorld.TickFor(0.5);
-
-	CastChecked<APawn>(Legs->GetOwner())->GetController()->UnPossess();
-
-	TestEqual(TEXT("Losing the AI controller fails the move, which would otherwise read Moving forever"), Legs->GetStatus(Id).FailureReason, EcoNavMeshFailure::NoController);
 	return true;
 }
 
@@ -493,25 +430,6 @@ bool FEcoNavMeshWorldTest_TargetMovedOutOfReachEndsNoPath::RunTest(const FString
 	TestTrue(TEXT("Failed, not arrived, at the end of the part it could path"), Legs->GetStatus(Id).State == EEcoMoveState::Failed);
 	TestEqual(TEXT("With NoPath"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
 	TestTrue(TEXT("Having walked to the edge of the ground nearest the target"), Where(*Legs->GetOwner()).X > EcoSimTests::FNavMeshTestWorld::GroundHalfSize - 300.0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetOutOfReachEndsNoPathWithACustomMoveTo, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetOutOfReachEndsNoPathWithACustomMoveTo", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_TargetOutOfReachEndsNoPathWithACustomMoveTo::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestPathHidingController::StaticClass());
-	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
-	FEcoMoveRequest Follow;
-	Follow.SetTargetActor(Fox);
-	const FEcoMoveId Id = Legs->MoveTo(Follow);
-	NavWorld.TickFor(0.3);
-
-	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
-
-	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
-	TestEqual(TEXT("At the end of a partial path it has no path, even when the controller's MoveTo hands back no path"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
 	return true;
 }
 
@@ -617,22 +535,6 @@ bool FEcoNavMeshWorldTest_RandomPointsAreReachable::RunTest(const FString& Param
 			&& FMath::Abs(Point.Location->Y - Island.Y) <= EcoSimTests::FNavMeshTestWorld::IslandHalfSize;
 		TestTrue(TEXT("Every point is on the island the creature stands on, which a path reaches"), bOnIsland);
 	}
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_RandomPointUsesControllerFilter, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.RandomPointUsesControllerFilter", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_RandomPointUsesControllerFilter::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestFilteredController::StaticClass());
-
-	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
-
-	// The filter forbids even the polygon under the agent,
-	// so it stands off the NavMesh it may use, as pathfinding would find too.
-	TestFalse(TEXT("The controller's filter forbids all ordinary NavMesh, so no point is found"), Point.Location.IsSet());
-	TestEqual(TEXT("With OffNavMesh, since the filter forbids where it stands"), Point.FailureReason, EcoNavMeshFailure::OffNavMesh);
 	return true;
 }
 

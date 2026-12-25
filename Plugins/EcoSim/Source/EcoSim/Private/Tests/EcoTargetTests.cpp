@@ -334,20 +334,6 @@ bool FEcoTargetSelectionTest_EqualDistancesGoToTheLowerSlot::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_RemovedTargetsAreNotChosen, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.RemovedTargetsAreNotChosen", EcoSimTests::TestFlags)
-
-bool FEcoTargetSelectionTest_RemovedTargetsAreNotChosen::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Eaten = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	const FEcoTargetHandle Farther = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(600.0, 0.0, 0.0) });
-	Targets.Remove(Eaten);
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-
-	TestTrue(TEXT("A removed target is not chosen, even where it was nearest"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs->Location, *Legs, TestRange).TargetHandle == Farther);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount, EcoSimTests::FTestBase, "EcoSim.Targets.Selection.OnlyTargetsCloserThanTheRangeCount", EcoSimTests::TestFlags)
 
 bool FEcoTargetSelectionTest_OnlyTargetsCloserThanTheRangeCount::RunTest(const FString& Parameters)
@@ -891,33 +877,6 @@ bool FEcoTargetAgentTest_SelectsFromWhereTheActionMovedIt::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ARetrySelectsFromWhereTheActorIs, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ARetrySelectsFromWhereTheActorIs", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_ARetrySelectsFromWhereTheActorIs::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
-	Body->SetRootComponent(NewObject<USceneComponent>(Body));
-	const FVector PlantLocation(1000.0, 0.0, 0.0);
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = PlantLocation });
-	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Legs->ReachAnswers.Add(PlantLocation, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
-	Rabbit.Locomotion = Legs.Get();
-	Rabbit.Actor = Body;
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("The first selection cannot tell, so the next update retries it"), EcoAgentUpdate::IsRetryingSelection(Rabbit));
-	Legs->ReachAnswers.Empty();
-	Body->SetActorLocation(FVector(600.0, 0.0, 0.0));
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("The retry measures from where the actor is at that update"),
-		Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::Chosen && FMath::IsNearlyEqual(Rabbit.TargetSelections[0].Distance, 400.0));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.CannotTellIsRetriedAtEveryUpdate", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString& Parameters)
@@ -961,33 +920,6 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing + 0.1, TargetTestFrame, nullptr, &Targets);
 	TestEqual(TEXT("With a target chosen, updates between re-scores test nothing"), Legs->ReachQueries.Num(), 4);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SubsystemSelectsFromItsTargets, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SubsystemSelectsFromItsTargets", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_SubsystemSelectsFromItsTargets::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
-	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
-	{
-		return true;
-	}
-
-	const FEcoTargetHandle Plant = Simulation->AddTarget({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	const FEcoAgentHandle Rabbit = Simulation->AddAgent(MakeCreatureWithKinds({ TAG_TargetTest_Plant }).Definitions, Legs.Get());
-	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
-	if (!TestNotNull(TEXT("The creature was added"), State))
-	{
-		return true;
-	}
-
-	State->Location = Legs->Location;
-	State->NextEvaluationTime = 0.0;
-	TestWorld.World->Tick(LEVELTICK_All, 1.f);
-	TestTrue(TEXT("The subsystem's update selects from the subsystem's own targets"), State->TargetSelections.Num() == 1 && State->TargetSelections[0].TargetHandle == Plant);
 	return true;
 }
 
@@ -1082,75 +1014,6 @@ namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Fed, "Fact.Test.Target.Fed");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_TargetTest_Hidden, "Fact.Test.Target.Hidden");
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.PlansWithTheSelectionOfTheSameRescore", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_PlansWithTheSelectionOfTheSameRescore::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-
-	FEcoTestActionCalls Calls;
-	FEcoTestAction EatPlant;
-	EatPlant.Calls = &Calls;
-	EatPlant.EffectsTrue.AddTag(TAG_TargetTest_Fed);
-	EatPlant.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
-	FEcoTestAction Forage = EatPlant;
-	Forage.TargetKinds.Reset();
-	Forage.Cost = 5.f;
-	FEcoGoalDefinition Fed;
-	Fed.RequiredFacts.AddTag(TAG_TargetTest_Fed);
-
-	FEcoAgentState Rabbit;
-	Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(EatPlant), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Forage) };
-	Rabbit.Definitions.Goals = { Fed };
-	Rabbit.Planning.Build(Rabbit.Definitions);
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Rabbit.Locomotion = Legs.Get();
-	Rabbit.Location = Legs->Location;
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	TestEqual(TEXT("A re-score selects before it plans, so the cheaper action that needs the plant is planned at once"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_SelectedDistancesReachThePlanner, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.SelectedDistancesReachThePlanner", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_SelectedDistancesReachThePlanner::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Calls;
-	FEcoTestAction HideInPlants;
-	HideInPlants.Calls = &Calls;
-	HideInPlants.EffectsTrue.AddTag(TAG_TargetTest_Hidden);
-	HideInPlants.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
-	HideInPlants.ExtraCost = [](const FEcoActionCostContext& Context) { return static_cast<float>(Context.TargetDistance * 0.001); };
-	FEcoTestAction HideBehindStone = HideInPlants;
-	HideBehindStone.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Stone.GetTag());
-	FEcoGoalDefinition Hide;
-	Hide.RequiredFacts.AddTag(TAG_TargetTest_Hidden);
-
-	const auto PlanWith = [&](const double PlantAt, const double StoneAt)
-	{
-		FEcoTargetList Targets;
-		Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(PlantAt, 0.0, 0.0) });
-		Targets.Add({ .Kind = TAG_TargetTest_Stone.GetTag(), .Location = FVector(0.0, StoneAt, 0.0) });
-		FEcoAgentState Rabbit;
-		Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(HideInPlants), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(HideBehindStone) };
-		Rabbit.Definitions.Goals = { Hide };
-		Rabbit.Planning.Build(Rabbit.Definitions);
-		const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-		Rabbit.Locomotion = Legs.Get();
-		Rabbit.Location = Legs->Location;
-		FEcoPlanScratch Scratch;
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-		return Rabbit.RunningPlan.Cursor.GetCurrentAction();
-	};
-
-	TestEqual(TEXT("The plants are nearer, so the creature hides in them"), PlanWith(300.0, 500.0), 0);
-	TestEqual(TEXT("The stone is nearer, so it hides behind it"), PlanWith(500.0, 300.0), 1);
-	return true;
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ActionsOfASetRankItsTargetsTogether, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ActionsOfASetRankItsTargetsTogether", EcoSimTests::TestFlags)
@@ -1403,31 +1266,6 @@ bool FEcoTargetAgentTest_LostTargetReplansInTheSameUpdate::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_LostTargetKeepsTheGoalsInertia, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.LostTargetKeepsTheGoalsInertia", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_LostTargetKeepsTheGoalsInertia::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Near = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
-	FEcoTestActionCalls Calls;
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true), MakeActionFor(Calls, TAG_TargetTest_Rested, 10, false) },
-		{ TAG_TargetTest_Rested, TAG_TargetTest_Fed });
-	// Resting scores a little more, but not more than eating with the current goal's inertia of 1.25.
-	Rabbit.Definitions.Goals[0].Weight = 1.1f;
-	Rabbit.GoalMemory.CurrentGoal = 1;
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-	Targets.Remove(Near);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
-	TestEqual(TEXT("Losing one plant does not cost the goal its inertia, so the creature goes for another"), Rabbit.RunningPlan.Goal, 1);
-	TestTrue(TEXT("The lost target names the eating goal, second in the list, and its action, the first"), Rabbit.GoalMemory.LastStoppedPlan.Goal == 1 && Rabbit.GoalMemory.LastStoppedPlan.LostTargetAction == 0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_LostTargetWithNoOtherLeavesTheGoalReady, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.LostTargetWithNoOtherLeavesTheGoalReady", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_LostTargetWithNoOtherLeavesTheGoalReady::RunTest(const FString& Parameters)
@@ -1455,34 +1293,6 @@ bool FEcoTargetAgentTest_LostTargetWithNoOtherLeavesTheGoalReady::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ActionNeverStartsOnALostTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ActionNeverStartsOnALostTarget", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_ActionNeverStartsOnALostTarget::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Plant = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	FEcoTestActionCalls Sniff;
-	FEcoTestActionCalls Eat;
-	FEcoTestAction EatPlant = MakeActionFor(Eat, TAG_TargetTest_Fed, 1, true);
-	EatPlant.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatPlant, MakeActionFor(Sniff, TAG_TargetTest_KnowsFood, 2, false) }, { TAG_TargetTest_Fed });
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-	Targets.Remove(Plant);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("An action with no target goes on, though a later one's target is gone"), Sniff.Ticks == 1 && Sniff.Ends == 0);
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.3, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("It succeeds, and its effect is kept"), Sniff.LastEnd == EEcoActionEnd::Succeeded && Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood)));
-	TestTrue(TEXT("The next action, whose target is gone, never starts nor ends"), Eat.Starts == 0 && Eat.Ends == 0);
-	TestEqual(TEXT("It is the one named as having lost its target"), Rabbit.GoalMemory.LastStoppedPlan.LostTargetAction, 0);
-	TestTrue(TEXT("With no plant left, the creature follows no plan"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.GoalMemory.CurrentGoal == INDEX_NONE);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AbortWhileLosingATargetDropsTheGoal, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AbortWhileLosingATargetDropsTheGoal", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_AbortWhileLosingATargetDropsTheGoal::RunTest(const FString& Parameters)
@@ -1504,31 +1314,6 @@ bool FEcoTargetAgentTest_AbortWhileLosingATargetDropsTheGoal::RunTest(const FStr
 	TestEqual(TEXT("The action ends once, though its End aborts its creature"), Calls.Ends, 1);
 	TestTrue(TEXT("The abort drops the plan and the goal, as any abort of the creature"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.GoalMemory.CurrentGoal == INDEX_NONE);
 	TestEqual(TEXT("And no re-score is asked for"), Rabbit.NextEvaluationTime, NextEvaluationTime);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_LaterStepsTargetWaitsItsTurn, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.LaterStepsTargetWaitsItsTurn", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_LaterStepsTargetWaitsItsTurn::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 100.0, 0.0) });
-	const FEcoTargetHandle Plant = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	FEcoTestActionCalls Sniff;
-	FEcoTestActionCalls Eat;
-	FEcoTestAction SniffWater = MakeActionFor(Sniff, TAG_TargetTest_KnowsFood, 10, false);
-	SniffWater.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
-	FEcoTestAction EatPlant = MakeActionFor(Eat, TAG_TargetTest_Fed, 1, true);
-	EatPlant.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { SniffWater, EatPlant }, { TAG_TargetTest_Fed });
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-	Targets.Remove(Plant);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("An action whose own target exists goes on, though a later action's target is gone"), Sniff.Ticks == 1 && Sniff.Ends == 0);
 	return true;
 }
 
@@ -1806,22 +1591,6 @@ bool FEcoTargetAgentTest_TargetLostAfterArrivingSendsItToTheNext::RunTest(const 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_ACreatureAlreadyThereDoesNotWalk, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.ACreatureAlreadyThereDoesNotWalk", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_ACreatureAlreadyThereDoesNotWalk::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(20.0, 0.0, 0.0) });
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Walks;
-	FEcoTestActionCalls Meals;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Walks, Targets, *Legs), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
-
-	RunTargetFrames(Rabbit, Targets, 0, 3);
-	TestTrue(TEXT("A creature that starts beside a plant eats it without a walk"), Walks.Starts == 0 && Meals.Starts == 1);
-	return true;
-}
-
 namespace
 {
 	/** A plant at Location. */
@@ -2070,22 +1839,6 @@ bool FEcoTargetFailedTest_ANewTargetInItsSlotDidNotFail::RunTest(const FString& 
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), FVector::ZeroVector, *Legs, TestRange,
 		[](const FEcoTargetHandle&, const FEcoTarget&, const double) { return 1.f; }, FailedTargets);
 	TestTrue(TEXT("A new target in the failed one's slot is as good as any"), Regrown.Index == Failed.Index && Selection.TargetHandle == Regrown && !Selection.bFailedRecently);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AnAbortIsNoFailure, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AnAbortIsNoFailure", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_AnAbortIsNoFailure::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
-	RunTargetFrames(Rabbit, Targets, 0, 2);
-
-	EcoPlanExecution::Abort(Rabbit, 0.2, nullptr);
-	TestTrue(TEXT("The target of an aborted action did not fail"), Calls.LastEnd == EEcoActionEnd::Aborted && Calls.Ends == 1 && Rabbit.FailedTargets.IsEmpty());
 	return true;
 }
 
@@ -2772,21 +2525,6 @@ bool FEcoTargetSwitchTest_BothPrioritiesAreAskedTheSameWay::RunTest(const FStrin
 	Now = Rabbit.NextEvaluationTime;
 	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
 	TestEqual(TEXT("With another target selected, one more ask compares the one the plan holds"), AskedAboutFirst, 3);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_MeasuresAsTheSelectionDoes, EcoSimTests::FTestBase, "EcoSim.Targets.List.MeasuresAsTheSelectionDoes", EcoSimTests::TestFlags)
-
-bool FEcoTargetListTest_MeasuresAsTheSelectionDoes::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(600.0, 0.0, 800.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	TestEqual(TEXT("The distance counts height"), Targets.Measure(Plant, *Legs->Location).Get(0.0), 1000.0);
-	TestEqual(TEXT("And is the one a selection gives"), Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs->Location, *Legs, 2000.f).Distance, 1000.0);
-
-	Targets.Remove(Plant);
-	TestFalse(TEXT("A target that is gone has none"), Targets.Measure(Plant, *Legs->Location).IsSet());
 	return true;
 }
 
@@ -3510,24 +3248,6 @@ bool FEcoCheaperPlanTest_ThePlansGoalDecides::RunTest(const FString& Parameters)
 	Targets.Add(MakePondAt(FVector(0.0, 200.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("A way 1.3 cheaper is, whatever the first goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.Goal == 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_NoPlanIsNotACheaperOne, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.NoPlanIsNotACheaperOne", EcoSimTests::TestFlags)
-
-bool FEcoCheaperPlanTest_NoPlanIsNotACheaperOne::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
-	RunTargetFrames(Rabbit, Targets, 0, 2);
-	TestTrue(TEXT("It walks"), Rabbit.RunningPlan.bActionStarted);
-
-	Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.1);
-	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("When a search finds nothing, the walk goes on"), Rabbit.RunningPlan.Goal == 0 && Calls.Ends == 0);
 	return true;
 }
 

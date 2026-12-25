@@ -130,41 +130,6 @@ bool FEcoAgentComponentTest_RemovesCreatureOnEndPlay::RunTest(const FString& Par
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_SubsystemRescoresGoals, EcoSimTests::FTestBase, "EcoSim.Agents.Component.SubsystemRescoresGoals", EcoSimTests::TestFlags)
-
-bool FEcoAgentComponentTest_SubsystemRescoresGoals::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
-	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
-	{
-		return true;
-	}
-
-	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
-	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(Rabbit);
-	AgentComponent->Needs.AddDefaulted();
-	AgentComponent->Needs[0].Tag = TAG_AgentComponentTest_Thirst.GetTag();
-	AgentComponent->Needs[0].StartingValue = 0.6f;
-	AgentComponent->Goals.AddDefaulted(2);
-	AgentComponent->Goals[0].Weight = 0.1f;
-	AgentComponent->Goals[1].Need = TAG_AgentComponentTest_Thirst.GetTag();
-	AgentComponent->RegisterComponent();
-
-	// One second is longer than the default re-scoring interval, whatever the agent's stagger.
-	TestWorld.World->Tick(LEVELTICK_All, 1.f);
-
-	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
-	if (!TestNotNull(TEXT("The creature is in the subsystem"), State))
-	{
-		return true;
-	}
-
-	TestEqual(TEXT("Its goals have been scored"), State->LastEvaluation.Ranked.Num(), 2);
-	TestEqual(TEXT("It pursues the thirst goal, which outscores the fallback"), State->GoalMemory.CurrentGoal, 1);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_CreatureKeepsItsDefinitions, EcoSimTests::FTestBase, "EcoSim.Agents.Component.CreatureKeepsItsDefinitions", EcoSimTests::TestFlags)
 
 bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& Parameters)

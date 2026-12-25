@@ -78,20 +78,6 @@ bool FEcoAgentStoreTest_CreatureKnowsItsHandle::RunTest(const FString& Parameter
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovedHandleFindsNothing, EcoSimTests::FTestBase, "EcoSim.Agents.Store.RemovedHandleFindsNothing", EcoSimTests::TestFlags)
-
-bool FEcoAgentStoreTest_RemovedHandleFindsNothing::RunTest(const FString& Parameters)
-{
-	FEcoAgentStore Store;
-	const FEcoAgentHandle Fox = Store.Add({}, 0.0);
-
-	TestTrue(TEXT("Removing a live creature succeeds"), Store.Remove(Fox));
-	TestNull(TEXT("Its handle no longer finds anything"), Store.Find(Fox));
-	TestFalse(TEXT("Removing it twice fails"), Store.Remove(Fox));
-	TestEqual(TEXT("The store is empty"), Store.Num(), 0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ReusedSlotRejectsOldHandle, EcoSimTests::FTestBase, "EcoSim.Agents.Store.ReusedSlotRejectsOldHandle", EcoSimTests::TestFlags)
 
 bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Parameters)
@@ -139,24 +125,6 @@ bool FEcoAgentStoreTest_InvalidHandlesFindNothing::RunTest(const FString& Parame
 	return true;
 }
 
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_ForEachVisitsLiveCreatures, EcoSimTests::FTestBase, "EcoSim.Agents.Store.ForEachVisitsLiveCreatures", EcoSimTests::TestFlags)
-
-bool FEcoAgentStoreTest_ForEachVisitsLiveCreatures::RunTest(const FString& Parameters)
-{
-	FEcoAgentStore Store;
-	const FEcoAgentHandle First = Store.Add({}, 0.0);
-	const FEcoAgentHandle Second = Store.Add({}, 0.0);
-	Store.Add({}, 0.0);
-	Store.Remove(Second);
-
-	TArray<FEcoAgentState*> Visited;
-	Store.ForEach([&Visited](FEcoAgentState& State) { Visited.Add(&State); });
-
-	TestEqual(TEXT("Only the two live creatures are visited, not the freed slot"), Visited.Num(), 2);
-	TestTrue(TEXT("The first creature is among them"), Visited.Contains(Store.Find(First)));
-	return true;
-}
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState, EcoSimTests::FTestBase, "EcoSim.Agents.Store.RemovingSelfDuringForEachKeepsState", EcoSimTests::TestFlags)
 

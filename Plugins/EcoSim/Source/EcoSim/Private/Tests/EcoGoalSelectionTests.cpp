@@ -364,25 +364,6 @@ bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.FallbackOnlyCreatureAlwaysHasAGoal", EcoSimTests::TestFlags)
-
-bool FEcoGoalSelectionTest_FallbackOnlyCreatureAlwaysHasAGoal::RunTest(const FString& Parameters)
-{
-	TArray<FEcoGoalDefinition> Goals;
-	Goals.AddDefaulted_GetRef().Weight = 0.2f;
-	FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
-
-	bool bAlwaysHasGoal = true;
-	for (double Now = 0.0; Now < 5.0; Now += 1.0)
-	{
-		EcoGoals::UpdateIfDue(Rabbit, Now);
-		bAlwaysHasGoal = bAlwaysHasGoal && Rabbit.GoalMemory.CurrentGoal == 0;
-	}
-
-	TestTrue(TEXT("A creature whose only goal is a fallback pursues it at every re-score"), bAlwaysHasGoal);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_NoPlanMemoryComparesOnlyWhatTheGoalCanUse, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.NoPlanMemoryComparesOnlyWhatTheGoalCanUse", EcoSimTests::TestFlags)
 
 bool FEcoGoalSelectionTest_NoPlanMemoryComparesOnlyWhatTheGoalCanUse::RunTest(const FString& Parameters)

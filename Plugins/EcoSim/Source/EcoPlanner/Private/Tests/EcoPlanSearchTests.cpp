@@ -69,31 +69,6 @@ bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CheaperPlanWins, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CheaperPlanWins", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_CheaperPlanWins::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 10;
-	constexpr FEcoFactId AtWater = 20;
-	constexpr FEcoFactId Hydrated = 30;
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromPuddle, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 2.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A puddle at cost 2 beats GoToWater, Drink at cost 3"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
-	TestEqual(TEXT("The puddle's cost is returned"), Result.TotalCost, 2.f);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostlierShortcutLoses, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CostlierShortcutLoses", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters)
@@ -119,51 +94,6 @@ bool FEcoPlanSearchTest_CostlierShortcutLoses::RunTest(const FString& Parameters
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_MultipleGoalFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.MultipleGoalFacts", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_MultipleGoalFacts::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 7;
-	constexpr FEcoFactId AtWater = 0;
-	constexpr FEcoFactId Hydrated = 33;
-	static const FName Explore(TEXT("Explore"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 4.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 3.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 2.f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated, KnowsWater } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("One plan makes both goal facts true"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
-	TestEqual(TEXT("Explore serves both facts and is paid once: 4 + 3 + 2"), Result.TotalCost, 9.f);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_UnreachableGoal, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.UnreachableGoal", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_UnreachableGoal::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId Hydrated = 5;
-	static const FName Explore(TEXT("Explore"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("No action makes Hydrated true, so there is no plan"), Result.Status == EEcoPlanSearchStatus::NoPlan);
-	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_GoalAlreadySatisfied, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.GoalAlreadySatisfied", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
@@ -183,53 +113,6 @@ bool FEcoPlanSearchTest_GoalAlreadySatisfied::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Its plan is empty"), Result.ActionIndices.IsEmpty());
 	TestEqual(TEXT("An empty plan costs nothing"), Result.TotalCost, 0.f);
 	TestEqual(TEXT("No node is expanded"), Result.NodesExpanded, 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DoesNotRepeatSatisfiedEffect", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_DoesNotRepeatSatisfiedEffect::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 40;
-	constexpr FEcoFactId AtWater = 41;
-	constexpr FEcoFactId Hydrated = 42;
-	static const FName Drink(TEXT("Drink"));
-	static const FName GoToWater(TEXT("GoToWater"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A rabbit already at water only drinks, though it doesn't know where water is"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink")));
-	TestTrue(TEXT("The search stays small"), Result.NodesExpanded < 10);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_IgnoresActionsWithoutEffects, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.IgnoresActionsWithoutEffects", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_IgnoresActionsWithoutEffects::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName Idle(TEXT("Idle"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Idle, .Cost = 0.1f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A cheap action that changes nothing never enters the plan"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("GoToWater, Drink")));
 	return true;
 }
 
@@ -373,29 +256,6 @@ bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Paramete
 
 	TestEqual(TEXT("A plan that needs three expansions fits MaxNodes 3"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
 	TestEqual(TEXT("All three expansions are used"), Result.NodesExpanded, 3);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DeadEndAtMaxDepthIsNoPlan", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_DeadEndAtMaxDepthIsNoPlan::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	Request.Budget.MaxDepth = 2;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("Nothing makes KnowsWater true, so reaching MaxDepth there is no plan, not a budget problem"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 
@@ -651,31 +511,6 @@ bool FEcoPlanSearchTest_NewPathDropsEveryOneItMatches::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_SameRequestTwiceIsIdentical, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.SameRequestTwiceIsIdentical", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_SameRequestTwiceIsIdentical::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { Hydrated }, .Cost = 3.f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult First = EcoPlanner::Plan(Request);
-	const FEcoPlanResult Second = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("The same request gives the same actions"), First.ActionIndices == Second.ActionIndices);
-	TestTrue(TEXT("The same request gives exactly the same cost"), First.TotalCost == Second.TotalCost);
-	TestEqual(TEXT("The same request expands the same number of nodes"), First.NodesExpanded, Second.NodesExpanded);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTiePrefersFewerActions, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.EqualCostTiePrefersFewerActions", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& Parameters)
@@ -784,88 +619,6 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ChildKeepsCurrentFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.ChildKeepsCurrentFacts", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanRegressionTest_ChildKeepsCurrentFacts::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId F0 = 0;
-	constexpr FEcoFactId F1 = 1;
-	constexpr FEcoFactId F2 = 2;
-	constexpr FEcoFactId F3 = 3;
-	static const FName Step1(TEXT("Step1"));
-	static const FName Step2(TEXT("Step2"));
-	static const FName Step3(TEXT("Step3"));
-	static const FName Shortcut(TEXT("Shortcut"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Step1, .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
-		{ .DebugName = Step2, .PreconditionsTrue = { F1 }, .EffectsTrue = { F2 }, .Cost = 1.f },
-		{ .DebugName = Step3, .PreconditionsTrue = { F2 }, .EffectsTrue = { F3 }, .Cost = 1.f },
-		{ .DebugName = Shortcut, .EffectsTrue = { F1 }, .Cost = 10.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ F0 }), FEcoPlanGoal{ { F3 } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A precondition three steps deep is satisfied by the current state"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Step1, Step2, Step3")));
-	TestEqual(TEXT("The plan costs 1 + 1 + 1"), Result.TotalCost, 3.f);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_UsesRequestState, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.UsesRequestState", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanRegressionTest_UsesRequestState::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName Explore(TEXT("Explore"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest UnknownRequest{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanRequest AtWaterRequest{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Unknown = EcoPlanner::Plan(UnknownRequest);
-	const FEcoPlanResult AtWaterAlready = EcoPlanner::Plan(AtWaterRequest);
-
-	TestEqual(TEXT("With nothing known, the full plan is needed"), EcoPlannerTests::PlanNames(Unknown, Actions), FString(TEXT("Explore, GoToWater, Drink")));
-	TestEqual(TEXT("The request's own state shortens the plan"), EcoPlannerTests::PlanNames(AtWaterAlready, Actions), FString(TEXT("Drink")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanRegressionTest_ClearedFactIsUnsatisfied, EcoPlannerTests::FTestBase, "EcoSim.Planner.Regression.ClearedFactIsUnsatisfied", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanRegressionTest_ClearedFactIsUnsatisfied::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName Explore(TEXT("Explore"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	FEcoWorldState Current;
-	Current.Set(KnowsWater, true);
-	Current.Set(KnowsWater, false);
-	const FEcoPlanRequest Request{ Current, FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A fact set back to false must be made true again"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RestStaysAtBurrow, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RestStaysAtBurrow", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
@@ -896,53 +649,6 @@ bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TwoLocationsInOrder, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.TwoLocationsInOrder", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_TwoLocationsInOrder::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId AtWater = 10;
-	constexpr FEcoFactId AtFood = 11;
-	constexpr FEcoFactId KnowsFood = 12;
-	constexpr FEcoFactId Hydrated = 13;
-	constexpr FEcoFactId Fed = 14;
-	static const FName GoToFood(TEXT("GoToFood"));
-	static const FName Drink(TEXT("Drink"));
-	static const FName Eat(TEXT("Eat"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = GoToFood, .PreconditionsTrue = { KnowsFood }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = Eat, .PreconditionsTrue = { AtFood }, .EffectsTrue = { Fed }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, KnowsFood }), FEcoPlanGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("Drink while still at the water, then go to the food"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink, GoToFood, Eat")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EffectFalseBlocksAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.EffectFalseBlocksAction", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_EffectFalseBlocksAction::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId AtBurrow = 5;
-	constexpr FEcoFactId Hydrated = 6;
-	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
-	static const FName DrinkFromBowl(TEXT("DrinkFromBowl"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .EffectsFalse = { AtBurrow }, .Cost = 1.f },
-		{ .DebugName = DrinkFromBowl, .EffectsTrue = { Hydrated }, .Cost = 5.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtBurrow }), FEcoPlanGoal{ { Hydrated, AtBurrow } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("The cheap river would leave the burrow the goal still needs, so the bowl is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromBowl")));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseMetByEffect, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.PreconditionFalseMetByEffect", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Parameters)
@@ -963,26 +669,6 @@ bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Par
 
 	TestEqual(TEXT("A startled rabbit calms down before it drinks"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("CalmDown, Drink")));
 	TestEqual(TEXT("The plan costs 1 + 1"), Result.TotalCost, 2.f);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_PreconditionFalseUnmet, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.PreconditionFalseUnmet", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_PreconditionFalseUnmet::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId AtWater = 3;
-	constexpr FEcoFactId Startled = 4;
-	constexpr FEcoFactId Hydrated = 5;
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater, Startled }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("Nothing makes Startled false, so a rabbit that must not be startled cannot drink"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 
@@ -1050,37 +736,6 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 
 	TestEqual(TEXT("A negative budget is read as 0 instead of crashing, so nothing is expanded"), Result.Status, EEcoPlanSearchStatus::NodeLimit);
 	TestEqual(TEXT("No node was expanded"), Result.NodesExpanded, 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckBlocksAction, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckBlocksAction", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_WorldCheckBlocksAction::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	constexpr FEcoActionIndex RiverIndex = 0;
-	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
-
-	/** The river cannot be reached. */
-	struct FNoPathToRiver final : IEcoWorldCheck
-	{
-		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
-		{
-			return Action != RiverIndex;
-		}
-	};
-	const FNoPathToRiver Check;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f, .bHasWorldCheck = true },
-		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("The cheaper river fails its check, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
 	return true;
 }
 
@@ -1162,30 +817,6 @@ bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FStri
 
 	TestEqual(TEXT("Fewer flags than actions are ignored, so the river is used"), EcoPlannerTests::PlanNames(TooFew, Actions), FString(TEXT("DrinkFromRiver")));
 	TestEqual(TEXT("More flags than actions are ignored too"), EcoPlannerTests::PlanNames(TooMany, Actions), FString(TEXT("DrinkFromRiver")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostsReplaceActionCosts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.RequestCostsReplaceActionCosts", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_RequestCostsReplaceActionCosts::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 4.f },
-	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanResult OwnCosts = EcoPlanner::Plan(Request);
-	TestEqual(TEXT("With no costs given, the river's own cost makes it cheaper"), EcoPlannerTests::PlanNames(OwnCosts, Actions), FString(TEXT("DrinkFromRiver")));
-
-	const TArray<float> FarRiver = { 5.f, 3.f };
-	Request.Costs = FarRiver;
-	const FEcoPlanResult GivenCosts = EcoPlanner::Plan(Request);
-	TestEqual(TEXT("The request's cost makes the river dearer, so the puddle is used"), EcoPlannerTests::PlanNames(GivenCosts, Actions), FString(TEXT("DrinkFromPuddle")));
-	TestEqual(TEXT("At the request's cost"), GivenCosts.TotalCost, 3.f);
 	return true;
 }
 

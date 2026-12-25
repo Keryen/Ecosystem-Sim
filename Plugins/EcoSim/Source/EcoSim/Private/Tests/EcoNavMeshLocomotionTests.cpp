@@ -181,23 +181,6 @@ bool FEcoNavMeshLocomotionTest_MoveWithoutNavMeshSaysWhy::RunTest(const FString&
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_LatestMoveIsTheLastOrder, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.LatestMoveIsTheLastOrder", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_LatestMoveIsTheLastOrder::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-	TestFalse(TEXT("Before the first order there is no latest move"), Legs->GetLatestMove().IsValid());
-
-	// With no NavMesh in this world, every order is refused at once; a refused order is still the latest.
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	MoveToPoint(*Legs, FarAway);
-	const FEcoMoveId Second = MoveToPoint(*Legs, FarAway);
-
-	TestTrue(TEXT("The latest move is the last order"), Legs->GetLatestMove() == Second);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_EveryResultHasAStatus, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.EveryResultHasAStatus", EcoSimTests::TestFlags)
 
 bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Parameters)

@@ -1,6 +1,6 @@
 # M2 test audit (both modules)
 
-Run on 2026-12-25 (Enrique: are there too many tests, and are some not needed, badly set up or old?). Nothing has been removed or changed.
+Run on 2026-12-25 (Enrique: are there too many tests, and are some not needed, badly set up or old?). What was applied is under Triage; the rest of the file is the audit as it was made.
 
 ## Answer
 
@@ -173,4 +173,9 @@ The reviewers proposed about as many again. Those stay apart: they check differe
 
 ## Triage
 
-Not decided yet.
+By Enrique, 2026-12-25.
+
+- Gaps 1 to 4: fixed. Their nine deliberate bugs each fail a test now.
+- Section 1: the 54 tests are removed, with `AEcoTestPathHidingController`, one tag and four includes that only they used. Of the 233 deliberate bugs that still apply (bug 132's line has changed since), 209 fail a test, 7 crash the run and 17 go unnoticed: those of the open gaps.
+- Gaps 5 to 16 and the merges: when a change next touches their files.
+- Texts 1 to 3 and the four questions: open.

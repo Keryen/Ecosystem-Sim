@@ -50,22 +50,6 @@ bool FEcoNeedDefinitionTest_DefaultUrgencyIsLinear::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyFollowsCurve, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.UrgencyFollowsCurve", EcoSimTests::TestFlags)
-
-bool FEcoNeedDefinitionTest_UrgencyFollowsCurve::RunTest(const FString& Parameters)
-{
-	FEcoNeedDefinition Fatigue;
-	FRichCurve* const Curve = Fatigue.UrgencyCurve.GetRichCurve();
-	Curve->Reset();
-	Curve->AddKey(0.f, 0.f);
-	Curve->AddKey(0.5f, 0.1f);
-	Curve->AddKey(1.f, 1.f);
-
-	TestNearlyEqual(TEXT("Below the bend, urgency stays low"), Fatigue.GetUrgency(0.25f), 0.05f);
-	TestNearlyEqual(TEXT("Above the bend, urgency climbs fast"), Fatigue.GetUrgency(0.75f), 0.55f);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNeedDefinitionTest_UrgencyStaysInRange, EcoSimTests::FTestBase, "EcoSim.Needs.Definition.UrgencyStaysInRange", EcoSimTests::TestFlags)
 
 bool FEcoNeedDefinitionTest_UrgencyStaysInRange::RunTest(const FString& Parameters)
