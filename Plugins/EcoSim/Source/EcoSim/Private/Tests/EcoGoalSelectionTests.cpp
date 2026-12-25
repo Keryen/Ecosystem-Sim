@@ -78,18 +78,18 @@ bool FEcoGoalSelectionTest_InertiaKeepsCurrentGoal::RunTest(const FString& Param
 	FEcoGoalMemory Drinking;
 	Drinking.CurrentGoal = 0;
 	FEcoGoalSelectionSettings Settings;
-	Settings.CurrentGoalInertia = 1.25f;
+	Settings.CurrentGoalInertia = 1.5f;
 
 	FEcoGoalEvaluation Slightly;
 	EcoGoals::Evaluate(Goals, Needs, Rabbit, Drinking, Settings, 0.0, Slightly);
-	TestEqual(TEXT("A rival only slightly ahead (0.55 against 0.5 x 1.25) does not take over"), Slightly.Ranked[0].Goal, 0);
-	TestNearlyEqual(TEXT("The current goal's inertia is kept for the debugger"), Slightly.Ranked[0].Inertia, 1.25f);
+	TestEqual(TEXT("A rival only slightly ahead (0.55 against 0.5 x 1.5) does not take over"), Slightly.Ranked[0].Goal, 0);
+	TestNearlyEqual(TEXT("The current goal's inertia is kept for the debugger"), Slightly.Ranked[0].Inertia, 1.5f);
 	TestNearlyEqual(TEXT("Other goals have no inertia"), Slightly.Ranked[1].Inertia, 1.f);
 
 	Goals[1].Weight = 1.5f;
 	FEcoGoalEvaluation Clearly;
 	EcoGoals::Evaluate(Goals, Needs, Rabbit, Drinking, Settings, 0.0, Clearly);
-	TestEqual(TEXT("A rival clearly ahead (0.825 against 0.625) takes over"), Clearly.Ranked[0].Goal, 1);
+	TestEqual(TEXT("A rival clearly ahead (0.825 against 0.75) takes over"), Clearly.Ranked[0].Goal, 1);
 	return true;
 }
 
@@ -197,7 +197,7 @@ bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals = Goals;
-	Rabbit.Definitions.GoalSelection.EvaluationSeconds = 0.5f;
+	Rabbit.Definitions.GoalSelection.EvaluationSeconds = 0.8f;
 	Rabbit.NextEvaluationTime = 10.0;
 
 	TestFalse(TEXT("Before its time, the creature does not re-score"), EcoGoals::UpdateIfDue(Rabbit, 9.9));
@@ -206,7 +206,7 @@ bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 	TestTrue(TEXT("At its time, the creature re-scores"), EcoGoals::UpdateIfDue(Rabbit, 10.2));
 	TestEqual(TEXT("It keeps the evaluation for the debugger"), Rabbit.LastEvaluation.Ranked.Num(), 2);
 	TestEqual(TEXT("It pursues the best goal"), Rabbit.GoalMemory.CurrentGoal, 1);
-	TestNearlyEqual(TEXT("Its next re-score is one interval later"), Rabbit.NextEvaluationTime, 10.7);
+	TestNearlyEqual(TEXT("Its next re-score is one interval later"), Rabbit.NextEvaluationTime, 11.0);
 	return true;
 }
 

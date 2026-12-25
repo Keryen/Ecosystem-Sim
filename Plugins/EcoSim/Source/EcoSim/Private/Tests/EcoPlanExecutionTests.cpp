@@ -1331,6 +1331,8 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 {
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 1, true) });
+	// Shorter than the default, so a retry that waits the default time comes too late.
+	Rabbit.Definitions.GoalSelection.EvaluationSeconds = 0.2f;
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr, nullptr);

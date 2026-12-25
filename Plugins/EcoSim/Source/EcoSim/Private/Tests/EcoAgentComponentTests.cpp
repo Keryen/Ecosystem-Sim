@@ -13,6 +13,8 @@
 
 namespace
 {
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentComponentTest_Location, "Fact.Test.AgentComponent.Location");
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentComponentTest_KnowsWater, "Fact.Test.AgentComponent.KnowsWater");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentComponentTest_Thirst, "Need.Test.AgentComponent.Thirst");
 }
 
@@ -47,6 +49,40 @@ bool FEcoAgentComponentTest_AddsCreatureOnBeginPlay::RunTest(const FString& Para
 	if (TestNotNull(TEXT("The creature has the need set on its component"), Thirst))
 	{
 		TestNearlyEqual(TEXT("The need starts at the component's starting value"), Thirst->GetValue(Simulation->GetTimeSeconds()), 0.4f);
+	}
+
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_SettingsReachTheAgent, EcoSimTests::FTestBase, "EcoSim.Agents.Component.SettingsReachTheAgent", EcoSimTests::TestFlags)
+
+bool FEcoAgentComponentTest_SettingsReachTheAgent::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FTestWorld TestWorld;
+	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
+	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
+	{
+		return true;
+	}
+
+	// No value is a default, so a setting that is not passed on shows.
+	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(TestWorld.World->SpawnActor<AActor>());
+	AgentComponent->GoalSelection.CurrentGoalInertia = 1.5f;
+	AgentComponent->ExclusiveFactGroups.AddTag(TAG_AgentComponentTest_Location);
+	AgentComponent->StartingFacts.AddTag(TAG_AgentComponentTest_KnowsWater);
+	AgentComponent->SenseRange = 500.f;
+	AgentComponent->FailedTargetSeconds = 45.f;
+	AgentComponent->RegisterComponent();
+
+	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
+	if (TestNotNull(TEXT("The agent is added"), State))
+	{
+		const FEcoAgentDefinitions& Definitions = State->Definitions;
+		TestEqual(TEXT("Its Goal Selection settings are the component's"), Definitions.GoalSelection.CurrentGoalInertia, 1.5f);
+		TestTrue(TEXT("Its Exclusive Fact Groups"), Definitions.ExclusiveFactGroups == FGameplayTagContainer(TAG_AgentComponentTest_Location));
+		TestTrue(TEXT("Its Starting Facts"), Definitions.StartingFacts == FGameplayTagContainer(TAG_AgentComponentTest_KnowsWater));
+		TestEqual(TEXT("Its Sense Range"), Definitions.SenseRange, 500.f);
+		TestEqual(TEXT("And its Failed Target Seconds"), Definitions.FailedTargetSeconds, 45.f);
 	}
 
 	return true;

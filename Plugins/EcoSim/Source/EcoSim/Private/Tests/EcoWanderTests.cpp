@@ -139,6 +139,7 @@ bool FEcoWanderTest_PausesLastBetweenMinAndMax::RunTest(const FString& Parameter
 		return false;
 	}
 
+	int32 ShortPauses = 0;
 	for (int32 Arrival = 1; Arrival <= Arrivals; ++Arrival)
 	{
 		Legs->Arrive(Legs->Moves.Last());
@@ -147,10 +148,16 @@ bool FEcoWanderTest_PausesLastBetweenMinAndMax::RunTest(const FString& Parameter
 		Context.Now = ArrivedAt + 0.99;
 		Wander.Tick(Context, 0.99f);
 		TestEqual(TEXT("No pause is shorter than Min Pause"), Legs->Requests.Num(), Arrival);
+		Context.Now = ArrivedAt + 2.0;
+		Wander.Tick(Context, 1.01f);
+		ShortPauses += Legs->Requests.Num() - Arrival;
 		Context.Now = ArrivedAt + 3.0;
-		Wander.Tick(Context, 2.01f);
+		Wander.Tick(Context, 1.f);
 		TestEqual(TEXT("None is longer than Max Pause"), Legs->Requests.Num(), Arrival + 1);
 	}
+
+	// All 20 on the same side of the middle happens by chance once in about 500,000 runs.
+	TestTrue(TEXT("Some are shorter than the middle of the two and some longer"), ShortPauses > 0 && ShortPauses < Arrivals);
 
 	return true;
 }

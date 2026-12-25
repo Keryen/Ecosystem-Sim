@@ -1040,29 +1040,6 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_TargetSettingsReachTheCreature, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.TargetSettingsReachTheCreature", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_TargetSettingsReachTheCreature::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	const UEcoSimSubsystem* const Simulation = TestWorld.World->GetSubsystem<UEcoSimSubsystem>();
-	if (!TestNotNull(TEXT("A game world has an EcoSim subsystem"), Simulation))
-	{
-		return true;
-	}
-
-	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
-	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(Rabbit);
-	AgentComponent->SenseRange = 500.f;
-	AgentComponent->FailedTargetSeconds = 45.f;
-	AgentComponent->RegisterComponent();
-
-	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
-	TestTrue(TEXT("The component's Sense Range is the creature's"), State && State->Definitions.SenseRange == 500.f);
-	TestTrue(TEXT("And its Failed Target Seconds"), State && State->Definitions.FailedTargetSeconds == 45.f);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_RootKindIsAnyTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.RootKindIsAnyTarget", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_RootKindIsAnyTarget::RunTest(const FString& Parameters)
@@ -3522,12 +3499,17 @@ bool FEcoCheaperPlanTest_ThePlansGoalDecides::RunTest(const FString& Parameters)
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Rested, TAG_TargetTest_Fed });
 	Rabbit.Definitions.Goals[0].CheaperPlanMargin = 100.f;
+	Rabbit.Definitions.Goals[1].CheaperPlanMargin = 1.2f;
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 	TestEqual(TEXT("Nothing makes the first goal's fact true, so the plan is the second's"), Rabbit.RunningPlan.Goal, 1);
 
 	Targets.Add(MakePondAt(FVector(0.0, 500.0, 0.0)));
 	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("The other way to that goal is taken, by that goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.Goal == 1);
+	TestEqual(TEXT("A way 1 cheaper is not enough for that goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+
+	Targets.Add(MakePondAt(FVector(0.0, 200.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("A way 1.3 cheaper is, whatever the first goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.Goal == 1);
 	return true;
 }
 

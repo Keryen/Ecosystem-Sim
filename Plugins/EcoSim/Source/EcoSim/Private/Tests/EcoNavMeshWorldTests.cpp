@@ -728,7 +728,10 @@ bool FEcoNavMeshWorldTest_RandomPointsLieBeyondArrival::RunTest(const FString& P
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// A ring 60 cm wide just beyond the default arrival, around a disc that holds about a third of the circle.
+	// Not its default, so a search that ignored the setting would give points within it.
+	Legs->DefaultAcceptanceRadius = 100.f;
+
+	// A ring 60 cm wide just beyond the default arrival.
 	const double Arrival = Legs->DefaultAcceptanceRadius + ReachRadius;
 	const float Radius = Arrival + 60.0;
 	int32 Found = 0;
