@@ -1,6 +1,6 @@
 # M2.17 Near ties between goals
 
-Proposed on 2026-12-25, not settled: Enrique chose the idea (a hungry and equally thirsty rabbit should take what is nearer) and asked for a setting to balance it. Changes "Distance chooses between plans for one goal, never between goals" (m2-costs.md). Sources re-read by Claude on 2026-12-25: Graham, An Introduction to Utility Theory (consider the options within, say, 10% of the highest score); Dill, Dual-Utility Reasoning, 3.2 (drop the options below a percentage of the best; the percentage is configurable). Both then pick at random. Here the cheapest plan wins, so the choice stays explainable (m2-goal-selection.md).
+Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabbit should take what is nearer), asked for a setting to balance it, and took Option 1 on the three questions. Changes "Distance chooses between plans for one goal, never between goals" (m2-costs.md). Sources re-read by Claude on 2026-12-25: Graham, An Introduction to Utility Theory (consider the options within, say, 10% of the highest score); Dill, Dual-Utility Reasoning, 3.2 (drop the options below a percentage of the best; the percentage is configurable). Both then pick at random. Here the cheapest plan wins, so the choice stays explainable (m2-goal-selection.md).
 
 ## Design note (what and why)
 

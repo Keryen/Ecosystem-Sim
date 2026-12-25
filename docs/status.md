@@ -7,7 +7,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 **Done**
 - The audit found no bugs. Gap 1: three details of the retry while the locomotion cannot tell (`EcoTargetLookup::LookAgain`) had no test. Gap 2: nor had looking only for the failed goal's sets (`EcoPlanExecution::ForgiveFailedTarget`). Four tests, no code changed; four mutations (188 to 191), each caught. Texts 1 to 3 applied in two guide pages and two comments.
 - M2.11 is closed: studied, and its quiz done (Enrique).
-- M2.15: quiz done. Two ideas of Enrique's from it have proposed notes, not settled: M2.16 At the target, without a tag (notes/m2-at-target.md) and M2.17 Near ties between goals (notes/m2-near-ties.md).
+- M2.15: quiz done. Two ideas of Enrique's from it have settled notes: M2.16 At the target, without a tag (notes/m2-at-target.md) and M2.17 Near ties between goals (notes/m2-near-ties.md).
 
 **Open questions**: two added, for M5 (another goal's actions rank a target) and M8 (looking for targets the agent cannot change to).
 

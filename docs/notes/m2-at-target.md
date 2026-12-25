@@ -1,6 +1,6 @@
 # M2.16 At the target, without a tag
 
-Proposed on 2026-12-25, not settled: Enrique wants the arrival fact without its tag, to keep the setup simple. Replaces the `Arrival Fact` setting of M2.5.2.6 (m2-costs.md). Source checked by Claude on 2026-12-25: Orkin, Three States and a Plan (F.E.A.R.'s planner has one built-in `AtNode` variable that its Goto action satisfies; no designer names it).
+Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep the setup simple, and took Option 1 on both questions. Replaces the `Arrival Fact` setting of M2.5.2.6 (m2-costs.md). Source checked by Claude on 2026-12-25: Orkin, Three States and a Plan (F.E.A.R.'s planner has one built-in `AtNode` variable that its Goto action satisfies; no designer names it).
 
 ## Design note (what and why)
 
