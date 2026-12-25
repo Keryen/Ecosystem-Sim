@@ -5,7 +5,6 @@
 #include "EcoPlanSearch.h"
 #include "EcoPlanTrace.h"
 #include "EcoPlanTypes.h"
-#include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
 #include "Misc/AutomationTest.h"
 
@@ -137,42 +136,6 @@ bool FEcoPlanTraceTest_RecordsNeededFalse::RunTest(const FString& Parameters)
 			&& Entry.NeededFalse == (static_cast<uint64>(1) << Scared);
 	});
 	TestTrue(TEXT("The node Drink produced is recorded as needing Scared false"), bRecordsScared);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsFailedWorldCheck, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsFailedWorldCheck", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanTraceTest_RecordsFailedWorldCheck::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Fed = 0;
-	constexpr FEcoActionIndex HuntIndex = 1;
-
-	/** No prey is in reach. */
-	struct FNoPrey final : IEcoWorldCheck
-	{
-		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
-		{
-			return Action != HuntIndex;
-		}
-	};
-	const FNoPrey Check;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .EffectsTrue = { Fed }, .Cost = 4.f },
-		{ .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
-
-	FEcoPlanScratch Scratch;
-	FEcoPlanTrace Trace;
-	EcoPlanner::Plan(Request, Scratch, &Trace);
-
-	const bool bRecordsHunt = Trace.Entries.ContainsByPredicate([](const FEcoTraceEntry& Entry)
-	{
-		return Entry.Event == EEcoTraceEvent::FailedWorldCheck && Entry.Action == HuntIndex
-			&& Entry.NeededTrue == (static_cast<uint64>(1) << Fed) && Entry.Depth == 0;
-	});
-	TestTrue(TEXT("Hunt failing its check is recorded on the node it was tried on"), bRecordsHunt);
 	return true;
 }
 

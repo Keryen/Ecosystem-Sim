@@ -5,7 +5,6 @@
 #include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
 #include "EcoPlanTypes.h"
-#include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
 #include "Math/RandomStream.h"
 #include "Misc/AutomationTest.h"
@@ -721,38 +720,6 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FailedWorldCheckDropsNothing, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FailedWorldCheckDropsNothing", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_FailedWorldCheckDropsNothing::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Fed = 0;
-	constexpr FEcoActionIndex HuntIndex = 1;
-	static const FName Graze(TEXT("Graze"));
-	static const FName Hunt(TEXT("Hunt"));
-
-	/** No prey is in reach. */
-	struct FNoPrey final : IEcoWorldCheck
-	{
-		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
-		{
-			return Action != HuntIndex;
-		}
-	};
-	const FNoPrey Check;
-
-	// Both lead to the same state, and Graze is already queued when the cheaper Hunt is tried.
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Graze, .EffectsTrue = { Fed }, .Cost = 4.f },
-		{ .DebugName = Hunt, .EffectsTrue = { Fed }, .Cost = 2.f, .bHasWorldCheck = true },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget(), &Check };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("Hunt fails its check, so it does not drop the dearer Graze"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Graze")));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionIsNeverUsed, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionIsNeverUsed", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Parameters)
@@ -766,11 +733,11 @@ bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Paramet
 		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
 	};
 	const TArray<bool> RiverLeftOut = { true, false };
-	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, RiverLeftOut });
+	const FEcoPlanResult Result = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), RiverLeftOut });
 	TestEqual(TEXT("The cheaper river is left out, so the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
 
 	const TArray<bool> BothLeftOut = { true, true };
-	const FEcoPlanResult NoneLeft = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, BothLeftOut });
+	const FEcoPlanResult NoneLeft = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), BothLeftOut });
 	TestEqual(TEXT("With every action left out there is no plan"), NoneLeft.Status, EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
@@ -794,8 +761,8 @@ bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FStri
 	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("3 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
 	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
-	const FEcoPlanResult TooFew = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, OneFlag });
-	const FEcoPlanResult TooMany = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), nullptr, ThreeFlags });
+	const FEcoPlanResult TooFew = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), OneFlag });
+	const FEcoPlanResult TooMany = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), ThreeFlags });
 
 	TestEqual(TEXT("Fewer flags than actions are ignored, so the river is used"), EcoPlannerTests::PlanNames(TooFew, Actions), FString(TEXT("DrinkFromRiver")));
 	TestEqual(TEXT("More flags than actions are ignored too"), EcoPlannerTests::PlanNames(TooMany, Actions), FString(TEXT("DrinkFromRiver")));
@@ -910,76 +877,6 @@ bool FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked::RunTest(const FString& P
 
 	TestEqual(TEXT("The river is left out, so its cost of 0 is not warned about and the puddle is used"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromPuddle")));
 	TestEqual(TEXT("At the request's cost"), Result.TotalCost, 2.f);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions,EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckOnlyForFlaggedActions", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_WorldCheckOnlyForFlaggedActions::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	constexpr FEcoActionIndex GoToWaterIndex = 0;
-
-	/** Counts the calls for each action and lets everything through. */
-	struct FCountingCheck final : IEcoWorldCheck
-	{
-		mutable TArray<int32> CallsPerAction = { 0, 0 };
-
-		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
-		{
-			++CallsPerAction[Action];
-			return true;
-		}
-	};
-	const FCountingCheck Check;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f, .bHasWorldCheck = true },
-		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ KnowsWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
-
-	EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("The flagged action is checked once, when the search is about to apply it"), Check.CallsPerAction[GoToWaterIndex], 1);
-	TestEqual(TEXT("The unflagged action is never checked"), Check.CallsPerAction[1], 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_WorldCheckSeesNeededFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.WorldCheckSeesNeededFacts", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_WorldCheckSeesNeededFacts::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId AtWater = 3;
-	constexpr FEcoFactId Startled = 4;
-	constexpr FEcoFactId Hydrated = 5;
-
-	/** Remembers the masks it was given. */
-	struct FRecordingCheck final : IEcoWorldCheck
-	{
-		mutable uint64 SeenNeededTrue = 0;
-		mutable uint64 SeenNeededFalse = 0;
-
-		bool IsValid(const FEcoActionIndex Action, const uint64 NeededTrue, const uint64 NeededFalse) const override
-		{
-			SeenNeededTrue = NeededTrue;
-			SeenNeededFalse = NeededFalse;
-			return true;
-		}
-	};
-	const FRecordingCheck Check;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Hydrated }, .Cost = 1.f, .bHasWorldCheck = true },
-	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ AtWater }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), &Check };
-
-	EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("The check sees the facts the node still needs true, before the action is applied"), Check.SeenNeededTrue == (static_cast<uint64>(1) << Hydrated));
-	TestTrue(TEXT("Nothing is needed false yet at that node"), Check.SeenNeededFalse == 0);
 	return true;
 }
 

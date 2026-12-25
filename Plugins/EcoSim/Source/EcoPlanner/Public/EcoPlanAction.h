@@ -33,7 +33,4 @@ struct ECOPLANNER_API FEcoPlanAction
 
 	/** Planning cost, above 0; a request may give another. The search sums the costs of a plan's actions. */
 	float Cost = 1.f;
-
-	/** True if the search must also ask FEcoPlanRequest::WorldCheck before using the action. */
-	bool bHasWorldCheck = false;
 };

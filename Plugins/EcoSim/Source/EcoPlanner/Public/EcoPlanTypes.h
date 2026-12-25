@@ -7,7 +7,6 @@
 #include "Containers/Map.h"
 #include "EcoFactRegistry.h"
 #include "EcoPlanAction.h"
-#include "EcoWorldCheck.h"
 #include "EcoWorldState.h"
 #include "Templates/TypeHash.h"
 
@@ -58,12 +57,6 @@ struct ECOPLANNER_API FEcoPlanRequest
 
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
-
-	/**
-	 * Asked before using an action flagged bHasWorldCheck;
-	 * null lets every flagged action through. Must outlive the call.
-	 */
-	const IEcoWorldCheck* WorldCheck = nullptr;
 
 	/**
 	 * One flag per action, at the same index: a true flag leaves the action out of this search. Empty leaves none out;

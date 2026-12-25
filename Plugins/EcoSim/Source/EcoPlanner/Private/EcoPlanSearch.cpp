@@ -370,15 +370,6 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 				continue;
 			}
 
-			// Asked last, so the check only runs for children the search would really add.
-			const bool bFailsCheck = Request.Actions[ActionIndex].bHasWorldCheck && Request.WorldCheck
-				&& !Request.WorldCheck->IsValid(ActionIndex, Node.NeededTrue, Node.NeededFalse);
-			if (bFailsCheck)
-			{
-				Record(OutTrace, EEcoTraceEvent::FailedWorldCheck, ActionIndex, Node.NeededTrue, Node.NeededFalse, Node.Depth, Node.G);
-				continue;
-			}
-
 			FlagDominated(Nodes, LastNode, ChildDepth, ChildG);
 			const int32 ChildIndex = Nodes.Add({ ChildNeededTrue, ChildNeededFalse, Entry.NodeIndex, ActionIndex, ChildG, ChildDepth, LastNode });
 			LastNodeByState.Add(ChildKey, ChildIndex);

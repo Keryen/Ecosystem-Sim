@@ -13,10 +13,10 @@ Decisions chosen by Enrique on 2026-12-01. Sources re-read the same day: Orkin (
   - Heuristic: the larger of `count(NeededTrue & ~Current) × CheapestCostPerFactMadeTrue` and `count(NeededFalse & Current) × CheapestCostPerFactMadeFalse`. Each part alone never overestimates, so neither does the larger, and facts made false by exclusive groups do not weaken the usual all-positive case.
   - The state key becomes (needed true, needed false, depth), hashed field by field.
 - **Unknown ids:** an unknown fact is never true, so a goal or precondition needing it true can never be met (as today), and needing it false is always met.
-- **World check:** an interface in EcoPlanner, `IEcoWorldCheck`, for questions facts cannot answer in the running level, with `IsValid(ActionIndex, NeededTrue, NeededFalse) const` (masks, bit Id for fact Id). The request holds a nullable pointer; EcoSim implements it with access to the world (M2 targets). Only actions flagged `bHasWorldCheck` call it, and only when the search is about to apply them (Orkin's "on demand"). A failed check is a new trace event, so the debugger can say "GoToWater: no path".
+- **World check:** none; the search asks the world nothing. `IEcoWorldCheck`, asked for flagged actions during the search (Orkin's "on demand"), was built here and removed on 2026-12-25 without a use (decisions.md): costs and left-out actions reach the search before it starts (m2-context-costs.md, point 5; m2-targets.md).
 - **Costs:** EcoSim floors costs it computes at a small minimum (M2 context costs). `Plan` treats an action with a cost of 0 or less as unusable and raises a development-build `ensure`, so a bad cost can never break the search.
 - **Goals stay positive** (`RequiredTrue` only); the node already supports facts needed false, so `RequiredFalse` can be added when a goal needs it.
-- **Tests:** the burrow bug, a two-fact goal across two locations, a false effect blocking an action, a false precondition met by a false effect (and unmet without one), registry group expansion, the world check (pass, fail, only flagged actions, trace entry), the cost guard, and the oracle extended with false effects and false preconditions in its random domains, forward search and replay.
+- **Tests:** the burrow bug, a two-fact goal across two locations, a false effect blocking an action, a false precondition met by a false effect (and unmet without one), registry group expansion, the cost guard, and the oracle extended with false effects and false preconditions in its random domains, forward search and replay.
 
 ## Settled (2026-12-01, Enrique)
 
@@ -27,6 +27,6 @@ Decisions chosen by Enrique on 2026-12-01. Sources re-read the same day: Orkin (
 ## Settled (2026-12-02, Enrique)
 
 4. Names: GOAP's Preconditions and Effects, split into True and False lists rather than one list of (fact, value) pairs. Separate lists match Unreal's tag containers (GAS `ActivationRequiredTags` / `ActivationBlockedTags`), cannot hold a fact both ways in one list, and cost the search nothing: it builds the same masks either way.
-5. `IEcoWorldCheck`, not "procedural" (ambiguous) or "context". It only answers valid or not.
+5. `IEcoWorldCheck`, not "procedural" (ambiguous) or "context". It only answers valid or not. Removed on 2026-12-25 (decisions.md).
 6. Context costs (a 10 m path versus a 100 m one) wait for the context-costs task. Lean: computed by the caller before the search from the current position, since a regressive search does not know where an action starts, and the heuristic needs costs fixed for the whole search. The context-costs task also decides whether the on-demand check is still needed.
 7. No cache of check results in `Plan`: repeats are rare, and only the implementation knows what a result depends on, so it caches if needed.

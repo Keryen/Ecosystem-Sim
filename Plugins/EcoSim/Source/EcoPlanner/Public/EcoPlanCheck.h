@@ -41,7 +41,7 @@ namespace EcoPlanner
 	 * Unset if every step can still be done. StepsLeft are indices into Actions, in execution order.
 	 * Does not ask whether they reach the plan's goal: a goal's fact that turned false after a step made it true
 	 * is no reason to leave the other steps undone.
-	 * Facts true in NotChecked are never reported, whichever step needs them. Asks no world check.
+	 * Facts true in NotChecked are never reported, whichever step needs them.
 	 */
 	ECOPLANNER_API TOptional<FEcoUnmetFact> FindUnmetFact(const FEcoWorldState& Current, TConstArrayView<FEcoPlanAction> Actions, TConstArrayView<FEcoActionIndex> StepsLeft, const EEcoFirstStep FirstStep, const FEcoWorldState& NotChecked);
 }

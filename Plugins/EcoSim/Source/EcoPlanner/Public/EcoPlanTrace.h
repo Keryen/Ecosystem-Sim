@@ -25,9 +25,6 @@ enum class EEcoTraceEvent : uint8
 	/** A node at MaxDepth had at least one child in a new state, and its children were cut. */
 	DepthCut,
 
-	/** An action failed FEcoPlanRequest::WorldCheck; the entry holds the node it was tried on. */
-	FailedWorldCheck,
-
 	/**
 	 * An action makes a needed fact right but another needed fact wrong,
 	 * so it was not applied; the entry holds the node it was tried on.
@@ -47,7 +44,7 @@ struct ECOPLANNER_API FEcoTraceEntry
 	/** What happened. */
 	EEcoTraceEvent Event = EEcoTraceEvent::Expanded;
 
-	/** The action that produced the node, or the skipped or failed action; INDEX_NONE for the root. */
+	/** The action that produced the node, or the skipped action; INDEX_NONE for the root. */
 	FEcoActionIndex Action = INDEX_NONE;
 
 	/** Facts the node, or the skipped child, still needs true; bit Id for fact Id. */

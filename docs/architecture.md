@@ -42,7 +42,7 @@
 Facts are GameplayTags in the species asset and bit positions in the planner, so actions exist in two shapes:
 
 - `FEcoAction` (EcoSim, in the species asset): what designers edit. Preconditions and effects, each split into facts true and facts false, are `FGameplayTagContainer`s, plus tunables and execution logic.
-- `FEcoPlanAction` (EcoPlanner): what the search sees. `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue` and `EffectsFalse` are lists of `FEcoFactId`, plus a cost and `bHasWorldCheck`: the search then asks the request's `IEcoWorldCheck` (implemented in EcoSim) before using the action, for questions facts cannot answer, such as "is there a path to that water?".
+- `FEcoPlanAction` (EcoPlanner): what the search sees. `PreconditionsTrue`, `PreconditionsFalse`, `EffectsTrue` and `EffectsFalse` are lists of `FEcoFactId`, plus a cost. The search asks the world nothing: before it starts, EcoSim gives the request each action's cost and leaves out the actions that have no target they can reach.
 
 When a species loads, EcoSim registers every tag its actions and goals mention in that species' `FEcoFactRegistry` (tag to compact index, at most 64 facts) and converts each `FEcoAction` into an `FEcoPlanAction`. Mutually exclusive facts (one posture at a time) are declared once as an exclusive group in the registry, and the conversion adds the other members of a group to `EffectsFalse`. Being at a target has no tag: the conversion makes one untagged fact per set of Target Kinds that an action is done at (docs/notes/m2-at-target.md). An agent's facts are an `FEcoWorldState`: one `uint64`, one bit per registry id. A planning call takes an `FEcoPlanRequest` (current state, goal facts, the species' action definitions, a budget) and returns an `FEcoPlanResult` (status, action indices in execution order, total cost, nodes expanded). M4's validation checks the conversion: tags that never resolve, goals no action can satisfy.
 
@@ -63,8 +63,8 @@ The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Ac
 // planning data (Label; PreconditionsTrue and PreconditionsFalse; EffectsTrue and EffectsFalse, as tag containers;
 // Cost, at least 0.01), GetExtraCost (what it adds to its Cost now, 0 by default) and const lifecycle methods: Start and Tick return an FEcoActionResult (Running, Succeeded,
 // or Failed with a reason such as NoPath), and End(Context, Succeeded | Failed | Aborted) runs exactly once.
-// Per-creature data lives in the struct GetInstanceDataType returns. A world-check flag joins it with the
-// context-costs task. Wait (Actions/EcoAction_Wait.h) is the first concrete action.
+// Per-creature data lives in the struct GetInstanceDataType returns.
+// Wait (Actions/EcoAction_Wait.h) is the first concrete action.
 ```
 
 ```cpp
