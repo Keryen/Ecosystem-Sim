@@ -26,7 +26,6 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Water, "Target.Test.AgentDebug.Water");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_Puddle, "Target.Test.AgentDebug.Puddle");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_AtPlant, "Fact.Test.AgentDebug.AtPlant");
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_BesidePlant, "Fact.Test.AgentDebug.BesidePlant");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentDebugTest_AtWater, "Fact.Test.AgentDebug.AtWater");
 }
 
@@ -639,14 +638,13 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
 	FEcoFactRegistry& Registry = Rabbit.Planning.Registry;
-	const FEcoFactId AtWater = Registry.Register(TAG_AgentDebugTest_AtWater);
-	const FEcoFactId AtPlant = Registry.Register(TAG_AgentDebugTest_AtPlant);
-	const FEcoFactId BesidePlant = Registry.Register(TAG_AgentDebugTest_BesidePlant);
-	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 }, { .Fact = BesidePlant, .TargetKinds = 0 }, { .Fact = Registry.AddUntagged(), .TargetKinds = 2 } };
+	const FEcoFactId AtPlant = Registry.AddUntagged();
+	const FEcoFactId AtWater = Registry.AddUntagged();
+	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 } };
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 80.0, .Priority = 0.35f, .bIsAtTarget = true },
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Pond, .Distance = 600.0, .Priority = 0.35f },
-		{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind } };
+		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Pond, .Distance = 80.0, .Priority = 0.35f, .bIsAtTarget = true } };
 	Rabbit.UpdateArrivalFacts();
 
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
@@ -655,24 +653,17 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 		return true;
 	}
 
-	TestEqual(TEXT("A creature at its target is said to be there"), Info.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, priority 0.35, at it")));
-	TestEqual(TEXT("With every arrival fact of the set, and its value"), Info.Targets[0].ArrivalFacts,
-		FString(TEXT("Fact.Test.AgentDebug.AtPlant true, Fact.Test.AgentDebug.BesidePlant true")));
-	TestEqual(TEXT("A creature away from its target is not"), Info.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m, priority 0.35")));
-	TestEqual(TEXT("And its fact is false"), Info.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater false")));
-	TestTrue(TEXT("An untagged arrival fact has no name to show"), Info.Targets[2].ArrivalFacts.IsEmpty());
+	TestTrue(TEXT("An agent at its target is said to be there"), Info.Targets[0].bIsAtTarget);
+	TestFalse(TEXT("One away from its target is not"), Info.Targets[1].bIsAtTarget);
+	TestFalse(TEXT("Where nothing is done, being there means nothing to the planner"), Info.Targets[2].bIsAtTarget);
+	TestEqual(TEXT("The selection says only what it chose"), Info.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, priority 0.35")));
 
-	// A move that succeeds makes its fact true before the next selection.
+	// A walk that succeeds makes its fact true, and those of the other places false, before the next selection.
 	Rabbit.Planning.Facts.Set(AtWater, true);
-	const FEcoAgentDebugInfo Arrived = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
-	TestEqual(TEXT("The fact is shown as the creature believes it now"), Arrived.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater true")));
-	TestEqual(TEXT("While the target is shown as the selection found it"), Arrived.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m, priority 0.35")));
-
-	// An action that makes it false does so before the next selection too.
 	Rabbit.Planning.Facts.Set(AtPlant, false);
-	const FEcoAgentDebugInfo Left = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
-	TestEqual(TEXT("A fact turned false reads false"), Left.Targets[0].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtPlant false, Fact.Test.AgentDebug.BesidePlant true")));
-	TestEqual(TEXT("Though the selection found the creature at the target"), Left.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, priority 0.35, at it")));
+	const FEcoAgentDebugInfo Later = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
+	TestTrue(TEXT("It is shown as the planner sees it now"), Later.Targets[1].bIsAtTarget && !Later.Targets[0].bIsAtTarget);
+	TestEqual(TEXT("While the target is shown as the selection found it"), Later.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m, priority 0.35")));
 	return true;
 }
 
@@ -729,7 +720,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.OtherActions = { { .Name = TEXT("GoHome"), .Cost = TEXT("no target") } };
 	Info.NoPlanReason = TEXT("no goal scores above 0");
 	Info.SenseRange = 1500.f;
-	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bLookedFor = true, .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .ArrivalFacts = TEXT("Fact.AtPlant true"),
+	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bLookedFor = true, .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .bIsAtTarget = true,
 		.SwitchedFrom = TEXT("Clover_4 (priority 0.35)"), .SwitchedTo = TEXT("Clover_7 (priority 0.8)"), .SwitchReason = TEXT("more than 1.5 times as good"), .SecondsSinceSwitch = 2.5 } };
 	Info.bRetryingSelection = true;
 	Info.FailedTargetSeconds = 45.f;

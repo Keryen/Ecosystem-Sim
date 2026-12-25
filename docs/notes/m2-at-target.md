@@ -30,7 +30,7 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 
 ## Settings and debug view
 
-One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. The debug view keeps "at it" on the target's line and drops the line with the fact's tag; "at it" is what the agent believes now, not what it knew at its last re-score.
+One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. In the debug view, "(at its target)" next to the kinds replaces both "at it" after the target and the line with the fact's tag. It is what the planner counts now, not what the last selection found, and it is never shown for kinds that no action is done at. It stands beside the kinds, in its own colour, because it can be about the target the plan holds instead of the one last chosen.
 
 ## Questions
 
@@ -49,7 +49,7 @@ One setting fewer on Move To Target, one precondition fewer on each action done 
 - M2.16.3 The debug view.
 - M2.16.4 Guides: Actions, Targets, A first creature and the C++ page.
 
-An agent set up before this change must drop the old tag from its Preconditions True: nothing would make it true, so the action could never be used. Today that means the local check maps and the tests.
+An agent set up before this change must drop the old tag from its Preconditions True: nothing would make it true, so the action could never be used. That meant the local check maps and the tests; both are done.
 
 ## Left out
 

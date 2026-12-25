@@ -243,8 +243,8 @@ namespace
 			const FString PassedOver = Selection.NearestUnreachableHandle.IsSet()
 				? FString::Printf(TEXT("; out of reach: %s, %s"), *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString())
 				: FString();
-			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
-				Selection.bIsAtTarget ? TEXT(", at it") : TEXT(""), Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""), *PassedOver);
+			return FString::Printf(TEXT("%s, %.1f m, priority %.3g%s%s"), *DescribeTarget(Targets, Selection.TargetHandle), Selection.Distance / 100.0, Selection.Priority,
+				Selection.bFailedRecently ? TEXT(", failed recently") : TEXT(""), *PassedOver);
 		}
 		case EEcoTargetSelectionOutcome::NoneInRange:
 			return FString::Printf(TEXT("%s, nearest %s, %.1f m"), *Reason, *DescribeTarget(Targets, Selection.NearestOutOfRangeHandle), Selection.NearestOutOfRange / 100.0);
@@ -365,6 +365,12 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
 		Line.Selection = Selection ? DescribeSelection(State, Set, Targets) : FString(TEXT("not selected yet"));
 
+		// By the fact, not the selection: a walk that succeeds makes it true before the next selection.
+		Line.bIsAtTarget = State.Planning.ArrivalFacts.ContainsByPredicate([&State, Set](const FEcoArrivalFact& Arrival)
+		{
+			return Arrival.TargetKinds == Set && State.Planning.Facts.Get(Arrival.Fact);
+		});
+
 		// Actions use the running plan's target, which a later selection does not always change,
 		// so it is shown when it differs.
 		const FEcoTargetHandle HeldTargetHandle = bPlanRunning && Plan.TargetHandles.IsValidIndex(Set) ? Plan.TargetHandles[Set] : FEcoTargetHandle();
@@ -381,20 +387,6 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 			Line.SwitchedTo = FString::Printf(TEXT("%s (priority %.3g)"), *DescribeTarget(Targets, Switch.NewTargetHandle), Switch.NewPriority);
 			Line.SwitchReason = DescribeSwitchReason(Switch);
 			Line.SecondsSinceSwitch = FMath::Max(Now - Switch.Time, 0.0);
-		}
-	}
-
-	// The value now, not the selection's: an action that succeeds changes facts before the next selection.
-	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
-	{
-		// An untagged one has no name to show; the target's own line says when the agent is at it.
-		const FGameplayTag Fact = State.Planning.Registry.GetTag(Arrival.Fact);
-		if (Fact.IsValid() && Info.Targets.IsValidIndex(Arrival.TargetKinds))
-		{
-			FString& ArrivalFacts = Info.Targets[Arrival.TargetKinds].ArrivalFacts;
-			ArrivalFacts += ArrivalFacts.IsEmpty() ? TEXT("") : TEXT(", ");
-			ArrivalFacts += Fact.ToString();
-			ArrivalFacts += State.Planning.Facts.Get(Arrival.Fact) ? TEXT(" true") : TEXT(" false");
 		}
 	}
 
@@ -483,7 +475,7 @@ FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line)
 
 FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line)
 {
-	Ar << Line.Kinds << Line.bLookedFor << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.ArrivalFacts;
+	Ar << Line.Kinds << Line.bLookedFor << Line.bChosen << Line.Selection << Line.bPlanHoldsSelection << Line.PlanTarget << Line.bIsAtTarget;
 	return Ar << Line.SwitchedFrom << Line.SwitchedTo << Line.SwitchReason << Line.SecondsSinceSwitch;
 }
 

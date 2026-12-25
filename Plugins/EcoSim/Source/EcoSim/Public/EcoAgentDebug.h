@@ -90,8 +90,8 @@ struct ECOSIM_API FEcoTargetDebugLine
 	bool bChosen = false;
 
 	/**
-	 * That selection in words: the target, its distance and priority then, whether the agent stood at it
-	 * and whether it had failed recently, then the nearest target passed over as out of reach;
+	 * That selection in words: the target, its distance and priority then, and whether it had failed recently,
+	 * then the nearest target passed over as out of reach;
 	 * or why none was chosen, with its numbers, or why none was looked for.
 	 */
 	FString Selection;
@@ -102,8 +102,11 @@ struct ECOSIM_API FEcoTargetDebugLine
 	/** The target the running plan holds for the set when it is not the one chosen; empty otherwise. */
 	FString PlanTarget;
 
-	/** The arrival facts that follow the set, each with its value now, separated by commas; empty with none. */
-	FString ArrivalFacts;
+	/**
+	 * True while the agent counts as being at its target of these kinds, as the planner sees it now;
+	 * always false for a set that no action is done at.
+	 */
+	bool bIsAtTarget = false;
 
 	/**
 	 * The last time a running plan changed its target for the set: both targets with their priorities then,
