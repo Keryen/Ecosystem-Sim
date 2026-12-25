@@ -1,6 +1,6 @@
 # M2.17 Near ties between goals
 
-Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabbit should take what is nearer), asked for a setting to balance it, and took Option 1 on the three questions. Changes "Distance chooses between plans for one goal, never between goals" (m2-costs.md). Sources re-read by Claude on 2026-12-25: Graham, An Introduction to Utility Theory (consider the options within, say, 10% of the highest score); Dill, Dual-Utility Reasoning, 3.2 (drop the options below a percentage of the best; the percentage is configurable). Both then pick at random. Here the cheapest plan wins, so the choice stays explainable (m2-goal-selection.md).
+Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabbit should take what is nearer), asked for a setting to balance it, and took Option 1 on the three questions. Changes "Distance chooses between plans for one goal, never between goals" (m2-costs.md). Sources re-read by Claude on 2026-12-25: Graham, An Introduction to Utility Theory (consider the options within, say, 10% of the highest score); Dill, Dual-Utility Reasoning, 3.2 (drop the options below a percentage of the best; the percentage is configurable). Both then pick at random. Here the cheapest plan wins, so the choice stays explainable (m2-goal-selection.md). Changed the same day, after the review of M2.17.1: an agent that leaves its plan for a better goal compares too (Question 1).
 
 ## Design note (what and why)
 
@@ -16,13 +16,15 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 | The agent is free, and several goals are within the margin | Each looks for its targets and is planned; the cheapest plan is followed, and equal costs go to the higher score |
 | A tied goal has no plan, or waits to retry | It drops out, as today |
 | The best goal has no plan | The margin is measured from the best goal that has one |
-| A plan is running | As today (Question 1) |
+| A plan is running, and no goal ranked above its own has a plan | It goes on, as today; a goal that only ties with its own is not compared |
+| A plan is running, and a better goal has one | The goals tied with the better one are planned too, but only those ranked above the current goal; the cheapest plan replaces the running one |
 | Two fallback goals are within the margin | The cheaper one always wins, so give them different weights |
 
 ## Rules
 
 1. A goal is tied when its score is at least the best score times (1 - margin). Scores are the final ones, with weight, inertia and discouragement.
-2. The chosen goal must keep its plan at the next re-score, when its score is multiplied by Current Goal Inertia. That holds while the margin is below 1 - 1 / inertia: 0.2 with the default 1.25. The log warns above that.
+2. The chosen goal must keep its plan at the next re-score, when its score is multiplied by Current Goal Inertia. That holds while the margin is below 1 - 1 / inertia: 0.2 with the default 1.25. The log warns from there up.
+3. A tie alone never ends a running plan. It is left only when a goal ranked above its own, inertia included, has a plan; the tie then decides which of the goals ranked above it is followed.
 
 ## Settings and debug view
 
@@ -30,9 +32,11 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 
 ## Questions
 
-**Question 1. While a plan is running.**
-- Option 1 (Claude's lean): only a free agent compares. On the way, a rival must beat the current goal clearly, as today. No turning back and forth.
-- Option 2: also on the way, so a rabbit walking to a far pond turns to a plant it passes. More opportunistic, but it needs a second margin against flicker, as cheaper plans do.
+**Question 1. While a plan is running.** First settled as Option 1; Option 2 since the review of M2.17.1 (Enrique, 2026-12-25). A wander never ends by itself, so an agent with one as its fallback is almost never free: a wandering rabbit still walked past a plant 4 m away to a pond 12 m away.
+- Option 1: only a free agent compares.
+- Option 2 (taken): an agent that leaves its plan for a better goal compares too, among the goals ranked above its current one. A rival must still beat the current goal clearly, and the goal chosen then gets the inertia, so there is no turning back and forth.
+- Option 3: only the plan of a goal with no need counts as free. Narrower, but fallback goals become a special case.
+- Option 4: compare all the way, so a rabbit walking to a far pond turns to a plant it passes. More opportunistic, but it needs a second margin against flicker, as cheaper plans do.
 
 **Question 2. What is compared.**
 - Option 1 (Claude's lean): the whole plan's cost, which the debug view already shows. The Costs of eating and drinking then matter against each other, and the guide must say so.

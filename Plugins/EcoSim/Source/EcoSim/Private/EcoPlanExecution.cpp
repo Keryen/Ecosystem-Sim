@@ -564,11 +564,17 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			break;
 		}
 
-		// No better goal had a plan, so the plan already followed stays, without re-planning or restarting its action.
+		// The plan already followed. Once a better goal has a plan it is left, for one of the goals ranked above it.
+		// Otherwise it stays, without re-planning or restarting its action.
 		// Its targets are looked for, as the caller may change the plan to a better one.
 		const FEcoGoalMeans& Means = State.Planning.GoalMeans[Score.Goal];
 		if (bPlanRunning && Score.Goal == Plan.Goal)
 		{
+			if (BestPlan.IsSet())
+			{
+				break;
+			}
+
 			EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
 
 			// Never below what the plan held already, so the hold only rises.
@@ -629,11 +635,10 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 				continue;
 			}
 
-			// Only a free agent compares: one that follows a plan leaves it for the best goal alone.
+			// Without a margin nothing ties, not even an equal score.
 			if (!BestPlan.IsSet())
 			{
-				const bool bComparesTies = !bPlanRunning && Settings.NearTieMargin > 0.f;
-				TiedScore = bComparesTies ? Score.Score * (1.f - Settings.NearTieMargin) : TNumericLimits<float>::Max();
+				TiedScore = Settings.NearTieMargin > 0.f ? Score.Score * (1.f - Settings.NearTieMargin) : TNumericLimits<float>::Max();
 			}
 
 			// Plans that cost the same leave the better goal's.

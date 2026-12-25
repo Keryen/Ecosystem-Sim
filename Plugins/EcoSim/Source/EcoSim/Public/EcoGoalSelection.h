@@ -34,8 +34,9 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 
 	/**
 	 * How close to the best score another goal must come to count as tied with it, as a share of that score, 0 to 1.
-	 * An agent with no plan running plans each tied goal and follows the plan that costs least in all,
+	 * An agent about to follow a new plan plans each tied goal and follows the plan that costs least in all,
 	 * so the Costs of actions that serve different goals matter against each other. 0 always takes the best score.
+	 * A tie never ends a plan by itself: only a goal that scores above the current one does.
 	 * Keep it below 1 - 1 / Current Goal Inertia, or the agent can leave the goal it chose at the next re-score.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "0", ClampMax = "1"))
@@ -227,8 +228,9 @@ private:
 enum class EEcoGoalSkip : uint8
 {
 	/**
-	 * Not skipped: it was searched, or not reached (a better goal it does not tie with
-	 * had a plan, or it scored 0), or it is the running plan's goal, kept without a search.
+	 * Not skipped: it was searched, or not reached (it scored 0, or a better goal had a plan and this one
+	 * does not tie with it or ranks below the running plan's goal), or it is the running plan's goal,
+	 * which is never searched.
 	 */
 	None,
 

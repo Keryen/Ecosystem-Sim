@@ -167,16 +167,16 @@ namespace EcoPlanExecution
 
 	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
-	 * the one the agent pursues. An agent with no running plan, or one whose goal is met, also plans the goals that
-	 * tie with it (FEcoGoalSelectionSettings::NearTieMargin) and follows the plan that costs least in all;
-	 * plans that cost the same leave the better-ranked goal's.
+	 * the one the agent pursues. The goals that tie with it (FEcoGoalSelectionSettings::NearTieMargin) are planned too,
+	 * and the plan that costs least in all is followed; plans that cost the same leave the better-ranked goal's.
+	 * While a plan runs, only the goals ranked above its own are compared, unless its goal is met.
 	 * A running plan whose goal is reached before any better goal has a plan is kept,
 	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
 	 * it is skipped until something it can use changes (FEcoAgentPlanning::GoalMeans): a fact changes,
 	 * an action gains or loses its target, or, after a search that ran out of nodes, an action's cost changes.
 	 * Just before a goal is planned, a target is looked for in Targets for each set of target kinds it can use,
 	 * once per re-score; so are those of the goal whose plan is kept. None is looked for on behalf of a goal below
-	 * the best one with a plan that does not tie with it, or of one that is met, waits to retry or is held back.
+	 * the best one with a plan that is not compared with it, or of one that is met, waits to retry or is held back.
 	 * An action whose set got no target is left out of the search;
 	 * a new plan keeps, for each set its actions use, the target chosen then.
 	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.

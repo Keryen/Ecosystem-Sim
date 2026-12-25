@@ -33,6 +33,7 @@ Measured in a throwaway version, in 10 simulated minutes with a fallback goal an
 3. After a failure that blames no target, the goal is not held back if the first of those searches finds a plan. After one that blames a target, what decides is as today. After either, while the locomotion cannot tell what is within reach, the goal is not held back but waits one re-score interval (m2-blocked-targets.md, point 5). The limit is the same: a goal that has been failing for Failure Memory Seconds is held back.
 4. On the way, a plan is left for any plan found by an earlier search of rule 2, whatever they cost: nothing failed is best, then a failed action, then a failed target. Between plans of the same search, cost decides, with Cheaper Plan Margin as today. An action that had failed when the plan was made still counts as failed on the way, even once that is forgotten. Without this, the agent turned back each time the memory ended and never finished a longer walk. A change of plan on the way keeps these marks, as it keeps `TargetChanges`; a plan made for any other reason starts without them.
 5. The memory belongs to the agent, not to one goal: every goal that can use the action tries it last.
+6. Among tied goals (m2-near-ties.md), a plan found by an earlier search of rule 2 wins over one found by a later search, whatever they cost; cost decides between plans of the same search. Added on 2026-12-25 (decisions.md). Without it, a plant that just failed wins a tie for being near.
 
 Cost: up to three searches for a goal instead of two, only while something it can use has failed.
 
@@ -53,12 +54,12 @@ Cost: up to three searches for a goal instead of two, only while something it ca
 - Either way, what happens when there is no other way stays an open question (open-questions.md, "With the first animation that locks movement").
 
 **Question 3. When to build it.**
-- Option 1 (Claude's lean): after M2.17, which changes the same search in `UpdatePlan`. The tied goals then get this rule with no extra work.
+- Option 1 (Claude's lean): after M2.17, which changes the same search in `UpdatePlan`. The tied goals then get this rule with little extra work (rule 6).
 - Option 2: before M2.17. This one repairs a promise of the plan and that one adds a behaviour.
 
 ## Pieces
 
-- M2.18.1 The setting's new name; remember the action, search in the new order, hold back only when nothing else is left (rules 1, 2, 3 and 5).
+- M2.18.1 The setting's new name; remember the action, search in the new order, hold back only when nothing else is left; tied goals follow the same order (rules 1, 2, 3, 5 and 6).
 - M2.18.2 On the way (rule 4).
 - M2.18.3 The debug view.
 - M2.18.4 Guides: Actions, Goals, Targets, the debug view and the C++ page.

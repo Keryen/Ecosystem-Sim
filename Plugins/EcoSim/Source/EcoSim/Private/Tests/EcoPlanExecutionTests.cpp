@@ -434,16 +434,17 @@ bool FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan::RunTest(cons
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_OnlyAFreeAgentComparesTiedGoals, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.OnlyAFreeAgentComparesTiedGoals", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AnAgentLeavingItsPlanComparesTheGoalsAboveIt, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AnAgentLeavingItsPlanComparesTheGoalsAboveIt", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_OnlyAFreeAgentComparesTiedGoals::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_AnAgentLeavingItsPlanComparesTheGoalsAboveIt::RunTest(const FString& Parameters)
 {
-	// Rests until the two goals above become urgent; then those two tie, and the second has the cheaper plan.
+	// Rests until the two other goals become urgent, scoring 2 and 1.9.
+	// Those two tie, and the second has the cheaper plan.
 	FEcoTestActionCalls Calls;
 	FEcoPlanScratch Scratch;
-	const auto Interrupt = [&Calls, &Scratch](const bool bRestIsMet)
+	const auto Interrupt = [&Calls, &Scratch](const float RestWeight, const bool bRestIsMet)
 	{
-		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.9f), MakeGoal(TAG_ExecutionTest_Never, 0.2f) },
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.9f), MakeGoal(TAG_ExecutionTest_Never, RestWeight) },
 			{ MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 5.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 1.f), MakeActionMaking(Calls, TAG_ExecutionTest_Never, 10) },
 			FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ TAG_ExecutionTest_Fed, TAG_ExecutionTest_Hydrated }));
 		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
@@ -458,10 +459,13 @@ bool FEcoPlanExecutionTest_OnlyAFreeAgentComparesTiedGoals::RunTest(const FStrin
 		return Rabbit;
 	};
 
-	const FEcoAgentState Busy = Interrupt(false);
-	TestEqual(TEXT("While a plan runs, the best goal interrupts it, whatever it costs"), Busy.RunningPlan.Goal, 0);
-	TestFalse(TEXT("And no other is planned"), GetPlanStatus(Busy, 1).IsSet());
-	TestEqual(TEXT("Once the plan's goal is met, nothing holds the agent, so it compares"), Interrupt(true).RunningPlan.Goal, 1);
+	TestEqual(TEXT("Leaving its plan for a better goal, the agent takes the cheaper of the tied ones"), Interrupt(0.2f, false).RunningPlan.Goal, 1);
+
+	// With its inertia, the running plan's goal scores 1.95, between the two.
+	const FEcoAgentState Between = Interrupt(1.56f, false);
+	TestEqual(TEXT("A goal below the running plan's does not take its place, though it ties with the best"), Between.RunningPlan.Goal, 0);
+	TestFalse(TEXT("And is not even planned"), GetPlanStatus(Between, 1).IsSet());
+	TestEqual(TEXT("Once the plan's goal is met, it holds back no other"), Interrupt(1.56f, true).RunningPlan.Goal, 1);
 	return true;
 }
 
