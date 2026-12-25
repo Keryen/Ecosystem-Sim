@@ -30,7 +30,7 @@ Decisions confirmed by Enrique on 2026-12-03 (he reads Anguelov and Ramsey offli
 3. The plan cursor in EcoPlanner.
 4. Plan on goal change and when a plan ends; NoPlan falls through the goal ranking; one scratch in the subsystem.
 5. Facts per creature, effects applied on success, the registry built per creature until M4.
-6. A failed action discourages its goal and triggers a re-score; per-action discouragement waits for the context-costs task.
+6. A failed action discourages its goal and triggers a re-score; per-action discouragement waits for the context-costs task. (Settled on 2026-12-25 as M2.18: a failed action is remembered and tried last, m2-failed-actions.md.)
 7. Graceful abort through End(Aborted) on goal change and removal.
 8. Running actions tick every frame; re-scoring stays staggered.
 9. Locomotion and the precondition recheck stay in their own tasks; test actions only here.
