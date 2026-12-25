@@ -15,6 +15,7 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 | One goal is clearly ahead | As today |
 | The agent is free, and several goals are within the margin | Each looks for its targets and is planned; the cheapest plan is followed, and equal costs go to the higher score |
 | A tied goal has no plan, or waits to retry | It drops out, as today |
+| A plan is running, a better goal has one, and a goal tied with it failed recently | That goal stays out, as it may not interrupt a plan (m2-executor.md, point 30), even one that is ending anyway |
 | The best goal has no plan | The margin is measured from the best goal that has one |
 | A plan is running, and no goal ranked above its own has a plan | It goes on, as today; a goal that only ties with its own is not compared |
 | A plan is running, and a better goal has one | The goals tied with the better one are planned too, but only those ranked above the current goal; the cheapest plan replaces the running one |
