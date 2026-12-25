@@ -18,7 +18,7 @@ In **Project Settings > Gameplay Tags**, add:
 
 ## 3. The Blueprint
 
-1. Create a Blueprint based on **Character**, and give its **Mesh** component a mesh so you can see it. If you add a **Static Mesh** component instead, such as a cube, turn off **Can Ever Affect Navigation** on it, as Unreal already does for the Character's own mesh: a creature should not change the NavMesh it walks on.
+1. Create a Blueprint based on **Character**, and give its **Mesh** component a mesh so you can see it. If you add a **Static Mesh** component instead, such as a cube, turn off **Can Ever Affect Navigation** on it, as Unreal already does for the Character's own mesh. Otherwise it cuts a hole in the NavMesh under the rabbit, which then never moves.
 2. Set **Auto Possess AI** to **Placed in World or Spawned**.
 3. Add two components: **Eco Agent** and **Eco Nav Mesh Locomotion**.
 
