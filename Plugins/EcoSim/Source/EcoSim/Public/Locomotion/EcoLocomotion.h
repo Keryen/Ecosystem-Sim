@@ -2,14 +2,13 @@
 
 #pragma once
 
+#include "GameFramework/Actor.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/Vector.h"
 #include "Misc/Optional.h"
 #include "UObject/Interface.h"
 #include "UObject/WeakObjectPtrTemplates.h"
 #include "EcoLocomotion.generated.h"
-
-class AActor;
 
 /** Where an agent should go and how close counts as there. */
 struct FEcoMoveRequest
