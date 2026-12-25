@@ -67,6 +67,16 @@ struct ECOSIM_API FEcoPlanComparison
 	double Time = 0.0;
 };
 
+/** A goal that tied with the goal of an agent's plan. */
+struct ECOSIM_API FEcoTiedGoal
+{
+	/** An index into the agent's goal definitions. */
+	int32 Goal = INDEX_NONE;
+
+	/** What its own plan cost in all when the two were compared. */
+	float Cost = 0.f;
+};
+
 /** The plan an agent is following, and the action of it that is running. */
 struct ECOSIM_API FEcoRunningPlan
 {
@@ -103,6 +113,13 @@ struct ECOSIM_API FEcoRunningPlan
 	 * Kept for the debugger. Empty with no plan, or when none was left out for that.
 	 */
 	TArray<bool> FailedTargetActions;
+
+	/**
+	 * The goals that tied with the plan's own when it was made (FEcoGoalSelectionSettings::NearTieMargin)
+	 * and whose plans cost as much or more, best ranked first.
+	 * Kept for the debugger. Empty with no plan or no tie, and once the plan is changed for a cheaper one.
+	 */
+	TArray<FEcoTiedGoal> TiedGoals;
 
 	/**
 	 * While the agent holds a plan, one per set of its target kinds, at the same index:

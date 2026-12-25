@@ -163,6 +163,12 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** What the whole running plan cost when it was made, finished steps included; 0 with no running plan. */
 	float PlanCost = 0.f;
 
+	/**
+	 * The goals that lost a near tie to the running plan's when it was made, each with what its own plan cost,
+	 * separated by semicolons; empty with no tie or no running plan.
+	 */
+	FString TiedGoals;
+
 	/** The running plan's actions, in order, finished steps included. */
 	TArray<FEcoActionCostDebugLine> PlanSteps;
 

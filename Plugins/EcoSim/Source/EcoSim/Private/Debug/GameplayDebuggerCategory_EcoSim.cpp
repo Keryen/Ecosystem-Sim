@@ -120,6 +120,11 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	else
 	{
 		CanvasContext.Printf(TEXT("{white}Plan for {green}%s  {grey}(cost %.2f when made)"), *Info.PlanGoal, Info.PlanCost);
+		if (!Info.TiedGoals.IsEmpty())
+		{
+			CanvasContext.Printf(TEXT("  {grey}Won a near tie with: {orange}%s"), *Info.TiedGoals);
+		}
+
 		for (int32 Step = 0; Step < Info.PlanSteps.Num(); ++Step)
 		{
 			// Green for the running step, grey for finished ones, white for those still to come.

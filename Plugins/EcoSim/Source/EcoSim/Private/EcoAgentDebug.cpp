@@ -43,6 +43,18 @@ namespace
 		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
 	}
 
+	/** What the whole running plan cost when it was made, finished steps included. */
+	float GetPlanCost(const FEcoRunningPlan& Plan)
+	{
+		float Cost = 0.f;
+		for (const FEcoActionIndex Action : Plan.Cursor.GetActions())
+		{
+			Cost += Plan.ActionCosts.IsValidIndex(Action) ? Plan.ActionCosts[Action] : 0.f;
+		}
+
+		return Cost;
+	}
+
 	/** The names of Actions in order, separated by commas. */
 	FString DescribeSteps(const FEcoAgentState& State, const FEcoPlanActionIndices& Actions)
 	{
@@ -80,7 +92,13 @@ namespace
 		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
 		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
 		{
-			return TEXT("plan found");
+			const FEcoTiedGoal* const Tied = Plan.TiedGoals.FindByPredicate([&Score](const FEcoTiedGoal& Goal) { return Goal.Goal == Score.Goal; });
+			if (Tied)
+			{
+				return FString::Printf(TEXT("tied; its plan costs %.2f"), Tied->Cost);
+			}
+
+			return Plan.TiedGoals.IsEmpty() ? FString(TEXT("plan found")) : FString::Printf(TEXT("tied; its plan costs least, %.2f"), GetPlanCost(Plan));
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
@@ -320,9 +338,13 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		for (const FEcoActionIndex Action : Actions)
 		{
 			Info.PlanSteps.Add(DescribeActionCost(State, Action));
-			Info.PlanCost += Plan.ActionCosts.IsValidIndex(Action) ? Plan.ActionCosts[Action] : 0.f;
 		}
 
+		Info.PlanCost = GetPlanCost(Plan);
+		Info.TiedGoals = FString::JoinBy(Plan.TiedGoals, TEXT("; "), [&State](const FEcoTiedGoal& Tied)
+		{
+			return FString::Printf(TEXT("%s, cost %.2f"), *GetGoalName(State, Tied.Goal), Tied.Cost);
+		});
 		Info.CurrentStep = Plan.Cursor.GetStep();
 		Info.PlanComparison = DescribeComparison(State.LastPlanComparison);
 		if (State.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotClearlyCheaper)
@@ -487,7 +509,7 @@ FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
-	Ar << Info.PlanGoal << Info.PlanCost << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
+	Ar << Info.PlanGoal << Info.PlanCost << Info.TiedGoals << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
 	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;

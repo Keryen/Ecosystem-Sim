@@ -398,8 +398,21 @@ bool FEcoPlanExecutionTest_ANearTieGoesToTheCheaperPlan::RunTest(const FString& 
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
 	TestEqual(TEXT("And its inertia keeps it at the next re-score"), Rabbit.RunningPlan.Goal, 1);
+	const auto HasTiedGoal = [](const FEcoAgentState& State, const int32 Goal, const float Cost)
+	{
+		const TArray<FEcoTiedGoal>& Tied = State.RunningPlan.TiedGoals;
+		return Tied.Num() == 1 && Tied[0].Goal == Goal && Tied[0].Cost == Cost;
+	};
+	TestTrue(TEXT("While it goes on, the debugger can tell which goal it tied with and what that one's plan cost"), HasTiedGoal(Rabbit, 0, 5.f));
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .Score = 5.f } };
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr, nullptr);
+	TestTrue(TEXT("A new plan that tied with none does not keep the old one's"), Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.TiedGoals.IsEmpty());
 
-	TestEqual(TEXT("The best goal is followed when its plan is the cheaper one"), Choose(0.95f, 1.f, 5.f, Default).RunningPlan.Goal, 0);
+	FEcoAgentState BestWins = Choose(0.95f, 1.f, 5.f, Default);
+	TestEqual(TEXT("The best goal is followed when its plan is the cheaper one"), BestWins.RunningPlan.Goal, 0);
+	TestTrue(TEXT("The debugger can tell that this was a tie too"), HasTiedGoal(BestWins, 1, 5.f));
+	EcoPlanExecution::Abort(BestWins, 0.0, nullptr);
+	TestTrue(TEXT("Until the plan is dropped"), BestWins.RunningPlan.TiedGoals.IsEmpty());
 	TestEqual(TEXT("And when both cost the same"), Choose(0.95f, 1.f, 1.f, Default).RunningPlan.Goal, 0);
 
 	const FEcoAgentState Behind = Choose(0.85f, 5.f, 1.f, Default);

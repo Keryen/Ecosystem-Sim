@@ -65,6 +65,7 @@ namespace
 		Plan.ActionCosts.Reset();
 		Plan.LeftOutActions.Reset();
 		Plan.FailedTargetActions.Reset();
+		Plan.TiedGoals.Reset();
 		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
 		State.GoalMemory.CurrentGoal = INDEX_NONE;
@@ -270,6 +271,7 @@ namespace
 		Plan.ActionCosts = Inputs.Costs;
 		Plan.LeftOutActions = Inputs.LeftOutActions;
 		Plan.FailedTargetActions = Inputs.FailedTargetActions;
+		Plan.TiedGoals.Reset();
 
 		// Each set the plan's actions use holds the target it was planned with;
 		// after a later selection, only EcoAgentUpdate::Tick can change it.
@@ -566,6 +568,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	// Ranked best first, so the first goal with a plan is the best one the agent can pursue.
 	// The goals that score at least TiedScore tie with it, and the one whose plan costs least is followed.
 	TOptional<FBestPlan> BestPlan;
+	TArray<FEcoTiedGoal, TInlineAllocator<4>> GoalsWithPlan;
 	float TiedScore = 0.f;
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
 	{
@@ -651,6 +654,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 				TiedScore = Settings.NearTieMargin > 0.f ? Score.Score * (1.f - Settings.NearTieMargin) : TNumericLimits<float>::Max();
 			}
 
+			GoalsWithPlan.Add({ .Goal = Score.Goal, .Cost = Result.TotalCost });
+
 			// Plans that cost the same leave the better goal's.
 			if (!BestPlan.IsSet() || Result.TotalCost < BestPlan->Cost)
 			{
@@ -680,6 +685,15 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	FollowPlan(State, BestPlan->Goal, BestPlan->Actions, BestPlan->Inputs);
 	Plan.HeldUrgency = BestPlan->Urgency;
 	State.GoalMemory.CurrentGoal = BestPlan->Goal;
+
+	// Once a goal has a plan only those tied with it are planned, so every other plan found lost a tie.
+	for (const FEcoTiedGoal& Found : GoalsWithPlan)
+	{
+		if (Found.Goal != BestPlan->Goal)
+		{
+			Plan.TiedGoals.Add(Found);
+		}
+	}
 }
 
 void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)

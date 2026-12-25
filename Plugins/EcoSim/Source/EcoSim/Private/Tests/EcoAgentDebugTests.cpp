@@ -345,6 +345,40 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsANearTie, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsANearTie", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
+{
+	// Exploring scored less than drinking and won for its cost; the third goal has no tag.
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	Rabbit.Definitions.Goals.AddDefaulted();
+	FEcoPlanActionIndices Plan;
+	Plan.Append({ 0, 1 });
+	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 1.4f, 1.f }, .TiedGoals = { { .Goal = 0, .Cost = 3.2f }, { .Goal = 2, .Cost = 4.f } } };
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::Found } };
+	const auto Describe = [&Rabbit] { return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()); };
+
+	const FEcoAgentDebugInfo Info = Describe();
+	TestEqual(TEXT("A goal that lost says what its plan cost"), Info.Goals[0].Planning, FString(TEXT("tied; its plan costs 3.20")));
+	TestEqual(TEXT("The one that won says why"), Info.Goals[1].Planning, FString(TEXT("tied; its plan costs least, 2.40")));
+	const FString Tied = TEXT("Goal.Test.AgentDebug.Drink, cost 3.20; (goal 2, no tag), cost 4.00");
+	TestEqual(TEXT("The plan names the goals it beat"), Info.TiedGoals, Tied);
+
+	// The next re-score keeps the plan.
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 1 }, { .Goal = 0 }, { .Goal = 2 } };
+	const FEcoAgentDebugInfo Later = Describe();
+	TestEqual(TEXT("Later its goal only says that the plan goes on"), Later.Goals[0].Planning, FString(TEXT("following its plan")));
+	TestTrue(TEXT("And the others nothing"), Later.Goals[1].Planning.IsEmpty());
+	TestEqual(TEXT("But the plan still names the goals it beat"), Later.TiedGoals, Tied);
+
+	Rabbit.RunningPlan.TiedGoals.Reset();
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found } };
+	const FEcoAgentDebugInfo NoTie = Describe();
+	TestEqual(TEXT("With no tie, the goal says only that it has a plan"), NoTie.Goals[0].Planning, FString(TEXT("plan found")));
+	TestTrue(TEXT("And the plan names no other goal"), NoTie.TiedGoals.IsEmpty());
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_DescribesLastFailure, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.DescribesLastFailure", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_DescribesLastFailure::RunTest(const FString& Parameters)
@@ -718,6 +752,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.SecondsToNextEvaluation = 0.3;
 	Info.PlanGoal = TEXT("Goal.Drink");
 	Info.PlanCost = 2.63f;
+	Info.TiedGoals = TEXT("Goal.Eat, cost 3.20");
 	Info.PlanSteps = { { .Name = TEXT("GoToWater"), .Cost = TEXT("1.63 (1.00 + 0.63)") }, { .Name = TEXT("Drink"), .Cost = TEXT("1.00") } };
 	Info.CurrentStep = 1;
 	Info.PlanComparison = TEXT("cost left 1.63; still the cheapest way");
