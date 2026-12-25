@@ -442,8 +442,15 @@ bool FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan::RunTest(cons
 	// Each is within a tenth of the one before it, and has a cheaper plan.
 	FEcoAgentState InARow = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Never, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 0.92f), MakeGoal(TAG_ExecutionTest_Hydrated, 0.84f) },
 		{ MakeActionCosting(Calls, TAG_ExecutionTest_Never, 5.f), MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 4.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 1.f) });
+	FEcoAgentState AllTied = InARow;
 	EcoPlanExecution::UpdatePlan(InARow, Scratch, 0.0, nullptr, nullptr);
 	TestEqual(TEXT("A goal that ties only with a tied one is not"), InARow.RunningPlan.Goal, 1);
+
+	AllTied.Definitions.GoalSelection.NearTieMargin = 0.18f;
+	EcoPlanExecution::UpdatePlan(AllTied, Scratch, 0.0, nullptr, nullptr);
+	const TArray<FEcoTiedGoal>& Tied = AllTied.RunningPlan.TiedGoals;
+	TestTrue(TEXT("Of three tied goals, the debugger can tell both that lost, the best first"),
+		AllTied.RunningPlan.Goal == 2 && Tied.Num() == 2 && Tied[0].Goal == 0 && Tied[0].Cost == 5.f && Tied[1].Goal == 1 && Tied[1].Cost == 4.f);
 	return true;
 }
 

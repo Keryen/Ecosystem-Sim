@@ -117,7 +117,7 @@ struct ECOSIM_API FEcoRunningPlan
 	/**
 	 * The goals that tied with the plan's own when it was made (FEcoGoalSelectionSettings::NearTieMargin)
 	 * and whose plans cost as much or more, best ranked first.
-	 * Kept for the debugger. Empty with no plan or no tie, and once the plan is changed for a cheaper one.
+	 * Kept for the debugger. Empty with no plan or no tie, and once the plan is changed for another for the same goal.
 	 */
 	TArray<FEcoTiedGoal> TiedGoals;
 

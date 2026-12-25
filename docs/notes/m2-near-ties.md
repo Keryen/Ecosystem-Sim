@@ -29,7 +29,7 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 
 ## Settings and debug view
 
-`Near Tie Margin`, in Goal Selection beside Current Goal Inertia: from 0 to 1, a share of the best score; 0 turns it off. The Goals section says which goals were tied and what each plan cost. That lasts until the next re-score, 0.5 s, so the plan also keeps the goals it beat, with those costs, and the view shows them under its heading until the plan ends or is changed for a cheaper one (Enrique, 2026-12-25, M2.17.2). A lasting "Last near tie" line was the other way; it would mostly show an old one.
+`Near Tie Margin`, in Goal Selection beside Current Goal Inertia: from 0 to 1, a share of the best score; 0 turns it off. The Goals section says which goals were tied and what each plan cost. That lasts until the next re-score, 0.5 s, so the plan also keeps the goals it beat, with those costs, and the view shows them under its heading until the plan ends or is changed for another for the same goal (Enrique, 2026-12-25, M2.17.2). A lasting "Last near tie" line was the other way; it would mostly show an old one.
 
 ## Questions
 

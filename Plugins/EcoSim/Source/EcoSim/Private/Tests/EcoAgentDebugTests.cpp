@@ -360,7 +360,7 @@ bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 
 	const FEcoAgentDebugInfo Info = Describe();
 	TestEqual(TEXT("A goal that lost says what its plan cost"), Info.Goals[0].Planning, FString(TEXT("tied; its plan costs 3.20")));
-	TestEqual(TEXT("The one that won says why"), Info.Goals[1].Planning, FString(TEXT("tied; its plan costs least, 2.40")));
+	TestEqual(TEXT("The one that won says why"), Info.Goals[1].Planning, FString(TEXT("tied; its plan costs 2.40, none costs less")));
 	const FString Tied = TEXT("Goal.Test.AgentDebug.Drink, cost 3.20; (goal 2, no tag), cost 4.00");
 	TestEqual(TEXT("The plan names the goals it beat"), Info.TiedGoals, Tied);
 

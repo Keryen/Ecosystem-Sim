@@ -100,8 +100,10 @@ bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameter
 
 	Targets.Add(MakePondAt(FVector(0.0, 900.0, 0.0)));
 	const double ChangeTime = Rabbit.NextEvaluationTime;
+	Rabbit.RunningPlan.TiedGoals.AddDefaulted();
 	RunRescore(Rabbit, Targets);
 	const FEcoPlanComparison& Changed = Rabbit.LastCheaperPlan;
+	TestTrue(TEXT("The new plan does not keep the goals the old one tied with"), Rabbit.RunningPlan.TiedGoals.IsEmpty());
 	TestTrue(TEXT("A change says why"), Comparison.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper && Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper);
 	TestTrue(TEXT("Its record holds both plans"), Changed.StepsLeft == FEcoPlanActionIndices({ 0 }) && Changed.OtherSteps == FEcoPlanActionIndices({ 1 }));
 	TestTrue(TEXT("Their costs, the goal and the time"), FMath::IsNearlyEqual(Changed.CostLeft, 2.5f) && FMath::IsNearlyEqual(Changed.OtherCost, 1.9f) && Changed.Goal == 0 && Changed.Time == ChangeTime);

@@ -98,7 +98,7 @@ namespace
 				return FString::Printf(TEXT("tied; its plan costs %.2f"), Tied->Cost);
 			}
 
-			return Plan.TiedGoals.IsEmpty() ? FString(TEXT("plan found")) : FString::Printf(TEXT("tied; its plan costs least, %.2f"), GetPlanCost(Plan));
+			return Plan.TiedGoals.IsEmpty() ? FString(TEXT("plan found")) : FString::Printf(TEXT("tied; its plan costs %.2f, none costs less"), GetPlanCost(Plan));
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
