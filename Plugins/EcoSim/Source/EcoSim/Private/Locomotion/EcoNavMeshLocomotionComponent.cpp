@@ -52,14 +52,10 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		Refusal = EcoMoveFailure::TargetGone;
 	}
 
-	// The engine replaces a move on the same controller by itself; anything else leaves the old move running.
-	if (!Refusal.IsNone() || Controller != MovingController.Get())
-	{
-		StopControllerMove();
-	}
-
 	if (!Refusal.IsNone())
 	{
+		// The engine replaces the old move when it gets a new one; a refused order never reaches it.
+		StopControllerMove();
 		Tracker.Fail(Id, Refusal);
 		return Id;
 	}
