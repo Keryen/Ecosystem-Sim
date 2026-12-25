@@ -33,30 +33,13 @@ bool FEcoGoalDefinitionTest_UrgencyFollowsDrivingNeed::RunTest(const FString& Pa
 	Drink.Need = TAG_GoalDefinitionTest_Thirst.GetTag();
 
 	TestNearlyEqual(TEXT("With the default straight curve, urgency equals the need: 0.2 + 30 s at 0.01 per second"), Drink.GetUrgency(Rabbit, Needs, 30.0), 0.5f);
-	return true;
-}
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalDefinitionTest_UrgencyUsesNeedCurve, EcoSimTests::FTestBase, "EcoSim.Goals.Definition.UrgencyUsesNeedCurve", EcoSimTests::TestFlags)
-
-bool FEcoGoalDefinitionTest_UrgencyUsesNeedCurve::RunTest(const FString& Parameters)
-{
-	TArray<FEcoNeedDefinition> Needs;
-	Needs.AddDefaulted();
-	Needs[0].Tag = TAG_GoalDefinitionTest_Hunger.GetTag();
-	Needs[0].StartingValue = 0.75f;
 	FRichCurve* const Curve = Needs[0].UrgencyCurve.GetRichCurve();
 	Curve->Reset();
 	Curve->AddKey(0.f, 0.f);
 	Curve->AddKey(0.5f, 0.1f);
 	Curve->AddKey(1.f, 1.f);
-
-	FEcoAgentState Fox;
-	Fox.Needs.Add({ Needs[0].Tag, Needs[0].MakeState(0.0) });
-
-	FEcoGoalDefinition Hunt;
-	Hunt.Need = TAG_GoalDefinitionTest_Hunger.GetTag();
-
-	TestNearlyEqual(TEXT("A need of 0.75 on a curve bent at (0.5, 0.1) gives urgency 0.55, not 0.75"), Hunt.GetUrgency(Fox, Needs, 0.0), 0.55f);
+	TestNearlyEqual(TEXT("A need of 0.75 on a curve bent at (0.5, 0.1) gives urgency 0.55, not 0.75"), Drink.GetUrgency(Rabbit, Needs, 55.0), 0.55f);
 	return true;
 }
 

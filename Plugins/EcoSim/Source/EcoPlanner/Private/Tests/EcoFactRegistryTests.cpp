@@ -18,51 +18,19 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_Test_Lying, "Test.Fact.Lying");
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_AssignsSequentialIds, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.AssignsSequentialIds", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegistersEachTagOnce, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.RegistersEachTagOnce", EcoPlannerTests::TestFlags)
 
-bool FEcoFactRegistryTest_AssignsSequentialIds::RunTest(const FString& Parameters)
+bool FEcoFactRegistryTest_RegistersEachTagOnce::RunTest(const FString& Parameters)
 {
 	FEcoFactRegistry Registry;
+	TestEqual(TEXT("A tag not registered is not found"), Registry.Find(TAG_Test_AtWater.GetTag()), INDEX_NONE);
 
-	TestEqual(TEXT("First registered fact gets id 0"), Registry.Register(TAG_Test_KnowsWater.GetTag()), 0);
-	TestEqual(TEXT("Second registered fact gets id 1"), Registry.Register(TAG_Test_AtWater.GetTag()), 1);
-	TestEqual(TEXT("Num counts both facts"), Registry.Num(), 2);
-	return true;
-}
+	TestEqual(TEXT("The first registered fact gets id 0"), Registry.Register(TAG_Test_KnowsWater.GetTag()), 0);
+	TestEqual(TEXT("The second gets id 1"), Registry.Register(TAG_Test_AtWater.GetTag()), 1);
+	TestEqual(TEXT("Registering a tag again returns the id it has"), Registry.Register(TAG_Test_KnowsWater.GetTag()), 0);
+	TestEqual(TEXT("And adds no fact"), Registry.Num(), 2);
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RegisterIsIdempotent, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.RegisterIsIdempotent", EcoPlannerTests::TestFlags)
-
-bool FEcoFactRegistryTest_RegisterIsIdempotent::RunTest(const FString& Parameters)
-{
-	FEcoFactRegistry Registry;
-
-	const FEcoFactId First = Registry.Register(TAG_Test_KnowsWater.GetTag());
-	const FEcoFactId Second = Registry.Register(TAG_Test_KnowsWater.GetTag());
-
-	TestEqual(TEXT("Registering the same tag twice returns the same id"), Second, First);
-	TestEqual(TEXT("Num does not grow on a repeated registration"), Registry.Num(), 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_FindUnknownReturnsNone, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.FindUnknownReturnsNone", EcoPlannerTests::TestFlags)
-
-bool FEcoFactRegistryTest_FindUnknownReturnsNone::RunTest(const FString& Parameters)
-{
-	const FEcoFactRegistry Registry;
-
-	TestEqual(TEXT("Find on an empty registry returns INDEX_NONE"), Registry.Find(TAG_Test_AtWater.GetTag()), INDEX_NONE);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_GetTagRoundTrips, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.GetTagRoundTrips", EcoPlannerTests::TestFlags)
-
-bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
-{
-	FEcoFactRegistry Registry;
-
-	const FEcoFactId Id = Registry.Register(TAG_Test_KnowsWater.GetTag());
-
-	TestEqual(TEXT("GetTag returns the registered tag"), Registry.GetTag(Id), TAG_Test_KnowsWater.GetTag());
+	TestEqual(TEXT("GetTag returns the registered tag"), Registry.GetTag(0), TAG_Test_KnowsWater.GetTag());
 	TestFalse(TEXT("GetTag with an out-of-range id returns an invalid tag"), Registry.GetTag(99).IsValid());
 	return true;
 }

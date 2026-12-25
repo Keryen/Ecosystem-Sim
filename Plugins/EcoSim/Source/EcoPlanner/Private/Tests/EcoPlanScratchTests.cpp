@@ -3,6 +3,7 @@
 #include "EcoPlanAction.h"
 #include "EcoPlannerTests.h"
 #include "EcoPlanSearch.h"
+#include "EcoPlanTrace.h"
 #include "EcoPlanTypes.h"
 #include "EcoWorldState.h"
 #include "Misc/AutomationTest.h"
@@ -83,10 +84,12 @@ bool FEcoPlanScratchTest_ResetWhenGoalAlreadyHolds::RunTest(const FString& Param
 	const FEcoPlanRequest SatisfiedRequest{ GoalHolds, FEcoPlanGoal{ { F1 } }, Actions, FEcoPlanBudget() };
 
 	FEcoPlanScratch Scratch;
-	EcoPlanner::Plan(SearchedRequest, Scratch);
-	EcoPlanner::Plan(SatisfiedRequest, Scratch);
+	FEcoPlanTrace Trace;
+	EcoPlanner::Plan(SearchedRequest, Scratch, &Trace);
+	EcoPlanner::Plan(SatisfiedRequest, Scratch, &Trace);
 
 	TestEqual(TEXT("A call that needs no search reports no nodes, not the previous call's"), Scratch.GetNodesUsed(), 0);
+	TestTrue(TEXT("And leaves the trace empty"), Trace.Entries.IsEmpty());
 	return true;
 }
 

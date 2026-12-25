@@ -189,40 +189,34 @@ bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_EmptyActionSlotFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.EmptyActionSlotFailsPlan", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_MissingActionFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.MissingActionFailsPlan", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_EmptyActionSlotFailsPlan::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_MissingActionFailsPlan::RunTest(const FString& Parameters)
 {
-	// Building the agent warns about the empty entry, as it would for a designer's species.
-	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
-	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
-
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warnings come every time, so they are counted; the ensure fires once per session, so it is only swallowed.
 	AddExpectedMessagePlain(TEXT("a plan reached action slot 0, which is empty or missing"), ELogVerbosity::Warning);
-	const FEnsureScope EmptySlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-
-	TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionIndexOutOfRangeFailsPlan", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 1) });
-	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 3 });
-
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
 	AddExpectedMessagePlain(TEXT("a plan reached action slot 3, which is empty or missing"), ELogVerbosity::Warning);
 	const FEnsureScope MissingSlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
 
-	TestTrue(TEXT("A plan that names an action the creature does not have fails instead of reading past the array"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("With the same reason as an empty slot"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
-	TestEqual(TEXT("And the creature's one action never runs"), Calls.Starts, 0);
+	{
+		// Building the agent warns about the empty entry, as it would for a designer's species.
+		AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
+		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+		TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
+	}
+
+	{
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 1) });
+		Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 3 });
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		TestTrue(TEXT("A plan that names an action the agent does not have fails instead of reading past the array"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+		TestEqual(TEXT("With the same reason"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
+		TestEqual(TEXT("And the agent's one action never runs"), Calls.Starts, 0);
+	}
+
 	return true;
 }
 
@@ -262,39 +256,38 @@ namespace
 	}
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedHighFails, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionLeavingNeedHighFails", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionMustBringNeedBelowThreshold, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionMustBringNeedBelowThreshold", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ActionMustBringNeedBelowThreshold::RunTest(const FString& Parameters)
 {
-	FEcoTestActionCalls Calls;
-	// Exactly at the threshold, which still counts as high.
-	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.5f);
-	AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
+	{
+		FEcoTestActionCalls Calls;
+		// Exactly at the threshold, which still counts as high.
+		FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.5f);
+		AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
 
-	TestTrue(TEXT("A Drink that leaves thirst at its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
-	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("NeedNotRelieved")));
-	TestFalse(TEXT("Hydrated stays false, so the next update has nothing to undo"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
-	TestEqual(TEXT("The goal is discouraged, so the creature does not plan Drink again at once"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
-	return true;
-}
+		TestTrue(TEXT("A Drink that leaves thirst at its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
+		TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+		TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("NeedNotRelieved")));
+		TestFalse(TEXT("Hydrated stays false, so the next update has nothing to undo"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+		TestEqual(TEXT("The goal is discouraged, so the agent does not plan Drink again at once"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
+	}
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionLeavingNeedBelowThresholdSucceeds", EcoSimTests::TestFlags)
+	{
+		FEcoTestActionCalls Calls;
+		FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.2f);
 
-bool FEcoPlanExecutionTest_ActionLeavingNeedBelowThresholdSucceeds::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.2f);
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
+		TestTrue(TEXT("A Drink that finishes with thirst below its threshold succeeds"), Calls.LastEnd == EEcoActionEnd::Succeeded);
+		TestTrue(TEXT("The plan completes"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
+		TestTrue(TEXT("And Hydrated is true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
+	}
 
-	TestTrue(TEXT("A Drink that finishes with thirst below its threshold succeeds"), Calls.LastEnd == EEcoActionEnd::Succeeded);
-	TestTrue(TEXT("The plan completes"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed);
-	TestTrue(TEXT("And Hydrated is true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	return true;
 }
 
@@ -1679,49 +1672,41 @@ namespace
 	}
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReachesCreatureLocomotion, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionReachesCreatureLocomotion", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionReachesAgentLocomotion, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ActionReachesAgentLocomotion", EcoSimTests::TestFlags)
 
-bool FEcoPlanExecutionTest_ActionReachesCreatureLocomotion::RunTest(const FString& Parameters)
+bool FEcoPlanExecutionTest_ActionReachesAgentLocomotion::RunTest(const FString& Parameters)
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
-	FEcoTestActionCalls Walk;
-	IEcoLocomotion* AtStart = nullptr;
-	IEcoLocomotion* AtEnd = nullptr;
-	FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Walk, AtStart, AtEnd);
-	Rabbit.Locomotion = Legs.Get();
+	FEcoTestActionCalls Calls;
+	{
+		IEcoLocomotion* AtStart = nullptr;
+		IEcoLocomotion* AtEnd = nullptr;
+		FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Calls, AtStart, AtEnd);
+		Rabbit.Locomotion = Legs.Get();
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		TestEqual(TEXT("Start is given the agent's locomotion"), AtStart, static_cast<IEcoLocomotion*>(Legs.Get()));
+		TestEqual(TEXT("So is End, to stop the move it started"), AtEnd, static_cast<IEcoLocomotion*>(Legs.Get()));
+	}
 
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+	// From here every pointer starts at the fake, so reading null proves the action was handed null.
+	{
+		IEcoLocomotion* AtStart = Legs.Get();
+		IEcoLocomotion* AtEnd = AtStart;
+		FEcoAgentState Plant = MakeCreatureNotingLocomotion(Calls, AtStart, AtEnd);
+		EcoPlanExecution::Tick(Plant, 1.0, 0.1f, nullptr, nullptr);
+		TestNull(TEXT("An agent with no locomotion gives its actions none"), AtStart);
+	}
 
-	TestEqual(TEXT("Start is given the creature's locomotion"), AtStart, static_cast<IEcoLocomotion*>(Legs.Get()));
-	TestEqual(TEXT("So is End, to stop the move it started"), AtEnd, static_cast<IEcoLocomotion*>(Legs.Get()));
-	return true;
-}
+	{
+		IEcoLocomotion* AtStart = Legs.Get();
+		IEcoLocomotion* AtEnd = AtStart;
+		FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Calls, AtStart, AtEnd);
+		Rabbit.Locomotion = Legs.Get();
+		Legs->MarkAsGarbage();
+		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
+		TestNull(TEXT("Nor does one whose locomotion is gone, as when its actor was destroyed"), AtStart);
+	}
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoLocomotionReachesActionAsNull", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_NoLocomotionReachesActionAsNull::RunTest(const FString& Parameters)
-{
-	// Every pointer starts at the fake, so reading null proves the action was handed null.
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
-	FEcoTestActionCalls Rooted;
-	IEcoLocomotion* RootedAtStart = Legs.Get();
-	IEcoLocomotion* RootedAtEnd = RootedAtStart;
-	FEcoAgentState Plant = MakeCreatureNotingLocomotion(Rooted, RootedAtStart, RootedAtEnd);
-
-	EcoPlanExecution::Tick(Plant, 1.0, 0.1f, nullptr, nullptr);
-
-	TestNull(TEXT("A creature with no locomotion gives its actions none"), RootedAtStart);
-
-	FEcoTestActionCalls Lame;
-	IEcoLocomotion* LameAtStart = Legs.Get();
-	IEcoLocomotion* LameAtEnd = LameAtStart;
-	FEcoAgentState Rabbit = MakeCreatureNotingLocomotion(Lame, LameAtStart, LameAtEnd);
-	Rabbit.Locomotion = Legs.Get();
-	Legs->MarkAsGarbage();
-
-	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-
-	TestNull(TEXT("Nor does one whose locomotion is gone, as when its actor was destroyed"), LameAtStart);
 	return true;
 }
 

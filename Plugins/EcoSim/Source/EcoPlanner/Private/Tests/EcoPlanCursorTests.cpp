@@ -32,6 +32,10 @@ bool FEcoPlanCursorTest_StepsThroughActions::RunTest(const FString& Parameters)
 	Cursor.Advance();
 	TestEqual(TEXT("After it succeeds, the second action is current"), Cursor.GetCurrentAction(), 2);
 	TestEqual(TEXT("At step 1 of 3"), Cursor.GetStep(), 1);
+
+	// The steps already done stay listed, so a debugger can show the whole plan with the current step marked.
+	TestTrue(TEXT("The plan's actions are listed in order, the finished step included"), TArray<FEcoActionIndex>(Cursor.GetActions()) == TArray<FEcoActionIndex>({ 4, 2, 7 }));
+	TestTrue(TEXT("A cursor with no plan lists none"), FEcoPlanCursor().GetActions().IsEmpty());
 	Cursor.Advance();
 	TestEqual(TEXT("Then the third"), Cursor.GetCurrentAction(), 7);
 	Cursor.Advance();
@@ -74,21 +78,6 @@ bool FEcoPlanCursorTest_FinishedPlanIgnoresMoreCalls::RunTest(const FString& Par
 
 	TestTrue(TEXT("A completed plan stays completed: a late failure report does not change it"), Cursor.GetProgress() == EEcoPlanProgress::Completed);
 	TestEqual(TEXT("And its step does not run past the end"), Cursor.GetStep(), 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCursorTest_KeepsWholePlan, EcoPlannerTests::FTestBase, "EcoSim.Planner.Cursor.KeepsWholePlan", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanCursorTest_KeepsWholePlan::RunTest(const FString& Parameters)
-{
-	FEcoPlanActionIndices Plan;
-	Plan.Append({ 4, 2, 7 });
-	FEcoPlanCursor Cursor(Plan);
-	Cursor.Advance();
-
-	// The steps already done stay listed, so a debugger can show the whole plan with the current step marked.
-	TestTrue(TEXT("The plan's actions are listed in order, the finished step included"), TArray<FEcoActionIndex>(Cursor.GetActions()) == TArray<FEcoActionIndex>({ 4, 2, 7 }));
-	TestTrue(TEXT("A cursor with no plan lists none"), FEcoPlanCursor().GetActions().IsEmpty());
 	return true;
 }
 

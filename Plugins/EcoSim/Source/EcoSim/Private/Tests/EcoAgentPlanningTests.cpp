@@ -296,33 +296,22 @@ bool FEcoAgentPlanningTest_UnmentionedStartingFactIsIgnored::RunTest(const FStri
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStartsTrueBelowThreshold", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsTrueOnlyBelowThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStartsTrueOnlyBelowThreshold", EcoSimTests::TestFlags)
 
-bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueBelowThreshold::RunTest(const FString& Parameters)
+bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueOnlyBelowThreshold::RunTest(const FString& Parameters)
 {
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Needs.Add(MakeThirst(0.2f));
-	Rabbit.Goals.Add(MakeStayHydrated());
+	const auto StartsHydrated = [](const float StartingThirst)
+	{
+		FEcoAgentDefinitions Rabbit;
+		Rabbit.Needs.Add(MakeThirst(StartingThirst));
+		Rabbit.Goals.Add(MakeStayHydrated());
+		FEcoAgentPlanning Planning;
+		Planning.Build(Rabbit);
+		return Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Hydrated));
+	};
 
-	FEcoAgentPlanning Planning;
-	Planning.Build(Rabbit);
-
-	TestTrue(TEXT("A need that starts below its threshold starts with its satisfied fact true"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStartsFalseAtThreshold", EcoSimTests::TestFlags)
-
-bool FEcoAgentPlanningTest_SatisfiedFactStartsFalseAtThreshold::RunTest(const FString& Parameters)
-{
-	FEcoAgentDefinitions Rabbit;
-	Rabbit.Needs.Add(MakeThirst(0.5f));
-	Rabbit.Goals.Add(MakeStayHydrated());
-
-	FEcoAgentPlanning Planning;
-	Planning.Build(Rabbit);
-
-	TestFalse(TEXT("A need that starts at its threshold starts with its satisfied fact false"), Planning.Facts.Get(Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	TestTrue(TEXT("A need that starts below its threshold starts with its satisfied fact true"), StartsHydrated(0.2f));
+	TestFalse(TEXT("One that starts at its threshold starts with it false"), StartsHydrated(0.5f));
 	return true;
 }
 
@@ -377,30 +366,11 @@ bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FSt
 	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Hydrated));
 	TestTrue(TEXT("Once thirst reaches the threshold, the change is reported"), Rabbit.UpdateSatisfiedFacts(1.1));
 	TestFalse(TEXT("And Hydrated is false"), Rabbit.Planning.Facts.Get(Hydrated));
-	return true;
-}
+	TestFalse(TEXT("It is not reported again, so the agent does not re-score every frame"), Rabbit.UpdateSatisfiedFacts(1.2));
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactChangeIsReportedOnce", EcoSimTests::TestFlags)
-
-bool FEcoAgentPlanningTest_SatisfiedFactChangeIsReportedOnce::RunTest(const FString& Parameters)
-{
-	FEcoAgentState Rabbit = MakeThirstyRabbit();
-	Rabbit.UpdateSatisfiedFacts(1.1);
-
-	TestFalse(TEXT("A fact already false is not reported again, so the creature does not re-score every frame"), Rabbit.UpdateSatisfiedFacts(2.0));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.SatisfiedFactStaysFalseWhenNeedDrops", EcoSimTests::TestFlags)
-
-bool FEcoAgentPlanningTest_SatisfiedFactStaysFalseWhenNeedDrops::RunTest(const FString& Parameters)
-{
-	FEcoAgentState Rabbit = MakeThirstyRabbit();
-	Rabbit.UpdateSatisfiedFacts(1.1);
 	Rabbit.FindNeed(TAG_PlanningTest_Thirst)->Reduce(1.f, 1.5);
 	Rabbit.UpdateSatisfiedFacts(2.0);
-
-	TestFalse(TEXT("Only an action's effect makes Hydrated true again, never the need dropping back"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
+	TestFalse(TEXT("Only an action's effect makes Hydrated true again, never the need dropping back"), Rabbit.Planning.Facts.Get(Hydrated));
 	return true;
 }
 

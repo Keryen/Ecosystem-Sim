@@ -24,40 +24,44 @@ namespace
 	const FVector FarAway(10000.0, 0.0, 0.0);
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutAIController, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutAIController", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_NothingWorksWithoutAIController, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.NothingWorksWithoutAIController", EcoSimTests::TestFlags)
 
-bool FEcoNavMeshLocomotionTest_FailsWithoutAIController::RunTest(const FString& Parameters)
+bool FEcoNavMeshLocomotionTest_NothingWorksWithoutAIController::RunTest(const FString& Parameters)
 {
-	const EcoSimTests::FTestWorld TestWorld;
-	AActor* const Rock = TestWorld.World->SpawnActor<AActor>();
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rock);
-	Legs->RegisterComponent();
+	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
+	UWorld& World = *TestWorld.World;
+	const auto AddLegs = [](AActor* const Owner)
+	{
+		UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Owner);
+		Legs->RegisterComponent();
+		return Legs;
+	};
 
-	// Warned once per agent, however often it is ordered to move.
-	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	MoveToPoint(*Legs, FarAway);
-	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
+	// Four agents, each warned once: by whatever asks first, and never again.
+	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 4);
 
-	TestTrue(TEXT("A creature with no AI controller fails its move at once"), Status.State == EEcoMoveState::Failed);
-	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoController);
-	return true;
-}
+	UEcoNavMeshLocomotionComponent* const Rock = AddLegs(World.SpawnActor<AActor>());
+	MoveToPoint(*Rock, FarAway);
+	const FEcoMoveStatus Move = Rock->GetStatus(MoveToPoint(*Rock, FarAway));
+	TestTrue(TEXT("An agent with no AI controller fails its move at once"), Move.State == EEcoMoveState::Failed);
+	TestEqual(TEXT("Saying why"), Move.FailureReason, EcoNavMeshFailure::NoController);
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutMovementComponent", EcoSimTests::TestFlags)
+	UEcoNavMeshLocomotionComponent* const Statue = AddLegs(World.SpawnActor<APawn>());
+	Statue->FindRandomReachablePoint(500.f);
+	const FEcoReachablePoint Point = Statue->FindRandomReachablePoint(500.f);
+	TestFalse(TEXT("It finds no point"), Point.Location.IsSet());
+	TestEqual(TEXT("Saying why, so the action can fail with the real cause without ever moving"), Point.FailureReason, EcoNavMeshFailure::NoController);
 
-bool FEcoNavMeshLocomotionTest_FailsWithoutMovementComponent::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
-	TestWorld.World->SpawnActor<AAIController>()->Possess(Statue);
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
-	Legs->RegisterComponent();
+	UEcoNavMeshLocomotionComponent* const FarStatue = AddLegs(World.SpawnActor<APawn>(FarAway, FRotator::ZeroRotator));
+	FarStatue->CanReach(FVector::ZeroVector);
+	const FEcoReachTest Reach = FarStatue->CanReach(FVector::ZeroVector);
+	TestTrue(TEXT("It cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoController);
+	TestFalse(TEXT("No move of its would arrive, so it is at no place, not even where it stands"), FarStatue->IsAt(FarAway));
 
-	AddExpectedMessagePlain(TEXT("cannot move: its pawn has no movement component"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
-
-	TestTrue(TEXT("A pawn with no movement component fails its move at once"), Status.State == EEcoMoveState::Failed);
-	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
+	UEcoNavMeshLocomotionComponent* const AskedTwice = AddLegs(World.SpawnActor<APawn>());
+	AskedTwice->FindRandomReachablePoint(500.f);
+	TestEqual(TEXT("A move after a query fails for the same reason, without warning again"), AskedTwice->GetStatus(MoveToPoint(*AskedTwice, FarAway)).FailureReason, EcoNavMeshFailure::NoController);
 	return true;
 }
 
@@ -79,105 +83,56 @@ bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parame
 	MoveToPoint(*Legs, FarAway);
 	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
 
-	TestEqual(TEXT("Each reason still fails every move"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
+	TestTrue(TEXT("Each reason still fails every move at once"), Status.State == EEcoMoveState::Failed);
+	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoMovement);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.FailsWithoutNavigationSystem", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_NothingWorksWithoutNavigationSystem, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.NothingWorksWithoutNavigationSystem", EcoSimTests::TestFlags)
 
-bool FEcoNavMeshLocomotionTest_FailsWithoutNavigationSystem::RunTest(const FString& Parameters)
+bool FEcoNavMeshLocomotionTest_NothingWorksWithoutNavigationSystem::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld;
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
 
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no navigation system"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
+	// Two agents, each warned once, so the query warns by itself too.
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no navigation system"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 
+	UEcoNavMeshLocomotionComponent* const Mover = SpawnWalker(*TestWorld.World);
+	const FEcoMoveStatus Status = Mover->GetStatus(MoveToPoint(*Mover, FarAway));
 	TestTrue(TEXT("In a world with no navigation system, a move fails at once instead of reading as arrived"), Status.State == EEcoMoveState::Failed);
 	TestEqual(TEXT("Saying why"), Status.FailureReason, EcoNavMeshFailure::NoNavigation);
-	TestFalse(TEXT("It is at no place, not even where it stands"), Legs->IsAt(FVector::ZeroVector));
-	return true;
-}
+	TestFalse(TEXT("It is at no place, not even where it stands"), Mover->IsAt(FVector::ZeroVector));
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_PointQueryWithoutAIControllerSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.PointQueryWithoutAIControllerSaysWhy", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_PointQueryWithoutAIControllerSaysWhy::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
-	Legs->RegisterComponent();
-
-	// Warned by the query itself, once however often it is asked: an action can fail on the reason without ever moving.
-	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	Legs->FindRandomReachablePoint(500.f);
-	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
-
-	TestFalse(TEXT("A creature with no AI controller finds no point"), Point.Location.IsSet());
-	TestEqual(TEXT("Saying why, so the action can fail with the real cause"), Point.FailureReason, EcoNavMeshFailure::NoController);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_PointQueryAndMovesShareTheirWarning, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.PointQueryAndMovesShareTheirWarning", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_PointQueryAndMovesShareTheirWarning::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	APawn* const Statue = TestWorld.World->SpawnActor<APawn>();
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
-	Legs->RegisterComponent();
-
-	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	Legs->FindRandomReachablePoint(500.f);
-	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FarAway));
-
-	TestEqual(TEXT("A move after the query fails for the same reason, without warning again"), Status.FailureReason, EcoNavMeshFailure::NoController);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_PointQueryWithoutNavigationSystemSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.PointQueryWithoutNavigationSystemSaysWhy", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_PointQueryWithoutNavigationSystemSaysWhy::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld;
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no navigation system"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
-
-	TestFalse(TEXT("In a world with no navigation system, no point is found"), Point.Location.IsSet());
+	const FEcoReachablePoint Point = SpawnWalker(*TestWorld.World, FarAway)->FindRandomReachablePoint(500.f);
+	TestFalse(TEXT("No point is found"), Point.Location.IsSet());
 	TestEqual(TEXT("Saying why"), Point.FailureReason, EcoNavMeshFailure::NoNavigation);
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_PointQueryWithoutNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.PointQueryWithoutNavMeshSaysWhy", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_NothingWorksWithoutNavMesh, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.NothingWorksWithoutNavMesh", EcoSimTests::TestFlags)
 
-bool FEcoNavMeshLocomotionTest_PointQueryWithoutNavMeshSaysWhy::RunTest(const FString& Parameters)
+bool FEcoNavMeshLocomotionTest_NothingWorksWithoutNavMesh::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
 
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(500.f);
-	Legs->FindRandomReachablePoint(500.f);
+	// Three agents, each warned once, so whatever is asked first warns by itself.
+	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 
-	TestFalse(TEXT("With a navigation system but no NavMesh, no point is found"), Point.Location.IsSet());
+	UEcoNavMeshLocomotionComponent* const Tester = SpawnWalker(*TestWorld.World);
+	const FEcoReachTest Reach = Tester->CanReach(FVector(500.0, 0.0, 0.0));
+	TestTrue(TEXT("With a navigation system but no NavMesh, an agent cannot tell what it can reach"), Reach.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoNavMesh);
+	TestFalse(TEXT("It is at no place, not even where it stands"), Tester->IsAt(FVector::ZeroVector));
+
+	UEcoNavMeshLocomotionComponent* const Mover = SpawnWalker(*TestWorld.World, FVector(0.0, 1000.0, 0.0));
+	TestEqual(TEXT("A move fails at once, saying why"), Mover->GetStatus(MoveToPoint(*Mover, FarAway)).FailureReason, EcoNavMeshFailure::NoNavMesh);
+	TestEqual(TEXT("Every time"), Mover->GetStatus(MoveToPoint(*Mover, FarAway)).FailureReason, EcoNavMeshFailure::NoNavMesh);
+
+	UEcoNavMeshLocomotionComponent* const Seeker = SpawnWalker(*TestWorld.World, FVector(0.0, 2000.0, 0.0));
+	const FEcoReachablePoint Point = Seeker->FindRandomReachablePoint(500.f);
+	Seeker->FindRandomReachablePoint(500.f);
+	TestFalse(TEXT("No point is found"), Point.Location.IsSet());
 	TestEqual(TEXT("Saying why, so an action fails at once instead of trying elsewhere"), Point.FailureReason, EcoNavMeshFailure::NoNavMesh);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_MoveWithoutNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.MoveWithoutNavMeshSaysWhy", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_MoveWithoutNavMeshSaysWhy::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-	FEcoMoveRequest Request;
-	Request.Location = FVector(500.0, 0.0, 0.0);
-
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	TestEqual(TEXT("With a navigation system but no NavMesh, a move fails at once, saying why"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
-	TestEqual(TEXT("Every time, with one warning per creature"), Legs->GetStatus(Legs->MoveTo(Request)).FailureReason, EcoNavMeshFailure::NoNavMesh);
 	return true;
 }
 
@@ -199,42 +154,6 @@ bool FEcoNavMeshLocomotionTest_EveryResultHasAStatus::RunTest(const FString& Par
 	Expect(TEXT("Another system's move on the same controller interrupts"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::NewRequest), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	Expect(TEXT("So does another system stopping the controller"), FPathFollowingResult(EPathFollowingResult::Aborted, FPathFollowingResultFlags::UserAbort), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
 	Expect(TEXT("And leaving the path after someone else paused the move"), FPathFollowingResult(EPathFollowingResult::OffPath, FPathFollowingResultFlags::None), EEcoMoveState::Failed, EcoMoveFailure::Interrupted);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.ReachTestWithoutAIControllerCannotTell", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_ReachTestWithoutAIControllerCannotTell::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	APawn* const Statue = TestWorld.World->SpawnActor<APawn>(FarAway, FRotator::ZeroRotator);
-	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
-	Legs->RegisterComponent();
-
-	// Warned once, shared with moves and point queries.
-	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	Legs->CanReach(FVector::ZeroVector);
-	const FEcoReachTest Reach = Legs->CanReach(FVector::ZeroVector);
-
-	TestTrue(TEXT("It cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
-	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoController);
-	TestFalse(TEXT("No move of its would arrive, so it is at no place, not even where it stands"), Legs->IsAt(FarAway));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshLocomotionTest_ReachTestWithoutNavMeshCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMesh.ReachTestWithoutNavMeshCannotTell", EcoSimTests::TestFlags)
-
-bool FEcoNavMeshLocomotionTest_ReachTestWithoutNavMeshCannotTell::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*TestWorld.World);
-
-	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	const FEcoReachTest Reach = Legs->CanReach(FVector(500.0, 0.0, 0.0));
-
-	TestTrue(TEXT("With a navigation system but no NavMesh, it cannot tell"), Reach.Result == EEcoReach::CannotTell);
-	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoNavMesh);
-	TestFalse(TEXT("It is at no place, not even where it stands"), Legs->IsAt(FVector::ZeroVector));
 	return true;
 }
 

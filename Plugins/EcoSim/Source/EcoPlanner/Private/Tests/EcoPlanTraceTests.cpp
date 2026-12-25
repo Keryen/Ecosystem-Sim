@@ -11,7 +11,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// Recording tests need tracing on; the reset and result tests below hold either way.
+// Recording tests need tracing on; the result test below holds either way.
 #if ECOPLANNER_WITH_TRACE
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsExpandedNodes, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsExpandedNodes", EcoPlannerTests::TestFlags)
@@ -236,31 +236,6 @@ bool FEcoPlanTraceTest_RecordsChildNeedingFactBothWays::RunTest(const FString& P
 }
 
 #endif
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_IsResetPerCall, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.IsResetPerCall", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanTraceTest_IsResetPerCall::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId F0 = 0;
-	constexpr FEcoFactId F1 = 1;
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .EffectsTrue = { F0 }, .Cost = 1.f },
-		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
-	};
-	FEcoWorldState GoalHolds;
-	GoalHolds.Set(F1, true);
-	const FEcoPlanRequest SearchedRequest{ FEcoWorldState(), FEcoPlanGoal{ { F1 } }, Actions, FEcoPlanBudget() };
-	const FEcoPlanRequest SatisfiedRequest{ GoalHolds, FEcoPlanGoal{ { F1 } }, Actions, FEcoPlanBudget() };
-
-	FEcoPlanScratch Scratch;
-	FEcoPlanTrace Trace;
-	EcoPlanner::Plan(SearchedRequest, Scratch, &Trace);
-	EcoPlanner::Plan(SatisfiedRequest, Scratch, &Trace);
-
-	TestTrue(TEXT("A call that needs no search leaves the trace empty, not holding the previous call"), Trace.Entries.IsEmpty());
-	return true;
-}
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_DoesNotChangeResult, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.DoesNotChangeResult", EcoPlannerTests::TestFlags)
 

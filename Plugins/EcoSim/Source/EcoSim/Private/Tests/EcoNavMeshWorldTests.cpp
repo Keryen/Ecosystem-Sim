@@ -711,12 +711,13 @@ bool FEcoNavMeshWorldTest_ReachTestFindsTheGroundNotTheIsland::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestToAPointAboveTheNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestToAPointAboveTheNavMeshSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshSaysWhy, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestAboveTheNavMeshSaysWhy", EcoSimTests::NavMeshWorldTestFlags)
 
-bool FEcoNavMeshWorldTest_ReachTestToAPointAboveTheNavMeshSaysWhy::RunTest(const FString& Parameters)
+bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshSaysWhy::RunTest(const FString& Parameters)
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(World, StandingAt(0.0, 0.0));
 
 	// The NavMesh is looked for 250 cm above and below a point (its default query extent), as moves look for it.
 	const FEcoReachTest Near = Legs->CanReach(FVector(800.0, 0.0, 200.0));
@@ -725,22 +726,12 @@ bool FEcoNavMeshWorldTest_ReachTestToAPointAboveTheNavMeshSaysWhy::RunTest(const
 	const FEcoReachTest Far = Legs->CanReach(FVector(800.0, 0.0, 300.0));
 	TestTrue(TEXT("A point 3 m above the ground is not reachable"), Far.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("Saying it is off the NavMesh, not that no path reaches it"), Far.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshCannotTell, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ReachTestAboveTheNavMeshCannotTell", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshCannotTell::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 
 	// Its feet 3 m above the ground's NavMesh, as on a ledge that has none; nothing ticks, so it does not fall.
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
-
-	const FEcoReachTest Reach = Legs->CanReach(FVector(800.0, 0.0, 0.0));
-
-	TestTrue(TEXT("A creature off its NavMesh cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
-	TestEqual(TEXT("Saying it stands off its NavMesh"), Reach.FailureReason, EcoNavMeshFailure::OffNavMesh);
+	UEcoNavMeshLocomotionComponent* const OnALedge = SpawnWalker(World, StandingAt(0.0, 500.0) + FVector(0.0, 0.0, 300.0));
+	const FEcoReachTest FromLedge = OnALedge->CanReach(FVector(800.0, 0.0, 0.0));
+	TestTrue(TEXT("An agent off its NavMesh cannot tell whether any point is reachable"), FromLedge.Result == EEcoReach::CannotTell);
+	TestEqual(TEXT("Saying it stands off its NavMesh"), FromLedge.FailureReason, EcoNavMeshFailure::OffNavMesh);
 	return true;
 }
 

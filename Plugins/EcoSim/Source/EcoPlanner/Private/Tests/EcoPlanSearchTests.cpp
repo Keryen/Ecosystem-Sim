@@ -156,35 +156,9 @@ bool FEcoPlanSearchTest_UnknownPreconditionBlocksAction::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthLimitIsReported, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthLimitIsReported", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudget, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthBudget", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_DepthLimitIsReported::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName Explore(TEXT("Explore"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	Request.Budget.MaxDepth = 2;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("A three-action plan does not fit MaxDepth 2"), Result.Status == EEcoPlanSearchStatus::DepthLimit);
-	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthBudgetExactlyEnough, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthBudgetExactlyEnough", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_DepthBudget::RunTest(const FString& Parameters)
 {
 	constexpr FEcoFactId KnowsWater = 20;
 	constexpr FEcoFactId AtWater = 21;
@@ -199,43 +173,20 @@ bool FEcoPlanSearchTest_DepthBudgetExactlyEnough::RunTest(const FString& Paramet
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	Request.Budget.MaxDepth = 2;
+	const FEcoPlanResult TooDeep = EcoPlanner::Plan(Request);
+	TestTrue(TEXT("A three-action plan does not fit MaxDepth 2"), TooDeep.Status == EEcoPlanSearchStatus::DepthLimit);
+	TestTrue(TEXT("The plan is empty"), TooDeep.ActionIndices.IsEmpty());
+
 	Request.Budget.MaxDepth = 3;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A three-action plan fits MaxDepth 3"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
+	TestEqual(TEXT("It fits MaxDepth 3"), EcoPlannerTests::PlanNames(EcoPlanner::Plan(Request), Actions), FString(TEXT("Explore, GoToWater, Drink")));
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeLimitIsReported, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeLimitIsReported", EcoPlannerTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudget, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeBudget", EcoPlannerTests::TestFlags)
 
-bool FEcoPlanSearchTest_NodeLimitIsReported::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId KnowsWater = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Hydrated = 2;
-	static const FName Explore(TEXT("Explore"));
-	static const FName GoToWater(TEXT("GoToWater"));
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Explore, .EffectsTrue = { KnowsWater }, .Cost = 5.f },
-		{ .DebugName = GoToWater, .PreconditionsTrue = { KnowsWater }, .EffectsTrue = { AtWater }, .Cost = 2.f },
-		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	Request.Budget.MaxNodes = 2;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 stops at the node limit"), Result.Status == EEcoPlanSearchStatus::NodeLimit);
-	TestTrue(TEXT("The plan is empty"), Result.ActionIndices.IsEmpty());
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NodeBudgetExactlyEnough, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NodeBudgetExactlyEnough", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Parameters)
+bool FEcoPlanSearchTest_NodeBudget::RunTest(const FString& Parameters)
 {
 	constexpr FEcoFactId KnowsWater = 50;
 	constexpr FEcoFactId AtWater = 51;
@@ -250,12 +201,16 @@ bool FEcoPlanSearchTest_NodeBudgetExactlyEnough::RunTest(const FString& Paramete
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 	};
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+
+	Request.Budget.MaxNodes = 2;
+	const FEcoPlanResult Stopped = EcoPlanner::Plan(Request);
+	TestTrue(TEXT("A plan that needs three expansions with MaxNodes 2 stops at the node limit"), Stopped.Status == EEcoPlanSearchStatus::NodeLimit);
+	TestTrue(TEXT("The plan is empty"), Stopped.ActionIndices.IsEmpty());
+
 	Request.Budget.MaxNodes = 3;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A plan that needs three expansions fits MaxNodes 3"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Explore, GoToWater, Drink")));
-	TestEqual(TEXT("All three expansions are used"), Result.NodesExpanded, 3);
+	const FEcoPlanResult Found = EcoPlanner::Plan(Request);
+	TestEqual(TEXT("It fits MaxNodes 3"), EcoPlannerTests::PlanNames(Found, Actions), FString(TEXT("Explore, GoToWater, Drink")));
+	TestEqual(TEXT("All three expansions are used"), Found.NodesExpanded, 3);
 	return true;
 }
 
@@ -332,37 +287,16 @@ bool FEcoPlanSearchTest_GoingInCirclesIsNoPlan::RunTest(const FString& Parameter
 		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
 		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestTrue(TEXT("Going out again reaches a state already reached with fewer actions, so the search ends knowing there is no plan"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	TestEqual(TEXT("After the goal, the Drink and one trip out"), Result.NodesExpanded, 3);
-	return true;
-}
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DepthCutIgnoresStatesAlreadyReached", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_DepthCutIgnoresStatesAlreadyReached::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	constexpr FEcoFactId AtWater = 1;
-	constexpr FEcoFactId Outside = 2;
-	constexpr FEcoFactId Inside = 3;
-
-	// Nothing makes AtWater. At MaxDepth, the only way on is to go in again,
-	// back to a state reached one action earlier.
-	const TArray<FEcoPlanAction> Actions = {
-		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
-		{ .PreconditionsTrue = { Outside }, .EffectsTrue = { Inside }, .EffectsFalse = { Outside }, .Cost = 1.f },
-	};
-	FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Outside }), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
+	// At this depth the only way on is to go in again, back to a state reached one action earlier.
 	Request.Budget.MaxDepth = 2;
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestTrue(TEXT("The cut hides no new state, so a longer plan cannot exist either"), Result.Status == EEcoPlanSearchStatus::NoPlan);
+	TestTrue(TEXT("A depth cut that hides no new state is no depth limit: a longer plan cannot exist either"), EcoPlanner::Plan(Request).Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
 }
 

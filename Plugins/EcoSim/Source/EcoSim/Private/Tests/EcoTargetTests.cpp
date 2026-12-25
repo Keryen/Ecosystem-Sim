@@ -58,43 +58,27 @@ bool FEcoTargetListTest_AddFindsTarget::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_RemoveKeepsOtherTargets, EcoSimTests::FTestBase, "EcoSim.Targets.List.RemoveKeepsOtherTargets", EcoSimTests::TestFlags)
-
-bool FEcoTargetListTest_RemoveKeepsOtherTargets::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
-	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
-
-	Targets.Remove(Clover);
-	const FEcoTarget* const PondBefore = Targets.Find(Pond);
-	if (TestNotNull(TEXT("Removing the first target leaves the second"), PondBefore))
-	{
-		TestEqual(TEXT("Unchanged"), PondBefore->Location, FVector(0.0, 300.0, 0.0));
-	}
-
-	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
-	TestEqual(TEXT("The new target takes the removed target's slot"), Dandelion.Index, Clover.Index);
-	const FEcoTarget* const PondAfter = Targets.Find(Pond);
-	if (TestNotNull(TEXT("The second target is still found after the add"), PondAfter))
-	{
-		TestEqual(TEXT("Still where it was, not overwritten"), PondAfter->Location, FVector(0.0, 300.0, 0.0));
-	}
-
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetListTest_RemovedHandleFindsNothing, EcoSimTests::FTestBase, "EcoSim.Targets.List.RemovedHandleFindsNothing", EcoSimTests::TestFlags)
 
 bool FEcoTargetListTest_RemovedHandleFindsNothing::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
-	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag() });
+	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
+	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(0.0, 300.0, 0.0) });
+	const auto TestPondUnchanged = [this, &Targets, Pond](const TCHAR* const When)
+	{
+		const FEcoTarget* const Found = Targets.Find(Pond);
+		if (TestNotNull(FString::Printf(TEXT("%s, the other target is still found"), When), Found))
+		{
+			TestEqual(TEXT("Where it was"), Found->Location, FVector(0.0, 300.0, 0.0));
+		}
+	};
 
 	TestTrue(TEXT("Removing a target reports it was there"), Targets.Remove(Clover));
-	TestEqual(TEXT("The list is empty"), Targets.Num(), 0);
+	TestEqual(TEXT("Only the other is left"), Targets.Num(), 1);
 	TestNull(TEXT("Its handle finds nothing"), Targets.Find(Clover));
 	TestFalse(TEXT("Removing it again reports nothing was removed"), Targets.Remove(Clover));
+	TestPondUnchanged(TEXT("After the removal"));
 
 	const FEcoTargetHandle Dandelion = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(-50.0, 0.0, 0.0) });
 	TestEqual(TEXT("A new target reuses the freed slot"), Dandelion.Index, Clover.Index);
@@ -105,8 +89,9 @@ bool FEcoTargetListTest_RemovedHandleFindsNothing::RunTest(const FString& Parame
 		TestEqual(TEXT("At the new target's location"), Found->Location, FVector(-50.0, 0.0, 0.0));
 	}
 
+	TestPondUnchanged(TEXT("After the add"));
 	TestFalse(TEXT("Removing with a default handle removes nothing"), Targets.Remove(FEcoTargetHandle()));
-	TestEqual(TEXT("The new target is still there"), Targets.Num(), 1);
+	TestEqual(TEXT("Both targets are still there"), Targets.Num(), 2);
 	return true;
 }
 
@@ -2764,10 +2749,12 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		FEcoTestActionCalls Calls;
 		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
 		Eat.bAcceptsNewTarget = false;
-		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat }, { TAG_TargetTest_Fed });
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
 		RunTargetFrames(Rabbit, Targets, 0, 2);
+		Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
 		RunRescore(Rabbit, Targets);
 		TestTrue(TEXT("An action that accepts no new target is finished first"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::MustFinishAction);
+		TestTrue(TEXT("However cheap the other way"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && Calls.Ends == 0);
 	}
 
 	{
@@ -2857,25 +2844,6 @@ bool FEcoCheaperPlanTest_ComparesWithWhatIsLeft::RunTest(const FString& Paramete
 		RunRescore(Rabbit, Targets);
 		TestEqual(TEXT("The steps done do not count: 1.5 is left, so a way of 1.2 is not enough"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
 	}
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_OnlyWhileTheActionAcceptsANewTarget, EcoSimTests::FTestBase, "EcoSim.Targets.CheaperPlan.OnlyWhileTheActionAcceptsANewTarget", EcoSimTests::TestFlags)
-
-bool FEcoCheaperPlanTest_OnlyWhileTheActionAcceptsANewTarget::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
-	Eat.bAcceptsNewTarget = false;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeWayTo(Calls, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
-	RunTargetFrames(Rabbit, Targets, 0, 2);
-
-	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
-	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("An action that does not is finished, however cheap the other way"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && Calls.Ends == 0);
 	return true;
 }
 

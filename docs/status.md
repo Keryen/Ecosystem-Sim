@@ -20,13 +20,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.17.1 Near ties, the choice and its setting: a creature with no running plan also plans the goals that score at least the best one's score times (1 - `Near Tie Margin`), 0.1 by default, and follows the plan that costs least. The log warns about a margin that Current Goal Inertia cannot make up for. The older scenarios give the same numbers before and after; a new one has a rabbit about as hungry as thirsty take the nearer plant first. Nine mutations (218 to 226), each caught. Reviewed (high): no bug; Gap 1 and Text 2 fixed. Its Questions 1 (a wandering creature does not compare) and 2 (a plan with a target that just failed can win by cost) wait for Enrique before M2.17.2. Until M2.17.2 and M2.17.3 the debug view does not name a tie and the guide does not describe it.
 - M2.18 Failed actions: note settled (notes/m2-failed-actions.md), after trying it in a throwaway copy, where the 536 tests passed. No code yet.
 - Every property and function category starts with `EcoSim|` (Enrique; decisions.md): 49 lines in 12 headers, no change in behaviour. The guide names the sections as the editor shows them. Checked on screen on the three components, in a separate copy. Their sections now start open (`AutoExpandCategories`), checked the same way.
-- Test audit of both modules (audits/m2-test-audit.md): its 16 gaps and three texts are fixed, and 54 tests that others cover are removed. Of 235 deliberate bugs, one goes unnoticed, in code that no test can reach (open-questions.md). The target-selection benchmark looks for targets again. The merges (47 tests into 20) wait until a change touches their files; four questions are open.
+- Test audit of both modules (audits/m2-test-audit.md): its 16 gaps and three texts are fixed, and 54 tests that others cover are removed. Of 235 deliberate bugs, one goes unnoticed, in code that no test can reach (open-questions.md). The target-selection benchmark looks for targets again. 47 tests that shared a setup are merged into 20, and the same bugs still fail them; four questions are open.
 
 **Open questions**: four added, for M4 (what a Blueprint action needs for its target), M5 (another goal's actions rank a target; a target that failed for one action is avoided by all) and M8 (looking for targets the agent cannot change to).
 
 **Next task**: closing M2.16 (its audit); M2.17.2, the debug view of near ties, then M2.18. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
 
-**Numbers**: 491 tests passing, scenarios included (536 before the test audit). Benchmark TargetSelection, 2026-12-25: a re-score that looks for every set takes 12 µs with 2 sets and 20 targets, 350 µs with 4 sets and 1000; the others not run.
+**Numbers**: 464 tests passing, scenarios included (536 before the test audit). Benchmark TargetSelection, 2026-12-25: a re-score that looks for every set takes 12 µs with 2 sets and 20 targets, 350 µs with 4 sets and 1000; the others not run.
 
 ## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
 

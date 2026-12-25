@@ -180,4 +180,5 @@ By Enrique, 2026-12-25.
 - Gaps 5 to 16: fixed. Of 235 deliberate bugs (two added for Gap 14), 228 now fail a test, 6 crash the run and one goes unnoticed: bug 308, where `MoveTo` does not stop the old controller's move. No test can reach it: when a controller lets go of the agent, `OnControllerChanged` has already failed the move. Whether that check in `MoveTo` can go is in open-questions.md.
 - Gap 16: the benchmark's goals are no longer met but have no plan, so each re-score looks for every set, which it now checks (notes/m2-target-selection.md).
 - Texts 1 to 3: fixed.
-- The merges: when a change next touches their files. The four questions: open.
+- The merges: done, 47 tests into 20. Every deliberate bug that failed one of the old tests fails the merged test in its place. Six more (330 to 335), for the merges that no bug touched, fail them too.
+- The four questions: open.
