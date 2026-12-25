@@ -19,13 +19,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Planning-chat audit of that code (52eaf45) applied. Bug 1: an agent that uses up one target after another is no longer held back for one blocked target (notes/m2-blocked-targets.md, point 2). Gaps 1 and 2: tests for what ends a goal's row of failures. Gap 3: the scenarios fail when a need reaches 0.65, and a new one lives 10 minutes beside a blocked plant. Three texts fixed. Its possible question about a lock set during the order does not hold: `UPathFollowingComponent::RequestMove` checks the lock before it ends the old move. Seven mutations (210 to 216), each caught. Its Question 1, an action that keeps failing although its goal has another way, is now M2.18.
 - M2.18 Failed actions: note settled (notes/m2-failed-actions.md), after trying it in a throwaway copy, where the 536 tests passed. No code yet.
 - Every property and function category starts with `EcoSim|` (Enrique; decisions.md): 49 lines in 12 headers, no change in behaviour. The guide names the sections as the editor shows them. Checked on screen on the three components, in a separate copy. Their sections now start open (`AutoExpandCategories`), checked the same way.
-- Test audit of both modules (audits/m2-test-audit.md): Gaps 1 to 4 fixed (nine deliberate bugs in settings a designer changes went unnoticed; each fails a test now), and 54 tests that others cover removed. The other gaps and the merges (47 tests into 20) wait until a change touches their files; three texts and four questions are open.
+- Test audit of both modules (audits/m2-test-audit.md): its 16 gaps and three texts are fixed, and 54 tests that others cover are removed. Of 235 deliberate bugs, one goes unnoticed, in code that no test can reach (open-questions.md). The target-selection benchmark looks for targets again. The merges (47 tests into 20) wait until a change touches their files; four questions are open.
 
 **Open questions**: four added, for M4 (what a Blueprint action needs for its target), M5 (another goal's actions rank a target; a target that failed for one action is avoided by all) and M8 (looking for targets the agent cannot change to).
 
 **Next task**: closing M2.16 (its audit), then M2.17, then M2.18. Enrique does the postponed studies and quizzes (entry below and plan.md) while reviewing the code, in another chat.
 
-**Numbers**: 482 tests passing, scenarios included (536 before the test audit); benchmarks not run.
+**Numbers**: 485 tests passing, scenarios included (536 before the test audit). Benchmark TargetSelection, 2026-12-25: a re-score that looks for every set takes 12 µs with 2 sets and 20 targets, 350 µs with 4 sets and 1000; the others not run.
 
 ## 2026-12-24 (M2.5.5 Blocked targets, its last pieces; M2.5.4.2)
 

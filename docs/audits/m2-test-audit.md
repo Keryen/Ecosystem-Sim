@@ -177,5 +177,7 @@ By Enrique, 2026-12-25.
 
 - Gaps 1 to 4: fixed. Their nine deliberate bugs each fail a test now.
 - Section 1: the 54 tests are removed, with `AEcoTestPathHidingController`, one tag and four includes that only they used. Of the 233 deliberate bugs that still apply (bug 132's line has changed since), 209 fail a test, 7 crash the run and 17 go unnoticed: those of the open gaps.
-- Gaps 5 to 16 and the merges: when a change next touches their files.
-- Texts 1 to 3 and the four questions: open.
+- Gaps 5 to 16: fixed. Of 235 deliberate bugs (two added for Gap 14), 228 now fail a test, 6 crash the run and one goes unnoticed: bug 308, where `MoveTo` does not stop the old controller's move. No test can reach it: when a controller lets go of the agent, `OnControllerChanged` has already failed the move. Whether that check in `MoveTo` can go is in open-questions.md.
+- Gap 16: the benchmark's goals are no longer met but have no plan, so each re-score looks for every set, which it now checks (notes/m2-target-selection.md).
+- Texts 1 to 3: fixed.
+- The merges: when a change next touches their files. The four questions: open.

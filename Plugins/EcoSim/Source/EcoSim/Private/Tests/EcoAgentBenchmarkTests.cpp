@@ -67,12 +67,13 @@ namespace
 	}
 
 	/**
-	 * Times the re-score of an agent on a NavMesh whose goals are all met except a fallback that needs no target.
-	 * Each of the NumSets met goals has a walk and a use of its own set of target kinds, and NumTargets targets,
-	 * shared out between the sets, stand around the agent. bSelects: whether it is given the target list;
-	 * without it nothing is selected. Returns the fastest repetition, in microseconds.
+	 * Times the re-score of an agent on a NavMesh that looks for a target for each of its NumSets goals and follows
+	 * a fallback. Each goal has a walk and a use of its own set of target kinds, and its use needs a fact that is
+	 * never true, so every re-score looks for its targets and no plan starts a walk. NumTargets targets, shared out
+	 * between the sets, stand around the agent. bSelects: whether it is given the target list; without it nothing is
+	 * selected. Returns the fastest repetition, in microseconds.
 	 */
-	double MeasureContentRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets, const bool bSelects)
+	double MeasureLookingRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets, const bool bSelects)
 	{
 		struct FSet
 		{
@@ -96,16 +97,19 @@ namespace
 			FEcoTestAction Use;
 			Use.TargetKinds = FGameplayTagContainer(Set.Kind);
 			Use.bWorksFromAfar = false;
+			Use.PreconditionsTrue.AddTag(TAG_AgentBenchmark_Never);
 			Use.EffectsTrue.AddTag(Set.Satisfied);
 			Agent.Definitions.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Use));
 
 			FEcoGoalDefinition Goal;
 			Goal.RequiredFacts.AddTag(Set.Satisfied);
 			Agent.Definitions.Goals.Add(Goal);
-			Agent.Definitions.StartingFacts.AddTag(Set.Satisfied);
 		}
 
-		Agent.Definitions.Goals.Add(FEcoGoalDefinition());
+		// Below the others even with the favour the pursued goal gets, or a re-score would stop at it and look for nothing.
+		FEcoGoalDefinition Fallback;
+		Fallback.Weight = 0.1f;
+		Agent.Definitions.Goals.Add(Fallback);
 		Agent.Planning.Build(Agent.Definitions);
 		Agent.Locomotion = &Legs;
 		Agent.Location = CastChecked<APawn>(Legs.GetOwner())->GetNavAgentLocation();
@@ -127,7 +131,9 @@ namespace
 		{
 			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, bSelects ? &Targets : nullptr);
 		});
-		Test.TestTrue(TEXT("It pursued the fallback, the only goal not met"), Agent.GoalMemory.CurrentGoal == NumSets);
+		Test.TestTrue(TEXT("It pursued the fallback, the only goal with a plan"), Agent.GoalMemory.CurrentGoal == NumSets);
+		const int32 NumLookedFor = Agent.TargetSelections.FilterByPredicate([](const FEcoTargetSelection& Selection) { return Selection.Outcome != EEcoTargetSelectionOutcome::NotLookedFor; }).Num();
+		Test.TestEqual(TEXT("Each set was looked for, or none without the target list"), NumLookedFor, bSelects ? NumSets : 0);
 		return Microseconds;
 	}
 
@@ -281,9 +287,9 @@ bool FEcoAgentBenchmark_TargetSelection::RunTest(const FString& Parameters)
 	};
 	for (const FCase& Case : { FCase{ 2, 20 }, FCase{ 2, 200 }, FCase{ 4, 20 }, FCase{ 4, 200 }, FCase{ 4, 1000 } })
 	{
-		const double Without = MeasureContentRescore(*this, *Legs, Case.NumSets, Case.NumTargets, false);
-		const double With = MeasureContentRescore(*this, *Legs, Case.NumSets, Case.NumTargets, true);
-		AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: %d sets, %d targets: a content agent's re-score takes %.4g us, %.4g us without selecting targets"),
+		const double Without = MeasureLookingRescore(*this, *Legs, Case.NumSets, Case.NumTargets, false);
+		const double With = MeasureLookingRescore(*this, *Legs, Case.NumSets, Case.NumTargets, true);
+		AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: %d sets, %d targets: a re-score that looks for every set takes %.4g us, %.4g us without selecting targets"),
 			Case.NumSets, Case.NumTargets, With, Without));
 	}
 

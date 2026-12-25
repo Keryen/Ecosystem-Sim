@@ -86,3 +86,5 @@ Built in the main folder beside M2.11, which goes on in another chat (Enrique). 
 - This is the best case. A hungry creature still looks for its food, so it saves only the sets of its other goals.
 
 After M2.15.3.2 (same benchmark and build, 2026-12-24): the same re-score takes 0.35 µs with 2 sets, whatever the number of targets, and 0.44 to 0.55 µs with 4, against 0.29 to 0.36 µs with no target list. The 1000 creatures above now take under 1 ms of each second.
+
+Since 2026-12-25 the benchmark measures an agent whose goals are not met and have no plan, so every re-score looks for a target for each set; before, it had stopped measuring target selection. Same build, the range of two runs: 12 to 13 µs with 2 sets and 20 targets, 45 to 52 µs with 200; 23 to 32 µs with 4 sets and 20 targets, 69 to 91 µs with 200 and 329 to 350 µs with 1000. Without a target list, 0.4 to 0.8 µs.
