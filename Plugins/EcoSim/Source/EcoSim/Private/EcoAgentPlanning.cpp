@@ -77,6 +77,83 @@ namespace
 	}
 
 	/**
+	 * Gives every set of target kinds that some action is done at a fact, true while the agent is at the target chosen
+	 * for that set. The actions done there need it; one that goes there makes it true, and the facts of the other sets
+	 * false. Reports an action done at a target that no action goes to, and a fact that no longer fits.
+	 * Planning must have its actions and target kinds, and every tag registered: the tags get their place first.
+	 */
+	void AddAtTargetFacts(FEcoAgentPlanning& Planning, const FEcoAgentDefinitions& Definitions)
+	{
+		// Per set: whether an action goes there, and its fact, INDEX_NONE while no action needs one.
+		TArray<bool> IsGoneTo;
+		IsGoneTo.SetNumZeroed(Planning.TargetKinds.Num());
+		TArray<FEcoFactId> SetFacts;
+		SetFacts.Init(INDEX_NONE, Planning.TargetKinds.Num());
+
+		// Calls Function with every action that has target kinds and their set. An empty slot has none.
+		const auto ForEachWithSet = [&](const TFunctionRef<void(const FEcoAction&, FEcoPlanAction&, int32)> Function)
+		{
+			for (FEcoActionIndex Index = 0; Index < Planning.Actions.Num(); ++Index)
+			{
+				if (Planning.ActionTargetKinds[Index] != INDEX_NONE)
+				{
+					Function(Definitions.Actions[Index].Get(), Planning.Actions[Index], Planning.ActionTargetKinds[Index]);
+				}
+			}
+		};
+
+		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction&, const int32 Set) { IsGoneTo[Set] |= Action.GoesToTarget(); });
+
+		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 Set)
+		{
+			if (Action.GoesToTarget() || Action.WorksFromAfar())
+			{
+				return;
+			}
+
+			const FString Kinds = Planning.TargetKinds[Set].ToStringSimple();
+			if (!IsGoneTo[Set])
+			{
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s is done at its target, but no action goes to %s, so the creature can use it only where it already stands; add a Move To Target with the same Target Kinds."), *PlanAction.DebugName.ToString(), *Kinds);
+			}
+
+			if (SetFacts[Set] == INDEX_NONE)
+			{
+				SetFacts[Set] = Planning.Registry.AddUntagged();
+				if (SetFacts[Set] != INDEX_NONE)
+				{
+					Planning.ArrivalFacts.Add({ .Fact = SetFacts[Set], .TargetKinds = Set });
+				}
+				else
+				{
+					const FString Message = FString::Printf(TEXT("EcoSim: no room for the fact of being at %s, so action %s is never used; a creature's actions and goals can use at most %d facts."), *Kinds, *PlanAction.DebugName.ToString(), FEcoFactRegistry::MaxFacts);
+					UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
+					ensureMsgf(false, TEXT("%s"), *Message);
+				}
+			}
+
+			// Unknown when it did not fit, as in RegisterFacts: the action is then unusable instead of done from afar.
+			PlanAction.PreconditionsTrue.Add(SetFacts[Set]);
+		});
+
+		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 OwnSet)
+		{
+			if (!Action.GoesToTarget())
+			{
+				return;
+			}
+
+			for (int32 Set = 0; Set < SetFacts.Num(); ++Set)
+			{
+				if (SetFacts[Set] != INDEX_NONE)
+				{
+					(Set == OwnSet ? PlanAction.EffectsTrue : PlanAction.EffectsFalse).Add(SetFacts[Set]);
+				}
+			}
+		});
+	}
+
+	/**
 	 * Follows Goal back through every action that can bring about something it needs, then what those actions need,
 	 * until no action is added. An action the planner cannot use, with a Cost of 0 or less, is left out.
 	 * Planning must have its actions with all their effects, its target kinds and its arrival facts.
@@ -301,7 +378,9 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		}
 	}
 
-	// After the groups, whose members an action also makes false.
+	AddAtTargetFacts(*this, Definitions);
+
+	// After the groups and the facts above, which also change what an action makes false.
 	GoalMeans.Reserve(Goals.Num());
 	for (const FEcoPlanGoal& Goal : Goals)
 	{

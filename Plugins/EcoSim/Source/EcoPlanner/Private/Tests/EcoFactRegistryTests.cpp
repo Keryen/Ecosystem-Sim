@@ -67,6 +67,29 @@ bool FEcoFactRegistryTest_GetTagRoundTrips::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_UntaggedFactsAreFoundByNoTag, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.UntaggedFactsAreFoundByNoTag", EcoPlannerTests::TestFlags)
+
+bool FEcoFactRegistryTest_UntaggedFactsAreFoundByNoTag::RunTest(const FString& Parameters)
+{
+	FEcoFactRegistry Registry;
+	Registry.Register(TAG_Test_KnowsWater.GetTag());
+
+	TestEqual(TEXT("An untagged fact gets the next id"), Registry.AddUntagged(), 1);
+	TestEqual(TEXT("Each one is a fact of its own"), Registry.AddUntagged(), 2);
+	TestEqual(TEXT("A tag registered after them gets the id after theirs"), Registry.Register(TAG_Test_AtWater.GetTag()), 3);
+	TestFalse(TEXT("It has no tag"), Registry.GetTag(1).IsValid());
+	TestEqual(TEXT("So the empty tag does not find it"), Registry.Find(FGameplayTag()), INDEX_NONE);
+
+	for (int32 Index = Registry.Num(); Index < FEcoFactRegistry::MaxFacts; ++Index)
+	{
+		Registry.AddUntagged();
+	}
+
+	TestEqual(TEXT("Past the limit it is refused, as a tag is"), Registry.AddUntagged(), INDEX_NONE);
+	TestEqual(TEXT("And the registry stays at its limit"), Registry.Num(), FEcoFactRegistry::MaxFacts);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFactRegistryTest_RefusesMoreThanMaxFacts, EcoPlannerTests::FTestBase, "EcoSim.Planner.Registry.RefusesMoreThanMaxFacts", EcoPlannerTests::TestFlags)
 
 bool FEcoFactRegistryTest_RefusesMoreThanMaxFacts::RunTest(const FString& Parameters)

@@ -40,6 +40,7 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 
 	virtual const UScriptStruct* GetInstanceDataType() const override;
 	virtual bool NeedsTarget() const override;
+	virtual bool GoesToTarget() const override;
 	virtual FGameplayTag GetArrivalFact() const override;
 	virtual float GetExtraCost(const FEcoActionCostContext& Context) const override;
 	virtual float GetTargetPriority(const FEcoTargetPriorityContext& Context) const override;

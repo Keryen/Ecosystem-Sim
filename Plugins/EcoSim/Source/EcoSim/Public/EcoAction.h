@@ -188,6 +188,20 @@ struct ECOSIM_API FEcoAction
 	virtual bool NeedsTarget() const;
 
 	/**
+	 * Whether this action takes the agent to its target; false unless overridden. The planner counts that it ends
+	 * with the agent at the target chosen for its Target Kinds, and no longer at any other. It must go to the target's
+	 * Location, not to its actor.
+	 */
+	virtual bool GoesToTarget() const;
+
+	/**
+	 * Whether this action works on its target from wherever the agent stands; false unless overridden. Any other
+	 * action with Target Kinds is done at its target, so the planner puts an action that goes there before it.
+	 * Not asked of an action that goes to its target.
+	 */
+	virtual bool WorksFromAfar() const;
+
+	/**
 	 * A fact that is true while the agent stands at the target chosen for this action's Target Kinds; none unless
 	 * overridden. The planner counts it among the action's true effects, and each selection sets it again.
 	 * The action needs Target Kinds, or no selection sets it, and must go to the target's Location, not to its actor.
@@ -287,6 +301,7 @@ struct ECOSIM_API FEcoAction
 	 * or under one of them, within its Sense Range, that it can reach: the nearest, unless an action with these kinds
 	 * ranks targets otherwise. Target itself matches every kind.
 	 * While no target is chosen, the planner leaves this action out.
+	 * The action is done at that target, so the agent needs a Move To Target with the same set to get there.
 	 * A target is chosen for each different set, so actions that must work on the same target name the same set.
 	 */
 	UPROPERTY(EditAnywhere, Category = "Target", meta = (Categories = "Target"))

@@ -642,7 +642,7 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	const FEcoFactId AtWater = Registry.Register(TAG_AgentDebugTest_AtWater);
 	const FEcoFactId AtPlant = Registry.Register(TAG_AgentDebugTest_AtPlant);
 	const FEcoFactId BesidePlant = Registry.Register(TAG_AgentDebugTest_BesidePlant);
-	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 }, { .Fact = BesidePlant, .TargetKinds = 0 } };
+	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 }, { .Fact = BesidePlant, .TargetKinds = 0 }, { .Fact = Registry.AddUntagged(), .TargetKinds = 2 } };
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 80.0, .Priority = 0.35f, .bIsAtTarget = true },
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Pond, .Distance = 600.0, .Priority = 0.35f },
@@ -660,7 +660,7 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 		FString(TEXT("Fact.Test.AgentDebug.AtPlant true, Fact.Test.AgentDebug.BesidePlant true")));
 	TestEqual(TEXT("A creature away from its target is not"), Info.Targets[1].Selection, FString(TEXT("(no actor), 6.0 m, priority 0.35")));
 	TestEqual(TEXT("And its fact is false"), Info.Targets[1].ArrivalFacts, FString(TEXT("Fact.Test.AgentDebug.AtWater false")));
-	TestTrue(TEXT("A set no arrival fact follows names none"), Info.Targets[2].ArrivalFacts.IsEmpty());
+	TestTrue(TEXT("An untagged arrival fact has no name to show"), Info.Targets[2].ArrivalFacts.IsEmpty());
 
 	// A move that succeeds makes its fact true before the next selection.
 	Rabbit.Planning.Facts.Set(AtWater, true);

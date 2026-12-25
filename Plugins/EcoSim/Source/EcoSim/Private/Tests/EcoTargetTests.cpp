@@ -1724,6 +1724,34 @@ bool FEcoTargetAgentTest_ArrivalFactFollowsTheCreature::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_GoesToItsTargetWithNoFactNamed, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.GoesToItsTargetWithNoFactNamed", EcoSimTests::TestFlags)
+
+bool FEcoTargetAgentTest_GoesToItsTargetWithNoFactNamed::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestActionCalls Meals;
+	FEcoTestAction GoToFood = MakeGoToFood(Walks, Targets, *Legs);
+	GoToFood.ArrivalFact = FGameplayTag();
+	GoToFood.bGoesToTarget = true;
+	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_Fed, 1, true);
+	Eat.bWorksFromAfar = false;
+	FVector AteAt = FVector::ZeroVector;
+	Eat.OnStart = [&AteAt](FEcoActionContext& Context) { AteAt = *Context.State.Location; };
+
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, GoToFood }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 10);
+	TestTrue(TEXT("Away from the plant, it walks there and then eats"), Walks.Starts == 1 && Meals.Starts == 1);
+	TestEqual(TEXT("At the plant"), AteAt, FVector(500.0, 0.0, 0.0));
+
+	FEcoAgentState Settled = MakePlanningCreature(*Legs, { Eat, GoToFood }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Settled, Targets, 0, 10);
+	TestTrue(TEXT("Already at the plant, it eats without a walk"), Walks.Starts == 1 && Meals.Starts == 2);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AGoalToBeThereIsMetOnArrival, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AGoalToBeThereIsMetOnArrival", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_AGoalToBeThereIsMetOnArrival::RunTest(const FString& Parameters)

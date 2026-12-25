@@ -387,11 +387,13 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	// The value now, not the selection's: an action that succeeds changes facts before the next selection.
 	for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
 	{
-		if (Info.Targets.IsValidIndex(Arrival.TargetKinds))
+		// An untagged one has no name to show; the target's own line says when the agent is at it.
+		const FGameplayTag Fact = State.Planning.Registry.GetTag(Arrival.Fact);
+		if (Fact.IsValid() && Info.Targets.IsValidIndex(Arrival.TargetKinds))
 		{
 			FString& ArrivalFacts = Info.Targets[Arrival.TargetKinds].ArrivalFacts;
 			ArrivalFacts += ArrivalFacts.IsEmpty() ? TEXT("") : TEXT(", ");
-			ArrivalFacts += State.Planning.Registry.GetTag(Arrival.Fact).ToString();
+			ArrivalFacts += Fact.ToString();
 			ArrivalFacts += State.Planning.Facts.Get(Arrival.Fact) ? TEXT(" true") : TEXT(" false");
 		}
 	}

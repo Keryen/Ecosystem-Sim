@@ -6,7 +6,7 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 
 - Today a designer links a walk to what is done there with a tag: the walk's Arrival Fact, repeated in the other action's Preconditions True, and grouped with the other places in Exclusive Fact Groups. Forget the precondition and the agent drinks from afar, with no message.
 - The planner needs to know whether the agent is at its target. It does not need the designer to name that: the Target Kinds of both actions already say which target.
-- After this change, `FEcoAgentPlanning::Build` makes one fact per set of Target Kinds. A walk makes it true, and every other action with those Target Kinds needs it.
+- After this change, `FEcoAgentPlanning::Build` makes one fact per set of Target Kinds that an action is done at. A walk to that set makes it true, and the actions done there need it.
 - The behaviour stays the same: when the fact is set, where `IsAt` is asked, how plans change on the way.
 
 ## What happens in each situation
@@ -22,7 +22,7 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 
 ## Rules
 
-1. The walk says in C++ that it goes to its target (`GoesToTarget`, replacing `GetArrivalFact`). Any other action with Target Kinds is done at the target.
+1. The walk says in C++ that it goes to its target (`GoesToTarget`, replacing `GetArrivalFact`). Any other action with Target Kinds is done at the target, unless it says that it works from afar (`WorksFromAfar`, Question 1).
 2. Two actions share a target only with exactly the same Target Kinds, as today.
 3. These facts count towards the limit of 64, as the tags do now. They have a name for the debugger, and no tag.
 4. Leaving the other places is automatic, so places need no Exclusive Fact Group. The groups stay for other facts.
@@ -43,7 +43,7 @@ One setting fewer on Move To Target, one precondition fewer on each action done 
 
 ## Pieces
 
-- M2.16.1 The fact per set, made in `Build`, beside the tag.
+- M2.16.1 The fact per set, made in `Build`, beside the tag. Until M2.16.4 the guide still describes the tag, and a walk written in C++ needs both `GetArrivalFact` and `GoesToTarget`.
 - M2.16.2 The tag goes: Move To Target, the scenarios' rabbit, the lookup before scoring (Question 2).
 - M2.16.3 The debug view.
 - M2.16.4 Guides: Actions, Targets, A first creature and the C++ page.

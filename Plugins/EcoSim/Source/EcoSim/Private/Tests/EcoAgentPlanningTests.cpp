@@ -8,6 +8,7 @@
 #include "EcoAgentStore.h"
 #include "EcoPlanSearch.h"
 #include "EcoSimTests.h"
+#include "EcoTestAction.h"
 #include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
@@ -662,6 +663,132 @@ namespace
 		Step.EffectsTrue.AddTag(Made);
 		return Step;
 	}
+
+	/** An action done at a target of Kind that makes Made true. */
+	FEcoAction MakeUse(const FName Label, const FGameplayTag Kind, const FGameplayTag Made)
+	{
+		FEcoAction Use;
+		Use.Label = Label;
+		Use.TargetKinds = FGameplayTagContainer(Kind);
+		Use.EffectsTrue.AddTag(Made);
+		return Use;
+	}
+
+	/** The untagged fact that says the agent is at the target chosen for the set at TargetKinds, or INDEX_NONE. */
+	FEcoFactId FindAtTargetFact(const FEcoAgentPlanning& Planning, const int32 TargetKinds)
+	{
+		const FEcoArrivalFact* const Found = Planning.ArrivalFacts.FindByPredicate([&](const FEcoArrivalFact& Arrival)
+		{
+			return Arrival.TargetKinds == TargetKinds && !Planning.Registry.GetTag(Arrival.Fact).IsValid();
+		});
+		return Found ? Found->Fact : INDEX_NONE;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AnActionIsDoneAtItsTarget, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.AnActionIsDoneAtItsTarget", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_AnActionIsDoneAtItsTarget::RunTest(const FString& Parameters)
+{
+	// Nothing here names a place: the Target Kinds alone say that both uses are done where the walk goes.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, TAG_PlanningTest_Hydrated)));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Bathe"), TAG_PlanningTest_Water, TAG_PlanningTest_Asleep)));
+	Rabbit.Goals.Add(MakeStayHydrated());
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactId AtWater = FindAtTargetFact(Planning, 0);
+	if (!TestTrue(TEXT("The set gets a fact"), AtWater != INDEX_NONE))
+	{
+		return true;
+	}
+
+	TestEqual(TEXT("One, though two actions are done there"), Planning.ArrivalFacts.Num(), 1);
+	TestTrue(TEXT("Both need it"), Planning.Actions[0].PreconditionsTrue == TArray<FEcoFactId>{ AtWater } && Planning.Actions[2].PreconditionsTrue == TArray<FEcoFactId>{ AtWater });
+	TestTrue(TEXT("The walk makes it true and needs nothing"), Planning.Actions[1].EffectsTrue == TArray<FEcoFactId>{ AtWater } && Planning.Actions[1].PreconditionsTrue.IsEmpty());
+
+	FEcoPlanRequest Request;
+	Request.Current = Planning.Facts;
+	Request.Goal = Planning.Goals[0];
+	Request.Actions = Planning.Actions;
+	TestTrue(TEXT("Away from the water, the walk comes first"), EcoPlanner::Plan(Request).ActionIndices == FEcoPlanActionIndices{ 1, 0 });
+	Request.Current.Set(AtWater, true);
+	TestTrue(TEXT("At the water, the walk is left out"), EcoPlanner::Plan(Request).ActionIndices == FEcoPlanActionIndices{ 0 });
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AWalkLeavesTheOtherPlaces, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.AWalkLeavesTheOtherPlaces", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_AWalkLeavesTheOtherPlaces::RunTest(const FString& Parameters)
+{
+	// Nothing is done at the burrow, and no exclusive group is set: going there must still count as leaving the water.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, FGameplayTag()));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, TAG_PlanningTest_Hydrated)));
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	const FEcoFactId AtWater = FindAtTargetFact(Planning, Planning.ActionTargetKinds[0]);
+	TestTrue(TEXT("The water has a fact"), AtWater != INDEX_NONE);
+	TestTrue(TEXT("The walk to the burrow makes it false"), Planning.Actions[1].EffectsFalse == TArray<FEcoFactId>{ AtWater });
+	TestTrue(TEXT("The walk to the water does not"), Planning.Actions[0].EffectsFalse.IsEmpty());
+	TestTrue(TEXT("Nor does drinking"), Planning.Actions[2].EffectsFalse.IsEmpty());
+	TestTrue(TEXT("The burrow gets no fact, as nothing needs it"), FindAtTargetFact(Planning, Planning.ActionTargetKinds[1]) == INDEX_NONE);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AnActionFromAfarNeedsNoWalk, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.AnActionFromAfarNeedsNoWalk", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_AnActionFromAfarNeedsNoWalk::RunTest(const FString& Parameters)
+{
+	FEcoTestAction Call;
+	Call.Label = TEXT("Call");
+	Call.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
+	Call.bWorksFromAfar = true;
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Call));
+	FEcoAgentPlanning Planning;
+
+	// A warning the test does not expect fails it, so this build must log none.
+	Planning.Build(Rabbit);
+	TestTrue(TEXT("It needs nothing, and its kinds get no fact"), Planning.Actions[0].PreconditionsTrue.IsEmpty() && Planning.ArrivalFacts.IsEmpty());
+
+	Call.bWorksFromAfar = false;
+	Rabbit.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Call), MakeWalk(TAG_PlanningTest_Burrow, FGameplayTag()) };
+	AddExpectedMessagePlain(TEXT("action Call is done at its target, but no action goes to Target.Test.Planning.Water"), ELogVerbosity::Warning);
+	Planning.Build(Rabbit);
+	TestEqual(TEXT("Done at its target, it needs to be there, though only walks to other kinds exist"), Planning.Actions[0].PreconditionsTrue.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NoRoomForTheTargetFactMakesTheActionUnusable, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.NoRoomForTheTargetFactMakesTheActionUnusable", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_NoRoomForTheTargetFactMakesTheActionUnusable::RunTest(const FString& Parameters)
+{
+	UGameplayTagsManager& Manager = UGameplayTagsManager::Get();
+	FEcoAction Greedy;
+	for (int32 Index = 0; Index < FEcoFactRegistry::MaxFacts; ++Index)
+	{
+		Greedy.PreconditionsTrue.AddTag(Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), Index))));
+	}
+
+	// Drink makes a fact Greedy already uses, so the tags fill the registry exactly.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
+	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, Greedy.PreconditionsTrue.First())));
+	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water, FGameplayTag()));
+	AddExpectedMessagePlain(TEXT("no room for the fact of being at Target.Test.Planning.Water"), ELogVerbosity::Warning);
+	// Handles only that ensure, so any other still fails the test.
+	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("no room for the fact of being at")) != nullptr; });
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	TestTrue(TEXT("Drinking needs an unknown fact, so it is never planned, rather than planned from afar"), Planning.Actions[1].PreconditionsTrue == TArray<FEcoFactId>{ INDEX_NONE });
+	TestTrue(TEXT("Nothing follows a fact that does not exist"), Planning.ArrivalFacts.IsEmpty());
+	TestTrue(TEXT("And the walk does not make it"), Planning.Actions[2].EffectsTrue.IsEmpty());
+	return true;
 }
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansFollowTheChain, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalMeansFollowTheChain", EcoSimTests::TestFlags)
@@ -699,6 +826,7 @@ bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Param
 	TestTrue(TEXT("And its own kinds"), Planning.GoalMeans[1].TargetKinds == TArray<int32>{ Burrow });
 	FEcoWorldState WaterFacts;
 	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_AtWater), true);
+	WaterFacts.Set(FindAtTargetFact(Planning, Water), true);
 	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Thirsty), true);
 	WaterFacts.Set(Planning.Registry.Find(TAG_PlanningTest_Hydrated), true);
 	TestTrue(TEXT("The facts of the first goal are what it and its steps need"), Planning.GoalMeans[0].Facts == WaterFacts);

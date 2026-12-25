@@ -44,7 +44,8 @@ struct FEcoGoalMeans
 // adds the shared asset; only Facts stays per agent.
 /**
  * An agent's actions and goals as the planner reads them, and the facts the agent believes. Built from its
- * definitions when it is added: every tag its actions and goals mention becomes a fact.
+ * definitions when it is added: every tag its actions and goals mention becomes a fact,
+ * and so does being at each target an action is done at.
  */
 struct ECOSIM_API FEcoAgentPlanning
 {
@@ -54,7 +55,10 @@ struct ECOSIM_API FEcoAgentPlanning
 	 */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
-	/** Every fact the agent's actions and goals mention, in the order they are first mentioned. */
+	/**
+	 * Every fact the agent's actions and goals mention, in the order they are first mentioned. Then one untagged fact
+	 * for each set of TargetKinds that an action is done at.
+	 */
 	FEcoFactRegistry Registry;
 
 	/** What the agent believes now, one bit per fact of Registry. */
@@ -84,7 +88,7 @@ struct ECOSIM_API FEcoAgentPlanning
 	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
 	TArray<int32> ActionTargetKinds;
 
-	/** Every arrival fact the agent's actions name, once each, with the set of target kinds it follows. */
+	/** Every arrival fact, once each, with the set it follows: those the actions name, then the untagged ones. */
 	TArray<FEcoArrivalFact> ArrivalFacts;
 
 	/** One per goal, at the same index: the actions and target kinds a plan for it can use. */

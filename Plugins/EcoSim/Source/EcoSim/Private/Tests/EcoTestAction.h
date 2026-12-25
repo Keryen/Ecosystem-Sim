@@ -62,6 +62,16 @@ struct FEcoTestAction : public FEcoAction
 		return FEcoTestActionInstanceData::StaticStruct();
 	}
 
+	virtual bool GoesToTarget() const override
+	{
+		return bGoesToTarget;
+	}
+
+	virtual bool WorksFromAfar() const override
+	{
+		return bWorksFromAfar;
+	}
+
 	virtual FGameplayTag GetArrivalFact() const override
 	{
 		return ArrivalFact;
@@ -122,6 +132,12 @@ struct FEcoTestAction : public FEcoAction
 
 	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
 	FGameplayTag NeedToRelieve;
+
+	/** Whether it takes the agent to its target. */
+	bool bGoesToTarget = false;
+
+	/** Whether it works from wherever the agent stands, so a test needs a walk only when it says otherwise. */
+	bool bWorksFromAfar = true;
 
 	/** The fact that says the agent is at its target; none if unset. */
 	FGameplayTag ArrivalFact;

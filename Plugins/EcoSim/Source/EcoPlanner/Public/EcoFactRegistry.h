@@ -21,10 +21,13 @@ struct ECOPLANNER_API FEcoFactRegistry
 	/** Returns the id of Tag, registering it first if needed. INDEX_NONE if Tag is invalid or the registry is full. */
 	FEcoFactId Register(const FGameplayTag& Tag);
 
-	/** Returns the id of Tag, or INDEX_NONE if it was never registered. */
+	/** Adds a fact that no tag names, and returns its id. INDEX_NONE if the registry is full. */
+	FEcoFactId AddUntagged();
+
+	/** Returns the id of Tag, or INDEX_NONE if it was never registered or is empty. */
 	FEcoFactId Find(const FGameplayTag& Tag) const;
 
-	/** Returns the tag registered as Id, or an invalid tag if Id is out of range. */
+	/** Returns the tag registered as Id, or an invalid tag if Id is out of range or an untagged fact. */
 	FGameplayTag GetTag(const FEcoFactId Id) const;
 
 	/** Number of registered facts. */
@@ -43,7 +46,7 @@ struct ECOPLANNER_API FEcoFactRegistry
 	TArray<FEcoFactId> GetExclusiveEffectsFalse(TConstArrayView<FEcoFactId> EffectsTrue) const;
 
 private:
-	/** Registered tags; a tag's position is its id. */
+	/** Registered tags; a tag's position is its id. Empty for an untagged fact. */
 	TArray<FGameplayTag> Tags;
 
 	/** Members of each exclusive group, as bit masks. */

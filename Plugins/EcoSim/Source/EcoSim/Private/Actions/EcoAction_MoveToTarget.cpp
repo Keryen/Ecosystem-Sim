@@ -20,6 +20,11 @@ bool FEcoAction_MoveToTarget::NeedsTarget() const
 	return true;
 }
 
+bool FEcoAction_MoveToTarget::GoesToTarget() const
+{
+	return true;
+}
+
 FGameplayTag FEcoAction_MoveToTarget::GetArrivalFact() const
 {
 	return ArrivalFact;

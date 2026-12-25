@@ -37,6 +37,16 @@ bool FEcoAction::NeedsTarget() const
 	return false;
 }
 
+bool FEcoAction::GoesToTarget() const
+{
+	return false;
+}
+
+bool FEcoAction::WorksFromAfar() const
+{
+	return false;
+}
+
 FGameplayTag FEcoAction::GetArrivalFact() const
 {
 	return FGameplayTag();
