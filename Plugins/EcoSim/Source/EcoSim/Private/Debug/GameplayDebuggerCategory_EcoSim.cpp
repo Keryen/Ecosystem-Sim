@@ -142,13 +142,13 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
 		for (const FEcoTargetDebugLine& Target : Info.Targets)
 		{
-			// First whether the agent is there now, in its own colour as it can be about the plan's target;
-			// then the last selection: green for a chosen target,
+			// First whether the agent counts as there, in a colour of its own, as it can be about the chosen target
+			// or the plan's; then the last selection: green for a chosen target,
 			// red for why none was, grey for why none was looked for; then the plan's target, since actions use it.
 			const TCHAR* const Color = Target.bChosen ? TEXT("{green}") : Target.bLookedFor ? TEXT("{red}") : TEXT("{grey}");
 			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
 				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
-			const TCHAR* const AtTarget = Target.bIsAtTarget ? TEXT(" {yellow}(at its target)") : TEXT("");
+			const TCHAR* const AtTarget = Target.bIsAtTarget ? TEXT(" {cyan}(at its target)") : TEXT("");
 			CanvasContext.Printf(TEXT("  {white}%s%s  %s%s%s"), *Target.Kinds, AtTarget, Color, *Target.Selection, *PlanPart);
 
 			if (!Target.SwitchedFrom.IsEmpty())

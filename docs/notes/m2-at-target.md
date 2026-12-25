@@ -25,12 +25,12 @@ Settled on 2026-12-25: Enrique wants the arrival fact without its tag, to keep t
 
 1. The walk says in C++ that it goes to its target (`GoesToTarget`). Any other action with Target Kinds is done at the target, unless it says that it works from afar (`WorksFromAfar`, Question 1).
 2. Two actions share a target only with exactly the same Target Kinds, as today.
-3. These facts count towards the limit of 64, as the tags do now. They have a name for the debugger, and no tag.
+3. These facts count towards the limit of 64, as the tags do now. They have no tag and no name; the debug view shows "(at its target)" beside the kinds.
 4. Leaving the other places is automatic, so places need no Exclusive Fact Group. Only a walk to a target counts as leaving them, not an action that moves the agent without one (open-questions.md). The groups stay for other facts.
 
 ## Settings and debug view
 
-One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. In the debug view, "(at its target)" next to the kinds replaces both "at it" after the target and the line with the fact's tag. It is what the planner counts now, not what the last selection found, and it is never shown for kinds that no action is done at. It stands beside the kinds, in its own colour, because it can be about the target the plan holds instead of the one last chosen.
+One setting fewer on Move To Target, one precondition fewer on each action done at a target, and usually no Exclusive Fact Groups. In the debug view, "(at its target)" next to the kinds replaces both "at it" after the target and the line with the fact's tag. It is what the planner counts: whether the agent is at the target last chosen or, from the end of a walk until the next re-score, at the one the plan holds. It can stay until the next re-score after the agent leaves, and it is never shown for kinds that no action is done at. So it stands beside the kinds, not beside either target, in a colour nothing else on the line uses.
 
 ## Questions
 

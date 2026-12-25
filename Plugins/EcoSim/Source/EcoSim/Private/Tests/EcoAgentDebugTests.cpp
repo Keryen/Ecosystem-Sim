@@ -638,8 +638,9 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
 	FEcoFactRegistry& Registry = Rabbit.Planning.Registry;
-	const FEcoFactId AtPlant = Registry.AddUntagged();
+	// Not in the order of the sets, so that a fact's id is never its set's index.
 	const FEcoFactId AtWater = Registry.AddUntagged();
+	const FEcoFactId AtPlant = Registry.AddUntagged();
 	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 } };
 	Rabbit.TargetSelections = {
 		{ .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = Clover, .Distance = 80.0, .Priority = 0.35f, .bIsAtTarget = true },

@@ -103,8 +103,9 @@ struct ECOSIM_API FEcoTargetDebugLine
 	FString PlanTarget;
 
 	/**
-	 * True while the agent counts as being at its target of these kinds, as the planner sees it now;
-	 * always false for a set that no action is done at.
+	 * True while the planner counts the agent as being at its target of these kinds: the one last chosen,
+	 * or the one a walk has reached since. It can stay true until the next re-score after the agent leaves.
+	 * Always false for a set that no action is done at.
 	 */
 	bool bIsAtTarget = false;
 
