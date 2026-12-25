@@ -295,8 +295,8 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	const FEcoGoalSelectionSettings& Selection = Definitions.GoalSelection;
 	if (Selection.NearTieMargin > 0.f && Selection.CurrentGoalInertia * (1.f - Selection.NearTieMargin) <= 1.f)
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Near Tie Margin is %g, too wide for a Current Goal Inertia of %g, so the creature can leave the goal it chose in a near tie at the next re-score; set the margin below %.2f or to 0, or raise the inertia."),
-			Selection.NearTieMargin, Selection.CurrentGoalInertia, 1.f - 1.f / Selection.CurrentGoalInertia);
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Near Tie Margin is %g, too wide for a Current Goal Inertia of %g, so the creature can leave the goal it chose in a near tie at the next re-score; lower the margin or raise the inertia. A margin of 0 turns near ties off."),
+			Selection.NearTieMargin, Selection.CurrentGoalInertia);
 	}
 
 	Goals.Reserve(Definitions.Goals.Num());

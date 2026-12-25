@@ -369,7 +369,7 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 
 namespace
 {
-	/** An instant action that makes Fact true, for Cost. */
+	/** An action that makes Fact true, for Cost. */
 	TInstancedStruct<FEcoAction> MakeActionCosting(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const float Cost)
 	{
 		TInstancedStruct<FEcoAction> Action = MakeActionMaking(Calls, Fact, 1);
@@ -432,6 +432,12 @@ bool FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan::RunTest(cons
 
 	TestTrue(TEXT("Neither the best goal nor a tied one has to have a plan"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::NoPlan) && GetPlanStatus(Rabbit, 2) == TOptional(EEcoPlanSearchStatus::NoPlan));
 	TestEqual(TEXT("The goal tied with the best one that has a plan is followed"), Rabbit.RunningPlan.Goal, 3);
+
+	// Each is within a tenth of the one before it, and has a cheaper plan.
+	FEcoAgentState InARow = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Never, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 0.92f), MakeGoal(TAG_ExecutionTest_Hydrated, 0.84f) },
+		{ MakeActionCosting(Calls, TAG_ExecutionTest_Never, 5.f), MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 4.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 1.f) });
+	EcoPlanExecution::UpdatePlan(InARow, Scratch, 0.0, nullptr, nullptr);
+	TestEqual(TEXT("A goal that ties only with a tied one is not"), InARow.RunningPlan.Goal, 1);
 	return true;
 }
 
