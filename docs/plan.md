@@ -101,11 +101,8 @@ Study and quiz still due for the M2 tasks finished before 2026-12-22 (close-task
 - The Simplest AI Trick in the Book, Graham's segment (GDC 2024, Vault 1034564) [core]: discouragements
 - Tobias Karlsson, On All Fours: Creating Realistic Quadruped Locomotion (GDC 2016), slides 6–13 and 53–57: skim before the NavMesh adapter; watched by Enrique on 2026-12-14 (the whole talk, video https://www.youtube.com/watch?v=9Su5es3mL7c), notes in docs/references.md
 - Robert Masella, Automated Testing of Gameplay Features in Sea of Thieves (GDC 2019, free video) https://gdcvault.com/play/1026366/Automated-Testing-of-Gameplay-Features: read before the CQTest world tests
-- Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making
 - Sebastian Hanlon and Cody Watts, Behavior Decision System: Dragon Age Inquisition's Utility Scoring Architecture (Game AI Pro 3, ch. 31, free PDF)
 - Slides: https://github.com/rikogeln-havok/HavokAig26Presentation-stepping-off-the-shortest-path (AI and Games Conference 2026): Stepping off the shortest path, slides 12–29 and 65–66 — Richard Kogelnig. Corridor, path and path following as three layers; read before the IEcoLocomotion design note. Takeaways in docs/references.md
-- Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill. Reviewed: stuck detection, cost limits, two-phase penalties, time-sliced queries; takeaways in docs/references.md
-- Antonio Muñoz Gallego, How to power-up Unreal Engine Behavior Trees: Subnautica 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=uqFBbbRfAgI): utility inside behaviour trees, GAS separating deciding from executing; input for the executor and the M4 Blueprint-wrapper decision. Not watched yet
 
 ### M3 See inside the brain
 
@@ -158,6 +155,8 @@ A new species is a data asset; new behaviour is a small C++ subclass.
 - Free PDF: http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter42_Building_Custom_Static_Checkers_Using_Declarative_Programming.pdf (orig. Game AI Pro 3, ch. 42): Building Custom Static Checkers Using Declarative Programming — Horswill, Zubek, Viglione
 - Unreal docs: Data Validation
 - Free PDF: https://philarchive.org/archive/EVARPT (paper, 2011): Representing Personality Traits as Conditionals — Richard Evans (optional background for the traits task)
+- Antonio Muñoz Gallego, How to power-up Unreal Engine Behavior Trees: Subnautica 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=uqFBbbRfAgI): utility inside behaviour trees, GAS separating deciding from executing; input for the Blueprint-wrapper decision and the traits task (moved from M2 on 2026-12-25). Not watched yet
+- Slides: https://aka.ms/bengdc26 (GDC 2026): Best Practices for Character Navigation — Ben Sunshine-Hill. Reviewed: stuck detection, cost limits, two-phase penalties, time-sliced queries; takeaways in docs/references.md (moved from M2 on 2026-12-25)
 
 ## Living ecosystem
 
@@ -200,6 +199,7 @@ The world owns resources and populations; creatures are born and die for reasons
 - Pablo Armando Rodríguez Codes, The Living World AI Recipe Book: Practical Insights for Ambient Character Simulation (AI and Games Conference 2025, video https://www.youtube.com/watch?v=IKCRiUl5XxA): roaming, smart objects, reactions, personality and mood, schedules, smart areas. Not watched yet
 - Vadim Petrov, Design for everything in Kingdom Come: Deliverance 2 (AI and Games Conference 2025, video https://www.youtube.com/watch?v=NjGo2mBxg2M): NPC sight and perception under 3 ms per frame, AI LODs. Not watched yet
 - Optional (Game AI Pro free PDFs): Crytek's Target Tracks Perception System (Rich Welsh); How to Catch a Ninja (Brook Miles); The Role of Time in Spatio-Temporal Reasoning (Wetzel, Anderson); Squad Coordination in Days Gone (Tobias Karlsson)
+- Sergio Ocio Barriales, You had me at 'AAAAHHH': On the importance of reactions in game AI (Game AI Pro Online Edition 2021, ch. 11, free PDF): reactions as a layer next to decision making (moved from M2 on 2026-12-25)
 
 ### M6 First ecosystem: plants, rabbits, foxes
 
