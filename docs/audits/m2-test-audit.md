@@ -183,4 +183,5 @@ By Enrique, 2026-12-25.
 - The merges: done, 47 tests into 20. Every deliberate bug that failed one of the old tests fails the merged test in its place. Six more (330 to 335), for the merges that no bug touched, fail them too.
 - Question 3: `GetTypeHash(FEcoWorldState)` is removed, and its line in the equality test.
 - Question 1: `IEcoWorldCheck` is removed, with its flag, its trace event and its four remaining tests.
-- Questions 2 and 4: open; 2 for the M2 close, 4 after M2.18.
+- Question 2: the four tests are removed. The code they covered (points 41 and 42 of notes/m2-executor.md) stays, untested, until the M2 close decides on it (open-questions.md).
+- Question 4: open, for after M2.18.
