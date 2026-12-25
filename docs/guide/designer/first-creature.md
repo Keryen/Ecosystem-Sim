@@ -8,7 +8,7 @@ In **Project Settings > Gameplay Tags**, add:
 
 - `Need.Thirst`, `Need.Hunger`, `Need.Fatigue`
 - `Goal.Drink`, `Goal.Eat`, `Goal.Rest`, `Goal.Explore`
-- `Fact.Hydrated`, `Fact.Fed`, `Fact.Rested`, `Fact.Explored`, `Fact.Location.Water`, `Fact.Location.Food`
+- `Fact.Hydrated`, `Fact.Fed`, `Fact.Rested`, `Fact.Explored`
 - `Target.Water`, `Target.Plant`
 
 ## 2. The level
@@ -45,24 +45,23 @@ All of them are under **Eco Sim** in the component's details.
 
 **Actions** (see [Actions](actions.md)):
 
-| Label | Type | Need | Target Kinds | Arrival Fact | Preconditions True | Effects True |
-|---|---|---|---|---|---|---|
-| Wander | Wander | | | | | `Fact.Explored` |
-| Go To Water | Move To Target | | `Target.Water` | `Fact.Location.Water` | | |
-| Drink | Relieve Need | `Need.Thirst` | `Target.Water` | | `Fact.Location.Water` | `Fact.Hydrated` |
-| Go To Food | Move To Target | | `Target.Plant` | `Fact.Location.Food` | | |
-| Eat | Relieve Need | `Need.Hunger` | `Target.Plant` | | `Fact.Location.Food` | `Fact.Fed` |
-| Rest | Relieve Need | `Need.Fatigue` | | | | `Fact.Rested` |
+| Label | Type | Need | Target Kinds | Effects True |
+|---|---|---|---|---|
+| Wander | Wander | | | `Fact.Explored` |
+| Go To Water | Move To Target | | `Target.Water` | |
+| Drink | Relieve Need | `Need.Thirst` | `Target.Water` | `Fact.Hydrated` |
+| Go To Food | Move To Target | | `Target.Plant` | |
+| Eat | Relieve Need | `Need.Hunger` | `Target.Plant` | `Fact.Fed` |
+| Rest | Relieve Need | `Need.Fatigue` | | `Fact.Rested` |
 
-**Exclusive Fact Groups**: `Fact.Location`.
+A walk and the action done where it ends name the same **Target Kinds**: that is how the rabbit knows it must walk to the water before it drinks.
 
 Most mistakes are a tag that differs between two places that must match. No message reports these:
 
 - A need's **Satisfied Fact** is the fact its goal has in **Required Facts**, and the one its Relieve Need has in **Effects True**.
-- A walk's **Arrival Fact** is in the **Preconditions True** of the action done there, and both name the same **Target Kinds**.
-- The **Kind** of the actors in the level is one of those kinds, or sits under one.
+- The **Kind** of the actors in the level is one of the actions' **Target Kinds**, or sits under one.
 
-Many other mistakes, such as a **Need** that the creature does not have, are named in the **Output Log**, in lines with `EcoSim:` (see [Messages in the log](actions.md#messages-in-the-log)).
+Many other mistakes, such as a **Need** that the creature does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see [Messages in the log](actions.md#messages-in-the-log)).
 
 ## 5. Play
 

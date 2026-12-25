@@ -71,7 +71,7 @@ If a designer lists the need's satisfied fact (`Fact.Fed`) in Graze's **Effects 
 
 The creature's plan is a list of actions run in order. For each one:
 
-1. **`Start`** is called once, when the action's turn comes, if everything left of the plan can still be done: its targets exist, and each action's preconditions will hold when its turn comes. Arrival facts are not checked again, so the creature may stand away from its target if either was moved. That is by design: it does the action where it stands. Do not fail because `Context.Locomotion->IsAt` says no, as it can be false right after a normal walk. Claim what the action needs here (a move, an effect), not earlier.
+1. **`Start`** is called once, when the action's turn comes, if everything left of the plan can still be done: its targets exist, and each action's preconditions will hold when its turn comes. Being at the target is not checked again, so the creature may stand away from its target if either was moved. That is by design: it does the action where it stands. Do not fail because `Context.Locomotion->IsAt` says no, as it can be false right after a normal walk. Claim what the action needs here (a move, an effect), not earlier.
 2. **`Tick`** is called once a frame, from the next frame on, while the action returns Running.
 3. **`End`** is called once, however the action ended, with how it ended: Succeeded, Failed or Aborted. Release here anything Start or Tick claimed.
 
@@ -88,7 +88,7 @@ A **reason** is a short name such as `NoPath` or `NeedMissing`, shown to designe
 
 An action is **aborted** when the creature switches to a better goal that has a plan, when its goal is met some other way, when it is left for a cheaper plan or a later action of its plan can no longer be done (both only if its `AcceptsNewTarget` returns true), when the target it works on no longer exists (see [Working on a target](#working-on-a-target)), or when the creature is removed. It gets `End(Aborted)`, and that is all: no effects apply, and nothing counts as failed.
 
-The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. Two other changes come on their own: a need turns its satisfied fact false when it reaches its threshold, and arrival facts follow where the creature stands. Do not write the creature's facts from an action.
+The action changes the world (moves the creature, lowers a need); the planner's facts become true only through an action's effects when it succeeds. Two other changes come on their own: a need turns its satisfied fact false when it reaches its threshold, and whether the creature is at its target follows where it stands. Do not write the creature's facts from an action.
 
 ## Per-creature data
 
@@ -282,7 +282,7 @@ struct FMyAction_Eat : public FEcoAction
 };
 ```
 
-A designer links it to a walk as any action done at a target, by its **Target Kinds**, **Preconditions True** and **Effects True** (see [Walking to a target, then using it](../designer/actions.md#walking-to-a-target-then-using-it)).
+A designer links it to a walk as any action done at a target, by its **Target Kinds** (see [Walking to a target, then using it](../designer/actions.md#walking-to-a-target-then-using-it)).
 
 ```cpp
 // Includes EcoAgentState.h, EcoSimSubsystem.h, GameFramework/Actor.h and Locomotion/EcoMoveTypes.h.
@@ -320,22 +320,23 @@ FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float Del
 - **Keep the handle, not the pointer.** The pointer can die when a target is added or removed, which other creatures' actions do between two of your calls. Call `FindTarget` again in each call that needs the target.
 - **Go to `Location`, not to the actor.** Creatures go where the target is stored, and designers keep it current with **Update Location**. A move to the stored location shows a forgotten Update Location where the creature walks, instead of hiding it behind a correct arrival.
 - **Actions share a target by naming the same set of kinds.** EcoSim chooses one target per different set, so a move and an eat that name the same kinds get the same handle. An action cannot read another set's target.
+- **An action with Target Kinds is done at its target**: the planner puts a walk there before it, or leaves the walk out when the creature is already there. For one that works from wherever the creature stands, such as a call or a throw, override `WorksFromAfar` to return true. EcoSim then checks no distance beyond the **Sense Range** the target was chosen in.
 - **An action type that cannot work without a target** overrides `NeedsTarget` to return true. The log then warns about one with no Target Kinds when its creature is added.
 - **Targets from code.** Most targets come from an Eco Target component. `AddTarget` on the subsystem adds one without it, from an `FEcoTarget` with a `Kind`, a `Location` and, if something shows it, an `Actor`, and returns its handle. Your code then owns it: call `SetTargetLocation` when it moves, and `RemoveTarget` when it goes, as the target outlives its actor.
 - **Tests without a world.** `Context.Simulation` is null there, and `Context.TargetHandle` is whatever the test sets when it builds the context by hand.
 
 ### Walking to the target
 
-Designers have **Move To Target** for this (see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. Its code is the complete example of what follows: read `Start`, `Tick` and `End` in `EcoAction_MoveToTarget.cpp` (where its `Start` calls `EcoMoveEffect::Apply`, which is private to the plugin, call `EcoAbilitySystem::ApplyEffect`), rather than starting from Go Home, which walks to a fixed point and has no target. So that the planner knows when the creature is there, override `GetArrivalFact`:
+Designers have **Move To Target** for this (see [its section](../designer/actions.md#move-to-target)), so write a walk of your own only when it must do something else. Its code is the complete example of what follows: read `Start`, `Tick` and `End` in `EcoAction_MoveToTarget.cpp` (where its `Start` calls `EcoMoveEffect::Apply`, which is private to the plugin, call `EcoAbilitySystem::ApplyEffect`), rather than starting from Go Home, which walks to a fixed point and has no target. So that the planner knows that the action takes the creature to its target, override `GoesToTarget`, and `NeedsTarget` (above) to be warned when the action has no Target Kinds:
 
 ```cpp
-FGameplayTag FMyAction_Sneak::GetArrivalFact() const
+bool FMyAction_Sneak::GoesToTarget() const
 {
-	return ArrivalFact; // A property designers fill, under Fact
+	return true;
 }
 ```
 
-EcoSim counts that fact among the action's true effects, and at each goal re-score sets it to whether the creature stands at the target chosen for the action's Target Kinds, as `IsAt` says. It is false when the creature looked for no target of those kinds, because no goal it got to needed one. So the action must have Target Kinds (override `NeedsTarget`, above, to be warned when it has none), go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the fact turns false at the next re-score.
+When the action succeeds, the creature counts as at the target of its Target Kinds, and no longer at any other. At each goal re-score EcoSim checks it again with `IsAt`. So go to the target's `Location`, and leave the request's `AcceptanceRadius` unset: after a move that stops farther away, the creature no longer counts as there at the next re-score. Without the override, EcoSim takes your walk for an action done at the target, and the creature never uses it to get there.
 
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the creature arrives at the old place.
 - **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target its plan was made with, even if it starts much later. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the creature must already stand there.
@@ -358,7 +359,7 @@ The context gives the creature's `State`, the `TargetHandle` chosen for the acti
 
 - **Never return less than 0.** A lower value counts as 0, with a warning and an ensure.
 - **Keep it cheap.** At each goal re-score it is asked for every action that can help with a goal the creature is about to plan, once however many of those goals can use it, and whether or not a search follows. The goal whose plan it keeps is not planned again: its actions are asked only while the creature is on its way, for the comparison with other plans.
-- **Read the target only from the context**, never from the target selections or arrival facts in `State`. The creature looks for targets goal by goal, so those of other kinds may not be known yet, and on its way the context gives the target the plan holds, which may not be the one last chosen. The needs and the `Location` in `State` are safe to read. The same holds for `GetTargetPriority` below, where even the action's own kinds are still being chosen.
+- **Read the target only from the context**, never from the target selections in `State`. The creature looks for targets goal by goal, so those of other kinds may not be known yet, and on its way the context gives the target the plan holds, which may not be the one last chosen. The needs and the `Location` in `State` are safe to read. The same holds for `GetTargetPriority` below, where even the action's own kinds are still being chosen.
 - **It is asked again while the action runs**, with the distance left to the target it is going to. Return what is still to be paid, as Move To Target does: with an answer that does not fall as the creature gets nearer, it can leave its walk for another way just before it arrives.
 - **One answer serves every goal**, so it cannot depend on the goal or on the plan's other actions.
 - **It is not asked** while the action is left out for lack of a target, or when its Cost is 0 or less, which no extra cost makes usable.
@@ -389,7 +390,7 @@ The context gives the `Target` to rank and its `TargetHandle`, the creature's `S
 - **The priorities of every action with the same Target Kinds are multiplied**, as one target serves them all. With the walk's `Priority By Distance` and the eat above, a plant is ranked by its food for the distance. An action of another goal that names the same kinds counts too.
 - **Only the ratio between two targets matters**, so 1 for every target leaves the choice to the other actions.
 - **Never return less than 0.** A lower value counts as 0, with a warning and an ensure. A target at 0 comes after the others, but is still chosen when the creature can reach no other. It also loses its **Target Inertia**: 0 times anything is 0.
-- **Keep it cheap.** It is asked for every target of those kinds within the Sense Range, at each goal re-score where the creature gets to a goal that can use them (or at every one, if a goal requires their arrival fact), and at each update while the locomotion cannot tell what it can reach.
+- **Keep it cheap.** It is asked for every target of those kinds within the Sense Range, at each goal re-score where the creature gets to a goal that can use them, and at each update while the locomotion cannot tell what it can reach.
 - **It is asked about the target the plan holds at any distance**, also past the Sense Range, before the creature changes to another.
 - **Priority or cost?** Priority chooses between targets of one set of kinds; it never reaches the planner. The planner compares ways to a goal by cost, each with the target already chosen for it. So a better target farther away makes its walk dearer. If it should also win against another way to the goal, return less from `GetExtraCost` for a better target; its context has that target's handle.
 
@@ -462,7 +463,6 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 | `EcoSim: action <action> returned an extra cost of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetExtraCost` returned a value below 0. | Return 0 or more (see [What an action costs](#what-an-action-costs)). |
 | `EcoSim: action <action> gave a target a priority of <n>, which counts as 0` (warning, with an *ensure*) | The action's `GetTargetPriority` returned a value below 0. | Return 0 or more (see [How good a target is](#how-good-a-target-is)). |
 | `EcoSim: action <action> needs a target but has no Target Kinds` | The action type's `NeedsTarget` returns true, but the action on this creature names no kinds, so it never gets a target. | Fill in the action's **Target Kinds**. |
-| `EcoSim: action <action> has the arrival fact <fact> but no Target Kinds` | The action type gives an arrival fact without needing a target, and the action names no kinds. Once the action makes the fact true, nothing makes it false when the creature leaves. | Fill in **Target Kinds**, and return true from `NeedsTarget` if the type cannot work without them. |
 | `EcoSim: goal <goal> has a Target Inertia of <n>, below 1, …` | Code gave a goal a Target Inertia below 1. The editor doesn't allow that. The creature can leave a target for a worse one. | Set it to 1 or more. |
 | `EcoSim: goal <goal> has a Cheaper Plan Margin of <n>, …` | Code gave a goal a margin of 0 or less. The editor doesn't allow less than 0.1. It does not grow with each change, so the creature can keep turning between two ways. | Set it to 0.1 or more. |
 | `EcoSim: Sense Range is <n> cm, below 0, …` | Code gave a creature a negative Sense Range. The editor doesn't allow that. It senses nothing, as with 0; there is no unlimited range. | Give it a range in centimetres, 0 or more. |
@@ -479,4 +479,4 @@ Warnings appear in the output log under `LogEcoSim` (the planner's under `LogEco
 | `EcoSim: <creature> selected targets with no kind` (warning, with an *ensure*) | Code called `FEcoTargetList::Select` with an empty set of kinds, so no target was chosen. | Pass at least one kind, a tag under Target. |
 | `EcoSim: a target with no kind was refused` (warning, with an *ensure*) | Code called `FEcoTargetList::Add` with an empty kind, so the target got no handle. Target components refuse an empty kind before adding, with their own warning. | Give the target a kind under Target. |
 
-Warnings about a creature's data (an empty action entry, too many facts, a fact an action lists both ways, two starting facts in one exclusive group, a group's parent tag used as a fact, one arrival fact for two sets of target kinds, an arrival fact that is also a need's satisfied fact, a goal driven by a missing need, a target component with no Kind) are written for designers and explained on the designer pages: [Actions](../designer/actions.md), [Goals](../designer/goals.md) and [Targets](../designer/targets.md). So are the messages about moves and Move Effects, which an action of your own can also cause: [Making a creature move](../designer/movement.md#messages-in-the-log).
+Warnings about a creature's data (an empty action entry, too many facts, a fact an action lists both ways, two starting facts in one exclusive group, a group's parent tag used as a fact, an action done at a target that no action goes to, a walk to where nothing is done, a goal driven by a missing need, a target component with no Kind) are written for designers and explained on the designer pages: [Actions](../designer/actions.md), [Goals](../designer/goals.md) and [Targets](../designer/targets.md). So are the messages about moves and Move Effects, which an action of your own can also cause: [Making a creature move](../designer/movement.md#messages-in-the-log).

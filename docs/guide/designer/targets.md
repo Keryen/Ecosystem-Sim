@@ -40,7 +40,7 @@ An action that works on a target names its kinds in **Target Kinds** (see [Actio
 - **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
 - Leave Target Kinds empty for an action with no target, such as Wait or Wander.
 
-To walk a creature to its target, use **Move To Target** (see [Walking to a target, then using it](actions.md#walking-to-a-target-then-using-it)).
+An action with Target Kinds is done at its target, so the planner puts a walk there before it. For the walk, use **Move To Target** with the same kinds (see [Walking to a target, then using it](actions.md#walking-to-a-target-then-using-it)).
 
 ## How a creature chooses
 
@@ -63,7 +63,7 @@ For each different set of those kinds, it chooses the target:
 
 **While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature looks for a goal's targets before it plans the goal.
 
-It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs. A goal that requires an **Arrival Fact** is the exception: its target is looked for at every re-score, because the creature cannot score the goal without knowing whether it is there.
+It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs.
 
 ### What makes a target better
 

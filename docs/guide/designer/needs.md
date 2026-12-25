@@ -48,7 +48,7 @@ Urgency outside 0 to 1 is clamped, so a curve drawn above 1 still gives 1. A cur
 
 ## Coming back to a need
 
-The planner does not read a need's value; it reasons about facts. A need's **Satisfied Fact** is how the two meet: the fact says "this need is dealt with", and the goal for the need requires it (Drink requires `Fact.Hydrated`). Use a fact of its own for each need, never an action's **Arrival Fact**.
+The planner does not read a need's value; it reasons about facts. A need's **Satisfied Fact** is how the two meet: the fact says "this need is dealt with", and the goal for the need requires it (Drink requires `Fact.Hydrated`). Use a fact of its own for each need.
 
 - When the creature starts, the fact is true if the need's Starting Value is below its **Satisfied Threshold**.
 - When the need grows and reaches the threshold, the fact turns false. The goal is no longer reached, so it competes again with its normal score.
