@@ -41,6 +41,8 @@ Cost: up to three searches for a goal instead of two, only while something it ca
 
 `Failure Memory Seconds`, 60 by default: how long the agent remembers a target or an action that failed. It is today's Failed Target Seconds with a wider name; a redirect keeps the values of saved Blueprints, and 0 turns both memories off. The debug view lists the failed actions beside the failed targets, with the reason and how long ago, and says "failed recently" next to an action left out of a plan. A badly made action must stay visible, since the agent now copes with it.
 
+A near tie says why each goal lost: its plan costs more, it costs the same and the goal ranks lower, or it uses something that failed (rule 6). `FEcoTiedGoal` keeps that reason, and the winner no longer says "none costs less" when cost is not why it won. Added on 2026-12-25 (decisions.md).
+
 ## Questions
 
 **Question 1. How long an action is remembered.**
@@ -59,7 +61,7 @@ Cost: up to three searches for a goal instead of two, only while something it ca
 
 ## Pieces
 
-- M2.18.1 The setting's new name; remember the action, search in the new order, hold back only when nothing else is left; tied goals follow the same order (rules 1, 2, 3, 5 and 6).
+- M2.18.1 The setting's new name; remember the action, search in the new order, hold back only when nothing else is left; tied goals follow the same order, and the debug view says why each one lost (rules 1, 2, 3, 5 and 6).
 - M2.18.2 On the way (rule 4).
 - M2.18.3 The debug view.
 - M2.18.4 Guides: Actions, Goals, Targets, the debug view and the C++ page.
