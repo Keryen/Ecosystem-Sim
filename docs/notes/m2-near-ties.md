@@ -33,11 +33,11 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 
 ## Questions
 
-**Question 1. While a plan is running.** First settled as Option 1; Option 2 since the review of M2.17.1 (Enrique, 2026-12-25). A wander never ends by itself, so an agent with one as its fallback is almost never free: a wandering rabbit still walked past a plant 4 m away to a pond 12 m away. Measured after the change: that is solved only when both goals become possible at the same re-score. When the needs grow by themselves, the first to reach its threshold ends the wander alone and then has its inertia, so the rabbit still passes the plant, and no two goals tied in the scenarios' 40 minutes. Open: whether that is enough.
+**Question 1. While a plan is running.** First settled as Option 1; Option 2 since the review of M2.17.1 (Enrique, 2026-12-25). A wander never ends by itself, so an agent with one as its fallback is almost never free: a wandering rabbit still walked past a plant 4 m away to a pond 12 m away. Measured after the change: that is solved only when both goals become possible at the same re-score. When the needs grow by themselves, the first to reach its threshold ends the wander alone and then has its inertia, so the rabbit still passes the plant, and no two goals tied in the scenarios' 40 minutes. Enough for now (Enrique, the same day): Option 4 was tried in a throwaway copy and waits for M5.
 - Option 1: only a free agent compares.
 - Option 2 (taken): an agent that leaves its plan for a better goal compares too, among the goals ranked above its current one. A rival must still beat the current goal clearly, and the goal chosen then gets the inertia, so there is no turning back and forth.
 - Option 3: only the plan of a goal with no need counts as free. Narrower, but fallback goals become a special case.
-- Option 4: compare all the way, so a rabbit walking to a far pond turns to a plant it passes. More opportunistic, but it needs a second margin against flicker, as cheaper plans do.
+- Option 4: compare all the way, so a rabbit walking to a far pond turns to a plant it passes. More opportunistic, but it needs a second margin against flicker, as cheaper plans do. Tried on 2026-12-25: at each re-score on the way, the goals tied with the current one, inertia left out, are planned too, and one is followed when its plan is cheaper than the rest of the current one by more than Cheaper Plan Margin, which grows with each change. It works: of 24 setups with hunger coming at different moments, the rabbit took the plant first in 18 instead of 10. At the default margin (0.5, 5 m of walking) it never turned back in 280 trips, not even with targets twice as fast as it; at 0.1 it did, with targets about as fast as it or faster. But it rarely matters: 0 to 3 changes in 120 minutes of ordinary play. It would also be an exception to rule 3.
 
 **Question 2. What is compared.**
 - Option 1 (Claude's lean): the whole plan's cost, which the debug view already shows. The Costs of eating and drinking then matter against each other, and the guide must say so.
@@ -55,5 +55,6 @@ Settled on 2026-12-25: Enrique chose the idea (a hungry and equally thirsty rabb
 
 ## Left out
 
+- Comparing the tied goals on the way: M5, with more plants and agents (Question 1, Option 4).
 - Random choice among tied goals: M6 (decisions.md, 2026-12-03). It would choose from this same group.
 - Distance in every goal's score: every goal would need its targets before scoring.
