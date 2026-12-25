@@ -367,6 +367,105 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& P
 	return true;
 }
 
+namespace
+{
+	/** An instant action that makes Fact true, for Cost. */
+	TInstancedStruct<FEcoAction> MakeActionCosting(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const float Cost)
+	{
+		TInstancedStruct<FEcoAction> Action = MakeActionMaking(Calls, Fact, 1);
+		Action.GetMutable().Cost = Cost;
+		return Action;
+	}
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ANearTieGoesToTheCheaperPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.ANearTieGoesToTheCheaperPlan", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_ANearTieGoesToTheCheaperPlan::RunTest(const FString& Parameters)
+{
+	// Follows the first plan of an agent whose goal 1 scores SecondScore against goal 0's 1.
+	FEcoTestActionCalls Calls;
+	FEcoPlanScratch Scratch;
+	const auto Choose = [&Calls, &Scratch](const float SecondScore, const float FirstCost, const float SecondCost, const float Margin)
+	{
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f), MakeGoal(TAG_ExecutionTest_Hydrated, SecondScore) },
+			{ MakeActionCosting(Calls, TAG_ExecutionTest_Fed, FirstCost), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, SecondCost) });
+		Rabbit.Definitions.GoalSelection.NearTieMargin = Margin;
+
+		// Goals with no need are all equally urgent, so this tells whose urgency the plan holds.
+		Rabbit.LastEvaluation.Ranked[1].Urgency = 0.5f;
+		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
+		return Rabbit;
+	};
+	const float Default = FEcoGoalSelectionSettings().NearTieMargin;
+
+	FEcoAgentState Rabbit = Choose(0.95f, 5.f, 1.f, Default);
+	TestTrue(TEXT("Scoring almost the same, the goal with the cheaper plan is followed"), Rabbit.RunningPlan.Goal == 1 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1);
+	TestEqual(TEXT("It is the one the agent pursues"), Rabbit.GoalMemory.CurrentGoal, 1);
+	TestEqual(TEXT("Its own urgency is held"), Rabbit.RunningPlan.HeldUrgency, 0.5f);
+	EcoGoals::UpdateIfDue(Rabbit, 1.0);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
+	TestEqual(TEXT("And its inertia keeps it at the next re-score"), Rabbit.RunningPlan.Goal, 1);
+
+	TestEqual(TEXT("The best goal is followed when its plan is the cheaper one"), Choose(0.95f, 1.f, 5.f, Default).RunningPlan.Goal, 0);
+	TestEqual(TEXT("And when both cost the same"), Choose(0.95f, 1.f, 1.f, Default).RunningPlan.Goal, 0);
+
+	const FEcoAgentState Behind = Choose(0.85f, 5.f, 1.f, Default);
+	TestEqual(TEXT("A goal clearly ahead is followed whatever it costs"), Behind.RunningPlan.Goal, 0);
+	TestFalse(TEXT("And the other is not even planned"), GetPlanStatus(Behind, 1).IsSet());
+	TestEqual(TEXT("A wider margin ties them"), Choose(0.85f, 5.f, 1.f, 0.18f).RunningPlan.Goal, 1);
+	TestEqual(TEXT("A margin of 0 compares nothing, even between equal scores"), Choose(1.f, 5.f, 1.f, 0.f).RunningPlan.Goal, 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.TiesAreMeasuredFromTheBestGoalWithAPlan", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan::RunTest(const FString& Parameters)
+{
+	// Nothing makes Never or Thirsty true. The last goal is within a tenth of the second, but not of the first.
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal(
+		{ MakeGoal(TAG_ExecutionTest_Never, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 0.92f), MakeGoal(TAG_ExecutionTest_Thirsty, 0.9f), MakeGoal(TAG_ExecutionTest_Hydrated, 0.85f) },
+		{ MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 5.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 1.f) });
+	FEcoPlanScratch Scratch;
+
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
+
+	TestTrue(TEXT("Neither the best goal nor a tied one has to have a plan"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::NoPlan) && GetPlanStatus(Rabbit, 2) == TOptional(EEcoPlanSearchStatus::NoPlan));
+	TestEqual(TEXT("The goal tied with the best one that has a plan is followed"), Rabbit.RunningPlan.Goal, 3);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_OnlyAFreeAgentComparesTiedGoals, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.OnlyAFreeAgentComparesTiedGoals", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_OnlyAFreeAgentComparesTiedGoals::RunTest(const FString& Parameters)
+{
+	// Rests until the two goals above become urgent; then those two tie, and the second has the cheaper plan.
+	FEcoTestActionCalls Calls;
+	FEcoPlanScratch Scratch;
+	const auto Interrupt = [&Calls, &Scratch](const bool bRestIsMet)
+	{
+		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.9f), MakeGoal(TAG_ExecutionTest_Never, 0.2f) },
+			{ MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 5.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 1.f), MakeActionMaking(Calls, TAG_ExecutionTest_Never, 10) },
+			FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ TAG_ExecutionTest_Fed, TAG_ExecutionTest_Hydrated }));
+		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
+		EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr, nullptr);
+
+		const FEcoFactRegistry& Registry = Rabbit.Planning.Registry;
+		Rabbit.Planning.Facts.Set(Registry.Find(TAG_ExecutionTest_Fed), false);
+		Rabbit.Planning.Facts.Set(Registry.Find(TAG_ExecutionTest_Hydrated), false);
+		Rabbit.Planning.Facts.Set(Registry.Find(TAG_ExecutionTest_Never), bRestIsMet);
+		EcoGoals::UpdateIfDue(Rabbit, 1.0);
+		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
+		return Rabbit;
+	};
+
+	const FEcoAgentState Busy = Interrupt(false);
+	TestEqual(TEXT("While a plan runs, the best goal interrupts it, whatever it costs"), Busy.RunningPlan.Goal, 0);
+	TestFalse(TEXT("And no other is planned"), GetPlanStatus(Busy, 1).IsSet());
+	TestEqual(TEXT("Once the plan's goal is met, nothing holds the agent, so it compares"), Interrupt(true).RunningPlan.Goal, 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NoGoalWhenNoScoringGoalHasAPlan", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FString& Parameters)
@@ -561,6 +660,26 @@ bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& 
 	PlantChosen.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
 	EcoPlanExecution::UpdatePlan(PlantChosen, Scratch, 0.0, nullptr, nullptr);
 	TestEqual(TEXT("Once a plant is chosen, the cheaper action that needs it is planned"), PlantChosen.RunningPlan.Cursor.GetCurrentAction(), EatCloverIndex);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TheChosenPlanKeepsItsOwnSearch, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.TheChosenPlanKeepsItsOwnSearch", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_TheChosenPlanKeepsItsOwnSearch::RunTest(const FString& Parameters)
+{
+	// The best goal is planned without its failed plant; the tied one is searched after it, and costs more.
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f), MakeGoal(TAG_ExecutionTest_Hydrated, 0.95f) },
+		{ MakeTargetedActionMaking(Calls, TAG_ExecutionTest_Fed, TAG_ExecutionTest_Plant), MakeActionCosting(Calls, TAG_ExecutionTest_Fed, 2.f), MakeActionCosting(Calls, TAG_ExecutionTest_Hydrated, 5.f) });
+	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
+	Rabbit.RecordFailedTarget(TestClover, 0, TEXT("TestFailure"), 0.0);
+	FEcoPlanScratch Scratch;
+
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
+
+	const FEcoRunningPlan& Plan = Rabbit.RunningPlan;
+	TestTrue(TEXT("Both goals are planned, and the best one's plan costs less"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found) && Plan.Goal == 0 && Plan.Cursor.GetCurrentAction() == 1);
+	TestTrue(TEXT("The debugger can still say that the failed plant was left out of it"), Plan.LeftOutActions == TArray<bool>{ true, false, false } && Plan.FailedTargetActions == TArray<bool>{ true, false, false });
 	return true;
 }
 

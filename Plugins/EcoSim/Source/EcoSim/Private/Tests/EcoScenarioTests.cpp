@@ -452,6 +452,21 @@ bool FEcoScenarioTest_FinishesItsDrinkBeforeItEats::RunTest(const FString& Param
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_HungryAndThirstyTakesTheNearerFirst, EcoSimTests::FTestBase, "EcoSim.Scenarios.HungryAndThirstyTakesTheNearerFirst", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_HungryAndThirstyTakesTheNearerFirst::RunTest(const FString& Parameters)
+{
+	// Thirst grows faster and its goal is listed first, so by score alone it would go to the water.
+	FRabbitScenario Rabbit(*this, 0.6f, 0.6f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(1200.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(-400.0, 0.0, 0.0));
+
+	TestTrue(TEXT("About as hungry as thirsty, the rabbit goes to the plant beside it"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToFood, 5.0));
+	TestTrue(TEXT("Then it drinks and explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 30.0));
+	Rabbit.TestStory(*this, TEXT("Go To Food, Eat, Go To Water, Drink, Wander"));
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone, EcoSimTests::FTestBase, "EcoSim.Scenarios.GoesToAnotherPlantWhenItsOwnIsGone", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone::RunTest(const FString& Parameters)

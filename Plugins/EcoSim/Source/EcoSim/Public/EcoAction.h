@@ -282,8 +282,8 @@ struct ECOSIM_API FEcoAction
 	FGameplayTagContainer EffectsFalse;
 
 	/**
-	 * How costly the planner considers this action; it prefers the cheapest plan. Must be above 0.
-	 * Some action types add to it depending on the situation.
+	 * How costly the planner considers this action; it prefers the cheapest plan, also among the plans of goals
+	 * that tie (Near Tie Margin). Must be above 0. Some action types add to it depending on the situation.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Planning", meta = (ClampMin = "0.01"))
 	float Cost = 1.f;

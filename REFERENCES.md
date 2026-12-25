@@ -16,7 +16,8 @@ The talks, papers, books and code that shaped EcoSim's design. Only references a
 
 ## Needs and goal choice
 
-- David "Rez" Graham, [*An Introduction to Utility Theory*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf) (Game AI Pro, ch. 9). Scoring which need becomes the goal.
+- David "Rez" Graham, [*An Introduction to Utility Theory*](http://www.gameaipro.com/GameAIPro/GameAIPro_Chapter09_An_Introduction_to_Utility_Theory.pdf) (Game AI Pro, ch. 9). Scoring which need becomes the goal; goals within a tenth of the best score count as options too.
+- Kevin Dill, [*Dual-Utility Reasoning*](http://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter03_Dual-Utility_Reasoning.pdf) (Game AI Pro 2, ch. 3). Keep only the options that score at least a set share of the best one, and choose among those by something else: here, the cheapest plan.
 - Mike Lewis, [*Choosing Effective Utility-Based Considerations*](http://www.gameaipro.com/GameAIPro3/GameAIPro3_Chapter13_Choosing_Effective_Utility-Based_Considerations.pdf) (Game AI Pro 3, ch. 13). Inputs normalised to 0–1 and remapped by a designer-editable response curve: the need's urgency curve, and how good a target is at each distance.
 - David "Rez" Graham, [*Efficient, Event-Based Simulations*](http://www.gameaipro.com/GameAIProOnlineEdition2021/GameAIProOnlineEdition2021_Chapter02_Efficient_Event_Based_Simulations.pdf) (Game AI Pro Online Edition 2021, ch. 2). Needs stored as a value and a rate, evaluated when read instead of updated every frame.
 - Richard Evans, [*Modeling Individual Personalities in The Sims 3*](https://www.youtube.com/watch?v=DVMs5_B611E) (GDC 2010). Tiered goal weights, so survival outranks everything else.

@@ -12,6 +12,7 @@
 #include "EcoSimLog.h"
 #include "EcoWorldState.h"
 #include "Locomotion/EcoLocomotion.h"
+#include "Math/NumericLimits.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/Optional.h"
 #include "Targets/EcoTargetList.h"
@@ -237,6 +238,25 @@ namespace
 		Request.Costs = Inputs.Costs;
 		return Request;
 	}
+
+	/** The best plan found so far, while the goals tied with its own are still searched. */
+	struct FBestPlan
+	{
+		/** The goal it serves, as an index into the agent's goal definitions. */
+		int32 Goal = INDEX_NONE;
+
+		/** That goal's urgency at this re-score. */
+		float Urgency = 0.f;
+
+		/** Its actions, in order. */
+		FEcoPlanActionIndices Actions;
+
+		/** What they cost in all. */
+		float Cost = 0.f;
+
+		/** What its search was given. A copy, as the next goal's search changes the one it was made with. */
+		FSearchInputs Inputs;
+	};
 
 	/** Makes Actions, found with Inputs, the agent's plan for Goal. Its old action must already have ended. */
 	void FollowPlan(FEcoAgentState& State, const int32 Goal, const FEcoPlanActionIndices& Actions, const FSearchInputs& Inputs)
@@ -534,9 +554,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	FSearchInputs Inputs = MakeSearchInputs(State);
 
 	// Ranked best first, so the first goal with a plan is the best one the agent can pursue.
+	// The goals that score at least TiedScore tie with it, and the one whose plan costs least is followed.
+	TOptional<FBestPlan> BestPlan;
+	float TiedScore = 0.f;
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
 	{
-		if (Score.Score <= 0.f)
+		if (Score.Score <= 0.f || Score.Score < TiedScore)
 		{
 			break;
 		}
@@ -606,27 +629,42 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 				continue;
 			}
 
-			// An action that aborts its agent while ending leaves it without a plan, not with the new one.
-			if (AbortRunningAction(State, Now, Simulation))
+			// Only a free agent compares: one that follows a plan leaves it for the best goal alone.
+			if (!BestPlan.IsSet())
 			{
-				return;
+				const bool bComparesTies = !bPlanRunning && Settings.NearTieMargin > 0.f;
+				TiedScore = bComparesTies ? Score.Score * (1.f - Settings.NearTieMargin) : TNumericLimits<float>::Max();
 			}
 
-			FollowPlan(State, Score.Goal, Result.ActionIndices, *Search);
-			Plan.HeldUrgency = Score.Urgency;
-			State.GoalMemory.CurrentGoal = Score.Goal;
-			return;
+			// Plans that cost the same leave the better goal's.
+			if (!BestPlan.IsSet() || Result.TotalCost < BestPlan->Cost)
+			{
+				BestPlan = FBestPlan{ .Goal = Score.Goal, .Urgency = Score.Urgency, .Actions = Result.ActionIndices, .Cost = Result.TotalCost, .Inputs = *Search };
+			}
+
+			break;
 		}
 
 		// Not a failure: the facts, the chosen targets or the costs explain it,
 		// so the goal is not discouraged and comes back once they change.
-		State.GoalMemory.RecordNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs, *Score.PlanStatus);
+		if (Score.PlanStatus != EEcoPlanSearchStatus::Found)
+		{
+			State.GoalMemory.RecordNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs, *Score.PlanStatus);
+		}
 	}
 
-	// No goal above 0 had a plan. A running plan's goal scores 0 only when it is met, as the plan holds its urgency,
-	// so a plan still running here has nothing left to reach.
-	AbortRunningAction(State, Now, Simulation);
-	DropPlan(State);
+	// An action that aborts its agent while ending leaves it without a plan, not with the new one.
+	// With no new one, no goal above 0 had a plan. A running plan's goal scores 0 only when it is met,
+	// as the plan holds its urgency, so a plan still running here has nothing left to reach.
+	if (AbortRunningAction(State, Now, Simulation) || !BestPlan.IsSet())
+	{
+		DropPlan(State);
+		return;
+	}
+
+	FollowPlan(State, BestPlan->Goal, BestPlan->Actions, BestPlan->Inputs);
+	Plan.HeldUrgency = BestPlan->Urgency;
+	State.GoalMemory.CurrentGoal = BestPlan->Goal;
 }
 
 void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)

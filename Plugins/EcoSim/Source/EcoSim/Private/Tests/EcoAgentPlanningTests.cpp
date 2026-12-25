@@ -526,6 +526,30 @@ bool FEcoAgentPlanningTest_WarnsAboutGoalsThatChangeTooEasily::RunTest(const FSt
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_WarnsAboutANearTieMarginTooWide, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.WarnsAboutANearTieMarginTooWide", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_WarnsAboutANearTieMarginTooWide::RunTest(const FString& Parameters)
+{
+	// A warning the test does not expect fails it, so only the last build may log one.
+	FEcoAgentDefinitions Definitions;
+	FEcoAgentPlanning Planning;
+	FEcoGoalSelectionSettings& Settings = Definitions.GoalSelection;
+	Settings.CurrentGoalInertia = 1.25f;
+	Settings.NearTieMargin = 0.19f;
+	Planning.Build(Definitions);
+
+	// Off, so no inertia is too low for it.
+	Settings.CurrentGoalInertia = 1.f;
+	Settings.NearTieMargin = 0.f;
+	Planning.Build(Definitions);
+
+	Settings.CurrentGoalInertia = 1.25f;
+	Settings.NearTieMargin = 0.2f;
+	AddExpectedMessagePlain(TEXT("Near Tie Margin is 0.2, too wide for a Current Goal Inertia of 1.25"), ELogVerbosity::Warning);
+	Planning.Build(Definitions);
+	return true;
+}
+
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
