@@ -2775,7 +2775,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 	}
 
 	{
-		// Each action of the other way needs the fact the one before makes: nine actions, one more than the depth limit.
+		// Each action of the other way needs the fact the one before makes: nine actions, one over the depth limit.
 		FEcoTargetList Targets;
 		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 		FEcoTestActionCalls Calls;

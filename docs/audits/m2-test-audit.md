@@ -67,7 +67,7 @@ Run on 2026-12-25 (Enrique: are there too many tests, and are some not needed, b
 | Execution.ExtraCostCompetesWithAnActionWithoutTarget | The same comparison | Actions.Execution.ExtraCostChoosesBetweenPlansForOneGoal |
 | Execution.FallbackDoesNotInterruptRelief | The same hold | Actions.Execution.LessUrgentNeedDoesNotInterruptRelief |
 | Goals.Selection.FallbackOnlyCreatureAlwaysHasAGoal | The same, for 40 frames | Agents.Update.IdleFallbackRescoresOnTimerOnly |
-| Store.RemovedHandleFindsNothing | The same, and more | Agents.Store.ReusedSlotRejectsOldHandle, Agents.Store.RemovedBeforeItsTurnIsNotVisited |
+| Store.RemovedHandleFindsNothing | The same, except that removing a live agent outside a loop returns true; ReusedSlotRejectsOldHandle checks it since the planning-chat audit of 8b370dd | Agents.Store.ReusedSlotRejectsOldHandle, Agents.Store.RemovedBeforeItsTurnIsNotVisited |
 | Store.ForEachVisitsLiveCreatures | The same | Agents.Store.RemovedBeforeItsTurnIsNotVisited |
 | Planning.FactPastTheLimitStaysUnknown | The same overflow, in three lists | Agents.Planning.FactPastTheLimitReportedOnce |
 | Planning.AddedCreatureIsReadyToPlan | Nothing runs without it | every scenario |

@@ -20,16 +20,18 @@ Measured in a throwaway version, in 10 simulated minutes with a fallback goal an
 | The cheap way always fails, a dearer one works | The cheap one starts 20 times, the other never | One failure, then the other way in the same update |
 | The same, with the goal coming back every 45 s | Never met | Met 13 times; the broken way is tried again 7 times |
 | Every way fails | The first starts 20 times | Both are tried at once, then the goal is held back; 11 and 10 starts |
-| The only way fails | Held back, tried again after about 30 s | The same |
+| The only way fails | Held back, tried again after about 30 s | The same, unless the locomotion cannot tell (rule 3) |
 | The only way to eat failed a moment ago, and now the nearest plant is blocked | Goes to the next plant | The same (rule 2) |
 | The other way is a walk longer than the memory | Never tried | Finished (rule 4) |
+| On the way to a target that failed, another way opens, with an action that failed (not measured) | Turns to it | The same (rule 4) |
+| An action fails without blame while the locomotion cannot tell what is within reach (not measured) | Held back, tried again after about 30 s | Tried again after one re-score interval (rule 3) |
 
 ## Rules
 
-1. An action that fails without blaming a target is remembered, with its reason and time. It is forgotten when it succeeds or when its time is over. A failure that blames a target is still the target's, not the action's.
+1. An action that fails without blaming a target is remembered, with its reason and time. It is forgotten when it succeeds or when its time is over; an action that ends well but leaves its need unrelieved (`NeedNotRelieved`) has failed. A failure that blames a target is still the target's, not the action's.
 2. A goal is searched in this order, until there is a plan: without the failed actions and the failed targets; without the failed targets only; with everything. With only the first and the last, a goal whose only eat had failed was held back 30 s beside a free plant.
-3. After a failure that blames no target, the goal is not held back if the first of those searches finds a plan. After one that blames a target, what decides is as today. The limit is the same: a goal that has been failing for Failure Memory Seconds is held back.
-4. On the way, a plan with a failed action is left for any that has none, whatever they cost, as for failed targets. A plan is never left for one with an action that had failed when it was made, even once that is forgotten. Without this, the agent turned back each time the memory ended and never finished a longer walk.
+3. After a failure that blames no target, the goal is not held back if the first of those searches finds a plan. After one that blames a target, what decides is as today. After either, while the locomotion cannot tell what is within reach, the goal is not held back but waits one re-score interval (m2-blocked-targets.md, point 5). The limit is the same: a goal that has been failing for Failure Memory Seconds is held back.
+4. On the way, a plan is left for any plan found by an earlier search of rule 2, whatever they cost: nothing failed is best, then a failed action, then a failed target. Between plans of the same search, cost decides, with Cheaper Plan Margin as today. An action that had failed when the plan was made still counts as failed on the way, even once that is forgotten. Without this, the agent turned back each time the memory ended and never finished a longer walk. A change of plan on the way keeps these marks, as it keeps `TargetChanges`; a plan made for any other reason starts without them.
 5. The memory belongs to the agent, not to one goal: every goal that can use the action tries it last.
 
 Cost: up to three searches for a goal instead of two, only while something it can use has failed.
