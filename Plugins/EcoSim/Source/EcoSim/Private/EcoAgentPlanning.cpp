@@ -94,7 +94,7 @@ namespace
 		SetFacts.Init(INDEX_NONE, Planning.TargetKinds.Num());
 
 		// Calls Function with every action that has target kinds and their set. An empty slot has none.
-		const auto ForEachWithSet = [&](const TFunctionRef<void(const FEcoAction&, FEcoPlanAction&, int32)> Function)
+		const auto ForEachWithSet = [&Definitions, &Planning](const TFunctionRef<void(const FEcoAction&, FEcoPlanAction&, int32)> Function)
 		{
 			for (FEcoActionIndex Index = 0; Index < Planning.Actions.Num(); ++Index)
 			{
@@ -105,9 +105,9 @@ namespace
 			}
 		};
 
-		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction&, const int32 Set) { IsGoneTo[Set] |= Action.GoesToTarget(); });
+		ForEachWithSet([&IsGoneTo](const FEcoAction& Action, FEcoPlanAction&, const int32 Set) { IsGoneTo[Set] |= Action.GoesToTarget(); });
 
-		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 Set)
+		ForEachWithSet([&Planning, &IsGoneTo, &IsUsed, &SetFacts](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 Set)
 		{
 			if (Action.GoesToTarget() || Action.WorksFromAfar())
 			{
@@ -140,7 +140,7 @@ namespace
 			PlanAction.PreconditionsTrue.Add(SetFacts[Set]);
 		});
 
-		ForEachWithSet([&](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 OwnSet)
+		ForEachWithSet([&Planning, &IsUsed, &SetFacts](const FEcoAction& Action, FEcoPlanAction& PlanAction, const int32 OwnSet)
 		{
 			if (!Action.GoesToTarget())
 			{

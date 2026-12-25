@@ -12,6 +12,7 @@
 #include "EcoTestAction.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
+#include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Targets/EcoTargetComponent.h"
@@ -1510,9 +1511,12 @@ bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parame
 	FEcoTestActionCalls Fallback;
 	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
 	Eat.bFails = true;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rests, TAG_TargetTest_Rested, 1000, false), MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Rested, TAG_TargetTest_Fed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rests, TAG_TargetTest_Rested, 1000, false), MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Rested, TAG_TargetTest_Fed, TAG_TargetTest_Washed });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 	Rabbit.Definitions.Goals[2].Weight = 0.2f;
+
+	// The last goal is met all along: a met goal that is not the plan's says nothing about the plan.
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Washed), true);
 
 	RunTargetFrames(Rabbit, Targets, 0, 15);
 	TestTrue(TEXT("The failed goal does not interrupt the rest"), Meals.Starts == 1 && Rests.Starts == 1 && Rests.Ends == 0);
@@ -2771,6 +2775,33 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 	}
 
 	{
+		// Each action of the other way needs the fact the one before makes: nine actions, one more than the depth limit.
+		FEcoTargetList Targets;
+		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		TArray<FEcoTestAction> Actions = { MakeWayTo(Calls, TAG_TargetTest_Plant) };
+		FGameplayTag LastFact;
+		for (int32 Step = 1; Step <= 9; ++Step)
+		{
+			const FGameplayTag Fact = Step == 9 ? TAG_TargetTest_Fed.GetTag() : UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Target.Step.%d"), Step)));
+			FEcoTestAction& Action = Actions.Add_GetRef(MakeActionFor(Calls, Fact, 1, false));
+			if (LastFact.IsValid())
+			{
+				Action.PreconditionsTrue.AddTag(LastFact);
+			}
+
+			LastFact = Fact;
+		}
+
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, Actions, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.1);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("When the other way is too long, the record says so"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
+			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::DepthLimit);
+	}
+
+	{
 		// The walk goes to the pond, and the meal that follows needs the plant.
 		FEcoTargetList Targets;
 		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
@@ -2843,6 +2874,27 @@ bool FEcoCheaperPlanTest_ComparesWithWhatIsLeft::RunTest(const FString& Paramete
 		Targets.Add(MakePondAt(FVector(0.0, 200.0, 0.0)));
 		RunRescore(Rabbit, Targets);
 		TestEqual(TEXT("The steps done do not count: 1.5 is left, so a way of 1.2 is not enough"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 1);
+	}
+
+	{
+		// The walk goes to the pond, and the meal that follows needs the plant.
+		FEcoTargetList Targets;
+		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+		const FEcoTargetHandle Pond = Targets.Add(MakePondAt(FVector(0.0, 500.0, 0.0)));
+		FEcoTestActionCalls Calls;
+		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Water);
+		Walk.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		FEcoTestAction Forage = MakeActionFor(Calls, TAG_TargetTest_Fed, 1000, false);
+		Forage.Cost = 10.f;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat, Forage }, { TAG_TargetTest_Fed });
+		RunTargetFrames(Rabbit, Targets, 0, 2);
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("While no target failed, a way of 10 does not replace the 3 left"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+		Rabbit.RecordFailedTarget(Pond, 0, EcoMoveFailure::Stuck, Rabbit.NextEvaluationTime);
+		RunRescore(Rabbit, Targets);
+		TestEqual(TEXT("One failed target among the steps left is enough to leave the plan, though the last step's did not fail"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
 	}
 	return true;
 }

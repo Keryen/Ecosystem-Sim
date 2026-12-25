@@ -172,7 +172,7 @@ bool EcoAgentUpdate::Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle,
 
 	// Changes the agent's End asks for wait until the outermost
 	// removal or loop returns, so its slot never moves under it.
-	Store.HoldChanges([&]
+	Store.HoldChanges([&Store, Handle, Now, Simulation, &bWasFound, &bRemoved]
 	{
 		// An agent added during this hold is not found yet,
 		// so it has no action to end, but Store.Remove still cancels it.

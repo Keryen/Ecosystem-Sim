@@ -88,7 +88,7 @@ bool FEcoAgentStoreTest_ReusedSlotRejectsOldHandle::RunTest(const FString& Param
 
 	FEcoAgentStore Store;
 	const FEcoAgentHandle Dead = Store.Add({ .Needs = Needs }, 0.0);
-	Store.Remove(Dead);
+	TestTrue(TEXT("Removing a live creature succeeds"), Store.Remove(Dead));
 	const FEcoAgentHandle Born = Store.Add({ .Needs = Needs }, 5.0);
 
 	TestEqual(TEXT("The newborn reuses the dead creature's slot"), Born.Index, Dead.Index);
