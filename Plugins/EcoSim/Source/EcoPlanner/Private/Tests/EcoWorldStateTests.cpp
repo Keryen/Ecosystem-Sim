@@ -23,10 +23,11 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWorldStateTest_SetThenGet, EcoPlanne
 bool FEcoWorldStateTest_SetThenGet::RunTest(const FString& Parameters)
 {
 	FEcoWorldState State;
-	State.Set(3, true);
+	State.Set(33, true);
 
-	TestTrue(TEXT("A fact set to true reads true"), State.Get(3));
-	TestFalse(TEXT("Its neighbour stays false"), State.Get(2));
+	TestTrue(TEXT("A fact set to true reads true"), State.Get(33));
+	TestFalse(TEXT("Its neighbour stays false"), State.Get(32));
+	TestFalse(TEXT("So does the fact 32 places before, which a 32-bit mask would confuse with it"), State.Get(1));
 	return true;
 }
 

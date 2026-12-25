@@ -3,6 +3,7 @@
 #include "EcoAgentState.h"
 #include "EcoFakeLocomotion.h"
 #include "EcoGoalSelection.h"
+#include "EcoNeedState.h"
 #include "EcoPlanExecution.h"
 #include "EcoPlanTypes.h"
 #include "EcoSimSubsystem.h"
@@ -149,7 +150,9 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	FEcoTestActionCalls Never;
 	TInstancedStruct<FEcoAction> Drink = MakeTestAction(Failing, 1, true);
 	Drink.GetMutable().EffectsTrue.AddTag(TAG_ExecutionTest_Hydrated);
-	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Drink, MakeTestAction(Never, 1) });
+	FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Never, 1), Drink });
+	// The plan starts with the second action of the list, so an action's place in the plan is never its index.
+	Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 1, 0 });
 
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
@@ -158,7 +161,7 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	TestTrue(TEXT("It ended as a failure"), Failing.LastEnd == EEcoActionEnd::Failed);
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("The failure's reason is kept for the debugger"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
-	TestTrue(TEXT("With the goal and action that failed, and when"), Rabbit.GoalMemory.LastPlanFailure.Goal == 0 && Rabbit.GoalMemory.LastPlanFailure.Action == 0 && Rabbit.GoalMemory.LastPlanFailure.Time == 2.0);
+	TestTrue(TEXT("With the goal and action that failed, and when"), Rabbit.GoalMemory.LastPlanFailure.Goal == 0 && Rabbit.GoalMemory.LastPlanFailure.Action == 1 && Rabbit.GoalMemory.LastPlanFailure.Time == 2.0);
 	TestFalse(TEXT("A failed action applies no effects"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	TestEqual(TEXT("The goal it served is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
 	TestEqual(TEXT("And the creature re-scores its goals now"), Rabbit.NextEvaluationTime, 2.0);
@@ -225,11 +228,13 @@ bool FEcoPlanExecutionTest_ActionIndexOutOfRangeFailsPlan::RunTest(const FString
 
 namespace
 {
+	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Thirst, "Need.Test.Execution.Thirst");
 
 	/**
-	 * An agent whose thirst sits near Thirst, with Hydrated as its satisfied fact (threshold 0.5)
+	 * An agent whose thirst stays at Thirst, with Hydrated as its satisfied fact (threshold 0.5)
 	 * and false, following a plan of one Drink that succeeds on its first tick and makes Hydrated true.
+	 * Thirst is its second need and the first is on the other side of the threshold, so reading the wrong one shows.
 	 */
 	FEcoAgentState MakeCreatureDrinking(FEcoTestActionCalls& Calls, const float Thirst)
 	{
@@ -238,12 +243,17 @@ namespace
 		Drink.GetMutable().EffectsTrue.AddTag(TAG_ExecutionTest_Hydrated);
 		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ Drink });
 
+		FEcoNeedDefinition& HungerNeed = Rabbit.Definitions.Needs.AddDefaulted_GetRef();
+		HungerNeed.Tag = TAG_ExecutionTest_Hunger;
+		HungerNeed.StartingValue = Thirst < 0.5f ? 0.9f : 0.1f;
+		Rabbit.Needs.Add({ HungerNeed.Tag, HungerNeed.MakeState(0.0) });
+
 		FEcoNeedDefinition& ThirstNeed = Rabbit.Definitions.Needs.AddDefaulted_GetRef();
 		ThirstNeed.Tag = TAG_ExecutionTest_Thirst;
 		ThirstNeed.StartingValue = Thirst;
 		ThirstNeed.SatisfiedFact = TAG_ExecutionTest_Hydrated;
 		ThirstNeed.SatisfiedThreshold = 0.5f;
-		Rabbit.Needs.Add({ ThirstNeed.Tag, ThirstNeed.MakeState(0.0) });
+		Rabbit.Needs.Add({ ThirstNeed.Tag, FEcoNeedState(Thirst, 0.f, 0.0) });
 
 		// Rebuilt so the need's satisfied fact is known; the running plan is kept.
 		Rabbit.Planning.Build(Rabbit.Definitions);
@@ -257,13 +267,14 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_ActionLeavingNeedH
 bool FEcoPlanExecutionTest_ActionLeavingNeedHighFails::RunTest(const FString& Parameters)
 {
 	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.8f);
+	// Exactly at the threshold, which still counts as high.
+	FEcoAgentState Rabbit = MakeCreatureDrinking(Calls, 0.5f);
 	AddExpectedMessagePlain(TEXT("so it counts as failed"), ELogVerbosity::Warning);
 
 	EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
 	EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
 
-	TestTrue(TEXT("A Drink that leaves thirst above its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
+	TestTrue(TEXT("A Drink that leaves thirst at its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("NeedNotRelieved")));
 	TestFalse(TEXT("Hydrated stays false, so the next update has nothing to undo"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
@@ -1112,7 +1123,6 @@ bool FEcoPlanExecutionTest_GoalDroppingToZeroAbortsRunningAction::RunTest(const 
 
 namespace
 {
-	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");
 
 	/** Gives the agent a need at Value and a goal of weight 1 driven by it, requiring the need's satisfied fact. */
 	void AddNeedWithGoal(FEcoAgentState& State, const FGameplayTag Need, const FGameplayTag SatisfiedFact, const float Value)
@@ -1325,7 +1335,7 @@ namespace
 
 	/**
 	 * A test action taking TicksToFinish ticks and making Hydrated true,
-	 * with OnCall run inside the call that Which names.
+	 * which aborts its own agent inside the call that Which names.
 	 */
 	TInstancedStruct<FEcoAction> MakeDrinkCalling(FEcoTestActionCalls& Calls, const int32 TicksToFinish, TFunction<void(FEcoActionContext&)> FEcoTestAction::* Which)
 	{
@@ -1525,7 +1535,7 @@ bool FEcoPlanExecutionTest_HeldBackGoalSaysWhy::RunTest(const FString& Parameter
 	TestTrue(TEXT("Fed ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 0);
 	TestTrue(TEXT("But is held back from interrupting the Drink, and the debugger can tell"), GetSkip(Rabbit, 0) == EEcoGoalSkip::HeldBackWhileBusy);
 	TestFalse(TEXT("So it is not searched"), GetPlanStatus(Rabbit, 0).IsSet());
-	TestEqual(TEXT("And the Drink runs on"), Drink.Starts, 1);
+	TestTrue(TEXT("And the Drink runs on"), Drink.Starts == 1 && Drink.Ends == 0);
 	return true;
 }
 

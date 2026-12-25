@@ -48,11 +48,13 @@ bool FEcoPlanCursorTest_FailEndsThePlan::RunTest(const FString& Parameters)
 	Plan.Append({ 1, 3 });
 	FEcoPlanCursor Cursor(Plan);
 
+	// Past the first step, so a step that fell back to 0 shows.
+	Cursor.Advance();
 	Cursor.Fail();
 
 	TestTrue(TEXT("A failed action fails the plan"), Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("A failed plan has no current action"), Cursor.GetCurrentAction(), static_cast<FEcoActionIndex>(INDEX_NONE));
-	TestEqual(TEXT("It remembers the step that failed, for the debugger"), Cursor.GetStep(), 0);
+	TestEqual(TEXT("It remembers the step that failed, for the debugger"), Cursor.GetStep(), 1);
 	Cursor.Advance();
 	TestTrue(TEXT("Advancing a failed plan does not revive it"), Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	return true;

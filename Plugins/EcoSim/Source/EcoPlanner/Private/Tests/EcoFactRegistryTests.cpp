@@ -79,6 +79,8 @@ bool FEcoFactRegistryTest_UntaggedFactsAreFoundByNoTag::RunTest(const FString& P
 	TestEqual(TEXT("A tag registered after them gets the id after theirs"), Registry.Register(TAG_Test_AtWater.GetTag()), 3);
 	TestFalse(TEXT("It has no tag"), Registry.GetTag(1).IsValid());
 	TestEqual(TEXT("So the empty tag does not find it"), Registry.Find(FGameplayTag()), INDEX_NONE);
+	TestEqual(TEXT("And the empty tag cannot be registered"), Registry.Register(FGameplayTag()), INDEX_NONE);
+	TestEqual(TEXT("Which adds no fact"), Registry.Num(), 4);
 
 	for (int32 Index = Registry.Num(); Index < FEcoFactRegistry::MaxFacts; ++Index)
 	{
@@ -118,6 +120,13 @@ bool FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString&
 	FEcoFactRegistry Registry;
 	const FEcoFactId AtBurrow = Registry.Register(TAG_Test_AtBurrow.GetTag());
 	const FEcoFactId AtWater = Registry.Register(TAG_Test_AtWater.GetTag());
+
+	// AtFood is 32 places after AtWater, so a 32-bit mask would confuse them.
+	while (Registry.Num() < AtWater + 32)
+	{
+		Registry.AddUntagged();
+	}
+
 	const FEcoFactId AtFood = Registry.Register(TAG_Test_AtFood.GetTag());
 	const FEcoFactId KnowsWater = Registry.Register(TAG_Test_KnowsWater.GetTag());
 	Registry.AddExclusiveGroup({ AtBurrow, AtWater, AtFood });

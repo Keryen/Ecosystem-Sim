@@ -16,11 +16,11 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_RelieveTest_Thirst, "Need.Test.Relieve.Thirst");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_RelieveTest_Hunger, "Need.Test.Relieve.Hunger");
 
-	/** An agent whose only need is thirst, at Thirst at second 0 and growing by 0.1 a second. */
+	/** An agent whose only need is thirst, at Thirst at second 3 and growing by 0.05 a second. */
 	FEcoAgentState MakeThirstyAgent(const float Thirst)
 	{
 		FEcoAgentState Agent;
-		Agent.Needs.Add({ TAG_RelieveTest_Thirst, FEcoNeedState(Thirst, 0.1f, 0.0) });
+		Agent.Needs.Add({ TAG_RelieveTest_Thirst, FEcoNeedState(Thirst, 0.05f, 3.0) });
 		return Agent;
 	}
 
@@ -52,13 +52,13 @@ bool FEcoRelieveNeedTest_LowersTheNeedUntilDoneAt::RunTest(const FString& Parame
 	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 	FDrinkForTest Drink;
 	Drink.Action.DoneAt = 0.35f;
-	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
+	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 3.0 };
 
 	TestTrue(TEXT("With the need above Done At, it starts running"), Drink.Action.Start(Context).Status == EEcoActionStatus::Running);
-	Context.Now = 4.0;
+	Context.Now = 7.0;
 	TestTrue(TEXT("Four seconds in, it still runs"), Drink.Action.Tick(Context, 1.f).Status == EEcoActionStatus::Running);
-	TestNearlyEqual(TEXT("At a tenth of Seconds To Relieve per second, without the need's own growth"), GetThirst(Agent, 4.0), 0.4f);
-	Context.Now = 5.0;
+	TestNearlyEqual(TEXT("At a tenth of Seconds To Relieve per second, without the need's own growth"), GetThirst(Agent, 7.0), 0.4f);
+	Context.Now = 8.0;
 	TestTrue(TEXT("Once the need is at Done At or below, it succeeds"), Drink.Action.Tick(Context, 1.f).Status == EEcoActionStatus::Succeeded);
 	return true;
 }
@@ -69,12 +69,12 @@ bool FEcoRelieveNeedTest_ReachesZero::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Agent = MakeThirstyAgent(1.f);
 	FDrinkForTest Drink;
-	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
+	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 3.0 };
 
 	Drink.Action.Start(Context);
-	Context.Now = 9.0;
+	Context.Now = 12.0;
 	TestTrue(TEXT("Just before Seconds To Relieve, a desperate need is still being relieved"), Drink.Action.Tick(Context, 1.f).Status == EEcoActionStatus::Running);
-	Context.Now = 10.5;
+	Context.Now = 13.5;
 	TestTrue(TEXT("After them, the default Done At of 0 is reached"), Drink.Action.Tick(Context, 1.f).Status == EEcoActionStatus::Succeeded);
 	return true;
 }
@@ -87,15 +87,15 @@ bool FEcoRelieveNeedTest_NeedGrowsAgainHoweverItEnds::RunTest(const FString& Par
 	{
 		FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 		FDrinkForTest Drink;
-		FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
+		FEcoActionContext Context{ Agent, Drink.Data, nullptr, 3.0 };
 
 		Drink.Action.Start(Context);
-		Context.Now = 2.0;
+		Context.Now = 5.0;
 		Drink.Action.End(Context, How);
 
 		const FString Ending = FString::Printf(TEXT("Ended as %d: "), static_cast<int32>(How));
-		TestNearlyEqual(Ending + TEXT("what it relieved stays"), GetThirst(Agent, 2.0), 0.6f);
-		TestNearlyEqual(Ending + TEXT("the need grows again at the rate it had before"), GetThirst(Agent, 4.0), 0.8f);
+		TestNearlyEqual(Ending + TEXT("what it relieved stays"), GetThirst(Agent, 5.0), 0.6f);
+		TestNearlyEqual(Ending + TEXT("the need grows again at the rate it had before"), GetThirst(Agent, 7.0), 0.7f);
 	}
 
 	return true;
@@ -108,11 +108,11 @@ bool FEcoRelieveNeedTest_LowNeedSucceedsAtStart::RunTest(const FString& Paramete
 	FEcoAgentState Agent = MakeThirstyAgent(0.2f);
 	FDrinkForTest Drink;
 	Drink.Action.DoneAt = 0.3f;
-	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 0.0 };
+	FEcoActionContext Context{ Agent, Drink.Data, nullptr, 3.0 };
 
 	TestTrue(TEXT("A need already below Done At has nothing to relieve"), Drink.Action.Start(Context).Status == EEcoActionStatus::Succeeded);
 	Drink.Action.End(Context, EEcoActionEnd::Succeeded);
-	TestNearlyEqual(TEXT("And it goes on growing at its own rate"), GetThirst(Agent, 1.0), 0.3f);
+	TestNearlyEqual(TEXT("And it goes on growing at its own rate"), GetThirst(Agent, 4.0), 0.25f);
 	return true;
 }
 
@@ -124,7 +124,7 @@ bool FEcoRelieveNeedTest_MissingNeedFails::RunTest(const FString& Parameters)
 	FDrinkForTest Eat;
 	Eat.Action.Need = TAG_RelieveTest_Hunger;
 	Eat.Action.Label = TEXT("Eat");
-	FEcoActionContext Context{ Agent, Eat.Data, nullptr, 0.0 };
+	FEcoActionContext Context{ Agent, Eat.Data, nullptr, 3.0 };
 	AddExpectedMessagePlain(TEXT("action Eat lowers Need.Test.Relieve.Hunger, a need the creature does not have"), ELogVerbosity::Warning);
 
 	const FEcoActionResult Result = Eat.Action.Start(Context);
@@ -133,7 +133,7 @@ bool FEcoRelieveNeedTest_MissingNeedFails::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Relieving a need the agent does not have fails"), Result.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With a reason the debugger can show"), Result.Reason, FName(TEXT("NeedMissing")));
 	TestFalse(TEXT("Without blaming a target"), Result.bTargetFailed);
-	TestNearlyEqual(TEXT("The needs it does have are left alone"), GetThirst(Agent, 1.0), 0.9f);
+	TestNearlyEqual(TEXT("The needs it does have are left alone"), GetThirst(Agent, 4.0), 0.85f);
 	return true;
 }
 
@@ -145,12 +145,12 @@ bool FEcoRelieveNeedTest_ZeroSecondsRelievesAtOnce::RunTest(const FString& Param
 	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 	FDrinkForTest Gulp;
 	Gulp.Action.SecondsToRelieve = 0.f;
-	FEcoActionContext Context{ Agent, Gulp.Data, nullptr, 0.0 };
+	FEcoActionContext Context{ Agent, Gulp.Data, nullptr, 3.0 };
 
 	Gulp.Action.Start(Context);
 
-	TestNearlyEqual(TEXT("Seconds To Relieve set to 0 from code leaves the need as it is when the action starts"), GetThirst(Agent, 0.0), 0.8f);
-	TestNearlyEqual(TEXT("And the need is relieved by the next frame"), GetThirst(Agent, 0.01), 0.f);
+	TestNearlyEqual(TEXT("Seconds To Relieve set to 0 from code leaves the need as it is when the action starts"), GetThirst(Agent, 3.0), 0.8f);
+	TestNearlyEqual(TEXT("And the need is relieved by the next frame"), GetThirst(Agent, 3.01), 0.f);
 	return true;
 }
 

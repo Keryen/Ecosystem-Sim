@@ -516,31 +516,38 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_EqualCostTiePrefersFe
 bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& Parameters)
 {
 	constexpr FEcoFactId Goal = 0;
-	constexpr FEcoFactId X1 = 1;
-	constexpr FEcoFactId X2 = 2;
-	constexpr FEcoFactId Y = 3;
-	constexpr FEcoFactId Z = 4;
+	constexpr FEcoFactId X = 1;
+	constexpr FEcoFactId Y = 2;
+	constexpr FEcoFactId Z = 3;
+	constexpr FEcoFactId V = 4;
+	constexpr FEcoFactId W = 5;
+	constexpr FEcoFactId HoldsNow = 6;
 	static const FName B1(TEXT("B1"));
 	static const FName B2(TEXT("B2"));
 	static const FName B3(TEXT("B3"));
+	static const FName B4(TEXT("B4"));
 	static const FName A1(TEXT("A1"));
 	static const FName A2(TEXT("A2"));
+	static const FName A3(TEXT("A3"));
 
-	// Both plans cost 3. The three-action plan's nodes are listed first and look cheaper early, so its goal node
-	// is created before the two-action plan's; the tie must still go to the plan with fewer actions.
+	// Both plans cost 5. The four-action plan is listed first and is cheaper until its last node, so that node is
+	// created before the three-action plan's and waits beside it at the same cost. It needs a fact the other does not,
+	// so neither node replaces the other, and only the tie-break can choose the plan with fewer actions.
 	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = B3, .PreconditionsTrue = { Z }, .EffectsTrue = { Goal }, .Cost = 1.f },
-		{ .DebugName = B2, .PreconditionsTrue = { Y }, .EffectsTrue = { Z }, .Cost = 1.f },
-		{ .DebugName = B1, .EffectsTrue = { Y }, .Cost = 1.f },
-		{ .DebugName = A2, .PreconditionsTrue = { X1, X2 }, .EffectsTrue = { Goal }, .Cost = 2.f },
-		{ .DebugName = A1, .EffectsTrue = { X1, X2 }, .Cost = 1.f },
+		{ .DebugName = B4, .PreconditionsTrue = { Z }, .EffectsTrue = { Goal }, .Cost = 1.f },
+		{ .DebugName = B3, .PreconditionsTrue = { Y }, .EffectsTrue = { Z }, .Cost = 1.f },
+		{ .DebugName = B2, .PreconditionsTrue = { X }, .EffectsTrue = { Y }, .Cost = 1.f },
+		{ .DebugName = B1, .PreconditionsTrue = { HoldsNow }, .EffectsTrue = { X }, .Cost = 2.f },
+		{ .DebugName = A3, .PreconditionsTrue = { W }, .EffectsTrue = { Goal }, .Cost = 3.f },
+		{ .DebugName = A2, .PreconditionsTrue = { V }, .EffectsTrue = { W }, .Cost = 1.f },
+		{ .DebugName = A1, .EffectsTrue = { V }, .Cost = 1.f },
 	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
+	const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ HoldsNow }), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
 
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
-	TestEqual(TEXT("Of two plans costing 3, the one with two actions wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("A1, A2")));
-	TestEqual(TEXT("It costs 3"), Result.TotalCost, 3.f);
+	TestEqual(TEXT("Of two plans costing 5, the one with three actions wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("A1, A2, A3")));
+	TestEqual(TEXT("It costs 5"), Result.TotalCost, 5.f);
 	return true;
 }
 
@@ -669,6 +676,47 @@ bool FEcoPlanSearchTest_PreconditionFalseMetByEffect::RunTest(const FString& Par
 
 	TestEqual(TEXT("A startled rabbit calms down before it drinks"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("CalmDown, Drink")));
 	TestEqual(TEXT("The plan costs 1 + 1"), Result.TotalCost, 2.f);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FalseFactsAreNotEstimatedTooHigh, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FalseFactsAreNotEstimatedTooHigh", EcoPlannerTests::TestFlags)
+
+bool FEcoPlanSearchTest_FalseFactsAreNotEstimatedTooHigh::RunTest(const FString& Parameters)
+{
+	static const FName Nap(TEXT("Nap"));
+	static const FName Hunt(TEXT("Hunt"));
+	static const FName Scavenge(TEXT("Scavenge"));
+
+	// In both cases the nap fixes two facts at once for 3, so Nap, Hunt costs 6 against 7 for scavenging.
+	// An estimate of 6 for the nap would make the hunt look like 9, and the search would settle for scavenging.
+	{
+		constexpr FEcoFactId Rested = 0;
+		constexpr FEcoFactId Startled = 1;
+		constexpr FEcoFactId Fed = 2;
+		const TArray<FEcoPlanAction> Actions = {
+			{ .DebugName = Nap, .EffectsTrue = { Rested }, .EffectsFalse = { Startled }, .Cost = 3.f },
+			{ .DebugName = Hunt, .PreconditionsTrue = { Rested }, .PreconditionsFalse = { Startled }, .EffectsTrue = { Fed }, .Cost = 3.f },
+			{ .DebugName = Scavenge, .EffectsTrue = { Fed }, .Cost = 7.f },
+		};
+		const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Startled }), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget() };
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+		TestEqual(TEXT("One action can make a fact true and another false, so the two are not added up"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Nap, Hunt")));
+	}
+
+	{
+		constexpr FEcoFactId Fed = 5;
+		constexpr FEcoFactId Tired = 6;
+		constexpr FEcoFactId Startled = 7;
+		const TArray<FEcoPlanAction> Actions = {
+			{ .DebugName = Scavenge, .EffectsTrue = { Fed }, .Cost = 7.f },
+			{ .DebugName = Hunt, .PreconditionsFalse = { Tired, Startled }, .EffectsTrue = { Fed }, .Cost = 3.f },
+			{ .DebugName = Nap, .EffectsFalse = { Tired, Startled }, .Cost = 3.f },
+		};
+		const FEcoPlanRequest Request{ EcoPlannerTests::MakeState({ Tired, Startled }), FEcoPlanGoal{ { Fed } }, Actions, FEcoPlanBudget() };
+		const FEcoPlanResult Result = EcoPlanner::Plan(Request);
+		TestEqual(TEXT("One action can make two facts false, so each counts for half its cost"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Nap, Hunt")));
+	}
+
 	return true;
 }
 

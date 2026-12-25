@@ -211,7 +211,7 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 	bool bMotherStayedPut = true;
 	FEcoAgentHandle Newborn;
 	bool bNewbornFoundDuringLoop = true;
-	Store.ForEach([&](FEcoAgentState& State)
+	Store.ForEach([&](FEcoAgentState&)
 	{
 		++Visits;
 		// A litter born during the mother's update: far more than the array can hold without growing.
@@ -221,7 +221,7 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 		}
 
 		bNewbornFoundDuringLoop = Store.Find(Newborn) != nullptr;
-		bMotherStayedPut = &State == MotherBefore && State.Needs.Num() == 1;
+		bMotherStayedPut = Store.Find(Mother) == MotherBefore;
 	});
 
 	TestTrue(TEXT("Adding creatures never moves existing ones, so the mother's state is still valid"), bMotherStayedPut);

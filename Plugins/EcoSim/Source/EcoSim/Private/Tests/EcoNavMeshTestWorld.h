@@ -74,7 +74,7 @@ namespace EcoSimTests
 		/** The world's frame time, as a game running at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
-		/** Builds the world; Test expects the warning the engine's crowd manager logs when the world is torn down. */
+		/** Builds the world, and gives Test an error when it does not hold the NavMesh described above. */
 		explicit FNavMeshTestWorld(FAutomationTestBase& Test, const ENavMeshTestGround Ground = ENavMeshTestGround::Plain)
 			: TestWorld(ENavigation::System)
 			, CachedFrameCounter(GFrameCounter)

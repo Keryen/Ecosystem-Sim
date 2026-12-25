@@ -280,6 +280,46 @@ bool FEcoNavMeshWorldTest_NewOrderReplacesMovingOne::RunTest(const FString& Para
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ARefusedOrderStopsTheOldMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ARefusedOrderStopsTheOldMove", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ARefusedOrderStopsTheOldMove::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
+	const FEcoMoveId ToFood = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
+	NavWorld.TickFor(0.5);
+
+	FEcoMoveRequest ToEatenCarrot;
+	ToEatenCarrot.SetTargetActor(nullptr);
+	const FEcoMoveId Refused = Legs->MoveTo(ToEatenCarrot);
+
+	TestEqual(TEXT("An order to a target already gone is refused while the agent walks"), Legs->GetStatus(Refused).FailureReason, EcoMoveFailure::TargetGone);
+	TestEqual(TEXT("It still replaces the move before it"), Legs->GetStatus(ToFood).FailureReason, EcoMoveFailure::Replaced);
+	const FVector StoppedAt = Where(*Legs->GetOwner());
+	NavWorld.TickFor(1.0);
+	TestTrue(TEXT("So the agent stops, instead of walking on with no move of its own"), FVector::Dist2D(Where(*Legs->GetOwner()), StoppedAt) < StoppedDrift);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ANewControllerMovesTheAgent, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ANewControllerMovesTheAgent", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_ANewControllerMovesTheAgent::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UWorld& World = *NavWorld.TestWorld.World;
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(World, StandingAt(0.0, 0.0));
+	const FEcoMoveId ToFood = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
+	NavWorld.TickFor(0.3);
+
+	World.SpawnActor<AAIController>()->Possess(CastChecked<APawn>(Legs->GetOwner()));
+
+	TestEqual(TEXT("Another controller taking the agent fails its move"), Legs->GetStatus(ToFood).FailureReason, EcoNavMeshFailure::NoController);
+	const FEcoMoveId Flee = MoveToPoint(*Legs, FVector(0.0, 900.0, 0.0));
+	TestTrue(TEXT("An order after that ends, as the locomotion listens to the new controller"), NavWorld.TickUntil(Ended(*Legs, Flee), 10.0));
+	TestTrue(TEXT("As arrived"), Legs->GetStatus(Flee).State == EEcoMoveState::Arrived);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_TargetLeavingFailsTheMove, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.TargetLeavingFailsTheMove", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_TargetLeavingFailsTheMove::RunTest(const FString& Parameters)
