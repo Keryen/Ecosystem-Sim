@@ -144,8 +144,9 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<bool> LeftOutForFailing;
 
 	/**
-	 * The actions that had failed recently when the plan was made. They count as failed for as long as the agent is on
-	 * its way, even once forgotten (FEcoAgentState::FailedActions), so it does not turn back to one of them.
+	 * The actions that had failed recently when the plan was made. Each counts as failed until it succeeds, for as long
+	 * as the agent is on its way, even once its time is over (FEcoAgentState::FailedActions),
+	 * so the agent does not turn back to it.
 	 * Kept when the plan is changed for another for the same goal. Empty with no plan.
 	 */
 	TArray<FEcoActionIndex> FailedActions;
@@ -227,7 +228,8 @@ namespace EcoPlanExecution
 	 * While a plan runs, only the goals ranked above its own are compared, unless its goal is met.
 	 * A running plan whose goal is reached before any better goal has a plan is kept,
 	 * its action untouched; otherwise its running action is ended as aborted, and its goal has no longer been failing
-	 * since its first failure (FEcoGoalMemory::EndFailureRow). A goal without a plan is not discouraged:
+	 * since its first failure (FEcoGoalMemory::EndFailureRow). The same for the goal of a plan that has just failed,
+	 * if it had another way and another goal's plan is followed. A goal without a plan is not discouraged:
 	 * it is skipped until something it can use changes (FEcoAgentPlanning::GoalMeans): a fact changes,
 	 * an action gains or loses its target, or, after a search that ran out of nodes, an action's cost changes.
 	 * Just before a goal is planned, a target is looked for in Targets for each set of target kinds it can use,

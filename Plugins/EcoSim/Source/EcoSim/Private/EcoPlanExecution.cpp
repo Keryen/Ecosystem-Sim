@@ -593,6 +593,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		}
 
 		State.ForgetFailedAction(Index);
+		Plan.FailedActions.Remove(Index);
 		EcoPlanner::ApplyEffects(State.Planning.Facts, PlanAction);
 		Plan.Cursor.Advance();
 		Plan.TargetChanges = 0;
@@ -773,8 +774,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	}
 
 	// A plan still running is only replaced by a better goal's. The goal it served was not failing,
-	// so its next failure is not counted from one before the interruption.
-	if (bPlanRunning)
+	// so its next failure is not counted from one before the interruption. The same when the plan has just failed
+	// and another goal comes first, if its goal had another way: a goal held back keeps its row in EndFailureRow,
+	// and one that only waits, as the locomotion cannot tell, may have none.
+	const bool bHadAnotherWay = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed && BestPlan->Goal != Plan.Goal
+		&& !State.GoalMemory.IsWaitingToRetry(Plan.Goal, Now, State.Definitions.GoalSelection);
+	if (bPlanRunning || bHadAnotherWay)
 	{
 		State.GoalMemory.EndFailureRow(Plan.Goal);
 	}
