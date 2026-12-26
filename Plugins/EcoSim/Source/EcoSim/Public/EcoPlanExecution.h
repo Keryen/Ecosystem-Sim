@@ -138,7 +138,7 @@ struct ECOSIM_API FEcoRunningPlan
 
 	/**
 	 * True at the index of each of those left out only because it failed recently itself: it had a target if it needs
-	 * one, and that target had not failed.
+	 * one, and that target had not failed. As above, only the actions the plan's goal can use are sure to be right.
 	 * Kept for the debugger. Empty with no plan, or when none was left out for that.
 	 */
 	TArray<bool> LeftOutForFailing;

@@ -8,12 +8,12 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - M2.18.1 Failed actions, the memory: an action that fails without blaming a target is remembered (`FEcoAgentState::FailedActions`), and every goal tries its other ways first, in the same update (`SearchBestFirst` in EcoPlanExecution.cpp). A failure holds its goal back only when there is no other way. Tied goals compare what their plans use that failed before their cost, and the debug view says why each one lost. Failed Target Seconds is now `Failure Memory Seconds`, without a redirect, as no asset holds the old name (Enrique; decisions.md).
 - M2.18.2 On the way: a plan is left for any other of a better class, whatever they cost, and keeps the actions that had failed when it was made (`FEcoRunningPlan::FailedActions`), so a walk longer than the memory is finished. A plan on its way to a failed target with nothing better now reads "still the cheapest way" instead of "no other way".
 - 28 mutations (260 to 287), each caught; 273 and 278 only after two tests were made stricter. Reviewed (high): no bug. Gaps 1 and 2 (tests) and Texts 1 and 2 fixed; its Question 2 is in open-questions.md. Its Question 1 (Enrique took Option 2): a goal interrupted by a more urgent one has not been failing meanwhile. Two mutations (288 and 289), each caught.
-- M2.18.3 Debug view: a Failed actions list under Failed targets (action, reason, how long ago), and Other actions says "failed recently" for one left out of the plan only for that (`FEcoRunningPlan::LeftOutForFailing`), no longer "no target". Two mutations (290 and 291), each caught. Checked on screen on two throwaway maps: the three reasons side by side, both lists, and a tie lost for a failed action; the texts of a change of plan for a failed action only in tests.
+- M2.18.3 Debug view: a Failed actions list under Failed targets (action, reason, how long ago), and Other actions says "failed recently" for one left out of the plan only for that (`FEcoRunningPlan::LeftOutForFailing`), no longer "no target". Two mutations (290 and 291), each caught. Checked on screen on two throwaway maps: the three reasons side by side, both lists, and a tie lost for a failed action; the texts of a change of plan for a failed action only in tests. Reviewed (high): no bug; Texts 1 and 2 (two comments) fixed.
 - Until M2.18.4, the guides use the setting's old name and do not describe the new list.
 
-**Open questions**: one added: failed targets on the way.
+**Open questions**: three added: failed targets on the way, and Questions 1 and 2 of the review of M2.18.3, which wait for Enrique.
 
-**Next task**: M2.18.4 (guides), once Enrique has looked at M2.18.3. M2.17's study and quiz go on in their own chat.
+**Next task**: M2.18.4 (guides), once Enrique has looked at M2.18.3 and answered its two questions. M2.17's study and quiz go on in their own chat.
 
 **Numbers**: 472 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
 

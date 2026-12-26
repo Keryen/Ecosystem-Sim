@@ -53,7 +53,7 @@ struct ECOSIM_API FEcoActionResult
 	/**
 	 * Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why.
 	 * For its Failure Memory Seconds, or until the action succeeds,
-	 * the agent uses this action only for a goal with no other way, or whose other ways use a target that failed.
+	 * the agent uses this action only for a goal whose other ways, if any, all use an action or a target that failed.
 	 */
 	static FEcoActionResult Failed(const FName Reason);
 
