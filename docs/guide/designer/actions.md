@@ -38,7 +38,7 @@ Every action type has these:
 
 Effects apply only when the action succeeds. An action that fails or is interrupted changes no facts.
 
-An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature holds back from that goal for a while, and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough: with [Relieve Need](#relieve-need), set **Done At** below the threshold.
+An action that lists a need's satisfied fact in **Effects True**, such as a Drink that makes `Fact.Hydrated` true, must bring that need below its **Satisfied Threshold** before it succeeds. If the need is still at or above the threshold when the action finishes, the action counts as failed, with the reason **NeedNotRelieved**: the fact stays false, the creature tries the action last for a while (see [When an action fails](#when-an-action-fails)), and the output log shows a warning naming the action, the need and its value. Otherwise the fact would turn false again at once and the creature would repeat the action in a loop. Make the action last until the need is low enough: with [Relieve Need](#relieve-need), set **Done At** below the threshold.
 
 How far below the threshold the action leaves the need decides how soon the creature does it again, since the need has to grow back to the threshold first. With the default 180 seconds to desperate, a need grows 0.1 every 18 seconds: a Drink that stops 0.01 under a threshold of 0.5 is repeated in under 2 seconds, while one that brings thirst down to 0 lasts the creature 90 seconds.
 
@@ -142,6 +142,7 @@ Add up each way. The cheaper one is the plan:
 - **Each way costs what the target chosen for it costs.** The creature first chooses the best target of each set of kinds the goal can use, then the planner compares the ways. When something other than distance ranks the targets, such as a programmer's action that prefers richer plants, a better plant farther away makes its own way cost more, and another way can win because of it.
 - **Distance adds at most Sense Range times Cost Per Distance** to a walk, 2 with the defaults. Between ways with one walk each, a larger difference in Cost always decides.
 - **Every distance is measured from where the creature stands when it plans**, even for the second walk of a plan that visits two places.
+- **A way that uses something that failed a short while ago comes last**, however cheap it is (see [When an action fails](#when-an-action-fails)).
 - **Between plans of equal cost**, the one with fewer actions wins.
 - **A plan has at most 8 actions.** A goal that needs more reads **no plan short enough** in the debug view.
 
@@ -164,16 +165,21 @@ The other way round, with Eat Grass at 2, a creature walking to grass changes to
 - **Each change makes the next one harder**: twice the margin after one, three times after two. Changes of target count too. The count goes on through a change of plan, and starts again when a walk arrives or the creature makes a new plan for any other reason.
 - **Only on its way.** A creature that is eating finishes, however cheap the other way.
 - **Another plant of the same Target Kinds is not another way.** For those the creature compares priorities (see [Changing target on the way](targets.md#changing-target-on-the-way)).
-- **A target that failed recently** is the exception: a creature on its way to one leaves it for any way that uses none, whatever it costs.
+- **What failed recently counts before cost.** A creature whose plan uses an action or a target that failed a short while ago leaves it for any way that uses neither, whatever that costs. It never turns to a cheaper way that uses something worse than its own plan does (see [When an action fails](#when-an-action-fails)).
 - **It is not a failure.** The goal is not held back.
 
 The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough. Cost changes only the choice, not what the food does: to make one fill the creature less, raise the **Done At** of its [Relieve Need](#relieve-need).
 
 #### When the walk fails
 
-A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)), and its goal is held back for a while. If it found no path or got stuck, the creature tries that target last for a while, and the goal is held back only when there is nothing else to try or the creature has kept failing for that long (see [Targets that failed](targets.md#targets-that-failed)).
+A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)). What the creature then tries last depends on that reason:
 
-A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked** and its goal is held back, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
+- **It found no path or got stuck** (NoPath, Stuck): the target (see [Targets that failed](targets.md#targets-that-failed)).
+- **Anything else**, such as a push that threw it off its path (Interrupted) or a movement lock (MovementLocked): the walk itself, whatever its target (see [When an action fails](#when-an-action-fails)). So after a push, a creature with two ways to its goal can take the dearer one for up to a minute.
+
+If it has nothing else to try, its goal is held back for a while.
+
+A movement lock, as an animation can set, only pauses a walk under way. But a new walk ordered during the lock fails at once as **MovementLocked**, also when it is the same creature changing its mind: to a better target, to a cheaper way, because its target was moved, or because its plan can no longer be done.
 
 If the target disappears during the walk, that is not a failure (see [When a target disappears](targets.md#when-a-target-disappears)).
 
@@ -226,12 +232,31 @@ The parent tag itself is not a fact; actions and goals use the tags under it. On
 
 A creature carries out its plan one action at a time, in order. When an action succeeds, its effects apply and the next one starts at once. When the last one succeeds, the creature chooses a goal again.
 
-- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the goal is held back for a while, unless the target was to blame and there is another to try (see [Goals that fail](goals.md#how-a-creature-chooses)). The creature chooses a goal again at once.
+- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the creature chooses again at once. If there is another way to the goal, it takes that one (see below).
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
 - **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
-- **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see below).
+- **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)).
 
 The [debug view](../debugging/debug-view.md) shows the plan a creature is following, the step it is on, and why its last plan failed or could no longer be done.
+
+### When an action fails
+
+The creature remembers what failed for its **Failure Memory Seconds** (60 by default; see [How a creature chooses](targets.md#how-a-creature-chooses) in Targets), and tries it last. What it remembers depends on the cause:
+
+- **The target was to blame**, as when a walk gets stuck: that target. Other targets of the same kinds are as good as before (see [Targets that failed](targets.md#targets-that-failed)).
+- **Anything else**: the action itself, whatever its target and whichever goal uses it. It is forgotten sooner if it succeeds.
+
+There are three kinds of way to a goal, and the creature takes the first that it finds:
+
+1. a way that uses nothing that failed;
+2. a way that uses an action that failed;
+3. a way that uses a target that failed.
+
+Cost decides only between ways of the same kind. Say a tired rabbit can dig a burrow and sleep there, or walk to a bush and sleep under it, which costs more. The programmer's Dig fails, as the ground is too hard. The rabbit sets off for the bush at once, and for the next minute it does not try to dig while it can reach a bush. After that, digging is the cheapest way again, and it tries once more.
+
+- **The goal is held back only when nothing is left to try** (see [Goals that fail](goals.md#how-a-creature-chooses)). After a failure that was not a target's, that means no way of kind 1; after one that was, none of kind 1 or 2. A goal that has gone on failing for **Failure Memory Seconds** is held back too, even with a way left.
+- **It does not turn back on the way.** A creature on its way does not return to an action that had failed when it chose its plan, even if the walk takes longer than Failure Memory Seconds.
+- **An action that always fails is easy to miss**, as the creature gets by without it. Look under **Failed actions** in the [debug view](../debugging/debug-view.md), which gives the reason.
 
 ### When a plan can no longer be done
 

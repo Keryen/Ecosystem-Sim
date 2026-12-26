@@ -57,7 +57,7 @@ For each different set of those kinds, it chooses the target:
 | Property (Eco Agent component) | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
-| **Failed Target Seconds** | How long, in seconds of simulation time, the creature tries a target last after an action failed because of it. Keep it longer than the creature takes to try several targets. Once a goal has failed on its targets for this long, it is held back as after any failure (see [Goals](goals.md#how-a-creature-chooses)), even with targets left to try. That time starts again when the goal is met, or when a target it was using is gone, such as a plant eaten whole. 0 forgets a failed target at once. Read once, when the creature begins play. | 60 |
+| **Failure Memory Seconds** | How long, in seconds of simulation time, the creature remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). Keep it longer than the creature takes to try several targets, walks included. Once a goal has been failing for this long, its next failure holds it back (see [Goals](goals.md#how-a-creature-chooses)), even with something left to try. That time starts again when the goal is met, when another goal takes over while this one has a way left, or when a target it was using is gone, such as a plant eaten whole. 0 forgets a failure at once. Read once, when the creature begins play. | 60 |
 
 **A creature knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty creature turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your creatures roam.
 
@@ -127,17 +127,17 @@ A creature that cannot get to a target does one of two things, depending on whet
 |---|---|---|
 | **Such as** | A fenced field, an island | A crate that does not affect navigation, other creatures standing there |
 | **The creature** | Never sets off, and goes for another target or goal | Sets off, pushes for about 5 seconds, then the walk fails as **Stuck** |
-| **What waits** | Nothing: it can go there from the re-score after a way opens | The target is tried last for **Failed Target Seconds** (60 by default); with nothing else left to try, the goal is held back too, for **Discouragement Seconds** (30 by default) |
+| **What waits** | Nothing: it can go there from the re-score after a way opens | The target is tried last for **Failure Memory Seconds** (60 by default); with nothing else left to try, the goal is held back too, for **Discouragement Seconds** (30 by default) |
 
 The rest of this section is about the second.
 
-When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failed Target Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one, and takes any other way to its goal, even one that costs more. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
+When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failure Memory Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one, and takes any other way to its goal, even one that costs more. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
 
-- **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the creature goes for it at once. Once every one it can reach has failed, or it has gone on failing for **Failed Target Seconds**, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-a-creature-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
+- **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the creature goes for it at once. Once every one it can reach has failed, or it has gone on failing for **Failure Memory Seconds**, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-a-creature-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
 - **Another kind of food counts as another way.** A creature with one walk for clover and another for grass, whose only clover within reach is blocked, goes to the grass, although the clover way is the cheaper. If it is already on its way back to that clover when grass comes within reach, it turns to the grass.
 - **Moving a target does not clear its failure.** After you unblock one and call Update Location, creatures it failed still try it last until their time is up.
 
-A failure with another cause, such as a creature with no AI controller, is not held against the target. The debug view lists the targets a creature remembers under **Failed targets**.
+A failure with another cause, such as a push during the walk, is not held against the target but against the action (see [When an action fails](actions.md#when-an-action-fails)). The debug view lists the targets a creature remembers under **Failed targets**.
 
 ## When a target disappears
 

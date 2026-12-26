@@ -2,18 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
-## 2026-12-26 (M2.18.1 to M2.18.3 Failed actions)
+## 2026-12-26 (M2.18 Failed actions, its four pieces)
 
 **Done**
 - M2.18.1 Failed actions, the memory: an action that fails without blaming a target is remembered (`FEcoAgentState::FailedActions`), and every goal tries its other ways first, in the same update (`SearchBestFirst` in EcoPlanExecution.cpp). A failure holds its goal back only when there is no other way. Tied goals compare what their plans use that failed before their cost, and the debug view says why each one lost. Failed Target Seconds is now `Failure Memory Seconds`, without a redirect, as no asset holds the old name (Enrique; decisions.md).
 - M2.18.2 On the way: a plan is left for any other of a better class, whatever they cost, and keeps the actions that had failed when it was made (`FEcoRunningPlan::FailedActions`), so a walk longer than the memory is finished. A plan on its way to a failed target with nothing better now reads "still the cheapest way" instead of "no other way".
 - 28 mutations (260 to 287), each caught; 273 and 278 only after two tests were made stricter. Reviewed (high): no bug. Gaps 1 and 2 (tests) and Texts 1 and 2 fixed; its Question 2 is in open-questions.md. Its Question 1 (Enrique took Option 2): a goal interrupted by a more urgent one has not been failing meanwhile. Two mutations (288 and 289), each caught.
 - M2.18.3 Debug view: a Failed actions list under Failed targets (action, reason, how long ago), and Other actions says "failed recently" for one left out of the plan only for that (`FEcoRunningPlan::LeftOutForFailing`), no longer "no target". Two mutations (290 and 291), each caught. Checked on screen on two throwaway maps: the three reasons side by side, both lists, and a tie lost for a failed action; the texts of a change of plan for a failed action only in tests. Reviewed (high): no bug; Texts 1 and 2 (two comments) fixed. Its Questions 1 and 2 (Enrique took Option 1 on both): a goal that loses to another as its plan fails, with a way left, has not been failing meanwhile; and success on the way clears an action's mark. Five mutations (292 to 296), each caught.
-- Until M2.18.4, the guides use the setting's old name and do not describe the new list.
+- M2.18.4 Guides: a section in Actions, When an action fails, holds the rule (what is remembered, the three kinds of way, when the goal is held back), and Goals, Targets, Making a creature move and C++ actions link to it. The debug view page has the Failed actions list, the new texts of ties and changes of plan, and `Failure Memory Seconds` replaces the old name everywhere.
 
 **Open questions**: one added: failed targets on the way.
 
-**Next task**: M2.18.4 (guides). M2.17's study and quiz go on in their own chat.
+**Next task**: close M2.18 (close-task): study, audit, quiz. M2.17's study and quiz go on in their own chat.
 
 **Numbers**: 473 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
 

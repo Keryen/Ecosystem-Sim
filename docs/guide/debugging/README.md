@@ -4,7 +4,7 @@ How to see why a creature did what it did. Every decision EcoSim makes can be ex
 
 ## Pages
 
-- [The debug view](debug-view.md): the selected creature's needs, the goals it weighed, its plan, the targets it chose, its latest move, its last failure, the last plan that could no longer be done, and its last changes of target and of plan, live, in the Gameplay Debugger.
+- [The debug view](debug-view.md): the selected creature's needs, the goals it weighed, its plan, the targets it chose, the targets and actions that failed a short while ago, its latest move, its last failure, the last plan that could no longer be done, and its last changes of target and of plan, live, in the Gameplay Debugger.
 
 ## Still to come
 
