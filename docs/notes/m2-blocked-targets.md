@@ -12,10 +12,11 @@ Settled by Enrique on 2026-12-23, who took Claude's leans on the audit of 9faecf
 ## Settled
 
 1. **When the hold-back is decided:** once, in the update of the failure, after the targets are selected again and before the goals are scored. Scores and the other rules stay as they were. Others: at each re-score, one more search each time; longer default times, which only move the limit.
-2. **For how long:** once a goal has failed on targets for Failed Target Seconds in a row, the next failure holds it back as any other does. Otherwise a goal whose targets are all blocked would interrupt every other plan forever (point 30), since the first target is forgotten and counts as untried again. Three things end the row:
+2. **For how long:** once a goal has failed on targets for Failed Target Seconds in a row, the next failure holds it back as any other does. Otherwise a goal whose targets are all blocked would interrupt every other plan forever (point 30), since the first target is forgotten and counts as untried again. Four things end the row:
    - The goal is met, however it came to be.
    - The goal is held back.
    - Its plan stops because a target is gone (Enrique, 2026-12-25; audit of 52eaf45, Bug 1). An agent that uses up one target after another without meeting its goal is not failing, and was held back for 30 s about every two minutes. A plan stopped for a fact does not end the row. Other: a goal that finds no plan ends it too, which needs an exception while the locomotion cannot tell.
+   - A more urgent goal interrupts its running plan (Enrique, 2026-12-26; m2-failed-actions.md, rule 3).
 3. **A walk to a failed target** is left for any plan that uses none, without comparing costs, as `SwitchTargets` leaves a failed target for any other. Other: only for a cheaper one, which keeps an agent on a blocked way.
 4. **The warning about Failed Target Seconds not longer than Discouragement Seconds is removed:** a goal no longer waits out a hold-back between one target and the next. A short time only holds the goal back sooner (point 2).
 5. **While the locomotion cannot tell** what is within reach in the update of the failure, the goal is not held back, as there may be another target, but it still waits one re-score interval before it is tried again. Other: deciding at the first selection that can tell.

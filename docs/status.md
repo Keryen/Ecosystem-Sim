@@ -5,16 +5,16 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 ## 2026-12-26 (M2.18.1 and M2.18.2 Failed actions)
 
 **Done**
-- M2.18.1 Failed actions, the memory: an action that fails without blaming a target is remembered (`FEcoAgentState::FailedActions`), and every goal tries its other ways first, in the same update (`SearchBestFirst` in EcoPlanExecution.cpp). A failure holds its goal back only when there is no other way. Tied goals compare what their plans use that failed before their cost, and the debug view says why each one lost. Failed Target Seconds is now `Failure Memory Seconds`; a redirect in the plugin's new Config folder keeps the values saved in Blueprints.
+- M2.18.1 Failed actions, the memory: an action that fails without blaming a target is remembered (`FEcoAgentState::FailedActions`), and every goal tries its other ways first, in the same update (`SearchBestFirst` in EcoPlanExecution.cpp). A failure holds its goal back only when there is no other way. Tied goals compare what their plans use that failed before their cost, and the debug view says why each one lost. Failed Target Seconds is now `Failure Memory Seconds`, without a redirect, as no asset holds the old name (Enrique; decisions.md).
 - M2.18.2 On the way: a plan is left for any other of a better class, whatever they cost, and keeps the actions that had failed when it was made (`FEcoRunningPlan::FailedActions`), so a walk longer than the memory is finished. A plan on its way to a failed target with nothing better now reads "still the cheapest way" instead of "no other way".
-- 28 mutations (260 to 287), each caught; 273 and 278 only after two tests were made stricter. Reviewed (high): no bug. Gaps 1 and 2 (tests) and Texts 1 and 2 fixed; its Questions 1 and 2 are in open-questions.md.
+- 28 mutations (260 to 287), each caught; 273 and 278 only after two tests were made stricter. Reviewed (high): no bug. Gaps 1 and 2 (tests) and Texts 1 and 2 fixed; its Question 2 is in open-questions.md. Its Question 1 (Enrique took Option 2): a goal interrupted by a more urgent one has not been failing meanwhile. Two mutations (288 and 289), each caught.
 - Until M2.18.3, the debug view says "no target" for an action left out of a plan because it failed. Until M2.18.4, the guides use the setting's old name.
 
-**Open questions**: three added: when a goal's row of failures ends (waits for Enrique), failed targets on the way, and the plugin's Config folder in a package.
+**Open questions**: one added: failed targets on the way.
 
-**Next task**: Enrique's answer on Question 1, then M2.18.3 (debug view) and M2.18.4 (guides). M2.17's study and quiz go on in their own chat.
+**Next task**: M2.18.3 (debug view), once Enrique has looked at these two pieces, then M2.18.4 (guides). M2.17's study and quiz go on in their own chat.
 
-**Numbers**: 469 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
+**Numbers**: 470 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
 
 ## 2026-12-25 (Planning-chat audit of M2.15; M2.11 closed)
 

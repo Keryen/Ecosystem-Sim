@@ -92,7 +92,8 @@ public:
 	 * other reason: the action, after any way to its goal that uses nothing that failed, for every goal and until it
 	 * succeeds. A target that failed comes after an action that did.
 	 * Keep it longer than trying several targets takes: once a goal has been failing for this long, it is held back
-	 * even with something left to try. That time starts again when the goal is met or a target it was using is gone.
+	 * even with something left to try. That time starts again when the goal is met, when a more urgent one interrupts
+	 * its plan or when a target it was using is gone.
 	 * 0 forgets a failure at once. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))

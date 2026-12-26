@@ -764,6 +764,13 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		return;
 	}
 
+	// A plan still running is only replaced by a better goal's. The goal it served was not failing,
+	// so its next failure is not counted from one before the interruption.
+	if (bPlanRunning)
+	{
+		State.GoalMemory.EndFailureRow(Plan.Goal);
+	}
+
 	FollowPlan(State, BestPlan->Goal, BestPlan->Search);
 	Plan.FailedActions = FailedActions;
 	Plan.HeldUrgency = BestPlan->Urgency;

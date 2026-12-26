@@ -219,7 +219,8 @@ namespace EcoPlanExecution
 	 * the one that costs least; if they cost the same, the better-ranked goal's.
 	 * While a plan runs, only the goals ranked above its own are compared, unless its goal is met.
 	 * A running plan whose goal is reached before any better goal has a plan is kept,
-	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
+	 * its action untouched; otherwise its running action is ended as aborted, and its goal has no longer been failing
+	 * since its first failure (FEcoGoalMemory::EndFailureRow). A goal without a plan is not discouraged:
 	 * it is skipped until something it can use changes (FEcoAgentPlanning::GoalMeans): a fact changes,
 	 * an action gains or loses its target, or, after a search that ran out of nodes, an action's cost changes.
 	 * Just before a goal is planned, a target is looked for in Targets for each set of target kinds it can use,

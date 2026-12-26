@@ -114,6 +114,60 @@ bool FEcoFailedActionTest_EveryWayIsTriedBeforeTheHoldBack::RunTest(const FStrin
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AnInterruptedGoalHasNotBeenFailing", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing::RunTest(const FString& Parameters)
+{
+	const FEcoTargetList Targets;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Works;
+	FEcoTestActionCalls Wanders;
+	FEcoTestActionCalls Drinks;
+
+	// Food comes before the fallback and after water, which takes 65 s.
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs,
+		{ MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWorking(Works, TAG_TargetTest_Fed, 50.f, 1000), MakeWorking(Wanders, TAG_TargetTest_Washed, 1.f, 10000), MakeWorking(Drinks, TAG_TargetTest_KnowsFood, 1.f, 650) },
+		{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_KnowsFood });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.Definitions.Goals[2].Weight = 100.f;
+	const FEcoFactId KnowsFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood);
+	Rabbit.Planning.Facts.Set(KnowsFood, true);
+	RunTargetFrames(Rabbit, Targets, 0, 50);
+	Rabbit.Planning.Facts.Set(KnowsFood, false);
+	RunTargetFrames(Rabbit, Targets, 50, 100);
+	TestTrue(TEXT("A more urgent goal interrupts the way that works"), Fails.Starts == 1 && Works.Starts == 1 && Works.Ends == 1 && Drinks.Starts == 1);
+
+	// Back at 70 s, with the failure at 0.2 s forgotten.
+	RunTargetFrames(Rabbit, Targets, 100, 750);
+	TestTrue(TEXT("When the goal comes back and the cheap way fails again, the other way follows at once"), Fails.Starts == 2 && Works.Starts == 2 && Wanders.Starts == 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AGoalThatOnlyWaitsKeepsFailing", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing::RunTest(const FString& Parameters)
+{
+	// The locomotion never knows whether the plant is within reach, so each failure only makes the goal wait.
+	const FVector Place(100.0, 0.0, 0.0);
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(Place));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	Legs->ReachAnswers = { { Place, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") } } };
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Eats;
+	FEcoTestActionCalls Fallback;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f), MakeActionFor(Eats, TAG_TargetTest_KnowsFood, 1, true) }, Fallback);
+	Rabbit.Definitions.FailureMemorySeconds = 2.f;
+
+	RunTargetFrames(Rabbit, Targets, 0, 50);
+	const int32 TriesAtFirst = Fails.Starts;
+	RunTargetFrames(Rabbit, Targets, 50, 250);
+	TestTrue(TEXT("It is tried again after each wait, for as long as the memory lasts"), TriesAtFirst >= 3 && Eats.Starts == 0);
+	TestEqual(TEXT("Then it is held back, although the fallback ran between the tries"), Fails.Starts, TriesAtFirst);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ABlockedTargetStillSendsItToTheNext", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext::RunTest(const FString& Parameters)
