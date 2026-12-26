@@ -228,6 +228,19 @@ bool FEcoFailedActionTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(con
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AnActionThatFailsAgainIsListedOnce", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Fallback;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f) }, Fallback);
+	RunTargetFrames(Rabbit, FEcoTargetList(), 0, 330);
+	TestTrue(TEXT("Its second failure replaces the first"), Fails.Ends == 2 && Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Time > 30.0);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_SuccessForgetsTheFailure, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.SuccessForgetsTheFailure", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_SuccessForgetsTheFailure::RunTest(const FString& Parameters)
@@ -344,6 +357,33 @@ bool FEcoFailedActionTest_WhatFailedDecidesBeforeCost::RunTest(const FString& Pa
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ATiedGoalThatFailedStaysOut, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ATiedGoalThatFailedStaysOut", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_ATiedGoalThatFailedStaysOut::RunTest(const FString& Parameters)
+{
+	const FEcoTargetList Targets;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Drinks;
+	FEcoTestActionCalls Wanders;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWorking(Drinks, TAG_TargetTest_Washed, 5.f, 1000), MakeWorking(Wanders, TAG_TargetTest_Rested, 1.f, 100000) },
+		{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_Rested });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.Definitions.Goals[1].Weight = 9.8f;
+	Rabbit.Definitions.Goals[2].Weight = 0.2f;
+
+	const FEcoFactId Washed = Rabbit.Planning.Registry.Find(TAG_TargetTest_Washed);
+	Rabbit.Planning.Facts.Set(Washed, true);
+	RunTargetFrames(Rabbit, Targets, 0, 290);
+	TestTrue(TEXT("Food fails and the rabbit wanders"), Fails.Starts == 1 && Rabbit.RunningPlan.Goal == 2);
+
+	// 29 s after its failure, food scores 9.7: it ties with water, and its plan is the cheaper one.
+	Rabbit.Planning.Facts.Set(Washed, false);
+	RunTargetFrames(Rabbit, Targets, 290, 297);
+	TestTrue(TEXT("Water ends the wander, and food, which failed recently, is not compared"), Rabbit.RunningPlan.Goal == 1 && Rabbit.RunningPlan.TiedGoals.IsEmpty() && Fails.Starts == 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ALongerWalkThanTheMemoryIsFinished, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ALongerWalkThanTheMemoryIsFinished", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_ALongerWalkThanTheMemoryIsFinished::RunTest(const FString& Parameters)
@@ -393,6 +433,29 @@ bool FEcoFailedActionTest_AChangeOfPlanKeepsWhatFailed::RunTest(const FString& P
 	TestTrue(TEXT("A plan that is dropped keeps nothing"), Rabbit.RunningPlan.FailedActions.IsEmpty());
 	RunRescore(Rabbit, Targets);
 	TestEqual(TEXT("A plan made afresh counts only what is remembered"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AChangeOfTargetKeepsWhatFailed, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AChangeOfTargetKeepsWhatFailed", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AChangeOfTargetKeepsWhatFailed::RunTest(const FString& Parameters)
+{
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Walks;
+	FEcoTestAction Walk = MakeWayTo(Walks, TAG_TargetTest_Plant);
+	Walk.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return static_cast<float>(1.0 / Context.Distance); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 0.1f), Walk }, { TAG_TargetTest_Fed });
+	RunTargetFrames(Rabbit, Targets, 0, 100);
+
+	const FEcoTargetHandle Nearer = Targets.Add(MakePlantAt(FVector(0.0, 500.0, 0.0)));
+	RunTargetFrames(Rabbit, Targets, 100, 200);
+	TestTrue(TEXT("The walk changes to the nearer plant"), Walks.Starts == 1 && GetHeldTarget(Rabbit, 0) == Nearer);
+
+	RunTargetFrames(Rabbit, Targets, 200, 900);
+	TestTrue(TEXT("Once the failure is forgotten, the agent still does not turn back"), Rabbit.FailedActions.IsEmpty() && Fails.Starts == 1 && Walks.Ends == 0);
 	return true;
 }
 

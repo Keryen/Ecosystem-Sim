@@ -256,7 +256,7 @@ Cost decides only between ways of the same rank. Say a tired rabbit can dig a bu
 
 - **The goal is held back only when nothing is left to try** (see [Goals that fail](goals.md#how-a-creature-chooses)). After a failure that was not a target's, that means no way of rank 1; after one that was, none of rank 1 or 2. A goal that has gone on failing for **Failure Memory Seconds** is held back too, even with a way left.
 - **What failed can be tried again before its time is over.** Failure Memory Seconds only decides the order. When the goal is tried again, by default after 30 seconds behind another plan such as a Wander, and nothing of rank 1 is left, the creature takes the best of what failed. If every way failed, that is the same one each time, until another is forgotten and gets its turn.
-- **It does not turn back on the way.** A creature on its way does not return to an action that had failed when it chose its plan, even if the walk takes longer than Failure Memory Seconds. This does not cover targets: one that is forgotten during the walk can draw the creature back, if it is clearly better.
+- **It does not turn back on the way.** A creature on its way does not return to an action that had failed when it chose its plan, even if the walk takes longer than Failure Memory Seconds. This does not cover targets: one that is forgotten during the walk can draw the creature back, if it is clearly better or if its way now has a better rank, whatever it costs.
 - **An action that always fails is easy to miss**, as the creature gets by without it. Look under **Failed actions** in the [debug view](../debugging/debug-view.md), which gives the reason.
 
 ### When a plan can no longer be done

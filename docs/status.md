@@ -10,12 +10,13 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - 28 mutations (260 to 287), each caught; 273 and 278 only after two tests were made stricter. Reviewed (high): no bug. Gaps 1 and 2 (tests) and Texts 1 and 2 fixed; its Question 2 is in open-questions.md. Its Question 1 (Enrique took Option 2): a goal interrupted by a more urgent one has not been failing meanwhile. Two mutations (288 and 289), each caught.
 - M2.18.3 Debug view: a Failed actions list under Failed targets (action, reason, how long ago), and Other actions says "failed recently" for one left out of the plan only for that (`FEcoRunningPlan::LeftOutForFailing`), no longer "no target". Two mutations (290 and 291), each caught. Checked on screen on two throwaway maps: the three reasons side by side, both lists, and a tie lost for a failed action; the texts of a change of plan for a failed action only in tests. Reviewed (high): no bug; Texts 1 and 2 (two comments) fixed. Its Questions 1 and 2 (Enrique took Option 1 on both): a goal that loses to another as its plan fails, with a way left, has not been failing meanwhile; and success on the way clears an action's mark. Five mutations (292 to 296), each caught.
 - M2.18.4 Guides: a section in Actions, When an action fails, holds the rule (what is remembered, the three ranks of a way, when the goal is held back), and Goals, Targets, Making a creature move and C++ actions link to it. The debug view page has the Failed actions list, the new texts of ties and changes of plan, and `Failure Memory Seconds` replaces the old name everywhere. Tested by the `guide-reader`: nothing false; thirteen findings and some small ones fixed, most of them about when a failed way is tried again and what another memory time changes. The setting's tooltip now says that a hold-back starts its time again. A failed target stays remembered after a visit, as settled in notes/m2-switching.md.
+- Planning-chat audit of M2.17 and M2.18 (8b370dd to 23cea67), each finding checked in Unreal: no bug in what the two tasks added. Bug 1, older: two goals that keep failing leave no turn to a lower one (0% of 10 minutes wandering in a throwaway scenario with water and food behind hidden pillars). Gaps 1 to 3 closed with the audit's tests; three mutations (297 to 299), each caught. Texts 1 and 2 fixed. Bug 1 and its Questions 1 and 2 wait for Enrique (open-questions.md).
 
-**Open questions**: one added: failed targets on the way.
+**Open questions**: three added: failed targets on the way, and Bug 1 and Questions 1 and 2 of the audit.
 
-**Next task**: M2.18's quiz, and the findings of the planning-chat audit of M2.17 and M2.18 together (Enrique; from 8b370dd). Both are ticked; M2.17's quiz is done (2026-12-26), and Enrique reviews the code of both in their own review of all the code (plan.md).
+**Next task**: Enrique's decisions on that audit, then M2.18's quiz. Both are ticked; M2.17's quiz is done (2026-12-26), and Enrique reviews the code of both in their own review of all the code (plan.md).
 
-**Numbers**: 473 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
+**Numbers**: 476 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
 
 ## 2026-12-25 (Planning-chat audit of M2.15; M2.11 closed)
 
