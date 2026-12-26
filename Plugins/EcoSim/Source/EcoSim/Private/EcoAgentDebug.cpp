@@ -65,7 +65,8 @@ namespace
 	FString DescribeTieLoss(const FEcoTiedGoal& Tied)
 	{
 		const TCHAR* const Why = Tied.Loss == EEcoTieLoss::CostsMore ? TEXT("which is more")
-			: Tied.Loss == EEcoTieLoss::RanksLower ? TEXT("the same, and it ranks lower") : TEXT("but it uses something that failed recently");
+			: Tied.Loss == EEcoTieLoss::RanksLower ? TEXT("the same, and it ranks lower")
+			: Tied.Loss == EEcoTieLoss::UsesFailedAction ? TEXT("but it uses an action that failed recently") : TEXT("but it uses a target that failed recently");
 		return FString::Printf(TEXT("%.2f, %s"), Tied.Cost, Why);
 	}
 
@@ -113,8 +114,8 @@ namespace
 			}
 
 			// A plan that lost for what it uses may cost less than this one.
-			const bool bBeatFailed = Plan.TiedGoals.ContainsByPredicate([](const FEcoTiedGoal& Goal) { return Goal.Loss == EEcoTieLoss::UsesFailed; });
-			return FString::Printf(TEXT("tied; its plan costs %.2f, %s"), GetPlanCost(Plan), bBeatFailed ? TEXT("another uses something that failed recently") : TEXT("none costs less"));
+			const bool bBeatFailed = Plan.TiedGoals.ContainsByPredicate([](const FEcoTiedGoal& Goal) { return Goal.Loss == EEcoTieLoss::UsesFailedAction || Goal.Loss == EEcoTieLoss::UsesFailedTarget; });
+			return FString::Printf(TEXT("tied; its plan costs %.2f, %s"), GetPlanCost(Plan), bBeatFailed ? TEXT("another lost for something that failed recently") : TEXT("none costs less"));
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)

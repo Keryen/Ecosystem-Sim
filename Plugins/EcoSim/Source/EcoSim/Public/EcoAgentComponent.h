@@ -89,7 +89,8 @@ public:
 	/**
 	 * Seconds of simulation time the agent remembers what failed and tries it last. An action that failed because of
 	 * its target: that target, after any other target and any other way to its goal. An action that failed for any
-	 * other reason: the action, after any other way to its goal, for every goal and until it succeeds.
+	 * other reason: the action, after any way to its goal that uses nothing that failed, for every goal and until it
+	 * succeeds. A target that failed comes after an action that did.
 	 * Keep it longer than trying several targets takes: once a goal has been failing for this long, it is held back
 	 * even with something left to try. That time starts again when the goal is met or a target it was using is gone.
 	 * 0 forgets a failure at once. Read once, when the agent starts playing.

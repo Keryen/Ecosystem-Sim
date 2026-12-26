@@ -79,11 +79,11 @@ enum class EEcoTieLoss : uint8
 	/** Its plan cost the same, and the goal ranked lower. */
 	RanksLower,
 
-	/**
-	 * Its plan used something that failed recently, and the one followed used nothing that did,
-	 * or an action where this one used a target. What the two cost did not count.
-	 */
-	UsesFailed,
+	/** Its plan used an action that failed recently, and the one followed nothing that did. Costs did not count. */
+	UsesFailedAction,
+
+	/** Its plan used a target that failed recently, and the one followed did not. Costs did not count. */
+	UsesFailedTarget,
 };
 
 /** A goal that tied with the goal of an agent's plan. */

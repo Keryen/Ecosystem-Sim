@@ -238,11 +238,11 @@ bool FEcoFailedActionTest_WhatFailedDecidesBeforeCost::RunTest(const FString& Pa
 	const TArray<FEcoTestAction> ForEach = MakeWays(Fed, Rested, Washed);
 	const FEcoAgentState OfThree = Choose(ForEach, { Fed, Rested, Washed });
 	TestEqual(TEXT("Of three tied goals, the one whose plan uses nothing that failed is followed"), OfThree.RunningPlan.Goal, 2);
-	TestTrue(TEXT("The others lost for what failed, not for their cost"), HasLoser(OfThree, 0, 0, EEcoTieLoss::UsesFailed) && HasLoser(OfThree, 1, 1, EEcoTieLoss::UsesFailed));
+	TestTrue(TEXT("The others lost for what failed, not for their cost"), HasLoser(OfThree, 0, 0, EEcoTieLoss::UsesFailedTarget) && HasLoser(OfThree, 1, 1, EEcoTieLoss::UsesFailedAction));
 	const FEcoAgentState OfTwo = Choose(ForEach, { Fed, Rested });
-	TestTrue(TEXT("An action that failed is better than a target that did"), OfTwo.RunningPlan.Goal == 1 && HasLoser(OfTwo, 0, 0, EEcoTieLoss::UsesFailed));
+	TestTrue(TEXT("An action that failed is better than a target that did"), OfTwo.RunningPlan.Goal == 1 && HasLoser(OfTwo, 0, 0, EEcoTieLoss::UsesFailedTarget));
 	const FEcoAgentState BestRanked = Choose(ForEach, { Washed, Rested });
-	TestTrue(TEXT("A goal that ranks lower does not win with a cheaper plan that uses something that failed"), BestRanked.RunningPlan.Goal == 0 && HasLoser(BestRanked, 0, 1, EEcoTieLoss::UsesFailed));
+	TestTrue(TEXT("A goal that ranks lower does not win with a cheaper plan that uses something that failed"), BestRanked.RunningPlan.Goal == 0 && HasLoser(BestRanked, 0, 1, EEcoTieLoss::UsesFailedAction));
 
 	// Both plans use an action that failed.
 	FEcoAgentState SameLevel = MakePlanningCreature(*Legs, { MakeWorking(Calls, Fed, 5.f, 1), MakeWorking(Calls, Rested, 1.f, 1) }, { Fed, Rested });
@@ -262,13 +262,16 @@ bool FEcoFailedActionTest_ALongerWalkThanTheMemoryIsFinished::RunTest(const FStr
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Fails;
 	FEcoTestActionCalls ToPond;
+	FEcoTestActionCalls Washes;
 
 	// The walk takes 100 s, and the broken action is cheaper by more than the margin.
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWayTo(ToPond, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWayTo(ToPond, TAG_TargetTest_Water), MakeWorking(Washes, TAG_TargetTest_Washed, 1.f, 1000) }, { TAG_TargetTest_Fed, TAG_TargetTest_Washed });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
 	RunTargetFrames(Rabbit, Targets, 0, 900);
 	TestTrue(TEXT("Once the failure is forgotten, the agent does not turn back"), Rabbit.FailedActions.IsEmpty() && Fails.Starts == 1 && ToPond.Ends == 0);
 	RunTargetFrames(Rabbit, Targets, 900, 1010);
 	TestTrue(TEXT("And its walk ends well"), Fails.Starts == 1 && ToPond.Starts == 1 && ToPond.Ends == 1 && ToPond.LastEnd == EEcoActionEnd::Succeeded);
+	TestTrue(TEXT("The next goal's plan follows at once and does not count the action as failed"), Rabbit.RunningPlan.Goal == 1 && Rabbit.RunningPlan.FailedActions.IsEmpty());
 	return true;
 }
 
@@ -369,6 +372,24 @@ bool FEcoFailedActionTest_OnTheWayABetterClassWins::RunTest(const FString& Param
 	TestTrue(TEXT("Not one cheaper by less than the margin"), Meet({ .bWalkToPlantFailed = true, .bWalkToPondFailed = true, .PondCost = 2.f }) == EEcoPlanComparisonOutcome::NotClearlyCheaper);
 	TestTrue(TEXT("The same between two targets that failed"), Meet({ .bPlantFailed = true, .bPondFailed = true }) == EEcoPlanComparisonOutcome::ChangedForCheaper);
 	TestTrue(TEXT("Which also takes more than the margin"), Meet({ .bPlantFailed = true, .bPondFailed = true, .PondCost = 2.f }) == EEcoPlanComparisonOutcome::NotClearlyCheaper);
+
+	// Two steps: a walk to a target that failed, then a meal on the spot that failed.
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Plant);
+	Walk.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
+	FEcoTestAction Eat = MakeWorking(Calls, TAG_TargetTest_Fed, 1.f, 1);
+	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+	FEcoTestAction ToPond = MakeWayTo(Calls, TAG_TargetTest_Water);
+	ToPond.Cost = 50.f;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat, ToPond }, { TAG_TargetTest_Fed });
+	Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.0);
+	Rabbit.RecordFailedAction(1, TEXT("TestFailure"), 0.0);
+	Rabbit.RecordFailedAction(2, TEXT("TestFailure"), 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("The worst step counts, wherever it comes"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget);
 	return true;
 }
 

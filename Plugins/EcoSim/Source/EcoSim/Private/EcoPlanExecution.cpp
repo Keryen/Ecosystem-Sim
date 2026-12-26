@@ -774,7 +774,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	{
 		if (Found.Goal != BestPlan->Goal)
 		{
-			const EEcoTieLoss Loss = Found.Uses != BestPlan->Search.Uses ? EEcoTieLoss::UsesFailed
+			const EEcoTieLoss Loss = Found.Uses != BestPlan->Search.Uses ? (Found.Uses == EFailedUse::Target ? EEcoTieLoss::UsesFailedTarget : EEcoTieLoss::UsesFailedAction)
 				: Found.Cost > BestPlan->Search.Result.TotalCost ? EEcoTieLoss::CostsMore : EEcoTieLoss::RanksLower;
 			Plan.TiedGoals.Add({ .Goal = Found.Goal, .Cost = Found.Cost, .Loss = Loss });
 		}

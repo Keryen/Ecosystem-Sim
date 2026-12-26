@@ -378,11 +378,12 @@ bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 	TestEqual(TEXT("But the plan still names the goals it beat"), Later.TiedGoals, Tied);
 
 	// The plan that lost is cheaper, so cost is not why.
-	Rabbit.RunningPlan.TiedGoals = { { .Goal = 0, .Cost = 1.f, .Loss = EEcoTieLoss::UsesFailed } };
-	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found } };
+	Rabbit.RunningPlan.TiedGoals = { { .Goal = 0, .Cost = 1.f, .Loss = EEcoTieLoss::UsesFailedAction }, { .Goal = 2, .Cost = 1.5f, .Loss = EEcoTieLoss::UsesFailedTarget } };
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::Found } };
 	const FEcoAgentDebugInfo WithFailure = Describe();
-	TestEqual(TEXT("A goal can lose for something that failed"), WithFailure.Goals[0].Planning, FString(TEXT("tied; its plan costs 1.00, but it uses something that failed recently")));
-	TestEqual(TEXT("The one that won then does not say that none costs less"), WithFailure.Goals[1].Planning, FString(TEXT("tied; its plan costs 2.40, another uses something that failed recently")));
+	TestEqual(TEXT("A goal can lose for an action that failed"), WithFailure.Goals[0].Planning, FString(TEXT("tied; its plan costs 1.00, but it uses an action that failed recently")));
+	TestEqual(TEXT("Or for a target that did"), WithFailure.Goals[2].Planning, FString(TEXT("tied; its plan costs 1.50, but it uses a target that failed recently")));
+	TestEqual(TEXT("The one that won then does not say that none costs less"), WithFailure.Goals[1].Planning, FString(TEXT("tied; its plan costs 2.40, another lost for something that failed recently")));
 
 	Rabbit.RunningPlan.TiedGoals.Reset();
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found } };
