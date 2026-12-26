@@ -13,7 +13,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Open questions**: one added: failed targets on the way.
 
-**Next task**: close M2.18 (close-task): study, one audit for M2.17 and M2.18 together (Enrique; from 8b370dd), quiz. M2.17 is ticked: its quiz is done (2026-12-26) and its study postponed (Enrique; plan.md).
+**Next task**: M2.18's quiz, and the findings of the planning-chat audit of M2.17 and M2.18 together (Enrique; from 8b370dd). Both are ticked; M2.17's quiz is done (2026-12-26), and Enrique reviews the code of both in their own review of all the code (plan.md).
 
 **Numbers**: 473 tests passing, scenarios included. Benchmarks not run; last results in the entry below.
 
