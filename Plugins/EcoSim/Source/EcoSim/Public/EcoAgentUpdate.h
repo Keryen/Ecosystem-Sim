@@ -16,8 +16,7 @@ namespace EcoAgentUpdate
 	 * their threshold (re-scoring now if any did), runs its plan, takes its actor's location, then, if its re-score is
 	 * due, re-scores its goals and updates its plan.
 	 * Targets are looked for goal by goal, from the best down, and only for the goals it gets to
-	 * (EcoPlanExecution::UpdatePlan). Before scoring, they are looked for only for a goal that just failed
-	 * because of its target.
+	 * (EcoPlanExecution::UpdatePlan). Before scoring, they are looked for only for a goal that just failed.
 	 * A plan kept at that re-score changes to a clearly better target if the action that goes to it accepts one
 	 * (FEcoAction::AcceptsNewTarget, FEcoGoalDefinition::TargetInertia). It is then stopped
 	 * if what is left of it can no longer be done (EcoPlanExecution::StopPlanOnTheWay),

@@ -95,6 +95,7 @@ bool FEcoTargetFailedTest_AnotherIsTriedNext::RunTest(const FString& Parameters)
 	}
 
 	TestTrue(TEXT("Each failure sends the agent to the nearest it has not tried; with all tried, to the nearest again"), Tried == TArray<FEcoTargetHandle>{ First, Second, Third, First });
+	TestTrue(TEXT("The action is not blamed"), Rabbit.FailedActions.IsEmpty());
 	TestTrue(TEXT("Each is remembered with the action that failed and its reason"),
 		Rabbit.FailedTargets.Num() == 3 && Rabbit.FailedTargets[0].TargetHandle == First && Rabbit.FailedTargets[0].Action == 1 && Rabbit.FailedTargets[0].Reason == Blocked.FailureReason);
 	return true;
@@ -137,9 +138,9 @@ bool FEcoTargetFailedTest_ANewTargetInItsSlotDidNotFail::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsForgottenAfterFailedTargetSeconds", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_IsForgottenAfterFailureMemorySeconds, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.IsForgottenAfterFailureMemorySeconds", EcoSimTests::TestFlags)
 
-bool FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds::RunTest(const FString& Parameters)
+bool FEcoTargetFailedTest_IsForgottenAfterFailureMemorySeconds::RunTest(const FString& Parameters)
 {
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Near = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -148,7 +149,7 @@ bool FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds::RunTest(const FSt
 	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
 	Rabbit.Locomotion = Legs.Get();
 	Rabbit.Location = Legs->Location;
-	Rabbit.Definitions.FailedTargetSeconds = 10.f;
+	Rabbit.Definitions.FailureMemorySeconds = 10.f;
 	const auto SelectedAt = [&](const double Now)
 	{
 		FEcoPlanScratch Scratch;
@@ -160,7 +161,7 @@ bool FEcoTargetFailedTest_IsForgottenAfterFailedTargetSeconds::RunTest(const FSt
 	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::NoPath, 1.0);
 	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::NoPath, 2.0);
 	TestEqual(TEXT("A later failure on the same target replaces the earlier one"), Rabbit.FailedTargets.Num(), 1);
-	TestTrue(TEXT("Until Failed Target Seconds after the latest failure, another is chosen"), SelectedAt(11.9) == Far);
+	TestTrue(TEXT("Until Failure Memory Seconds after the latest failure, another is chosen"), SelectedAt(11.9) == Far);
 	TestTrue(TEXT("Then the failed one is as good as before"), SelectedAt(12.0) == Near && Rabbit.FailedTargets.IsEmpty());
 	return true;
 }
@@ -169,7 +170,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_EveryOtherIsTriedBe
 
 bool FEcoTargetFailedTest_EveryOtherIsTriedBeforeTheHoldBack::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("The agent component remembers a failed target as long as the definitions do"), GetDefault<UEcoAgentComponent>()->FailedTargetSeconds, FEcoAgentDefinitions().FailedTargetSeconds);
+	TestEqual(TEXT("The agent component remembers a failure as long as the definitions do"), GetDefault<UEcoAgentComponent>()->FailureMemorySeconds, FEcoAgentDefinitions().FailureMemorySeconds);
 
 	FEcoTargetList Targets;
 	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -200,7 +201,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OtherFailuresHoldTh
 bool FEcoTargetFailedTest_OtherFailuresHoldTheGoalBack::RunTest(const FString& Parameters)
 {
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	const auto CountTries = [&Legs](const float FailedTargetSeconds, const bool bBlamesTarget, const int32 TicksToFail)
+	const auto CountTries = [&Legs](const float FailureMemorySeconds, const bool bBlamesTarget, const int32 TicksToFail)
 	{
 		FEcoTargetList Targets;
 		const FEcoTargetHandle Near = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
@@ -211,7 +212,7 @@ bool FEcoTargetFailedTest_OtherFailuresHoldTheGoalBack::RunTest(const FString& P
 		Blocked.bBlamesTarget = bBlamesTarget;
 		Blocked.TicksToFinish = TicksToFail;
 		FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Blocked }, Fallback);
-		Rabbit.Definitions.FailedTargetSeconds = FailedTargetSeconds;
+		Rabbit.Definitions.FailureMemorySeconds = FailureMemorySeconds;
 
 		// The action runs on a target that failed earlier, so it is remembered whatever this failure blames;
 		// the other one comes within reach while it runs.
@@ -402,7 +403,7 @@ bool FEcoTargetFailedTest_AHoldBackStartsAfresh::RunTest(const FString& Paramete
 	RunTargetFrames(Rabbit, Targets, 0, 1000);
 
 	// The three tries at the start end in the first hold-back. A later one follows another
-	// at once only if the goal has not been failing for Failed Target Seconds since the start.
+	// at once only if the goal has not been failing for Failure Memory Seconds since the start.
 	int32 TriesInARow = 0;
 	for (int32 Index = 1; Index < TriedAt.Num(); ++Index)
 	{
@@ -542,7 +543,7 @@ bool FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered::RunTest(const FString& 
 	BrokenEat.bFails = true;
 	FEcoAgentState Hungry = MakePlanningCreature(*Legs, { BrokenEat }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Hungry, Targets, 0, 5);
-	TestTrue(TEXT("Nor the target of an action that failed without blaming it"), BadMeals.LastEnd == EEcoActionEnd::Failed && BadMeals.Ends >= 1 && Hungry.FailedTargets.IsEmpty());
+	TestTrue(TEXT("Nor the target of an action that failed without blaming it: the action is"), BadMeals.LastEnd == EEcoActionEnd::Failed && Hungry.FailedTargets.IsEmpty() && Hungry.FailedActions.Num() == 1);
 
 	FEcoTestActionCalls Naps;
 	FEcoTestAction Nap = MakeActionFor(Naps, TAG_TargetTest_Fed, 1, false);
@@ -550,7 +551,7 @@ bool FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered::RunTest(const FString& 
 	Nap.bBlamesTarget = true;
 	FEcoAgentState Sleeper = MakePlanningCreature(*Legs, { Nap }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Sleeper, Targets, 0, 5);
-	TestTrue(TEXT("Nor anything for a failed action that works on none"), Naps.LastEnd == EEcoActionEnd::Failed && Naps.Ends >= 1 && Sleeper.FailedTargets.IsEmpty());
+	TestTrue(TEXT("Nor any for a failed action that works on none: the action is, whatever it blames"), Naps.LastEnd == EEcoActionEnd::Failed && Sleeper.FailedTargets.IsEmpty() && Sleeper.FailedActions.Num() == 1);
 	return true;
 }
 

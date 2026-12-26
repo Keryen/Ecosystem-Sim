@@ -32,8 +32,11 @@ enum class EEcoPlanComparisonOutcome : uint8
 	/** The plan was changed for one cheaper by more than the margin. */
 	ChangedForCheaper,
 
-	/** The plan was changed for one without targets that failed recently, as its rest used one. */
+	/** The plan was changed for one that uses no target that failed recently, as its rest did. */
 	ChangedForFailedTarget,
+
+	/** The plan was changed for one that uses nothing that failed recently, as its rest used an action that did. */
+	ChangedForFailedAction,
 };
 
 /** One comparison of a running plan with the cheapest other way to its goal, for the debugger. */
@@ -67,6 +70,22 @@ struct ECOSIM_API FEcoPlanComparison
 	double Time = 0.0;
 };
 
+/** Why a goal lost a near tie. */
+enum class EEcoTieLoss : uint8
+{
+	/** Its plan cost more than the one followed. */
+	CostsMore,
+
+	/** Its plan cost the same, and the goal ranked lower. */
+	RanksLower,
+
+	/**
+	 * Its plan used something that failed recently, and the one followed used nothing that did,
+	 * or an action where this one used a target. What the two cost did not count.
+	 */
+	UsesFailed,
+};
+
 /** A goal that tied with the goal of an agent's plan. */
 struct ECOSIM_API FEcoTiedGoal
 {
@@ -75,6 +94,9 @@ struct ECOSIM_API FEcoTiedGoal
 
 	/** What its own plan cost in all when the two were compared. */
 	float Cost = 0.f;
+
+	/** Why its plan was not the one followed. */
+	EEcoTieLoss Loss = EEcoTieLoss::CostsMore;
 };
 
 /** The plan an agent is following, and the action of it that is running. */
@@ -102,9 +124,9 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<float> ActionCosts;
 
 	/**
-	 * True at the index of each action that search left out: it had no target, or only one that failed recently.
-	 * Only the actions the plan's goal can use are sure to have been checked.
-	 * Kept for the debugger. Empty with no plan, or when no action of the agent has Target Kinds.
+	 * True at the index of each action that search left out: it had no target, or only one that failed recently,
+	 * or it failed recently itself. Only the actions the plan's goal can use are sure to have been checked.
+	 * Kept for the debugger. Empty with no plan, and for an agent with no Target Kinds unless an action was left out.
 	 */
 	TArray<bool> LeftOutActions;
 
@@ -115,8 +137,15 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<bool> FailedTargetActions;
 
 	/**
-	 * The goals that tied with the plan's own when it was made (FEcoGoalSelectionSettings::NearTieMargin)
-	 * and whose plans cost as much or more, best ranked first.
+	 * The actions that had failed recently when the plan was made. They count as failed for as long as the agent is on
+	 * its way, even once forgotten (FEcoAgentState::FailedActions), so it does not turn back to one of them.
+	 * Kept when the plan is changed for another for the same goal. Empty with no plan.
+	 */
+	TArray<FEcoActionIndex> FailedActions;
+
+	/**
+	 * The goals that tied with the plan's own when it was made (FEcoGoalSelectionSettings::NearTieMargin),
+	 * best ranked first, each with why its plan was not followed.
 	 * Kept for the debugger. Empty with no plan or no tie, and once the plan is changed for another for the same goal.
 	 */
 	TArray<FEcoTiedGoal> TiedGoals;
@@ -155,7 +184,8 @@ namespace EcoPlanExecution
 	/**
 	 * Runs the agent's plan for one frame: starts the current action, or ticks it if it already started. An action
 	 * that finishes is ended; on success its effects are applied and the next action starts in the same frame, on
-	 * failure the plan fails and its goal is discouraged. A plan that ends asks for a goal re-score now.
+	 * failure the plan fails and its goal is discouraged. A failure is remembered against the target the action blames,
+	 * or else against the action, until it succeeds. A plan that ends asks for a goal re-score now.
 	 * Before an action starts, the plan is stopped if any action left can no longer be done: the target the plan holds
 	 * for it no longer exists, or a fact it needs, arrival facts aside, is not as the actions before it leave it.
 	 * Before each Tick, only the running action's own target is looked up. A stopped plan is no failure:
@@ -170,20 +200,23 @@ namespace EcoPlanExecution
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
-	 * In the update in which an action blamed its target for its failure, lifts the discouragement of the plan's goal
-	 * if a plan for it uses none of the targets that failed recently, or the locomotion cannot tell whether a target
-	 * the goal can use is in reach. Looks in Targets for those not looked for yet.
+	 * In the update in which an action failed, lifts the discouragement of the plan's goal if there is another plan
+	 * for it, or the locomotion cannot tell whether a target the goal can use is in reach.
+	 * The other plan uses no target that failed recently and, unless the action blamed its target, no action that did.
+	 * Looks in Targets for those not looked for yet.
 	 * With such a plan, the goal is planned again in the same update. While the locomotion cannot tell, it waits one
 	 * re-score interval first, but may interrupt another plan as if it had not failed.
-	 * Does nothing at any other time, or once the goal has failed in this way for Failed Target Seconds in a row.
+	 * Does nothing at any other time, or once the goal has been failing for Failure Memory Seconds in a row.
 	 * Call it before goals are scored. Targets is as in UpdatePlan.
 	 */
-	ECOSIM_API void ForgiveFailedTarget(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
+	ECOSIM_API void ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
 	 * After a re-score, follows a plan for the best-ranked goal that scores above 0 and has a plan; that goal becomes
 	 * the one the agent pursues. The goals that tie with it (FEcoGoalSelectionSettings::NearTieMargin) are planned too,
-	 * and the plan that costs least in all is followed; plans that cost the same leave the better-ranked goal's.
+	 * and the best plan is followed: one that uses nothing that failed recently before one that uses an action that
+	 * did, and that one before one that uses a target that did. Between plans that are the same in that,
+	 * the one that costs least; if they cost the same, the better-ranked goal's.
 	 * While a plan runs, only the goals ranked above its own are compared, unless its goal is met.
 	 * A running plan whose goal is reached before any better goal has a plan is kept,
 	 * its action untouched; otherwise its running action is ended as aborted. A goal without a plan is not discouraged:
@@ -194,7 +227,8 @@ namespace EcoPlanExecution
 	 * the best one with a plan that is not compared with it, or of one that is met, waits to retry or is held back.
 	 * An action whose set got no target is left out of the search;
 	 * a new plan keeps, for each set its actions use, the target chosen then.
-	 * Each goal is searched without the targets that failed recently, and with them only if that finds no plan.
+	 * Each goal is searched without the actions and targets that failed recently; if that finds no plan, without those
+	 * targets only; and if that finds none either, with everything.
 	 * Each action a goal can use costs its Cost plus what its GetExtraCost returns, asked at the first goal tried
 	 * that can use it, whether or not a search follows, and at most once per call.
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
@@ -222,11 +256,13 @@ namespace EcoPlanExecution
 	/**
 	 * At a re-score that kept the running plan, replaces it with another plan for the same goal that is clearly
 	 * cheaper: by more than the goal's Cheaper Plan Margin, against what the rest of the running plan costs now.
-	 * A rest that uses a target that failed recently is left for any plan that uses none, whatever they cost.
+	 * Whatever they cost, a rest that uses a target that failed recently is left for any plan that uses none,
+	 * and one that uses an action of FEcoRunningPlan::FailedActions for any that uses neither;
+	 * no rest is left for a plan that is worse in that.
 	 * Only while the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
 	 * The search starts from the agent's facts now and plans with the targets the rest of the plan holds, so another
-	 * target of the same kinds never wins here; the other sets use the target last chosen for them,
-	 * or none if that one failed recently. Its arrival facts say whether the agent stands at those held targets,
+	 * target of the same kinds never wins here; the other sets use the target last chosen for them.
+	 * Its arrival facts say whether the agent stands at those held targets,
 	 * except that the running action has not arrived until it finishes.
 	 * The running action ends as aborted; no goal is discouraged, and the goal and its held urgency stay.
 	 * How the comparison ended is kept in State.LastPlanComparison, and a change in State.LastCheaperPlan too.

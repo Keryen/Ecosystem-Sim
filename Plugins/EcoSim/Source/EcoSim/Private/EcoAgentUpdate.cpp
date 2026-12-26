@@ -142,7 +142,7 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 	}
 
 	// Before the goals are scored, as it decides whether a failure counts against its goal.
-	EcoPlanExecution::ForgiveFailedTarget(State, Scratch, Now, Simulation, Targets);
+	EcoPlanExecution::ForgiveFailedPlan(State, Scratch, Now, Simulation, Targets);
 
 	if (EcoGoals::UpdateIfDue(State, Now))
 	{

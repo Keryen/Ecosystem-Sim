@@ -162,6 +162,7 @@ bool FEcoPlanExecutionTest_FailureDiscouragesGoal::RunTest(const FString& Parame
 	TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 	TestEqual(TEXT("The failure's reason is kept for the debugger"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
 	TestTrue(TEXT("With the goal and action that failed, and when"), Rabbit.GoalMemory.LastPlanFailure.Goal == 0 && Rabbit.GoalMemory.LastPlanFailure.Action == 1 && Rabbit.GoalMemory.LastPlanFailure.Time == 2.0);
+	TestTrue(TEXT("The action is remembered as one that failed"), Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Action == 1);
 	TestFalse(TEXT("A failed action applies no effects"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
 	TestEqual(TEXT("The goal it served is discouraged"), Rabbit.GoalMemory.GetDiscouragement(0, 2.0, Rabbit.Definitions.GoalSelection), Rabbit.Definitions.GoalSelection.FailureDiscouragement);
 	TestEqual(TEXT("And the creature re-scores its goals now"), Rabbit.NextEvaluationTime, 2.0);
@@ -204,6 +205,7 @@ bool FEcoPlanExecutionTest_MissingActionFailsPlan::RunTest(const FString& Parame
 		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
 		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
 		TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
+		TestEqual(TEXT("The slot is remembered, so its goal's other ways come first"), Rabbit.FailedActions.Num(), 1);
 		TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
 	}
 
@@ -270,6 +272,7 @@ bool FEcoPlanExecutionTest_ActionMustBringNeedBelowThreshold::RunTest(const FStr
 		EcoPlanExecution::Tick(Rabbit, 2.0, 0.1f, nullptr, nullptr);
 
 		TestTrue(TEXT("A Drink that leaves thirst at its threshold ends as a failure"), Calls.LastEnd == EEcoActionEnd::Failed);
+		TestTrue(TEXT("And is remembered as one"), Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Reason == TEXT("NeedNotRelieved"));
 		TestTrue(TEXT("The plan fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
 		TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("NeedNotRelieved")));
 		TestFalse(TEXT("Hydrated stays false, so the next update has nothing to undo"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_ExecutionTest_Hydrated)));
@@ -398,22 +401,23 @@ bool FEcoPlanExecutionTest_ANearTieGoesToTheCheaperPlan::RunTest(const FString& 
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
 	TestEqual(TEXT("And its inertia keeps it at the next re-score"), Rabbit.RunningPlan.Goal, 1);
-	const auto HasTiedGoal = [](const FEcoAgentState& State, const int32 Goal, const float Cost)
+	const auto HasTiedGoal = [](const FEcoAgentState& State, const int32 Goal, const float Cost, const EEcoTieLoss Loss)
 	{
 		const TArray<FEcoTiedGoal>& Tied = State.RunningPlan.TiedGoals;
-		return Tied.Num() == 1 && Tied[0].Goal == Goal && Tied[0].Cost == Cost;
+		return Tied.Num() == 1 && Tied[0].Goal == Goal && Tied[0].Cost == Cost && Tied[0].Loss == Loss;
 	};
-	TestTrue(TEXT("While it goes on, the debugger can tell which goal it tied with and what that one's plan cost"), HasTiedGoal(Rabbit, 0, 5.f));
+	TestTrue(TEXT("While it goes on, the debugger can tell which goal it tied with, what that one's plan cost and why it lost"), HasTiedGoal(Rabbit, 0, 5.f, EEcoTieLoss::CostsMore));
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .Score = 5.f } };
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr, nullptr);
 	TestTrue(TEXT("A new plan that tied with none does not keep the old one's"), Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.TiedGoals.IsEmpty());
 
 	FEcoAgentState BestWins = Choose(0.95f, 1.f, 5.f, Default);
 	TestEqual(TEXT("The best goal is followed when its plan is the cheaper one"), BestWins.RunningPlan.Goal, 0);
-	TestTrue(TEXT("The debugger can tell that this was a tie too"), HasTiedGoal(BestWins, 1, 5.f));
+	TestTrue(TEXT("The debugger can tell that this was a tie too"), HasTiedGoal(BestWins, 1, 5.f, EEcoTieLoss::CostsMore));
 	EcoPlanExecution::Abort(BestWins, 0.0, nullptr);
 	TestTrue(TEXT("Until the plan is dropped"), BestWins.RunningPlan.TiedGoals.IsEmpty());
-	TestEqual(TEXT("And when both cost the same"), Choose(0.95f, 1.f, 1.f, Default).RunningPlan.Goal, 0);
+	const FEcoAgentState SameCost = Choose(0.95f, 1.f, 1.f, Default);
+	TestTrue(TEXT("And when both cost the same, as the other ranks lower"), SameCost.RunningPlan.Goal == 0 && HasTiedGoal(SameCost, 1, 1.f, EEcoTieLoss::RanksLower));
 
 	const FEcoAgentState Behind = Choose(0.85f, 5.f, 1.f, Default);
 	TestEqual(TEXT("A goal clearly ahead is followed whatever it costs"), Behind.RunningPlan.Goal, 0);

@@ -165,7 +165,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.FailedTargets.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s)"), Info.FailedTargetSeconds);
+		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s)"), Info.FailureMemorySeconds);
 		for (const FEcoFailedTargetDebugLine& Failed : Info.FailedTargets)
 		{
 			CanvasContext.Printf(TEXT("  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Failed.Target, *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);

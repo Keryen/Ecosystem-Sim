@@ -225,6 +225,7 @@ bool FEcoAgentDebugTest_ComparesThePlanWithOtherWays::RunTest(const FString& Par
 	TestEqual(TEXT("Before its first action starts"), Describe(EEcoPlanComparisonOutcome::NotStarted), NotYet);
 	TestEqual(TEXT("After a change, the comparison was the old plan's"), Describe(EEcoPlanComparisonOutcome::ChangedForCheaper), NotYet);
 	TestEqual(TEXT("Also when a target had failed"), Describe(EEcoPlanComparisonOutcome::ChangedForFailedTarget), NotYet);
+	TestEqual(TEXT("Or an action had"), Describe(EEcoPlanComparisonOutcome::ChangedForFailedAction), NotYet);
 	TestEqual(TEXT("An action that is finished first"), Describe(EEcoPlanComparisonOutcome::MustFinishAction), FString(TEXT("other ways not compared: the running action must finish first")));
 	TestEqual(TEXT("The running plan is the cheapest"), Describe(EEcoPlanComparisonOutcome::StillCheapest), FString(TEXT("cost left 2.50; still the cheapest way")));
 	TestTrue(TEXT("Which names no other way"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).OtherPlan.IsEmpty());
@@ -256,6 +257,8 @@ bool FEcoAgentDebugTest_DescribesTheLastChangeOfPlan::RunTest(const FString& Par
 
 	Rabbit.LastCheaperPlan.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedTarget;
 	TestEqual(TEXT("A failed target is another reason"), EcoDebug::DescribeAgent(Rabbit, 5.5, FEcoTargetList()).ChangedPlanReason, FString(TEXT("the old one used a target that failed recently")));
+	Rabbit.LastCheaperPlan.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedAction;
+	TestEqual(TEXT("And a failed action"), EcoDebug::DescribeAgent(Rabbit, 5.5, FEcoTargetList()).ChangedPlanReason, FString(TEXT("the old one used an action that failed recently")));
 	return true;
 }
 
@@ -340,6 +343,8 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestTrue(TEXT("Only its goal says so"), Cheaper.Goals[6].Planning.IsEmpty());
 	Rabbit.LastPlanComparison.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedTarget;
 	TestEqual(TEXT("Or for one without a target that failed"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).Goals[7].Planning, FString(TEXT("changed to a plan without the failed target")));
+	Rabbit.LastPlanComparison.Outcome = EEcoPlanComparisonOutcome::ChangedForFailedAction;
+	TestEqual(TEXT("Or for one without an action that failed"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).Goals[7].Planning, FString(TEXT("changed to a plan without the failed action")));
 	TestEqual(TEXT("Not searched again after hitting the node limit with nothing changed"), Info.Goals[8].Planning, FString(TEXT("search hit its node limit; nothing changed, not searched again")));
 	TestEqual(TEXT("Not searched again when every plan was too long, with nothing changed"), Info.Goals[10].Planning, FString(TEXT("no plan short enough; nothing changed, not searched again")));
 	return true;
@@ -354,14 +359,15 @@ bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 	Rabbit.Definitions.Goals.AddDefaulted();
 	FEcoPlanActionIndices Plan;
 	Plan.Append({ 0, 1 });
-	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 1.4f, 1.f }, .TiedGoals = { { .Goal = 0, .Cost = 3.2f }, { .Goal = 2, .Cost = 4.f } } };
+	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 1.4f, 1.f }, .TiedGoals = { { .Goal = 0, .Cost = 3.2f, .Loss = EEcoTieLoss::CostsMore }, { .Goal = 2, .Cost = 2.4f, .Loss = EEcoTieLoss::RanksLower } } };
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::Found } };
 	const auto Describe = [&Rabbit] { return EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()); };
 
 	const FEcoAgentDebugInfo Info = Describe();
-	TestEqual(TEXT("A goal that lost says what its plan cost"), Info.Goals[0].Planning, FString(TEXT("tied; its plan costs 3.20")));
+	TestEqual(TEXT("A goal that lost says what its plan cost and why it lost"), Info.Goals[0].Planning, FString(TEXT("tied; its plan costs 3.20, which is more")));
+	TestEqual(TEXT("Also when the costs do not say it"), Info.Goals[2].Planning, FString(TEXT("tied; its plan costs 2.40, the same, and it ranks lower")));
 	TestEqual(TEXT("The one that won says why"), Info.Goals[1].Planning, FString(TEXT("tied; its plan costs 2.40, none costs less")));
-	const FString Tied = TEXT("Goal.Test.AgentDebug.Drink, cost 3.20; (goal 2, no tag), cost 4.00");
+	const FString Tied = TEXT("Goal.Test.AgentDebug.Drink, cost 3.20, which is more; (goal 2, no tag), cost 2.40, the same, and it ranks lower");
 	TestEqual(TEXT("The plan names the goals it beat"), Info.TiedGoals, Tied);
 
 	// The next re-score keeps the plan.
@@ -370,6 +376,13 @@ bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Later its goal only says that the plan goes on"), Later.Goals[0].Planning, FString(TEXT("following its plan")));
 	TestTrue(TEXT("And the others nothing"), Later.Goals[1].Planning.IsEmpty());
 	TestEqual(TEXT("But the plan still names the goals it beat"), Later.TiedGoals, Tied);
+
+	// The plan that lost is cheaper, so cost is not why.
+	Rabbit.RunningPlan.TiedGoals = { { .Goal = 0, .Cost = 1.f, .Loss = EEcoTieLoss::UsesFailed } };
+	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found } };
+	const FEcoAgentDebugInfo WithFailure = Describe();
+	TestEqual(TEXT("A goal can lose for something that failed"), WithFailure.Goals[0].Planning, FString(TEXT("tied; its plan costs 1.00, but it uses something that failed recently")));
+	TestEqual(TEXT("The one that won then does not say that none costs less"), WithFailure.Goals[1].Planning, FString(TEXT("tied; its plan costs 2.40, another uses something that failed recently")));
 
 	Rabbit.RunningPlan.TiedGoals.Reset();
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found } };
@@ -520,14 +533,14 @@ bool FEcoAgentDebugTest_ListsTheFailedTargets::RunTest(const FString& Parameters
 	const FEcoTargetHandle Eaten = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
 	Targets.Remove(Eaten);
 	FEcoAgentState Rabbit;
-	Rabbit.Definitions.FailedTargetSeconds = 45.f;
+	Rabbit.Definitions.FailureMemorySeconds = 45.f;
 	Rabbit.Planning.Actions.AddDefaulted_GetRef().DebugName = TEXT("GoToFood");
 	TestTrue(TEXT("With none, the list is empty"), EcoDebug::DescribeAgent(Rabbit, 0.0, Targets).FailedTargets.IsEmpty());
 
 	Rabbit.RecordFailedTarget(Clover, 0, EcoMoveFailure::Stuck, 4.0);
 	Rabbit.RecordFailedTarget(Eaten, 0, EcoMoveFailure::NoPath, 9.0);
 	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 10.0, Targets);
-	TestEqual(TEXT("How long they are tried last is shown"), Info.FailedTargetSeconds, 45.f);
+	TestEqual(TEXT("How long they are tried last is shown"), Info.FailureMemorySeconds, 45.f);
 	if (!TestEqual(TEXT("One line per target"), Info.FailedTargets.Num(), 2))
 	{
 		return true;
@@ -763,7 +776,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.Targets = { { .Kinds = TEXT("Target.Plant"), .bLookedFor = true, .bChosen = true, .Selection = TEXT("Clover_3, 4.2 m"), .bPlanHoldsSelection = true, .PlanTarget = TEXT("(removed)"), .bIsAtTarget = true,
 		.SwitchedFrom = TEXT("Clover_4 (priority 0.35)"), .SwitchedTo = TEXT("Clover_7 (priority 0.8)"), .SwitchReason = TEXT("more than 1.5 times as good"), .SecondsSinceSwitch = 2.5 } };
 	Info.bRetryingSelection = true;
-	Info.FailedTargetSeconds = 45.f;
+	Info.FailureMemorySeconds = 45.f;
 	Info.FailedTargets = { { .Target = TEXT("Clover_4"), .Action = TEXT("GoToFood"), .Reason = TEXT("NoPath"), .SecondsSinceFailure = 8.5 } };
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");

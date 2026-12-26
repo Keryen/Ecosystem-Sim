@@ -93,10 +93,22 @@ void FEcoAgentState::RecordFailedTarget(const FEcoTargetHandle& TargetHandle, co
 	FailedTargets.Add({ .TargetHandle = TargetHandle, .Action = Action, .Reason = Reason, .Time = Now });
 }
 
-void FEcoAgentState::ForgetOldFailedTargets(const double Now)
+void FEcoAgentState::RecordFailedAction(const FEcoActionIndex Action, const FName Reason, const double Now)
 {
-	const double Seconds = Definitions.FailedTargetSeconds;
+	ForgetFailedAction(Action);
+	FailedActions.Add({ .Action = Action, .Reason = Reason, .Time = Now });
+}
+
+void FEcoAgentState::ForgetFailedAction(const FEcoActionIndex Action)
+{
+	FailedActions.RemoveAll([Action](const FEcoFailedAction& Failed) { return Failed.Action == Action; });
+}
+
+void FEcoAgentState::ForgetOldFailures(const double Now)
+{
+	const double Seconds = Definitions.FailureMemorySeconds;
 	FailedTargets.RemoveAll([Now, Seconds](const FEcoFailedTarget& Failed) { return Now - Failed.Time >= Seconds; });
+	FailedActions.RemoveAll([Now, Seconds](const FEcoFailedAction& Failed) { return Now - Failed.Time >= Seconds; });
 }
 
 bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const

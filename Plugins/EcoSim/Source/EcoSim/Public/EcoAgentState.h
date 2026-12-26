@@ -60,8 +60,21 @@ struct ECOSIM_API FEcoAgentDefinitions
 	/** How far the agent senses targets, in a straight line in centimetres; 0 senses nothing. */
 	float SenseRange = 2000.f;
 
-	/** Seconds of simulation time a target that failed is tried last; 0 forgets it at once. */
-	float FailedTargetSeconds = 60.f;
+	/** Seconds of simulation time a target or an action that failed is tried last; 0 forgets it at once. */
+	float FailureMemorySeconds = 60.f;
+};
+
+/** An action of an agent that failed without blaming a target. */
+struct FEcoFailedAction
+{
+	/** An index into the agent's actions. */
+	FEcoActionIndex Action = INDEX_NONE;
+
+	/** Why it failed, as it reported it. */
+	FName Reason;
+
+	/** Simulation time of its latest failure. */
+	double Time = 0.0;
 };
 
 /** One need of one agent, with the tag that names it. */
@@ -105,8 +118,17 @@ struct ECOSIM_API FEcoAgentState
 	 */
 	void RecordFailedTarget(const FEcoTargetHandle& TargetHandle, const FEcoActionIndex Action, const FName Reason, const double Now);
 
-	/** Forgets the targets whose failure is Failed Target Seconds old or older at Now. */
-	void ForgetOldFailedTargets(const double Now);
+	/**
+	 * Notes that Action (an index into the agent's actions) failed at Now, for Reason, without blaming a target;
+	 * a later failure replaces an earlier one.
+	 */
+	void RecordFailedAction(const FEcoActionIndex Action, const FName Reason, const double Now);
+
+	/** Forgets the failure of Action, if it has one. */
+	void ForgetFailedAction(const FEcoActionIndex Action);
+
+	/** Forgets the targets and actions whose failure is Failure Memory Seconds old or older at Now. */
+	void ForgetOldFailures(const double Now);
 
 	/** True while the target is in FailedTargets. */
 	bool HasFailedRecently(const FEcoTargetHandle& TargetHandle) const;
@@ -180,8 +202,14 @@ struct ECOSIM_API FEcoAgentState
 	/** The last selection for each of Planning.TargetKinds, at the same index; empty before the first. */
 	TArray<FEcoTargetSelection> TargetSelections;
 
-	/** The targets that failed an action of the agent, tried last until forgotten (ForgetOldFailedTargets). */
+	/** The targets that failed an action of the agent, tried last until forgotten (ForgetOldFailures). */
 	TArray<FEcoFailedTarget> FailedTargets;
+
+	/**
+	 * The actions that failed without blaming a target, tried last by every goal
+	 * until forgotten: once they succeed, or by ForgetOldFailures.
+	 */
+	TArray<FEcoFailedAction> FailedActions;
 
 	/** The last switch for each of Planning.TargetKinds, at the same index; empty before the first selection. */
 	TArray<FEcoTargetSwitch> LastTargetSwitches;

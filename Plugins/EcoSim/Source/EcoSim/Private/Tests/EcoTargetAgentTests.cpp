@@ -1150,7 +1150,7 @@ bool FEcoTargetLookupTest_ARetryForgetsOldFailures::RunTest(const FString& Param
 	FEcoTestActionCalls Calls;
 	FEcoTestActionCalls Fallback;
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood) }, Fallback);
-	Rabbit.Definitions.FailedTargetSeconds = 0.25f;
+	Rabbit.Definitions.FailureMemorySeconds = 0.25f;
 	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::NoPath, 0.0);
 
 	RunTargetFrames(Rabbit, Targets, 0, 3);

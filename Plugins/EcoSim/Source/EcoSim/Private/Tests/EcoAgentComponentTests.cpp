@@ -8,6 +8,7 @@
 #include "Locomotion/EcoNavMeshLocomotionComponent.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "UObject/UnrealType.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -71,7 +72,7 @@ bool FEcoAgentComponentTest_SettingsReachTheAgent::RunTest(const FString& Parame
 	AgentComponent->ExclusiveFactGroups.AddTag(TAG_AgentComponentTest_Location);
 	AgentComponent->StartingFacts.AddTag(TAG_AgentComponentTest_KnowsWater);
 	AgentComponent->SenseRange = 500.f;
-	AgentComponent->FailedTargetSeconds = 45.f;
+	AgentComponent->FailureMemorySeconds = 45.f;
 	AgentComponent->RegisterComponent();
 
 	const FEcoAgentState* const State = Simulation->FindAgent(AgentComponent->GetAgentHandle());
@@ -82,9 +83,20 @@ bool FEcoAgentComponentTest_SettingsReachTheAgent::RunTest(const FString& Parame
 		TestTrue(TEXT("Its Exclusive Fact Groups"), Definitions.ExclusiveFactGroups == FGameplayTagContainer(TAG_AgentComponentTest_Location));
 		TestTrue(TEXT("Its Starting Facts"), Definitions.StartingFacts == FGameplayTagContainer(TAG_AgentComponentTest_KnowsWater));
 		TestEqual(TEXT("Its Sense Range"), Definitions.SenseRange, 500.f);
-		TestEqual(TEXT("And its Failed Target Seconds"), Definitions.FailedTargetSeconds, 45.f);
+		TestEqual(TEXT("And its Failure Memory Seconds"), Definitions.FailureMemorySeconds, 45.f);
 	}
 
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentComponentTest_ReadsASettingSavedUnderItsOldName, EcoSimTests::FTestBase, "EcoSim.Agents.Component.ReadsASettingSavedUnderItsOldName", EcoSimTests::TestFlags)
+
+bool FEcoAgentComponentTest_ReadsASettingSavedUnderItsOldName::RunTest(const FString& Parameters)
+{
+	// What the engine asks when it loads a property that the class no longer has
+	// (UStruct::SerializeVersionedTaggedProperties).
+	const FName Name = FProperty::FindRedirectedPropertyName(UEcoAgentComponent::StaticClass(), TEXT("FailedTargetSeconds"));
+	TestEqual(TEXT("A Blueprint saved with Failed Target Seconds keeps its value"), Name, FName(GET_MEMBER_NAME_CHECKED(UEcoAgentComponent, FailureMemorySeconds)));
 	return true;
 }
 

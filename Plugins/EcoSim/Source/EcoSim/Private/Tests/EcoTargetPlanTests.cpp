@@ -147,21 +147,31 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		FEcoTargetList Targets;
 		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 		FEcoTestActionCalls Calls;
-		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(Calls, TAG_TargetTest_Plant) }, { TAG_TargetTest_Fed });
+		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
+		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat }, { TAG_TargetTest_Fed });
+		const FEcoFactId KnowsFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood);
+		Rabbit.Planning.Facts.Set(KnowsFood, true);
 		RunTargetFrames(Rabbit, Targets, 0, 2);
 		Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.1);
 		RunRescore(Rabbit, Targets);
-		TestTrue(TEXT("With its only target failed there is no other way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
-			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::NoPlan && Rabbit.LastPlanComparison.OtherSteps.IsEmpty());
+		TestTrue(TEXT("With its only target failed, the plan is still the cheapest way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest);
 		TestTrue(TEXT("What is left counts the way to it: 1 and 1.5"), FMath::IsNearlyEqual(Rabbit.LastPlanComparison.CostLeft, 2.5f));
+
+		// The running action finishes, but from here it could not be planned again.
+		Rabbit.Planning.Facts.Set(KnowsFood, false);
+		RunRescore(Rabbit, Targets);
+		TestTrue(TEXT("Once it could not start any more, there is no other way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
+			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::NoPlan && Rabbit.LastPlanComparison.OtherSteps.IsEmpty());
 	}
 
 	{
 		// Each action of the other way needs the fact the one before makes: nine actions, one over the depth limit.
 		FEcoTargetList Targets;
-		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+		Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 		FEcoTestActionCalls Calls;
 		TArray<FEcoTestAction> Actions = { MakeWayTo(Calls, TAG_TargetTest_Plant) };
+		Actions[0].PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
 		FGameplayTag LastFact;
 		for (int32 Step = 1; Step <= 9; ++Step)
 		{
@@ -176,8 +186,10 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		}
 
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, Actions, { TAG_TargetTest_Fed });
+		const FEcoFactId KnowsFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood);
+		Rabbit.Planning.Facts.Set(KnowsFood, true);
 		RunTargetFrames(Rabbit, Targets, 0, 2);
-		Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.1);
+		Rabbit.Planning.Facts.Set(KnowsFood, false);
 		RunRescore(Rabbit, Targets);
 		TestTrue(TEXT("When the other way is too long, the record says so"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
 			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::DepthLimit);

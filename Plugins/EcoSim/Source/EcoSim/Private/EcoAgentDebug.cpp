@@ -61,6 +61,14 @@ namespace
 		return FString::JoinBy(Actions, TEXT(", "), [&State](const FEcoActionIndex Action) { return GetActionName(State, Action); });
 	}
 
+	/** What the plan of a goal that lost a near tie cost, and why it was not the one followed, in words. */
+	FString DescribeTieLoss(const FEcoTiedGoal& Tied)
+	{
+		const TCHAR* const Why = Tied.Loss == EEcoTieLoss::CostsMore ? TEXT("which is more")
+			: Tied.Loss == EEcoTieLoss::RanksLower ? TEXT("the same, and it ranks lower") : TEXT("but it uses something that failed recently");
+		return FString::Printf(TEXT("%.2f, %s"), Tied.Cost, Why);
+	}
+
 	/** How the rest of the running plan compared with other ways to its goal, in words. */
 	FString DescribeComparison(const FEcoPlanComparison& Comparison)
 	{
@@ -79,6 +87,7 @@ namespace
 		case EEcoPlanComparisonOutcome::NotStarted:
 		case EEcoPlanComparisonOutcome::ChangedForCheaper:
 		case EEcoPlanComparisonOutcome::ChangedForFailedTarget:
+		case EEcoPlanComparisonOutcome::ChangedForFailedAction:
 			break;
 		}
 
@@ -95,10 +104,17 @@ namespace
 			const FEcoTiedGoal* const Tied = Plan.TiedGoals.FindByPredicate([&Score](const FEcoTiedGoal& Goal) { return Goal.Goal == Score.Goal; });
 			if (Tied)
 			{
-				return FString::Printf(TEXT("tied; its plan costs %.2f"), Tied->Cost);
+				return TEXT("tied; its plan costs ") + DescribeTieLoss(*Tied);
 			}
 
-			return Plan.TiedGoals.IsEmpty() ? FString(TEXT("plan found")) : FString::Printf(TEXT("tied; its plan costs %.2f, none costs less"), GetPlanCost(Plan));
+			if (Plan.TiedGoals.IsEmpty())
+			{
+				return TEXT("plan found");
+			}
+
+			// A plan that lost for what it uses may cost less than this one.
+			const bool bBeatFailed = Plan.TiedGoals.ContainsByPredicate([](const FEcoTiedGoal& Goal) { return Goal.Loss == EEcoTieLoss::UsesFailed; });
+			return FString::Printf(TEXT("tied; its plan costs %.2f, %s"), GetPlanCost(Plan), bBeatFailed ? TEXT("another uses something that failed recently") : TEXT("none costs less"));
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
@@ -136,6 +152,11 @@ namespace
 		if (Comparison == EEcoPlanComparisonOutcome::ChangedForCheaper)
 		{
 			return TEXT("changed to a cheaper plan");
+		}
+
+		if (Comparison == EEcoPlanComparisonOutcome::ChangedForFailedAction)
+		{
+			return TEXT("changed to a plan without the failed action");
 		}
 
 		return Comparison == EEcoPlanComparisonOutcome::ChangedForFailedTarget ? TEXT("changed to a plan without the failed target") : TEXT("following its plan");
@@ -343,7 +364,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.PlanCost = GetPlanCost(Plan);
 		Info.TiedGoals = FString::JoinBy(Plan.TiedGoals, TEXT("; "), [&State](const FEcoTiedGoal& Tied)
 		{
-			return FString::Printf(TEXT("%s, cost %.2f"), *GetGoalName(State, Tied.Goal), Tied.Cost);
+			return GetGoalName(State, Tied.Goal) + TEXT(", cost ") + DescribeTieLoss(Tied);
 		});
 		Info.CurrentStep = Plan.Cursor.GetStep();
 		Info.PlanComparison = DescribeComparison(State.LastPlanComparison);
@@ -412,7 +433,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		}
 	}
 
-	Info.FailedTargetSeconds = State.Definitions.FailedTargetSeconds;
+	Info.FailureMemorySeconds = State.Definitions.FailureMemorySeconds;
 	Info.FailedTargets.Reserve(State.FailedTargets.Num());
 	for (const FEcoFailedTarget& Failed : State.FailedTargets)
 	{
@@ -473,6 +494,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Info.ChangedPlanTo = FString::Printf(TEXT("%s (cost %.2f)"), *DescribeSteps(State, Changed.OtherSteps), Changed.OtherCost);
 		Info.ChangedPlanReason = Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget
 			? FString(TEXT("the old one used a target that failed recently"))
+			: Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedAction ? FString(TEXT("the old one used an action that failed recently"))
 			: FString::Printf(TEXT("cheaper by more than %.3g"), Changed.Margin);
 		Info.SecondsSinceChangedPlan = FMath::Max(Now - Changed.Time, 0.0);
 	}
@@ -511,7 +533,7 @@ FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanCost << Info.TiedGoals << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
-	Ar << Info.FailedTargetSeconds << Info.FailedTargets;
+	Ar << Info.FailureMemorySeconds << Info.FailedTargets;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 	Ar << Info.StoppedGoal << Info.StoppedAction << Info.StopReason << Info.SecondsSinceStopped;

@@ -52,7 +52,7 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * higher values keep the agent on its way. Checked at each goal re-score.
 	 * Each change on the same way makes the next one harder: twice this value after one, three times after two.
 	 * Whatever this value, a target the agent can no longer reach is left at once, as is one that failed recently
-	 * (see Failed Target Seconds) when another can be reached; and one that failed recently is never better
+	 * (see Failure Memory Seconds) when another can be reached; and one that failed recently is never better
 	 * than one that did not.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (ClampMin = "1"))
@@ -64,7 +64,9 @@ struct ECOSIM_API FEcoGoalDefinition
 	 * Higher values keep the agent on its way. At least 0.1. Checked at each goal re-score.
 	 * Each change on the same way, of target or of plan, makes the next one harder: twice this value after one,
 	 * three times after two. Another target of the same Target Kinds is a matter for Target Inertia instead.
-	 * Whatever this value, a plan that uses a target that failed recently is left for any that uses none.
+	 * Only between plans that are the same in what failed recently (see Failure Memory Seconds): whatever this value,
+	 * a plan that uses a target that did is left for any that uses none, and one that uses an action that did
+	 * for any that uses neither.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal", meta = (ClampMin = "0.1"))
 	float CheaperPlanMargin = 0.5f;

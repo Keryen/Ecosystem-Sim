@@ -50,14 +50,18 @@ struct ECOSIM_API FEcoActionResult
 	/** Done. */
 	static FEcoActionResult Succeeded();
 
-	/** Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why. */
+	/**
+	 * Cannot finish, because of Reason. Reason must not be None, so the debugger can always say why.
+	 * For its Failure Memory Seconds, or until the action succeeds,
+	 * the agent uses this action last, after any other way to each of its goals.
+	 */
 	static FEcoActionResult Failed(const FName Reason);
 
 	/**
-	 * Cannot finish on this target, because of Reason, though another may do: for its Failed Target Seconds the agent
+	 * Cannot finish on this target, because of Reason, though another may do: for its Failure Memory Seconds the agent
 	 * tries this one last, after any other target and any other way to its goal.
 	 * Only for a cause that lies with the target; for any other, or when unsure, use Failed,
-	 * which the agent does not hold against the target. The same as Failed for an action with no target.
+	 * which the agent holds against the action, not the target. The same as Failed for an action with no target.
 	 */
 	static FEcoActionResult TargetFailed(const FName Reason);
 

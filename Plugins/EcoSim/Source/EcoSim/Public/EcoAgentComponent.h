@@ -87,14 +87,15 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Seconds of simulation time the agent tries a target last after an action failed because of that target:
-	 * after any other target and any other way to its goal. Keep it longer than trying several targets takes:
-	 * once a goal has failed on its targets for this long, it is held back as after any failure, even with targets
-	 * left to try. That time starts again when the goal is met or a target it was using is gone.
-	 * 0 forgets a failed target at once. Read once, when the agent starts playing.
+	 * Seconds of simulation time the agent remembers what failed and tries it last. An action that failed because of
+	 * its target: that target, after any other target and any other way to its goal. An action that failed for any
+	 * other reason: the action, after any other way to its goal, for every goal and until it succeeds.
+	 * Keep it longer than trying several targets takes: once a goal has been failing for this long, it is held back
+	 * even with something left to try. That time starts again when the goal is met or a target it was using is gone.
+	 * 0 forgets a failure at once. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))
-	float FailedTargetSeconds = 60.f;
+	float FailureMemorySeconds = 60.f;
 
 protected:
 	/** Adds the agent to the world's EcoSim subsystem. */

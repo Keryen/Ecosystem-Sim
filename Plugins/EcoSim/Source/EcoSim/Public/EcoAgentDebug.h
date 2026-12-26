@@ -205,8 +205,8 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	 */
 	bool bRetryingSelection = false;
 
-	/** How long the agent tries a failed target last, in seconds of simulation time. */
-	float FailedTargetSeconds = 0.f;
+	/** How long the agent tries a target or an action that failed last, in seconds of simulation time. */
+	float FailureMemorySeconds = 0.f;
 
 	/** The targets it tries last, the latest failure last; one past its time stays until the next selection. */
 	TArray<FEcoFailedTargetDebugLine> FailedTargets;
