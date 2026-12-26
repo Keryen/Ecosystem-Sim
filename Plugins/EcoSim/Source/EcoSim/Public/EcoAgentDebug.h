@@ -69,7 +69,8 @@ struct ECOSIM_API FEcoActionCostDebugLine
 	/**
 	 * What it cost when the running plan was made; when it added to its Cost then,
 	 * both parts follow in brackets: its Cost, then what it added.
-	 * For an action the search left out, why instead: "no target" or "target failed recently".
+	 * For an action the search left out, why instead: "no target", "target failed recently" or,
+	 * for one that failed without blaming a target, "failed recently".
 	 */
 	FString Cost;
 
@@ -139,6 +140,22 @@ struct ECOSIM_API FEcoFailedTargetDebugLine
 
 	/** True if every field matches. */
 	bool operator==(const FEcoFailedTargetDebugLine& Other) const = default;
+};
+
+/** One action an agent tries last because it failed without blaming a target, as the debugger shows it. */
+struct ECOSIM_API FEcoFailedActionDebugLine
+{
+	/** The action's name. */
+	FString Action;
+
+	/** Why it failed. */
+	FString Reason;
+
+	/** How long ago, in seconds of simulation time. */
+	double SecondsSinceFailure = 0.0;
+
+	/** True if every field matches. */
+	bool operator==(const FEcoFailedActionDebugLine& Other) const = default;
 };
 
 /**
@@ -211,6 +228,9 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** The targets it tries last, the latest failure last; one past its time stays until the next selection. */
 	TArray<FEcoFailedTargetDebugLine> FailedTargets;
 
+	/** The actions it tries last, the latest failure last; one past its time stays until the next selection. */
+	TArray<FEcoFailedActionDebugLine> FailedActions;
+
 	/** Id of the latest move the agent's locomotion took; 0 before the first, or with no locomotion. */
 	uint32 MoveId = 0;
 
@@ -258,6 +278,7 @@ ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoGoalDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoActionCostDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoTargetDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line);
+ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoFailedActionDebugLine& Line);
 ECOSIM_API FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info);
 
 namespace EcoDebug

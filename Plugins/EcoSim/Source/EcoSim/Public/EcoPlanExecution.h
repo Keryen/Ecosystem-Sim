@@ -137,6 +137,13 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<bool> FailedTargetActions;
 
 	/**
+	 * True at the index of each of those left out only because it failed recently itself: it had a target if it needs
+	 * one, and that target had not failed.
+	 * Kept for the debugger. Empty with no plan, or when none was left out for that.
+	 */
+	TArray<bool> LeftOutForFailing;
+
+	/**
 	 * The actions that had failed recently when the plan was made. They count as failed for as long as the agent is on
 	 * its way, even once forgotten (FEcoAgentState::FailedActions), so it does not turn back to one of them.
 	 * Kept when the plan is changed for another for the same goal. Empty with no plan.

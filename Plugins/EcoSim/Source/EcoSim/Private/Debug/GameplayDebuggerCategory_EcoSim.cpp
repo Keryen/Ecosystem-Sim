@@ -172,6 +172,15 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 	}
 
+	if (!Info.FailedActions.IsEmpty())
+	{
+		CanvasContext.Printf(TEXT("{white}Failed actions  {grey}(each tried last for %.0f s or until it succeeds)"), Info.FailureMemorySeconds);
+		for (const FEcoFailedActionDebugLine& Failed : Info.FailedActions)
+		{
+			CanvasContext.Printf(TEXT("  {orange}%s{grey}, {yellow}%s{grey}, %.1f s ago"), *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);
+		}
+	}
+
 	// The id shows a new order replacing the last one, which the agent's movement may not.
 	if (Info.MoveId == 0)
 	{

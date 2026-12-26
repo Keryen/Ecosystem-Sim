@@ -76,6 +76,7 @@ namespace
 		Plan.ActionCosts.Reset();
 		Plan.LeftOutActions.Reset();
 		Plan.FailedTargetActions.Reset();
+		Plan.LeftOutForFailing.Reset();
 		Plan.FailedActions.Reset();
 		Plan.TiedGoals.Reset();
 		Plan.TargetHandles.Reset();
@@ -160,6 +161,9 @@ namespace
 
 		/** True for each of those left out because its target failed recently; empty if none was. */
 		TArray<bool> FailedTargetActions;
+
+		/** True for each of those left out only because it failed recently itself; empty if none was. */
+		TArray<bool> LeftOutForFailing;
 
 		/** What each action costs now: its Cost plus what it adds; the Cost alone for one not asked. */
 		TArray<float, TInlineAllocator<32>> Costs;
@@ -295,8 +299,11 @@ namespace
 			if (Uses < EFailedUse::Action && bHasFailedAction)
 			{
 				Search.Inputs.LeftOutActions.SetNumZeroed(State.Planning.Actions.Num());
+				Search.Inputs.LeftOutForFailing.SetNumZeroed(State.Planning.Actions.Num());
 				for (const FEcoActionIndex Action : FailedActions)
 				{
+					// One already left out for its target would be so without its own failure too.
+					Search.Inputs.LeftOutForFailing[Action] = !Search.Inputs.LeftOutActions[Action];
 					Search.Inputs.LeftOutActions[Action] = true;
 				}
 			}
@@ -372,6 +379,7 @@ namespace
 		Plan.ActionCosts = Inputs.Costs;
 		Plan.LeftOutActions = Inputs.LeftOutActions;
 		Plan.FailedTargetActions = Inputs.FailedTargetActions;
+		Plan.LeftOutForFailing = Inputs.LeftOutForFailing;
 		Plan.TiedGoals.Reset();
 
 		// Each set the plan's actions use holds the target it was planned with;

@@ -359,6 +359,38 @@ bool FEcoFailedActionTest_AChangeOfPlanKeepsWhatFailed::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ThePlanKeepsWhyEachWasLeftOut, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ThePlanKeepsWhyEachWasLeftOut", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_ThePlanKeepsWhyEachWasLeftOut::RunTest(const FString& Parameters)
+{
+	// Three ways to the goal failed; the first needs no target, the second has none,
+	// and the third has one that failed too.
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs,
+		{ MakeWorking(Calls, TAG_TargetTest_Fed, 1.f, 1000), MakeWayTo(Calls, TAG_TargetTest_Water), MakeWayTo(Calls, TAG_TargetTest_Plant), MakeWorking(Calls, TAG_TargetTest_Fed, 50.f, 1000) },
+		{ TAG_TargetTest_Fed });
+	for (FEcoActionIndex Action = 0; Action < 3; ++Action)
+	{
+		Rabbit.RecordFailedAction(Action, TEXT("TestBroken"), 0.0);
+	}
+
+	Rabbit.RecordFailedTarget(Plant, 2, TEXT("TestBlocked"), 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 2);
+
+	const FEcoRunningPlan& Plan = Rabbit.RunningPlan;
+	TestTrue(TEXT("The plan is the way that did not fail, and the others were left out"), Plan.Cursor.GetCurrentAction() == 3 && Plan.LeftOutActions == TArray<bool>({ true, true, true, false }));
+	TestTrue(TEXT("Only the one that nothing else closed was left out for failing"), Plan.LeftOutForFailing == TArray<bool>({ true, false, false, false }));
+	TestTrue(TEXT("The one whose target failed too says that"), Plan.FailedTargetActions == TArray<bool>({ false, false, true, false }));
+
+	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Fed), true);
+	RunRescore(Rabbit, Targets);
+	TestTrue(TEXT("It goes with the plan"), Plan.LeftOutForFailing.IsEmpty());
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_OnTheWayABetterClassWins, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.OnTheWayABetterClassWins", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_OnTheWayABetterClassWins::RunTest(const FString& Parameters)

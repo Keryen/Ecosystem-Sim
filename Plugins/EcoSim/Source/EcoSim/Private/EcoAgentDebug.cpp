@@ -385,9 +385,9 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 
 			const bool bIsLeftOut = Plan.LeftOutActions.IsValidIndex(Action) && Plan.LeftOutActions[Action];
 			const bool bTargetFailed = Plan.FailedTargetActions.IsValidIndex(Action) && Plan.FailedTargetActions[Action];
-			Info.OtherActions.Add(bIsLeftOut
-				? FEcoActionCostDebugLine{ GetActionName(State, Action), bTargetFailed ? TEXT("target failed recently") : TEXT("no target") }
-				: DescribeActionCost(State, Action));
+			const bool bFailed = Plan.LeftOutForFailing.IsValidIndex(Action) && Plan.LeftOutForFailing[Action];
+			const TCHAR* const Why = bTargetFailed ? TEXT("target failed recently") : bFailed ? TEXT("failed recently") : TEXT("no target");
+			Info.OtherActions.Add(bIsLeftOut ? FEcoActionCostDebugLine{ GetActionName(State, Action), Why } : DescribeActionCost(State, Action));
 		}
 	}
 	else
@@ -439,6 +439,12 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 	for (const FEcoFailedTarget& Failed : State.FailedTargets)
 	{
 		Info.FailedTargets.Add({ DescribeTarget(Targets, Failed.TargetHandle), GetActionName(State, Failed.Action), Failed.Reason.ToString(), FMath::Max(Now - Failed.Time, 0.0) });
+	}
+
+	Info.FailedActions.Reserve(State.FailedActions.Num());
+	for (const FEcoFailedAction& Failed : State.FailedActions)
+	{
+		Info.FailedActions.Add({ GetActionName(State, Failed.Action), Failed.Reason.ToString(), FMath::Max(Now - Failed.Time, 0.0) });
 	}
 
 	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
@@ -529,12 +535,17 @@ FArchive& operator<<(FArchive& Ar, FEcoFailedTargetDebugLine& Line)
 	return Ar << Line.Target << Line.Action << Line.Reason << Line.SecondsSinceFailure;
 }
 
+FArchive& operator<<(FArchive& Ar, FEcoFailedActionDebugLine& Line)
+{
+	return Ar << Line.Action << Line.Reason << Line.SecondsSinceFailure;
+}
+
 FArchive& operator<<(FArchive& Ar, FEcoAgentDebugInfo& Info)
 {
 	Ar << Info.Needs << Info.Goals << Info.SecondsToNextEvaluation;
 	Ar << Info.PlanGoal << Info.PlanCost << Info.TiedGoals << Info.PlanSteps << Info.CurrentStep << Info.PlanComparison << Info.OtherPlan << Info.OtherActions << Info.NoPlanReason;
 	Ar << Info.SenseRange << Info.Targets << Info.bRetryingSelection;
-	Ar << Info.FailureMemorySeconds << Info.FailedTargets;
+	Ar << Info.FailureMemorySeconds << Info.FailedTargets << Info.FailedActions;
 	Ar << Info.MoveId << Info.MoveStatus;
 	Ar << Info.FailedGoal << Info.FailedAction << Info.FailureReason << Info.SecondsSinceFailure;
 	Ar << Info.StoppedGoal << Info.StoppedAction << Info.StopReason << Info.SecondsSinceStopped;

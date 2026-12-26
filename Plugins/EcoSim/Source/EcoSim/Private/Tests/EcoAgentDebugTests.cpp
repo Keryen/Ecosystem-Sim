@@ -182,6 +182,8 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	TestEqual(TEXT("One whose target exists but failed says that, not that it has none"), DescribeLeftOutAction(), FString(TEXT("target failed recently")));
 	Rabbit.RunningPlan.FailedTargetActions = { true, true, true, false, true };
 	TestEqual(TEXT("One with no target says so, though others' targets failed"), DescribeLeftOutAction(), FString(TEXT("no target")));
+	Rabbit.RunningPlan.LeftOutForFailing = { false, false, false, true, false };
+	TestEqual(TEXT("One that failed itself says so"), DescribeLeftOutAction(), FString(TEXT("failed recently")));
 
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
@@ -553,6 +555,24 @@ bool FEcoAgentDebugTest_ListsTheFailedTargets::RunTest(const FString& Parameters
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ListsTheFailedActions, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ListsTheFailedActions", EcoSimTests::TestFlags)
+
+bool FEcoAgentDebugTest_ListsTheFailedActions::RunTest(const FString& Parameters)
+{
+	FEcoAgentState Rabbit = MakeRabbitWithNames();
+	TestTrue(TEXT("With none, the list is empty"), EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList()).FailedActions.IsEmpty());
+
+	Rabbit.RecordFailedAction(1, TEXT("TestSpilled"), 4.0);
+	Rabbit.RecordFailedAction(0, EcoMoveFailure::Stuck, 9.0);
+	const FEcoAgentDebugInfo Info = EcoDebug::DescribeAgent(Rabbit, 10.0, FEcoTargetList());
+	const TArray<FEcoFailedActionDebugLine> Expected = {
+		{ .Action = TEXT("Drink"), .Reason = TEXT("TestSpilled"), .SecondsSinceFailure = 6.0 },
+		{ .Action = TEXT("GoToWater"), .Reason = TEXT("Stuck"), .SecondsSinceFailure = 1.0 } };
+	TestTrue(TEXT("One line per action, with its reason and how long ago"), Info.FailedActions == Expected);
+	TestTrue(TEXT("They are not failed targets"), Info.FailedTargets.IsEmpty());
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsTheLastSwitch, EcoSimTests::FTestBase, "EcoSim.Agents.Debug.ShowsTheLastSwitch", EcoSimTests::TestFlags)
 
 bool FEcoAgentDebugTest_ShowsTheLastSwitch::RunTest(const FString& Parameters)
@@ -779,6 +799,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	Info.bRetryingSelection = true;
 	Info.FailureMemorySeconds = 45.f;
 	Info.FailedTargets = { { .Target = TEXT("Clover_4"), .Action = TEXT("GoToFood"), .Reason = TEXT("NoPath"), .SecondsSinceFailure = 8.5 } };
+	Info.FailedActions = { { .Action = TEXT("Eat"), .Reason = TEXT("NeedNotRelieved"), .SecondsSinceFailure = 5.5 } };
 	Info.FailedGoal = TEXT("Goal.Eat");
 	Info.FailedAction = TEXT("GoToFood");
 	Info.FailureReason = TEXT("Stuck");
