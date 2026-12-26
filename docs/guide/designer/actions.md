@@ -165,7 +165,7 @@ The other way round, with Eat Grass at 2, a creature walking to grass changes to
 - **Each change makes the next one harder**: twice the margin after one, three times after two. Changes of target count too. The count goes on through a change of plan, and starts again when a walk arrives or the creature makes a new plan for any other reason.
 - **Only on its way.** A creature that is eating finishes, however cheap the other way.
 - **Another plant of the same Target Kinds is not another way.** For those the creature compares priorities (see [Changing target on the way](targets.md#changing-target-on-the-way)).
-- **What failed recently counts before cost.** A creature whose plan uses an action or a target that failed a short while ago leaves it for any way that uses neither, whatever that costs. It never turns to a cheaper way that uses something worse than its own plan does (see [When an action fails](#when-an-action-fails)).
+- **What failed recently counts before cost.** A creature whose plan uses an action or a target that failed a short while ago leaves it for any way of a better rank, whatever that costs, and never turns to a cheaper way of a worse one (see the ranks in [When an action fails](#when-an-action-fails)).
 - **It is not a failure.** The goal is not held back.
 
 The planner knows only costs. If the nearer food is worse, say so in its **Cost**, or the creature will take it whenever it is near enough. Cost changes only the choice, not what the food does: to make one fill the creature less, raise the **Done At** of its [Relieve Need](#relieve-need).
@@ -232,7 +232,7 @@ The parent tag itself is not a fact; actions and goals use the tags under it. On
 
 A creature carries out its plan one action at a time, in order. When an action succeeds, its effects apply and the next one starts at once. When the last one succeeds, the creature chooses a goal again.
 
-- **An action fails** (its way is blocked, say): the plan stops, no effects apply, and the creature chooses again at once. If there is another way to the goal, it takes that one (see below).
+- **An action fails** (its way is blocked, say): the plan stops, the action's effects do not apply (those of the actions already finished stay), and the creature chooses again at once. If there is another way to the goal, it takes that one, unless another goal now scores higher (see below).
 - **A better goal can be reached**, or the plan's goal is met some other way: the running action is stopped. This is not a failure, and no effects apply.
 - **A clearly cheaper way to the same goal appears** while the creature walks to a target: the walk is stopped and the new plan starts (see [Changing to a cheaper way](#changing-to-a-cheaper-way)). This is not a failure either.
 - **The plan can no longer be done**: the plan ends, and the creature chooses again without holding the goal back (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)).
@@ -243,19 +243,20 @@ The [debug view](../debugging/debug-view.md) shows the plan a creature is follow
 
 The creature remembers what failed for its **Failure Memory Seconds** (60 by default; see [How a creature chooses](targets.md#how-a-creature-chooses) in Targets), and tries it last. What it remembers depends on the cause:
 
-- **The target was to blame**, as when a walk gets stuck: that target. Other targets of the same kinds are as good as before (see [Targets that failed](targets.md#targets-that-failed)).
+- **The target was to blame**, as when a walk gets stuck: that target, for the whole time, even if the creature gets to it meanwhile. Other targets of the same kinds are as good as before (see [Targets that failed](targets.md#targets-that-failed)).
 - **Anything else**: the action itself, whatever its target and whichever goal uses it. It is forgotten sooner if it succeeds.
 
-There are three kinds of way to a goal, and the creature takes the first that it finds:
+The ways to a goal have three ranks, and the creature takes one of the best rank there is:
 
 1. a way that uses nothing that failed;
 2. a way that uses an action that failed;
 3. a way that uses a target that failed.
 
-Cost decides only between ways of the same kind. Say a tired rabbit can dig a burrow and sleep there, or walk to a bush and sleep under it, which costs more. The programmer's Dig fails, as the ground is too hard. The rabbit sets off for the bush at once, and for the next minute it does not try to dig while it can reach a bush. After that, digging is the cheapest way again, and it tries once more.
+Cost decides only between ways of the same rank. Say a tired rabbit can dig a burrow and sleep there, or walk to a bush and sleep under it, which costs more. The programmer's Dig fails, as the ground is too hard. The rabbit sets off for the bush at once, and for the next minute it does not try to dig while it can reach a bush. After that, digging is the cheapest way again, and it tries once more.
 
-- **The goal is held back only when nothing is left to try** (see [Goals that fail](goals.md#how-a-creature-chooses)). After a failure that was not a target's, that means no way of kind 1; after one that was, none of kind 1 or 2. A goal that has gone on failing for **Failure Memory Seconds** is held back too, even with a way left.
-- **It does not turn back on the way.** A creature on its way does not return to an action that had failed when it chose its plan, even if the walk takes longer than Failure Memory Seconds.
+- **The goal is held back only when nothing is left to try** (see [Goals that fail](goals.md#how-a-creature-chooses)). After a failure that was not a target's, that means no way of rank 1; after one that was, none of rank 1 or 2. A goal that has gone on failing for **Failure Memory Seconds** is held back too, even with a way left.
+- **What failed can be tried again before its time is over.** Failure Memory Seconds only decides the order. When the goal is tried again, by default after 30 seconds behind another plan such as a Wander, and nothing of rank 1 is left, the creature takes the best of what failed. If every way failed, that is the same one each time, until another is forgotten and gets its turn.
+- **It does not turn back on the way.** A creature on its way does not return to an action that had failed when it chose its plan, even if the walk takes longer than Failure Memory Seconds. This does not cover targets: one that is forgotten during the walk can draw the creature back, if it is clearly better.
 - **An action that always fails is easy to miss**, as the creature gets by without it. Look under **Failed actions** in the [debug view](../debugging/debug-view.md), which gives the reason.
 
 ### When a plan can no longer be done

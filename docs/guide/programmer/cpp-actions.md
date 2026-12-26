@@ -80,7 +80,7 @@ The creature's plan is a list of actions run in order. For each one:
 | Result | What happens next |
 |---|---|
 | `Running()` | Ticked again next frame. |
-| `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame, if the rest of the plan can still be done; otherwise the plan ends there. So never leave anything for the next action to clean up. After the last one, the creature picks a goal again at once. |
+| `Succeeded()` | `End(Succeeded)` runs, then the action's Effects True and Effects False apply to the creature's facts, and the next action starts in the same frame, if the rest of the plan can still be done; otherwise the plan ends there. So never leave anything for the next action to clean up. After the last one, the creature picks a goal again at once. If the action should have relieved a need and did not, it counts as failed instead, and gets `End(Failed)` (see `succeeded but left` under [Log messages](#log-messages)). |
 | `Failed(Reason)` | `End(Failed)` runs, the plan fails, and the creature picks a goal again at once. It tries this action last, for every goal and target, for its **Failure Memory Seconds** (60 by default) or until the action succeeds (see [When an action fails](../designer/actions.md#when-an-action-fails)). If a way that uses nothing that failed leads to the goal, it takes that one at once; if not, or after failing for that long, the goal is held back for a while, 30 seconds by default, and the creature may later set off for the same target again. The debug view shows the reason under **Last failure** and **Failed actions**. |
 | `TargetFailed(Reason)` | The same as `Failed(Reason)`, but the creature tries the action's target last instead of the action, so it can do the same at another target at once. The debug view shows it under **Failed targets**. For an action with no target it is the same as `Failed` (see [Working on a target](#working-on-a-target)). |
 
@@ -232,7 +232,7 @@ void FMyAction_GoHome::End(FEcoActionContext& Context, const EEcoActionEnd How) 
 }
 ```
 
-- **Fail with the move's reason.** The standard reasons are in `EcoMoveFailure` (`Locomotion/EcoMoveTypes.h`); a locomotion can add its own, such as `EcoNavMeshFailure::OffNavMesh`. Passing the reason on lets the debug view say why. Retry only reasons another try may fix (`NoPath`, `Stuck`, `NoReachablePoint`), and fail at once on any other, including reasons you don't know, as Wander does.
+- **Fail with the move's reason.** The standard reasons are in `EcoMoveFailure` (`Locomotion/EcoMoveTypes.h`); a locomotion can add its own, such as `EcoNavMeshFailure::OffNavMesh`. Passing the reason on lets the debug view say why. An action that picks its own points, as Wander does, can try another one after a reason that a new point may fix (`NoPath`, `Stuck`, `NoReachablePoint`), and fails at once on any other, including reasons you don't know. One that walks to its target does not retry: it blames the target (see [Walking to the target](#walking-to-the-target)).
 - **Order once, then poll.** Every order replaces the running move and starts pathfinding again, so an action that orders a move every `Tick` keeps its creature from getting anywhere. The debug view's Move number climbs with every order, which shows it.
 - **Ids belong to one locomotion.** Ask the locomotion that issued an id. `GetStatus` refuses a default id (asked before any order) and an id past the locomotion's latest (see [Log messages](#log-messages)), but an id from another locomotion below that is not detected: it reads one of this locomotion's moves.
 
@@ -291,6 +291,7 @@ FEcoActionResult FMyAction_Eat::Tick(FEcoActionContext& Context, const float Del
 	const FEcoTarget* const Food = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;
 	if (!Food)
 	{
+		// Only a guard, for a test without a world: EcoSim ends the plan before it calls Tick with the target gone.
 		return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
 	}
 

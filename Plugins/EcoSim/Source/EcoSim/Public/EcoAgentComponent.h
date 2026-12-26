@@ -93,7 +93,7 @@ public:
 	 * succeeds. A target that failed comes after an action that did.
 	 * Keep it longer than trying several targets takes: once a goal has been failing for this long, it is held back
 	 * even with something left to try. That time starts again when the goal is met, when another goal takes over
-	 * while this one has a way left, or when a target it was using is gone.
+	 * while this one has a way left, when a target it was using is gone, or with the first failure after a hold-back.
 	 * 0 forgets a failure at once. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))

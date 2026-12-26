@@ -54,10 +54,18 @@ For each different set of those kinds, it chooses the target:
 4. that has the highest **priority** (see [What makes a target better](#what-makes-a-target-better)), and of equal ones, the nearest. A full tie always goes the same way, so the same situation gives the same choice,
 5. and that it can reach: its locomotion tests the targets in that order and stops at the first within reach.
 
-| Property (Eco Agent component) | What it does | Default |
+Both are on the **Eco Agent** component, under **Eco Sim > Targets**:
+
+| Property | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
-| **Failure Memory Seconds** | How long, in seconds of simulation time, the creature remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). Keep it longer than the creature takes to try several targets, walks included. Once a goal has been failing for this long, its next failure holds it back (see [Goals](goals.md#how-a-creature-chooses)), even with something left to try. That time starts again when the goal is met, when another goal takes over while this one has a way left, or when a target it was using is gone, such as a plant eaten whole. 0 forgets a failure at once. Read once, when the creature begins play. | 60 |
+| **Failure Memory Seconds** | How long, in seconds of simulation time, the creature remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). Keep it longer than the creature takes to try several targets, walks included. Once a goal has been failing for this long, its next failure holds it back (see [Goals](goals.md#how-a-creature-chooses)), even with something left to try. That time starts again when the goal is met, when another goal takes over while this one has a way left, when a target it was using is gone, such as a plant eaten whole, or with the first failure after a hold-back. 0 turns the memory off. Read once, when the creature begins play. | 60 |
+
+What another **Failure Memory Seconds** changes:
+
+- **Longer**: the creature keeps away for longer from what failed, also once it would work again, and takes farther or dearer ways meanwhile.
+- **Shorter**: it goes back to what failed sooner. If one failed try takes longer than this (a blocked walk pushes for about 5 seconds), the second failure already holds the goal back, with other targets or ways still untried.
+- **0**: every failure holds the goal back at once. When the goal is tried again, the creature takes the same best way as before, so its other ways get no turn.
 
 **A creature knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty creature turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your creatures roam.
 
@@ -131,7 +139,7 @@ A creature that cannot get to a target does one of two things, depending on whet
 
 The rest of this section is about the second.
 
-When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failure Memory Seconds** and tries it last: it goes to any other of those kinds it can reach, even a farther one, and takes any other way to its goal, even one that costs more. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up.
+When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failure Memory Seconds** and tries it last: it goes to the best other one of those kinds it can reach, even a farther one, or takes another way to its goal, whichever of the two costs less. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up, even if the creature gets to it before.
 
 - **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the creature goes for it at once. Once every one it can reach has failed, or it has gone on failing for **Failure Memory Seconds**, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-a-creature-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
 - **Another kind of food counts as another way.** A creature with one walk for clover and another for grass, whose only clover within reach is blocked, goes to the grass, although the clover way is the cheaper. If it is already on its way back to that clover when grass comes within reach, it turns to the grass.
