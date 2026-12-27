@@ -9,10 +9,10 @@
 namespace
 {
 	/**
-	 * Registers each tag as a fact and returns their ids. A tag that no longer fits in the registry is kept
-	 * as INDEX_NONE, an unknown fact: the planner can never make it true, so an action or goal needing it is unusable,
-	 * where dropping it would make that action or goal easier. It is reported unless Reported already holds it,
-	 * then added to Reported, so a tag named in several lists is reported once per build.
+	 * Registers each tag as a fact and returns the ids.
+	 * A tag that does not fit in the registry gets INDEX_NONE, an unknown fact that the planner can never make true.
+	 * The action or goal that needs it is then unusable, while leaving the tag out would make it easier.
+	 * Such a tag is reported once per build: Reported holds those already reported.
 	 */
 	TArray<FEcoFactId> RegisterFacts(FEcoFactRegistry& Registry, const FGameplayTagContainer& Tags, FGameplayTagContainer& Reported)
 	{
@@ -36,9 +36,9 @@ namespace
 	}
 
 	/**
-	 * Sets what an agent believes when it is added: its starting facts, and each need's satisfied fact (from
-	 * NeedSatisfiedFacts, one per need) while the need starts below its threshold. Tags the registry does not know are
-	 * ignored. Reports two true facts in one exclusive group.
+	 * Returns the facts an agent believes when it is added: its starting facts,
+	 * and the satisfied fact of each need that starts below its threshold.
+	 * Ignores tags that the registry does not know, and reports two true facts of the same exclusive group.
 	 */
 	FEcoWorldState MakeStartingFacts(const FEcoFactRegistry& Registry, const FEcoAgentDefinitions& Definitions, const TArray<FEcoFactId>& NeedSatisfiedFacts)
 	{
@@ -77,15 +77,16 @@ namespace
 	}
 
 	/**
-	 * Gives every set of target kinds that some action is done at a fact, true while the agent is at the target chosen
-	 * for that set. The actions done there need it; one that goes there makes it true, and the facts of the other sets
-	 * false. Reports an action done at a target that no action goes to, one that goes where nothing is done
-	 * and has no effect of its own, and a fact that no longer fits.
-	 * Planning must have its actions and target kinds, and every tag registered: the tags get their place first.
+	 * Adds an arrival fact for each set of target kinds that some action is done at. The actions done there need it.
+	 * An action that goes there makes it true, and the arrival facts of the other sets false.
+	 * Reports an action done at a target that no action goes to, an action that goes
+	 * where nothing is done and has no effect of its own, and a fact that does not fit in the registry.
+	 * Call it once Planning has its actions and target kinds and every tag is registered,
+	 * so that tags get their place in the registry first.
 	 */
 	void AddAtTargetFacts(FEcoAgentPlanning& Planning, const FEcoAgentDefinitions& Definitions)
 	{
-		// Per set: whether an action goes there, whether one is done there, and its fact, INDEX_NONE while it has none.
+		// For each set: whether an action goes there, whether one is done there, and its arrival fact or INDEX_NONE.
 		TArray<bool> IsGoneTo;
 		IsGoneTo.SetNumZeroed(Planning.TargetKinds.Num());
 		TArray<bool> IsUsed;
@@ -93,7 +94,7 @@ namespace
 		TArray<FEcoFactId> SetFacts;
 		SetFacts.Init(INDEX_NONE, Planning.TargetKinds.Num());
 
-		// Calls Function with every action that has target kinds and their set. An empty slot has none.
+		// Calls Function for every action that has target kinds, with the index of its set.
 		const auto ForEachWithSet = [&Definitions, &Planning](const TFunctionRef<void(const FEcoAction&, FEcoPlanAction&, int32)> Function)
 		{
 			for (FEcoActionIndex Index = 0; Index < Planning.Actions.Num(); ++Index)
@@ -136,7 +137,7 @@ namespace
 				}
 			}
 
-			// Unknown when it did not fit, as in RegisterFacts: the action is then unusable instead of done from afar.
+			// If the fact did not fit, it is unknown, so the action is unusable instead of being done from afar.
 			PlanAction.PreconditionsTrue.Add(SetFacts[Set]);
 		});
 
@@ -147,7 +148,7 @@ namespace
 				return;
 			}
 
-			// Before it gets the effects below: these are the ones it was given.
+			// Checked before the effects below are added, so these are the action's own.
 			if (!IsUsed[OwnSet] && PlanAction.EffectsTrue.IsEmpty() && PlanAction.EffectsFalse.IsEmpty())
 			{
 				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s goes to %s, but no action is done there, so the creature never uses it; give the action to do there the same Target Kinds."), *PlanAction.DebugName.ToString(), *Planning.TargetKinds[OwnSet].ToStringSimple());
@@ -164,15 +165,16 @@ namespace
 	}
 
 	/**
-	 * Follows Goal back through every action that can bring about something it needs, then what those actions need,
-	 * until no action is added. An action the planner cannot use, with a Cost of 0 or less, is left out.
-	 * Planning must have its target kinds, and its actions with all their preconditions and effects.
+	 * Returns what a plan for Goal could use. It starts from the facts the goal needs, adds every action
+	 * that brings one of them about and the facts those actions need, and repeats until there is nothing to add.
+	 * Leaves out actions with a Cost of 0 or less, as the planner cannot use them.
+	 * Call it once Planning has its target kinds and its actions have all their preconditions and effects.
 	 */
 	FEcoGoalMeans FindGoalMeans(const FEcoAgentPlanning& Planning, const FEcoPlanGoal& Goal)
 	{
 		FEcoGoalMeans Means;
 
-		// A fact can be in both: one action needs it true and another needs it false.
+		// A fact can be in both, if one action needs it true and another needs it false.
 		FEcoWorldState NeededTrue;
 		FEcoWorldState NeededFalse;
 		const auto AddFacts = [&Means](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
@@ -219,7 +221,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 {
 	*this = FEcoAgentPlanning();
 
-	// Facts past the limit already reported during this build, so one named in several lists is reported once.
+	// The tags already reported because they did not fit, so that each is reported only once.
 	FGameplayTagContainer ReportedUnknown;
 
 	Actions.Reserve(Definitions.Actions.Num());
@@ -228,13 +230,13 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	{
 		const TInstancedStruct<FEcoAction>& Slot = Definitions.Actions[Index];
 
-		// Added before the check, so an empty slot keeps its place and planner indices match the agent's actions.
+		// Added even for an empty slot, so that the indices match the agent's actions.
 		FEcoPlanAction& PlanAction = Actions.AddDefaulted_GetRef();
 		int32& ActionTargetKind = ActionTargetKinds.Add_GetRef(INDEX_NONE);
 		const FEcoAction* const Action = Slot.GetPtr();
 		if (!Action)
 		{
-			// Designer data rather than a code error, so a warning without an ensure.
+			// A mistake in designer data, not in code, so it warns without an ensure.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %d in the list is empty, so the creature cannot use it; pick an action type or remove the entry."), Index);
 			continue;
 		}
@@ -242,8 +244,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		PlanAction.DebugName = Action->Label.IsNone() ? Slot.GetScriptStruct()->GetFName() : Action->Label;
 		if (Action->Cost <= 0.f)
 		{
-			// The planner also warns at every search it skips the action in;
-			// this one gives the cost, when the agent is set up.
+			// The planner also warns, but only when it searches. This warns when the agent is set up.
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s costs %.2f, so the planner never uses it; an action must cost more than 0."), *PlanAction.DebugName.ToString(), Action->Cost);
 		}
 
@@ -259,8 +260,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs %s to be both true and false, so the planner never uses it; leave each fact in only one of Preconditions True and Preconditions False."), *PlanAction.DebugName.ToString(), *NeededBothWays.ToStringSimple());
 		}
 
-		// Copied through AddTag, which drops repeated and empty tags:
-		// the engine's set equality holds both ways only for sets without repeats.
+		// AddTag drops repeated and empty tags, as the engine only compares sets correctly if no tag is repeated.
 		FGameplayTagContainer Kinds;
 		for (const FGameplayTag& Kind : Action->TargetKinds)
 		{
@@ -276,7 +276,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s needs a target but has no Target Kinds, so it never gets one; name the kinds of target it works on."), *PlanAction.DebugName.ToString());
 		}
 
-		// The false effects the exclusive groups add below need no check: they never include a true effect.
+		// The false effects that the exclusive groups add below never include a true effect, so they need no check.
 		const FGameplayTagContainer MadeBothWays = Action->EffectsTrue.FilterExact(Action->EffectsFalse);
 		if (!MadeBothWays.IsEmpty())
 		{
@@ -284,14 +284,14 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		}
 	}
 
-	// A range below 0 senses nothing, as 0 does; set from C++, it may have been meant as no limit.
+	// Code can set a range below 0, maybe meaning no limit, but it senses nothing, as 0 does.
 	if (Definitions.SenseRange < 0.f)
 	{
 		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the creature senses nothing; there is no unlimited range."), Definitions.SenseRange);
 	}
 
 	// The goal chosen in a near tie can score this much less than the best one,
-	// so only an inertia that makes up for it keeps the goal at the next re-score.
+	// so the inertia must make up for it to keep the goal at the next re-score.
 	const FEcoGoalSelectionSettings& Selection = Definitions.GoalSelection;
 	if (Selection.NearTieMargin > 0.f && Selection.CurrentGoalInertia * (1.f - Selection.NearTieMargin) <= 1.f)
 	{
@@ -304,7 +304,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	{
 		const FEcoGoalDefinition& Goal = Definitions.Goals[Index];
 
-		// A goal with no tag is named by its place in the list, as an empty action entry is.
+		// A goal with no tag is named by its place in the list.
 		const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
 		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
 		if (!bHasNeed)
@@ -312,7 +312,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
 		}
 
-		// The details panel clamps both, so only code can set these.
+		// The editor clamps both, so only code can set these.
 		if (Goal.TargetInertia < 1.f)
 		{
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Target Inertia of %g, below 1, so the creature can leave a target for a worse one; set it to 1 or more."), *Name, Goal.TargetInertia);
@@ -326,10 +326,10 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts, ReportedUnknown) });
 	}
 
-	// Groups only after every fact is registered: the registry leaves out members it does not know yet.
+	// Groups come after every fact is registered, as the registry leaves out members it does not know yet.
 	for (const FGameplayTag& Parent : Definitions.ExclusiveFactGroups)
 	{
-		// Registered only when an action or goal uses it.
+		// Only registered if an action or goal uses it.
 		if (Registry.Find(Parent) != INDEX_NONE)
 		{
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: an action or goal uses %s as a fact, but it names an exclusive fact group; it does not change with the facts under it, so use one of those instead."), *Parent.ToString());
@@ -338,7 +338,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		TArray<FEcoFactId> Members;
 		for (FEcoFactId Id = 0; Id < Registry.Num(); ++Id)
 		{
-			// The parent only names the group, so it is no member, even when used as a fact.
+			// The parent only names the group, so it is not a member, even if it is used as a fact.
 			const FGameplayTag Fact = Registry.GetTag(Id);
 			if (Fact != Parent && Fact.MatchesTag(Parent))
 			{
@@ -359,14 +359,14 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 
 	AddAtTargetFacts(*this, Definitions);
 
-	// After the groups and the facts above, which also change what an action makes false.
+	// After the groups and the arrival facts, which also change the effects of the actions.
 	GoalMeans.Reserve(Goals.Num());
 	for (const FEcoPlanGoal& Goal : Goals)
 	{
 		GoalMeans.Add(FindGoalMeans(*this, Goal));
 	}
 
-	// Looked up once here so the per-frame threshold check never searches the registry.
+	// Looked up once here, as the thresholds are checked every frame.
 	NeedSatisfiedFacts.Reserve(Definitions.Needs.Num());
 	for (const FEcoNeedDefinition& Need : Definitions.Needs)
 	{

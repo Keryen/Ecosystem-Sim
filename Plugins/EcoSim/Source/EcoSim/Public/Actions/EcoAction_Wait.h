@@ -5,13 +5,13 @@
 #include "EcoAction.h"
 #include "EcoAction_Wait.generated.h"
 
-/** What one agent's Wait remembers while it runs. */
+/** What Wait keeps for one agent while it runs. */
 USTRUCT()
 struct ECOSIM_API FEcoWaitInstanceData
 {
 	GENERATED_BODY()
 
-	/** Simulation time the wait started. */
+	/** Simulation time when the wait started. */
 	double StartTime = 0.0;
 };
 
@@ -25,7 +25,7 @@ struct ECOSIM_API FEcoAction_Wait : public FEcoAction
 	virtual FEcoActionResult Start(FEcoActionContext& Context) const override;
 	virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override;
 
-	/** Seconds of simulation time to wait before succeeding. 0 succeeds at once. */
+	/** How long to wait before succeeding, in seconds of simulation time. 0 succeeds at once. */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Wait", meta = (ClampMin = "0", Units = "Seconds"))
 	float Seconds = 2.f;
 };

@@ -13,7 +13,7 @@
 
 namespace
 {
-	/** Prints Actions with their costs, as many to a line as fit the screen's width, since Print never wraps. */
+	/** Prints the actions with their costs, as many per line as fit the screen, since Print never wraps. */
 	void PrintActionCosts(FGameplayDebuggerCanvasContext& CanvasContext, const TArray<FEcoActionCostDebugLine>& Actions)
 	{
 		const float LineWidth = CanvasContext.Canvas.IsValid() ? CanvasContext.Canvas->ClipX - CanvasContext.CursorX : 0.f;
@@ -98,8 +98,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 	CanvasContext.Printf(TEXT("{white}Goals  {grey}(urgency x weight x inertia x discouragement = score; next re-score in %.2f s)"), Info.SecondsToNextEvaluation);
 	for (const FEcoGoalDebugLine& Goal : Info.Goals)
 	{
-		// As in Subnautica 2's debugger: green for the goal being pursued,
-		// red for a score of 0, orange for scored but not chosen.
+		// Green for the goal the agent is pursuing, red for a score of 0, and orange for the others.
 		const TCHAR* const Marker = Goal.bIsCurrent ? TEXT("{green}> ") : Goal.Score <= 0.f ? TEXT("{red}  ") : TEXT("{orange}  ");
 		const FString Planning = Goal.Planning.IsEmpty() ? FString() : FString::Printf(TEXT("  {grey}(%s)"), *Goal.Planning);
 		if (Goal.bIsMet)
@@ -127,7 +126,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 		for (int32 Step = 0; Step < Info.PlanSteps.Num(); ++Step)
 		{
-			// Green for the running step, grey for finished ones, white for those still to come.
+			// Green for the running action, grey for finished ones, and white for those still to come.
 			const TCHAR* const StepMarker = Step == Info.CurrentStep ? TEXT("{green}> ") : Step < Info.CurrentStep ? TEXT("{grey}  ") : TEXT("{white}  ");
 			CanvasContext.Printf(TEXT("%s%s  {grey}%s"), StepMarker, *Info.PlanSteps[Step].Name, *Info.PlanSteps[Step].Cost);
 		}
@@ -142,14 +141,15 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.Targets.IsEmpty())
 	{
-		// While retrying, the sets looked for are selected again at each update, not only at re-scores.
+		// While retrying, the sets looked for are selected again at every update, not only at re-scores.
 		const TCHAR* const When = Info.bRetryingSelection ? TEXT("those looked for are selected again at each update, as the locomotion cannot tell") : TEXT("chosen at the last re-score");
 		CanvasContext.Printf(TEXT("{white}Targets  {grey}(sense range %.1f m; %s)"), Info.SenseRange / 100.f, When);
 		for (const FEcoTargetDebugLine& Target : Info.Targets)
 		{
-			// First whether the agent counts as there, in a colour of its own, as it can be about the chosen target
-			// or the plan's; then the last selection: green for a chosen target,
-			// red for why none was, grey for why none was looked for; then the plan's target, since actions use it.
+			// First, in cyan, whether the agent is at its target of the set, either the one last chosen or the plan's.
+			// Then the last selection: green if it chose a target,
+			// red if it found none, and grey if none was looked for.
+			// Last, the target the plan holds, which is the one that actions use.
 			const TCHAR* const Color = Target.bChosen ? TEXT("{green}") : Target.bLookedFor ? TEXT("{red}") : TEXT("{grey}");
 			const FString PlanPart = Target.bPlanHoldsSelection ? FString(TEXT("  {grey}(plan)"))
 				: Target.PlanTarget.IsEmpty() ? FString() : FString::Printf(TEXT("{grey}; plan holds {yellow}%s"), *Target.PlanTarget);
@@ -181,7 +181,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		}
 	}
 
-	// The id shows a new order replacing the last one, which the agent's movement may not.
+	// The id shows when a new order replaces the last one, which may not be visible in how the agent moves.
 	if (Info.MoveId == 0)
 	{
 		CanvasContext.Printf(TEXT("{white}Move  {grey}%s"), *Info.MoveStatus);
@@ -209,7 +209,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 		CanvasContext.Printf(TEXT("  {grey}to {green}%s"), *Info.ChangedPlanTo);
 	}
 
-	// Last, as it is the longest list and the least often needed: what runs off the screen is this.
+	// At the end because it is the longest list and the least needed, so it is what runs off the screen.
 	if (!Info.OtherActions.IsEmpty())
 	{
 		CanvasContext.Print(TEXT("{white}Other actions  {grey}(for the plan's goal; cost when the plan was made)"));

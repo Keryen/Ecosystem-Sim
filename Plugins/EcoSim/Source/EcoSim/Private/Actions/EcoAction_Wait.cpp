@@ -17,8 +17,7 @@ FEcoActionResult FEcoAction_Wait::Start(FEcoActionContext& Context) const
 
 FEcoActionResult FEcoAction_Wait::Tick(FEcoActionContext& Context, const float DeltaSeconds) const
 {
-	// Measured on the simulation clock rather than summed deltas,
-	// so pausing and time dilation apply and nothing drifts.
+	// Compares times instead of adding up frames, so pausing and time dilation apply and no error builds up.
 	const double Waited = Context.Now - Context.GetInstanceData<FEcoWaitInstanceData>().StartTime;
 	return Waited >= Seconds ? FEcoActionResult::Succeeded() : FEcoActionResult::Running();
 }

@@ -4,7 +4,5 @@
 
 #include "Logging/LogMacros.h"
 
-/**
- * EcoSim's log: a warning each time agent data or code misbehaves, also where an ensure reports only the first time.
- */
+/** Log of EcoSim. Wrong agent data or code is logged as a warning every time, while its ensure only fires once. */
 ECOSIM_API DECLARE_LOG_CATEGORY_EXTERN(LogEcoSim, Log, All);

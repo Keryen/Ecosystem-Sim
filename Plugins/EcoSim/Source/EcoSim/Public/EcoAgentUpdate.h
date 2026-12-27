@@ -12,41 +12,38 @@ struct FEcoTargetList;
 namespace EcoAgentUpdate
 {
 	/**
-	 * Runs one agent for one frame, in order: turns false the satisfied facts of needs that reached
-	 * their threshold (re-scoring now if any did), runs its plan, takes its actor's location, then, if its re-score is
-	 * due, re-scores its goals and updates its plan.
-	 * Targets are looked for goal by goal, from the best down, and only for the goals it gets to
-	 * (EcoPlanExecution::UpdatePlan). Before scoring, they are looked for only for a goal that just failed.
-	 * A plan kept at that re-score changes to a clearly better target if the action that goes to it accepts one
-	 * (FEcoAction::AcceptsNewTarget, FEcoGoalDefinition::TargetInertia). It is then stopped
-	 * if what is left of it can no longer be done (EcoPlanExecution::StopPlanOnTheWay),
-	 * or replaced if another plan for its goal is clearly cheaper (EcoPlanExecution::ChangeToCheaperPlan).
-	 * While a set of target kinds reads CannotTell with a reason, every set looked for at the last re-score
-	 * is looked for again at each update, and a changed outcome makes the re-score due now.
-	 * Running the plan first lets a plan that ends this frame be replaced in the same frame;
-	 * the new plan's first action starts on the next frame, while the actions inside one plan chain in the same frame.
-	 * Scratch is the planner's reusable memory, shared by every agent.
-	 * Simulation is the subsystem running the agent, passed to its actions; null in world-free tests.
-	 * Targets is the world's target list, the subsystem's own; null only in tests that select nothing.
-	 * For an agent in a store, call it inside a hold, as EcoPlanExecution::Tick.
+	 * Runs one agent for one frame, in this order:
+	 * 1. Makes false the satisfied fact of each need that reached its threshold. If any changed, a re-score is due now.
+	 * 2. Runs the agent's plan (EcoPlanExecution::Tick).
+	 * 3. Takes the location of the agent's actor.
+	 * 4. If a re-score is due, scores the goals and updates the plan (EcoPlanExecution::UpdatePlan).
+	 * If it keeps the plan, that plan can still change to a better target (FEcoAction::AcceptsNewTarget), be stopped
+	 * (EcoPlanExecution::StopPlanOnTheWay) or be changed for a cheaper one (EcoPlanExecution::ChangeToCheaperPlan).
+	 * The plan runs before the re-score, so a plan that ends is replaced in the same frame.
+	 * The first action of the new plan starts on the next one.
+	 * A re-score looks for targets only for the goals that planning gets to,
+	 * and for a goal that has just failed. While IsRetryingSelection is true,
+	 * the agent looks for them again at every update, and a changed outcome makes a re-score due now.
+	 * Scratch is the planner's working memory, which every agent can share. Simulation can be null in tests
+	 * without a world, and Targets, the world's target list, in tests that select no targets.
+	 * For an agent in a store, call it during a hold (FEcoAgentStore::HoldChanges).
 	 */
 	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
-	 * True while Tick selects the agent's targets again at each update:
-	 * a selection reads CannotTell with a reason. Not for a CannotTell without a reason (MissingReason):
-	 * the locomotion is broken, and a retry would repeat its warning every frame.
+	 * True while the agent chooses its targets again at every update,
+	 * because its locomotion cannot tell what it can reach.
+	 * False if the locomotion gives no reason for that (MissingReason):
+	 * it has a bug, and a retry would repeat its warning every frame.
 	 */
 	ECOSIM_API bool IsRetryingSelection(const FEcoAgentState& State);
 
 	/**
-	 * Removes the agent from Store, first ending its running action as aborted while what the action
-	 * holds still exists. Returns true if the handle named a living agent when the call began,
-	 * even if a removal nested in its End removed it first; also true when it cancels an agent whose add still waits.
-	 * Store changes asked for during the End wait until the outermost removal or loop returns,
-	 * so the slots never move under a running action. Safe from inside any action, including the agent's own:
-	 * there the abort waits until the action's call returns (EcoPlanExecution::Abort),
-	 * and the agent is no longer updated. Simulation is passed to the action's End; null in world-free tests.
+	 * Removes the agent from Store, after ending its running action as aborted.
+	 * Returns true if the handle named an agent when the call began, or one waiting to be added.
+	 * It can be called from inside any action. If that action is the agent's own,
+	 * it ends when its call returns (EcoPlanExecution::Abort), and the agent is no longer updated.
+	 * Simulation is passed to the action's End. Null in tests without a world.
 	 */
 	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle, const double Now, UEcoSimSubsystem* const Simulation);
 }

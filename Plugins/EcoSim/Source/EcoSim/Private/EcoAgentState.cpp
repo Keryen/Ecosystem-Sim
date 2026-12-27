@@ -11,8 +11,7 @@
 
 void FEcoAgentDefinitions::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// A need's urgency curve may point to a curve asset (its ExternalCurve);
-	// goals and settings hold only tags and numbers.
+	// A need can refer to a curve asset (ExternalCurve in its urgency curve). Goals and settings refer to no objects.
 	for (FEcoNeedDefinition& Need : Needs)
 	{
 		Collector.AddPropertyReferencesWithStructARO(FEcoNeedDefinition::StaticStruct(), &Need);
@@ -46,7 +45,7 @@ bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 	const bool bLinesUp = Needs.Num() == Definitions.Needs.Num() && Needs.Num() == Planning.NeedSatisfiedFacts.Num();
 	if (!bLinesUp)
 	{
-		// Runs on every update, so it warns every time; the ensure reports only the first.
+		// Runs at every update, so it warns every time, while the ensure only fires once.
 		const FString Message = FString::Printf(TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num());
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
@@ -106,13 +105,13 @@ void FEcoAgentState::ForgetFailedAction(const FEcoActionIndex Action)
 
 void FEcoAgentState::ForgetOldFailures(const double Now)
 {
-	// The goal the agent is on its way to, if any: its plan runs, or failed in this update.
+	// The goal the agent is on its way to, if any: its plan is running, or has failed in this update.
 	const EEcoPlanProgress Progress = RunningPlan.Cursor.GetProgress();
 	const bool bIsOnItsWay = Progress == EEcoPlanProgress::Running || Progress == EEcoPlanProgress::Failed;
 	const FEcoGoalMeans* const Means = bIsOnItsWay && Planning.GoalMeans.IsValidIndex(RunningPlan.Goal) ? &Planning.GoalMeans[RunningPlan.Goal] : nullptr;
 
-	// What failed on the way stays, or a goal whose tries take long would start again with the first before the last.
-	// Without a memory nothing stays.
+	// Failures on the way are kept. Otherwise a goal whose tries take long would go back to the first one
+	// before it had tried them all. With no memory, none is kept.
 	const double Seconds = Definitions.FailureMemorySeconds;
 	const auto IsForgotten = [Now, Seconds, Means](const FEcoActionIndex Action, const double Time)
 	{

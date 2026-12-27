@@ -13,20 +13,20 @@
 
 namespace
 {
-	/** The goal's tag name, or its place in the list when it has no tag. */
+	/** Returns the goal's tag name, or its place in the list if it has no tag. */
 	FString GetGoalName(const FEcoAgentState& State, const int32 Goal)
 	{
 		const FEcoGoalDefinition* const Definition = State.Definitions.Goals.IsValidIndex(Goal) ? &State.Definitions.Goals[Goal] : nullptr;
 		return Definition && Definition->Tag.IsValid() ? Definition->Tag.ToString() : FString::Printf(TEXT("(goal %d, no tag)"), Goal);
 	}
 
-	/** The action's name as the planner knows it, or its place in the list when there is no such action. */
+	/** Returns the action's name as the planner knows it, or its place in the list if there is no such action. */
 	FString GetActionName(const FEcoAgentState& State, const FEcoActionIndex Action)
 	{
 		return State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].DebugName.ToString() : FString::Printf(TEXT("(missing action %d)"), Action);
 	}
 
-	/** The action's name and what it cost when the running plan was made. */
+	/** Describes an action and what it cost when the running plan was made. */
 	FEcoActionCostDebugLine DescribeActionCost(const FEcoAgentState& State, const FEcoActionIndex Action)
 	{
 		const TArray<float>& ActionCosts = State.RunningPlan.ActionCosts;
@@ -38,12 +38,12 @@ namespace
 		const float Cost = ActionCosts[Action];
 		const float OwnCost = State.Planning.Actions.IsValidIndex(Action) ? State.Planning.Actions[Action].Cost : 0.f;
 
-		// Its parts only when it added something, so the actions that never do stay short.
+		// The parts are only shown if the action added something, so the other lines stay short.
 		const FString Parts = Cost != OwnCost ? FString::Printf(TEXT(" (%.2f + %.2f)"), OwnCost, Cost - OwnCost) : FString();
 		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
 	}
 
-	/** What the whole running plan cost when it was made, finished steps included. */
+	/** Returns what the whole running plan cost when it was made, finished actions included. */
 	float GetPlanCost(const FEcoRunningPlan& Plan)
 	{
 		float Cost = 0.f;
@@ -55,13 +55,13 @@ namespace
 		return Cost;
 	}
 
-	/** The names of Actions in order, separated by commas. */
+	/** Returns the names of the actions in order, separated by commas. */
 	FString DescribeSteps(const FEcoAgentState& State, const FEcoPlanActionIndices& Actions)
 	{
 		return FString::JoinBy(Actions, TEXT(", "), [&State](const FEcoActionIndex Action) { return GetActionName(State, Action); });
 	}
 
-	/** What the plan of a goal that lost a near tie cost, and why it was not the one followed, in words. */
+	/** Describes what the plan of a goal that lost a near tie cost, and why it lost. */
 	FString DescribeTieLoss(const FEcoTiedGoal& Tied)
 	{
 		const TCHAR* const Why = Tied.Loss == EEcoTieLoss::CostsMore ? TEXT("which is more")
@@ -70,7 +70,7 @@ namespace
 		return FString::Printf(TEXT("%.2f, %s"), Tied.Cost, Why);
 	}
 
-	/** How the rest of the running plan compared with other ways to its goal, in words. */
+	/** Describes how what is left of the running plan compared with other ways to its goal. */
 	FString DescribeComparison(const FEcoPlanComparison& Comparison)
 	{
 		const FString CostLeft = FString::Printf(TEXT("cost left %.2f; "), Comparison.CostLeft);
@@ -92,11 +92,11 @@ namespace
 			break;
 		}
 
-		// After a change, the comparison was the old plan's.
+		// The comparison is of an old plan, not of the running one.
 		return TEXT("other ways not compared yet");
 	}
 
-	/** How planning went for the goal at the last decision, in words; empty if it was never reached. */
+	/** Describes how planning went for the goal at the last re-score; empty if planning did not get to it. */
 	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan, const EEcoPlanComparisonOutcome Comparison)
 	{
 		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
@@ -113,7 +113,7 @@ namespace
 				return TEXT("plan found");
 			}
 
-			// A plan that lost for what it uses may cost less than this one.
+			// A plan that lost because of what it uses can cost less than this one.
 			const bool bBeatFailed = Plan.TiedGoals.ContainsByPredicate([](const FEcoTiedGoal& Goal) { return Goal.Loss == EEcoTieLoss::UsesFailedAction || Goal.Loss == EEcoTieLoss::UsesFailedTarget; });
 			return FString::Printf(TEXT("tied; its plan costs %.2f, %s"), GetPlanCost(Plan), bBeatFailed ? TEXT("another lost for something that failed recently") : TEXT("none costs less"));
 		}
@@ -149,7 +149,7 @@ namespace
 			return TEXT("");
 		}
 
-		// The re-score kept the plan, and the comparison that followed may have changed it.
+		// The re-score kept the plan, but the comparison after it may have changed it.
 		if (Comparison == EEcoPlanComparisonOutcome::ChangedForCheaper)
 		{
 			return TEXT("changed to a cheaper plan");
@@ -163,7 +163,7 @@ namespace
 		return Comparison == EEcoPlanComparisonOutcome::ChangedForFailedTarget ? TEXT("changed to a plan without the failed target") : TEXT("following its plan");
 	}
 
-	/** Why an agent with no running plan has none, in words. */
+	/** Describes why an agent has no running plan. */
 	FString DescribeNoPlan(const FEcoAgentState& State)
 	{
 		if (State.Definitions.Goals.IsEmpty())
@@ -171,22 +171,21 @@ namespace
 			return TEXT("the creature has no goals");
 		}
 
-		// Every re-score ranks every goal, so an empty ranking means the first re-score,
-		// staggered after creation, has not come yet.
+		// Every re-score ranks every goal, so an empty ranking means that the first one has not come yet.
 		const TArray<FEcoGoalScore>& Ranked = State.LastEvaluation.Ranked;
 		if (Ranked.IsEmpty())
 		{
 			return TEXT("goals not scored yet");
 		}
 
-		// A stop asks for a re-score at its own time, and the next re-score moves that time on.
+		// Stopping a plan makes a re-score due at that time. If it is still due then, it has not come yet.
 		const FEcoStoppedPlan& Stopped = State.GoalMemory.LastStoppedPlan;
 		if (Stopped.Goal != INDEX_NONE && State.NextEvaluationTime <= Stopped.Time)
 		{
 			return TEXT("its plan was stopped; it chooses again at the next update");
 		}
 
-		// A goal with no Required Facts wins with a plan of no steps, which leaves the agent idle.
+		// A goal with no Required Facts gets an empty plan, so the agent does nothing.
 		const FEcoRunningPlan& Plan = State.RunningPlan;
 		if (Plan.Goal != INDEX_NONE && Plan.Cursor.GetActions().IsEmpty())
 		{
@@ -197,7 +196,7 @@ namespace
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
 	}
 
-	/** Why a plan was stopped, in words: the action whose target is gone, or the fact an action needs. */
+	/** Describes why a plan was stopped: the action whose target is gone, or the fact that an action needs. */
 	FString DescribeStop(const FEcoAgentState& State, const FEcoStoppedPlan& Stopped)
 	{
 		if (!Stopped.UnmetFact.IsSet())
@@ -210,8 +209,8 @@ namespace
 	}
 
 	/**
-	 * A target by its actor's name, "(no actor)" or "(removed)"; with an actor 1 cm or more from where the target is
-	 * stored, that distance too, since agents go to the stored location.
+	 * Returns the name of the target's actor, "(no actor)" or "(removed)". If the actor is 1 cm
+	 * or more from where the target is stored, adds that distance, as agents go to the stored location.
 	 */
 	FString DescribeTarget(const FEcoTargetList& Targets, const FEcoTargetHandle& Handle)
 	{
@@ -227,12 +226,12 @@ namespace
 			return TEXT("(no actor)");
 		}
 
-		// Below 1 cm the distance would print as 0.00 m.
+		// A distance below 1 cm would show as 0.00 m.
 		const double Drift = FVector::Dist(Actor->GetActorLocation(), Target->Location);
 		return Drift >= 1.0 ? FString::Printf(TEXT("%s (actor %.2f m from its stored location)"), *Actor->GetActorNameOrLabel(), Drift / 100.0) : Actor->GetActorNameOrLabel();
 	}
 
-	/** Why the last re-score looked for no target for the set at Set: what became of the best goal that can use it. */
+	/** Describes why the last re-score looked for no target for the set, from the best goal that can use it. */
 	FString DescribeNotLookedFor(const FEcoAgentState& State, const int32 Set)
 	{
 		const FEcoGoalScore* const Best = State.LastEvaluation.Ranked.FindByPredicate([&State, Set](const FEcoGoalScore& Score)
@@ -266,8 +265,8 @@ namespace
 	}
 
 	/**
-	 * The selection for the set at Set in words: the target chosen, how it ranked and the nearest one passed over
-	 * as out of reach, or why none was, with the numbers behind it.
+	 * Describes the selection for a set: the target chosen, its priority and the nearest one skipped
+	 * as out of reach, or why none was chosen, with the numbers behind it.
 	 */
 	FString DescribeSelection(const FEcoAgentState& State, const int32 Set, const FEcoTargetList& Targets)
 	{
@@ -279,7 +278,7 @@ namespace
 			return DescribeNotLookedFor(State, Set);
 		case EEcoTargetSelectionOutcome::Chosen:
 		{
-			// Targets are tested best first, so each one out of reach ranked above the one chosen.
+			// Targets are tested best first, so any that was out of reach ranked above the one chosen.
 			const FString PassedOver = Selection.NearestUnreachableHandle.IsSet()
 				? FString::Printf(TEXT("; out of reach: %s, %s"), *DescribeTarget(Targets, Selection.NearestUnreachableHandle), *Selection.NearestUnreachableReason.ToString())
 				: FString();
@@ -301,7 +300,7 @@ namespace
 		return Reason;
 	}
 
-	/** Why a running plan changed a target, in words. */
+	/** Describes why a running plan changed one of its targets. */
 	FString DescribeSwitchReason(const FEcoTargetSwitch& Switch)
 	{
 		switch (Switch.Reason)
@@ -374,7 +373,7 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 			Info.OtherPlan = DescribeSteps(State, State.LastPlanComparison.OtherSteps);
 		}
 
-		// The search for the plan asked and left out only actions its goal can use, so nothing is known of the others.
+		// The search only asked the actions that the plan's goal can use, so it says nothing about the others.
 		const TConstArrayView<bool> GoalActions = State.Planning.GoalMeans.IsValidIndex(Plan.Goal) ? State.Planning.GoalMeans[Plan.Goal].Actions : TConstArrayView<bool>();
 		for (FEcoActionIndex Action = 0; Action < GoalActions.Num(); ++Action)
 		{
@@ -409,14 +408,14 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 		Line.bChosen = Selection && Selection->Outcome == EEcoTargetSelectionOutcome::Chosen;
 		Line.Selection = Selection ? DescribeSelection(State, Set, Targets) : FString(TEXT("not selected yet"));
 
-		// By the fact, not the selection: a walk that succeeds makes it true before the next selection.
+		// Read from the fact, not from the selection, as a walk that succeeds makes it true before the next selection.
 		Line.bIsAtTarget = State.Planning.ArrivalFacts.ContainsByPredicate([&State, Set](const FEcoArrivalFact& Arrival)
 		{
 			return Arrival.TargetKinds == Set && State.Planning.Facts.Get(Arrival.Fact);
 		});
 
-		// Actions use the running plan's target, which a later selection does not always change,
-		// so it is shown when it differs.
+		// Actions use the target that the running plan holds.
+		// A later selection does not always change it, so it is shown if it is another one.
 		const FEcoTargetHandle HeldTargetHandle = bPlanRunning && Plan.TargetHandles.IsValidIndex(Set) ? Plan.TargetHandles[Set] : FEcoTargetHandle();
 		Line.bPlanHoldsSelection = HeldTargetHandle.IsSet() && Line.bChosen && HeldTargetHandle == Selection->TargetHandle;
 		if (HeldTargetHandle.IsSet() && !Line.bPlanHoldsSelection)

@@ -9,9 +9,8 @@
 #include "EcoSimSubsystem.generated.h"
 
 /**
- * Owns the ecological state of one game world: every agent's data, kept apart from the actors that show it.
- * Updates every agent once per frame: its needs' facts, its running action, and its goals and plan when its
- * re-score is due. Actors never tick for the simulation.
+ * Owns the simulation of one game world: every agent and every target, kept apart from the actors that show them.
+ * It updates every agent once per frame (EcoAgentUpdate::Tick), so no actor ticks for the simulation.
  */
 UCLASS()
 class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
@@ -20,58 +19,60 @@ class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem
 
 public:
 	/**
-	 * Adds an agent of the given kind, its needs starting now and its first goal re-score staggered,
-	 * and returns its handle. Added during the subsystem's tick or a removal, the agent exists only once that ends.
-	 * Locomotion is what moves the agent, a component on its actor; an agent that never moves has none.
-	 * ASC is its actor's Ability System Component, which its actions apply effects to; none if it uses no GAS.
-	 * Actor is the one that shows the agent, whose location the agent takes at each update; without one, the location
-	 * is what the caller sets in the agent's state, and an agent with none selects no targets.
-	 * A locomotion that is an actor component, without Actor, raises a warning and an ensure; the agent is still added.
+	 * Adds an agent and returns its handle. Its needs start now,
+	 * and its first goal re-score has a short delay, so that agents added together do not all re-score at once.
+	 * If it is added during the subsystem's tick or a removal, the agent exists only once that ends.
+	 * Locomotion moves the agent, and ASC is the Ability System Component that its actions apply effects to.
+	 * Both belong to its actor. Leave out those the agent does not have.
+	 * Actor shows the agent and gives it its location at each update. Without it,
+	 * the caller sets the location in the agent's state; an agent with no location selects no targets.
+	 * If Locomotion is an actor component and there is no Actor,
+	 * it logs a warning and raises an ensure, but still adds the agent.
 	 */
 	FEcoAgentHandle AddAgent(const FEcoAgentDefinitions& Definitions, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr, const AActor* const Actor = nullptr);
 
 	/**
-	 * Removes the agent, first ending its running action as aborted so the action can release what it holds.
-	 * Returns true if the handle named a living agent when the call began, or an agent whose add still waits
-	 * (added during the current tick or removal), which it cancels; false otherwise.
-	 * Safe during and outside the subsystem's tick, even from the agent's own action.
+	 * Removes the agent, after ending its running action as aborted so that it can release what it holds.
+	 * Returns true if the handle named an agent when the call began, or one waiting to be added.
+	 * It can be called at any time, even from the agent's own action.
 	 */
 	bool RemoveAgent(const FEcoAgentHandle Handle);
 
 	/**
-	 * The agent's state, or nullptr if the handle finds nothing. The pointer can die at the next
-	 * AddAgent outside the subsystem's tick, and when the tick or an outermost RemoveAgent returns,
-	 * as agents added meanwhile join then. Keep handles, not pointers.
+	 * Returns the agent's state, or nullptr if the handle names no agent.
+	 * Keep the handle, not the pointer: the pointer can become invalid
+	 * when an agent is added outside the subsystem's tick, and when the tick or a removal ends.
 	 */
 	FEcoAgentState* FindAgent(const FEcoAgentHandle Handle);
 	const FEcoAgentState* FindAgent(const FEcoAgentHandle Handle) const;
 
-	/** Adds something agents can go to and use, and returns its handle. */
+	/** Adds a target, something agents can go to and use, and returns its handle. */
 	FEcoTargetHandle AddTarget(const FEcoTarget& Target);
 
 	/**
-	 * Removes the target; true if the handle named one. Agents choosing targets from then on no longer see it,
+	 * Removes the target. Returns true if the handle named one. Agents no longer choose it,
 	 * and one whose running action works on it ends its plan at its next update and chooses again.
 	 */
 	bool RemoveTarget(const FEcoTargetHandle& Handle);
 
-	/** Moves the target to Location; true if the handle named one. Targets never follow their actors on their own. */
+	/** Moves the target to Location. Returns true if the handle named one. A target does not follow its actor. */
 	bool SetTargetLocation(const FEcoTargetHandle& Handle, const FVector& Location);
 
 	/**
-	 * The target, or nullptr if the handle finds nothing. The pointer can die at the next AddTarget,
-	 * and when that target is removed: keep handles, not pointers.
+	 * Returns the target, or nullptr if the handle names none.
+	 * Keep the handle, not the pointer: the pointer can become invalid
+	 * when a target is added, and when this one is removed.
 	 */
 	const FEcoTarget* FindTarget(const FEcoTargetHandle& Handle) const;
 
 #if WITH_ECOSIM_DEBUG
-	/** Every target in this world, read-only, for the debug tools. */
+	/** Returns every target in this world, for the debug tools. */
 	const FEcoTargetList& GetTargets() const;
 #endif
 
 	/**
-	 * The simulation's current time in seconds. For now the world's game time, which pauses with the game and follows
-	 * time dilation; the one place to change if the simulation gets its own clock.
+	 * Returns the simulation time in seconds. It is the world's game time, so it stops
+	 * while the game is paused and follows time dilation. The whole simulation takes its time from here.
 	 */
 	double GetTimeSeconds() const;
 
@@ -79,25 +80,25 @@ public:
 	virtual void Tick(const float DeltaTime) override;
 
 	/**
-	 * Reports every agent's objects to the garbage collector, so the assets its definitions and running action refer
-	 * to stay loaded while it lives, even with no actor. Actors are not kept alive this way: refer to them weakly.
+	 * Reports the objects that every agent refers to, so that the garbage collector keeps them while the agent lives,
+	 * even with no actor. Actors are not kept alive this way, so refer to them weakly.
 	 */
 	static void AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector);
 
-	/** Stat for profiling the subsystem's tick. */
+	/** Returns the stat to profile the subsystem's tick. */
 	virtual TStatId GetStatId() const override;
 
 protected:
-	/** Only game and PIE worlds simulate; editor and preview worlds get no subsystem. */
+	/** True only for game and PIE worlds. Editor and preview worlds have no simulation. */
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
 	/** Every agent in this world. */
 	FEcoAgentStore Agents;
 
-	/** Everything agents can go to and use in this world. */
+	/** Every target in this world. */
 	FEcoTargetList Targets;
 
-	/** The planner's reusable memory, shared by every agent, since they plan one at a time. */
+	/** The planner's working memory. Every agent uses it, as they plan one at a time. */
 	FEcoPlanScratch PlanScratch;
 };

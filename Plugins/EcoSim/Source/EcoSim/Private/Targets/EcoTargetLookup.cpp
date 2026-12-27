@@ -12,7 +12,7 @@
 
 namespace
 {
-	/** Selects a target for the set of target kinds at Set, ranked by the actions of the set. */
+	/** Selects a target for the set of target kinds at Set, ranked by the actions of that set. */
 	FEcoTargetSelection SelectTarget(const FEcoAgentState& State, const int32 Set, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
 		IEcoLocomotion* const Locomotion = State.Locomotion.Get();

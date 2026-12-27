@@ -45,7 +45,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Start(FEcoActionContext& Context) cons
 	// No move ordered yet, so the tick below orders the first.
 	const FEcoActionResult Result = Tick(Context, 0.f);
 
-	// Only once it walks: not when the agent is already there or the move was refused.
+	// Not applied if the agent is already there or the move was refused, as it does not walk then.
 	if (Result.Status == EEcoActionStatus::Running)
 	{
 		Context.GetInstanceData<FEcoMoveToTargetInstanceData>().MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
@@ -66,15 +66,14 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		return FEcoActionResult::Failed(EcoMoveFailure::NoTarget);
 	}
 
-	// The executor never calls it with a target that is gone; code calling it by hand can.
+	// The plan ends before this is called with a target that is gone. Only other callers can get here.
 	const FEcoTarget* const Target = Context.Simulation ? Context.Simulation->FindTarget(Context.TargetHandle) : nullptr;
 	if (!Target)
 	{
 		return FEcoActionResult::Failed(EcoMoveFailure::TargetGone);
 	}
 
-	// Ordered only when the destination changes, by a new target or by one that was moved:
-	// every order replaces the running move and finds its path again.
+	// Ordered only when the destination changes, as every order replaces the running move and searches its path again.
 	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
 	if (!Data.MoveId.IsValid() || Data.Destination != Target->Location)
 	{
@@ -96,7 +95,7 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		break;
 	}
 
-	// The way to another target may be free after these; any other reason would stop a move to any target.
+	// The way to another target may be free after these. Any other reason would stop a move to any target.
 	const bool bTargetFailed = Status.FailureReason == EcoMoveFailure::NoPath || Status.FailureReason == EcoMoveFailure::Stuck;
 	return bTargetFailed ? FEcoActionResult::TargetFailed(Status.FailureReason) : FEcoActionResult::Failed(Status.FailureReason);
 }
@@ -106,7 +105,7 @@ void FEcoAction_MoveToTarget::End(FEcoActionContext& Context, const EEcoActionEn
 	FEcoMoveToTargetInstanceData& Data = Context.GetInstanceData<FEcoMoveToTargetInstanceData>();
 	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 
-	// Stop ignores a move that has already ended, and the default id of one never ordered.
+	// Stop ignores a move that has already ended, and the default id if none was ordered.
 	if (Context.Locomotion)
 	{
 		Context.Locomotion->Stop(Data.MoveId);

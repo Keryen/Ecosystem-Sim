@@ -22,7 +22,7 @@ FEcoActionResult FEcoAction_Wander::Start(FEcoActionContext& Context) const
 		return FEcoActionResult::Failed(EcoMoveFailure::NoLocomotion);
 	}
 
-	// A pause that ends now, so the tick below picks the first point at once.
+	// Starts with a rest that ends now, so the tick below picks the first point at once.
 	FEcoWanderInstanceData& Data = Context.GetInstanceData<FEcoWanderInstanceData>();
 	Data.bPausing = true;
 	Data.PauseEndTime = Context.Now;
@@ -54,7 +54,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 			Data.MoveId = Locomotion->MoveTo(Request);
 			Data.bPausing = false;
 
-			// Not for a refused move, which the next tick reads as failed: the agent never walks.
+			// A refused move has already failed, so the agent does not walk. The next tick reads the failure.
 			if (Locomotion->GetStatus(Data.MoveId).State == EEcoMoveState::Moving)
 			{
 				Data.MoveEffectHandle = EcoMoveEffect::Apply(Context, MoveEffect);
@@ -73,7 +73,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 			return FEcoActionResult::Running();
 		}
 
-		// The move ended, however it did, so the agent no longer walks.
+		// The move ended, successfully or not, so the agent no longer walks.
 		EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 		if (Status.State == EEcoMoveState::Arrived)
 		{
@@ -86,7 +86,7 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		Failure = Status.FailureReason;
 	}
 
-	// Another point may fix these; any other reason means something else drives the agent or it is set up wrong.
+	// Another point may work after these. After any other failure, no point would.
 	const bool bAnotherPointMayWork = Failure == EcoMoveFailure::NoReachablePoint || Failure == EcoMoveFailure::NoPath || Failure == EcoMoveFailure::Stuck;
 	++Data.FailuresInRow;
 	if (!bAnotherPointMayWork || Data.FailuresInRow >= MaxFailuresInRow)
@@ -104,7 +104,7 @@ void FEcoAction_Wander::End(FEcoActionContext& Context, const EEcoActionEnd How)
 	FEcoWanderInstanceData& Data = Context.GetInstanceData<FEcoWanderInstanceData>();
 	EcoAbilitySystem::RemoveEffect(Context, Data.MoveEffectHandle);
 
-	// Stop ignores a move that has already ended, so this is safe while pausing too.
+	// Stop ignores a move that has already ended, so this is also safe during a rest.
 	if (Context.Locomotion)
 	{
 		Context.Locomotion->Stop(Data.MoveId);

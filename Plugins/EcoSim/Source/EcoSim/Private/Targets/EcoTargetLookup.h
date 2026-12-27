@@ -9,25 +9,26 @@ struct FEcoAgentState;
 struct FEcoTargetList;
 struct FEcoTargetPriorityContext;
 
-/** Looks for an agent's targets when a goal needs them, and keeps what it found in FEcoAgentState::TargetSelections. */
+/** Looks for an agent's targets when a goal needs them. FEcoAgentState::TargetSelections keeps the results. */
 namespace EcoTargetLookup
 {
 	/**
-	 * How good the target in Context is for the set of target kinds at Set: the priorities that every action of the set
-	 * gives it, multiplied. One below 0 is reported and counts as 0. An action the planner cannot use,
-	 * with a Cost of 0 or less, is not asked.
+	 * Returns how good the target in Context is for the set of target kinds at Set:
+	 * the priorities that the actions of that set give it, multiplied.
+	 * A priority below 0 is reported and counts as 0.
+	 * An action with a Cost of 0 or less is not asked, as the planner cannot use it.
 	 */
 	float AskPriority(const FEcoTargetPriorityContext& Context, const int32 Set);
 
-	/** Starts a re-score: every set of target kinds reads NotLookedFor again and its arrival fact is false. */
+	/** Starts a re-score: every set of target kinds reads NotLookedFor again, and every arrival fact is false. */
 	void StartRescore(FEcoAgentState& State, const double Now);
 
 	/**
-	 * Selects a target for each of Sets that reads NotLookedFor, and sets its arrival fact.
-	 * With no Targets, as in tests that set the selections themselves, does nothing.
+	 * Selects a target for each of Sets that still reads NotLookedFor,
+	 * and updates the arrival facts. Does nothing if Targets is null.
 	 */
 	void LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList* const Targets, const double Now, const UEcoSimSubsystem* const Simulation);
 
-	/** Selects again for every set looked for since the last re-score began; true if the outcome of any changed. */
+	/** Selects again for every set looked for since the last re-score began. Returns true if any outcome changed. */
 	bool LookAgain(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation);
 }

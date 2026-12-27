@@ -24,7 +24,7 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 	UAbilitySystemComponent* const ASC = Find(Context);
 	if (!ASC)
 	{
-		// Designer data rather than a code error, so a warning without an ensure.
+		// A mistake in designer data, not in code, so it warns without an ensure.
 		const AActor* const Actor = Context.State.Actor.Get();
 		if (Actor && !Context.State.bWarnedNoAbilitySystem)
 		{
@@ -40,12 +40,11 @@ FActiveGameplayEffectHandle EcoAbilitySystem::ApplyEffect(const FEcoActionContex
 
 void EcoAbilitySystem::RemoveEffect(const FEcoActionContext& Context, FActiveGameplayEffectHandle& Handle)
 {
-	// Reset first: removing it runs other systems' code, which must not find it still held here.
+	// Reset first: removing the effect runs other systems' code, which must not find the handle still held here.
 	const FActiveGameplayEffectHandle RemovedHandle = Handle;
 	Handle = FActiveGameplayEffectHandle();
 
-	// Through the agent's component, not the handle's:
-	// the engine raises an ensure for a handle whose component is gone.
+	// Uses the agent's component, not the handle's, as the engine raises an ensure if the handle's component is gone.
 	UAbilitySystemComponent* const ASC = Find(Context);
 	if (ASC && RemovedHandle.IsValid())
 	{

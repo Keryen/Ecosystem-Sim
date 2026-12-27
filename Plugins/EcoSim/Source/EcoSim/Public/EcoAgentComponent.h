@@ -12,9 +12,10 @@
 #include "EcoAgentComponent.generated.h"
 
 /**
- * Makes an actor an agent in the ecosystem. Its state lives in the world's EcoSim subsystem, not here, so it
- * outlives the actor; the component only holds the handle. Does not tick. The actor's locomotion and Ability System
- * Component are found when it begins play, so add them before that and keep them while the agent plays.
+ * Makes its actor an agent. The agent's state lives in the world's EcoSim subsystem,
+ * and this component only holds its handle. Does not tick.
+ * The actor's locomotion and Ability System Component are found when it begins play,
+ * so add them before that and keep them while the agent plays.
  */
 UCLASS(ClassGroup = "EcoSim", AutoExpandCategories = ("EcoSim|Needs", "EcoSim|Goals", "EcoSim|Actions", "EcoSim|Targets"), meta = (BlueprintSpawnableComponent))
 class ECOSIM_API UEcoAgentComponent : public UActorComponent
@@ -24,7 +25,7 @@ class ECOSIM_API UEcoAgentComponent : public UActorComponent
 public:
 	UEcoAgentComponent();
 
-	/** This agent's handle in the world's EcoSim subsystem; unset before BeginPlay and after EndPlay. */
+	/** Returns the agent's handle in the world's EcoSim subsystem; unset before BeginPlay and after EndPlay. */
 	const FEcoAgentHandle& GetAgentHandle() const;
 
 	// TODO(Enrique) - moves to the species asset when the species-as-data task (M4) adds it.
@@ -50,19 +51,18 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * What the agent can do. Each action's facts tell the planner when it can
-	 * run and what it achieves. Read once, when the agent starts playing.
+	 * What the agent can do. The facts of each action tell the planner
+	 * when it can run and what it achieves. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions")
 	TArray<TInstancedStruct<FEcoAction>> Actions;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Facts that exclude each other. Each tag here names a group, like an enum: the tag is a question, the facts under
-	 * it are its answers, and the tag itself is not a fact. Unlike in an enum, all of them can be false.
-	 * An action that makes one of the facts under it true also makes the others false, without listing them.
-	 * Places need no group: going to one target counts as leaving the others.
-	 * Read once, when the agent starts playing.
+	 * Groups of facts of which only one can be true at a time. Each tag here names a group:
+	 * the facts under it exclude each other, and the tag itself is not a fact. All the facts of a group can be false.
+	 * An action that makes one of them true also makes the others false, without listing them.
+	 * Places need no group: going to one target counts as leaving the others. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Actions", meta = (Categories = "Fact"))
 	FGameplayTagContainer ExclusiveFactGroups;
@@ -78,19 +78,21 @@ public:
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * How far the agent senses targets, in a straight line in any direction. When it is about to plan a goal, it
-	 * chooses, for the Target Kinds of each action that can help, a target closer than this that it can reach.
-	 * 0 senses nothing. Read once, when the agent starts playing.
+	 * How far the agent senses targets, in a straight line in any direction. 0 senses nothing.
+	 * Before it plans a goal, the agent chooses a target for the Target Kinds of each action that can help:
+	 * one closer than this that it can reach. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Centimeters"))
 	float SenseRange = 2000.f;
 
 	// TODO(Enrique) - moves to the species asset with Needs.
 	/**
-	 * Seconds of simulation time the agent remembers what failed and tries it last. An action that failed because of
-	 * its target: that target, after any other target and any other way to its goal. An action that failed for any
-	 * other reason: the action, after any way to its goal that uses nothing that failed, for every goal and until it
-	 * succeeds. A target that failed comes after an action that did.
+	 * How long the agent remembers what failed and tries it last, in seconds of simulation time.
+	 * If an action failed because of its target, the agent tries
+	 * that target after any other target and any other way to its goal.
+	 * If an action failed for any other reason, the agent tries it
+	 * after any way to a goal that uses nothing that failed. This applies to every goal,
+	 * and ends as soon as the action succeeds. A target that failed comes after an action that did.
 	 * While the agent follows a plan for a goal, it forgets nothing that goal can use, however long the way takes.
 	 * While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long.
 	 * 0 forgets a failure at once, so every failure holds its goal back. Read once, when the agent starts playing.
@@ -106,6 +108,6 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
-	/** Set while the agent is in the subsystem. */
+	/** The agent's handle while it is in the subsystem. */
 	FEcoAgentHandle AgentHandle;
 };

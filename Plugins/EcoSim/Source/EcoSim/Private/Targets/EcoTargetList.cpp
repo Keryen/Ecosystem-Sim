@@ -82,7 +82,7 @@ int32 FEcoTargetList::Num() const
 
 FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority, const TConstArrayView<FEcoFailedTarget> FailedTargets) const
 {
-	// For warnings: the actor a locomotion component is on, or the locomotion object itself.
+	// For warnings: the name of the actor that the locomotion component is on, or of the locomotion itself.
 	const auto CreatureName = [&Locomotion]()
 	{
 		const UActorComponent* const Component = Cast<UActorComponent>(&Locomotion);
@@ -97,8 +97,8 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind };
 	}
 
-	// The candidates in slot order, copied with their priorities, so the reach tests below read nothing from the slots.
-	// MatchesAny finds the kinds under each of Kinds too.
+	// The candidates in slot order. They are copies, so the reach tests below read nothing
+	// from the slots. MatchesAny also accepts the kinds under each of Kinds.
 	struct FCandidate
 	{
 		int32 Index;
@@ -146,7 +146,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneInRange, .FailureReason = EcoTargetFailure::NoneInRange, .NearestOutOfRange = NearestOutOfRange, .NearestOutOfRangeHandle = NearestOutOfRangeHandle };
 	}
 
-	// Failed ones last, then highest priority first, then nearest; a stable sort keeps equal distances in slot order.
+	// Failed ones last, then highest priority, then nearest. A stable sort keeps the slot order for equal distances.
 	Candidates.StableSort([](const FCandidate& A, const FCandidate& B)
 	{
 		if (A.bFailedRecently != B.bFailedRecently)
@@ -185,12 +185,12 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 			Selection.FailureReason = NAME_None;
 			return Selection;
 		case EEcoReach::CannotTell:
-			// About the agent, not this target, so every other target would give the same answer.
+			// This is about the agent, not this target, so every other target would give the same answer.
 			Selection.Outcome = EEcoTargetSelectionOutcome::CannotTell;
 			Selection.FailureReason = Reach.FailureReason;
 			return Selection;
 		case EEcoReach::Unreachable:
-			// The candidates come by priority, so a later one can be nearer.
+			// The candidates are in order of priority, so a later one can be nearer.
 			if (Candidate.Distance < NearestUnreachable)
 			{
 				NearestUnreachable = Candidate.Distance;

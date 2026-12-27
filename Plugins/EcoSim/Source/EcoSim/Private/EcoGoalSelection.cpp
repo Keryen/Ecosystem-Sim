@@ -11,8 +11,8 @@
 namespace
 {
 	/**
-	 * True when goal Goal requires at least one fact and the agent believes all of them;
-	 * false for a goal planning does not know.
+	 * True if the goal requires at least one fact and the agent believes all of them.
+	 * False for a goal that planning does not know.
 	 */
 	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
 	{
@@ -83,7 +83,7 @@ bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEc
 
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
-	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.
+	// The same sum that schedules the next re-score in UpdateIfDue, so the wait is always over by then.
 	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
 }
 
@@ -100,7 +100,7 @@ void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts,
 		NoPlanSearches.SetNum(Goal + 1);
 	}
 
-	// No cost changes whether the other endings find a plan, so only a search that ran out of nodes keeps them.
+	// Costs only matter if the search ran out of nodes, so they are only kept then.
 	const bool bCostsMatter = Status == EEcoPlanSearchStatus::NodeLimit;
 	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Costs = bCostsMatter ? TArray<float>(Costs) : TArray<float>(), .Status = Status };
 }
@@ -119,7 +119,7 @@ TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, con
 		return {};
 	}
 
-	// The flags are empty for an agent that leaves nothing out.
+	// The flags can be empty if nothing was left out.
 	const auto IsLeftOut = [](const TArray<bool>& LeftOut, const FEcoActionIndex Action) { return LeftOut.IsValidIndex(Action) && LeftOut[Action]; };
 	const bool bCostsMatter = Last.Status == TOptional(EEcoPlanSearchStatus::NodeLimit);
 	for (FEcoActionIndex Action = 0; Action < Means.Actions.Num(); ++Action)
@@ -141,7 +141,7 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 	const FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 
-	// Reset keeps the capacity, so an agent's evaluation stops allocating once it has held all its goals.
+	// Reset keeps the memory, so scoring stops allocating once the array has held all the goals.
 	TArray<FEcoGoalScore>& Ranked = OutEvaluation.Ranked;
 	Ranked.Reset(Goals.Num());
 	for (int32 Index = 0; Index < Goals.Num(); ++Index)
@@ -149,8 +149,7 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 		FEcoGoalScore& Entry = Ranked.AddDefaulted_GetRef();
 		Entry.Goal = Index;
 
-		// An action that relieves its goal's need as it runs lowers
-		// its own goal's urgency, so the running plan holds it.
+		// An action that relieves its goal's need also lowers the goal's urgency, so the running plan holds it.
 		const float NeedUrgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
 		const float HeldUrgency = bPlanRunning && Index == Plan.Goal ? Plan.HeldUrgency : 0.f;
 		Entry.Urgency = FMath::Max(NeedUrgency, HeldUrgency);
@@ -162,7 +161,7 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 		Entry.Score = Entry.bIsMet ? 0.f : Entry.Urgency * Entry.Weight * Entry.Inertia * Entry.Discouragement;
 	}
 
-	// Stable, so equal scores keep the goals' order and the result never depends on sorting details.
+	// A stable sort keeps the goals' order for equal scores, so the same input always gives the same ranking.
 	Ranked.StableSort([](const FEcoGoalScore& A, const FEcoGoalScore& B) { return A.Score > B.Score; });
 }
 
@@ -198,7 +197,7 @@ void EcoGoals::RequestEvaluation(FEcoAgentState& State, const double Now)
 
 double EcoGoals::GetFirstEvaluationDelay(const int32 Slot, const float Interval)
 {
-	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), whatever the number of agents.
+	// Multiples of the golden ratio's fractional part spread evenly over [0, 1), however many agents there are.
 	constexpr double GoldenRatioFraction = 0.6180339887498949;
 	return FMath::Frac(Slot * GoldenRatioFraction) * Interval;
 }

@@ -5,7 +5,7 @@
 #include "CoreTypes.h"
 #include "UObject/NameTypes.h"
 
-/** Names one move order issued to a locomotion; a default id names no move. */
+/** Identifies one move of a locomotion. A default id names no move. */
 struct FEcoMoveId
 {
 	/** True if this id names a move. */
@@ -16,11 +16,11 @@ struct FEcoMoveId
 
 	bool operator==(const FEcoMoveId&) const = default;
 
-	/** Counts up from 1 for each locomotion; 0 is no move. */
+	/** Counts up from 1 in each locomotion; 0 is no move. */
 	uint32 Value = 0;
 };
 
-/** Where a move order stands. */
+/** State of a move. */
 enum class EEcoMoveState : uint8
 {
 	/** Still on its way. */
@@ -33,20 +33,17 @@ enum class EEcoMoveState : uint8
 	Failed
 };
 
-/** A move order's state, and why it failed when it did. */
+/** The state of a move, and why it failed if it did. */
 struct FEcoMoveStatus
 {
-	/** Where the move stands. */
+	/** Whether the move is still going, arrived or failed. */
 	EEcoMoveState State = EEcoMoveState::Moving;
 
-	/** Why the move failed, as the debugger shows it; None unless State is Failed. */
+	/** Why the move failed; None unless State is Failed. */
 	FName FailureReason;
 };
 
-/**
- * Standard reasons a move fails, a point query finds no point,
- * or an action cannot move at all; a locomotion may add its own.
- */
+/** Common reasons why a move fails, no point is found or an action cannot move. A locomotion can add its own. */
 namespace EcoMoveFailure
 {
 	/** No path reaches the destination. */
@@ -55,33 +52,33 @@ namespace EcoMoveFailure
 	/** The agent stopped making progress. */
 	ECOSIM_API extern const FName Stuck;
 
-	/** The actor the move followed no longer exists. */
+	/** The actor the move was following no longer exists. */
 	ECOSIM_API extern const FName TargetGone;
 
-	/** A newer move order took its place. */
+	/** A newer move took its place. */
 	ECOSIM_API extern const FName Replaced;
 
-	/** Stopped by whoever issued it, before it arrived. */
+	/** Whoever ordered the move stopped it before it arrived. */
 	ECOSIM_API extern const FName Stopped;
 
 	/**
-	 * Something other than the action ended the move: another system using what
-	 * moves the agent (the log says which), or the locomotion leaving play.
+	 * Something other than the action ended the move: another system
+	 * that uses what moves the agent (the log says which), or the locomotion leaving play.
 	 */
 	ECOSIM_API extern const FName Interrupted;
 
-	/** The id names no move this locomotion issued. */
+	/** The id names no move that this locomotion issued. */
 	ECOSIM_API extern const FName UnknownMove;
 
 	/**
-	 * A point query found no point the agent can reach within its radius:
-	 * the area may be boxed in, or the search missed, which is common with small radii (see the locomotion).
+	 * No point the agent can reach was found within the radius.
+	 * The area may be closed in, or the search missed, which is common with a small radius.
 	 */
 	ECOSIM_API extern const FName NoReachablePoint;
 
-	/** The agent has nothing that moves it: no locomotion component, or it was destroyed. */
+	/** The agent has no locomotion component, or it was destroyed. */
 	ECOSIM_API extern const FName NoLocomotion;
 
-	/** An action that moves to a target has none, as it names no Target Kinds. */
+	/** An action that moves to a target has none, as its Target Kinds are empty. */
 	ECOSIM_API extern const FName NoTarget;
 }

@@ -12,7 +12,7 @@
 
 FActiveGameplayEffectHandle EcoMoveEffect::Apply(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect)
 {
-	// The actor the component acts for: its owner can be another one.
+	// The actor that the component acts for, as its owner can be another one.
 	const UAbilitySystemComponent* const ASC = EcoAbilitySystem::Find(Context);
 	const AActor* const Creature = ASC ? ASC->GetAvatarActor() : nullptr;
 	const bool bEndsByItself = Effect && Effect->GetDefaultObject<UGameplayEffect>()->DurationPolicy != EGameplayEffectDurationType::Infinite;

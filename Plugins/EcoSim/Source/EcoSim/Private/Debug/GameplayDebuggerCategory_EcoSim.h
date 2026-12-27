@@ -13,36 +13,34 @@ class AActor;
 class APlayerController;
 
 /**
- * Gameplay Debugger category "EcoSim": the selected agent's needs (value and urgency) and its goals from the last
- * re-score, best first, with every factor behind each score and how planning went for each; the target chosen for
- * each set of kinds its actions name; its running plan with the current step and the costs, or why it has none;
- * its latest move; and its last failure and last lost target. Names are tags and action names, never raw ids.
+ * The EcoSim category of the Gameplay Debugger. For the selected agent, it shows its needs, its goals with the factors
+ * behind each score, its targets, its running plan with costs, its latest move, and its last failure and changes.
  */
 class FGameplayDebuggerCategory_EcoSim : public FGameplayDebuggerCategory
 {
 public:
 	FGameplayDebuggerCategory_EcoSim();
 
-	/** Gathers the selected agent's state on the authority. */
+	/** Gathers the state of the selected agent on the server. */
 	virtual void CollectData(APlayerController* OwnerPC, AActor* DebugActor) override;
 
-	/** Draws the gathered state on the viewing client. */
+	/** Draws that state for the viewer. */
 	virtual void DrawData(APlayerController* OwnerPC, FGameplayDebuggerCanvasContext& CanvasContext) override;
 
-	/** Factory registered with the Gameplay Debugger. */
+	/** Creates the category for the Gameplay Debugger. */
 	static TSharedRef<FGameplayDebuggerCategory> MakeInstance();
 
 private:
-	/** What CollectData gathers and the debugger replicates to the viewer. */
+	/** What CollectData gathers. The debugger replicates it to the viewer. */
 	struct FRepData
 	{
-		/** Label of the selected actor; empty when nothing is selected. */
+		/** Label of the selected actor; empty if none is selected. */
 		FString ActorName;
 
 		/** True if the selected actor is an agent in the EcoSim subsystem. */
 		bool bIsCreature = false;
 
-		/** The agent's needs, goals, plan and last failure. */
+		/** The description of the agent. */
 		FEcoAgentDebugInfo Info;
 
 		/** Reads or writes the data for replication. */

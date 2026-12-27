@@ -12,7 +12,7 @@
 
 class UGameplayEffect;
 
-/** What one agent's Move To Target remembers while it runs. */
+/** What Move To Target keeps for one agent while it runs. */
 USTRUCT()
 struct ECOSIM_API FEcoMoveToTargetInstanceData
 {
@@ -21,17 +21,18 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
 	/** The latest move it ordered; default before the first. */
 	FEcoMoveId MoveId;
 
-	/** The Move Effect applied to the agent; names no effect while it stands still. */
+	/** The Move Effect applied to the agent. Names no effect while the agent stands still. */
 	FActiveGameplayEffectHandle MoveEffectHandle;
 
-	/** Where the latest move goes; unused before the first order. */
+	/** Where the latest move goes. Not used before the first one. */
 	FVector Destination = FVector::ZeroVector;
 };
 
 /**
- * Walks to its target and succeeds when it arrives, at the locomotion's own arrival distance. Goes to where the target
- * is stored, not to its actor, and turns to the new place when that changes on the way. Fails at once when the move
- * fails, with the move's reason. Finds its target through the subsystem, so without one it fails with TargetGone.
+ * Walks to its target and succeeds when it arrives, at the locomotion's default arrival distance.
+ * It goes to the target's stored location, not to its actor, and turns to the new place if that changes on the way.
+ * It fails at once if the move fails, with the move's reason.
+ * It finds its target through the subsystem, so without one it fails with TargetGone.
  */
 USTRUCT(meta = (DisplayName = "Move To Target"))
 struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
@@ -49,31 +50,31 @@ struct ECOSIM_API FEcoAction_MoveToTarget : public FEcoAction
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const override;
 
 	/**
-	 * How much each centimetre between the agent and its target adds to Cost, so the planner prefers plans whose
-	 * targets are nearer. 0 or more; 0 ignores distance.
-	 * It affects which goal is pursued only when goals tie (Near Tie Margin),
-	 * and never which target is chosen: Priority By Distance chooses the target.
+	 * How much each centimetre between the agent and its target adds to Cost,
+	 * so that the planner prefers plans with nearer targets. 0 or more; 0 ignores the distance.
+	 * It never affects which target is chosen: Priority By Distance does that.
+	 * It affects which goal is pursued only if goals tie (see Near Tie Margin).
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target", meta = (ClampMin = "0"))
 	float CostPerDistance = 0.001f;
 
 	/**
-	 * How good a target is by its straight-line distance; the agent goes for the best one it can reach.
+	 * How good a target is at each straight-line distance. The agent goes for the best one it can reach.
 	 * Input Range is the distance in centimetres, and Output Range the priority at each end of it.
 	 * Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
-	 * Equal priorities go to the nearest target, so outside Input Range distance only breaks ties.
+	 * Equal priorities go to the nearest target, so outside Input Range the distance only breaks ties.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target")
 	FEcoPriorityCurve PriorityByDistance = { .CurveType = EAlphaBlendOption::ExpOut, .InputRange = FFloatInterval(100.f, 2000.f), .OutputRange = FFloatInterval(1.f, 0.05f) };
 
 	/**
-	 * A Gameplay Effect the agent has from the start of a walk until the walk ends, also while something
-	 * that locked the agent's movement pauses it; none if empty.
-	 * Its granted tags tell other systems, such as the animation, that the agent is walking and how. Set its
-	 * Duration Policy to Infinite, so that it lasts as long as the walk; the log warns otherwise. If other systems
-	 * apply the same effect, give it no stack limit: at the limit this walk adds no stack,
-	 * but still removes one when it ends.
-	 * The agent needs an Ability System Component when it begins play; without one the log warns.
+	 * A Gameplay Effect that the agent has from the start of a walk until it ends,
+	 * also while something that locked its movement pauses it. Leave it empty for none.
+	 * Its granted tags tell other systems that the agent is walking and how.
+	 * Set its Duration Policy to Infinite, so that it lasts as long as the walk;
+	 * the log warns otherwise. If other systems apply the same effect, give it no stack limit:
+	 * at the limit, this walk adds no stack but still removes one when it ends.
+	 * The agent needs an Ability System Component when it begins play; without one, the log warns.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Move To Target")
 	TSubclassOf<UGameplayEffect> MoveEffect;

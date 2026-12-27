@@ -26,7 +26,7 @@ FEcoActionResult FEcoAction_RelieveNeed::Start(FEcoActionContext& Context) const
 
 	Context.GetInstanceData<FEcoRelieveNeedInstanceData>().RateBefore = NeedState->GetRate();
 
-	// The editor keeps the seconds above 0; code can set 0, which relieves the need by the next frame.
+	// The editor keeps the seconds above 0, but code can set 0, which relieves the need by the next frame.
 	NeedState->SetRate(-1.f / FMath::Max(SecondsToRelieve, UE_KINDA_SMALL_NUMBER), Context.Now);
 	return GetProgress(*NeedState, Context.Now);
 }
@@ -39,7 +39,7 @@ FEcoActionResult FEcoAction_RelieveNeed::Tick(FEcoActionContext& Context, const 
 
 void FEcoAction_RelieveNeed::End(FEcoActionContext& Context, const EEcoActionEnd How) const
 {
-	// Missing when Start failed for it.
+	// Start fails if the agent does not have the need, and End is still called.
 	if (FEcoNeedState* const NeedState = Context.State.FindNeed(Need))
 	{
 		NeedState->SetRate(Context.GetInstanceData<FEcoRelieveNeedInstanceData>().RateBefore, Context.Now);

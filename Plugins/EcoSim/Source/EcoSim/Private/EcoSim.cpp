@@ -2,15 +2,15 @@
 
 #include "Modules/ModuleManager.h"
 
-// The category class is guarded by WITH_GAMEPLAY_DEBUGGER_MENU and registered under WITH_GAMEPLAY_DEBUGGER,
-// as AIModule does: SetupGameplayDebuggerSupport sets the menu macro to 1 whenever
-// WITH_GAMEPLAY_DEBUGGER is 1, so the class always exists where it is registered.
+// The category is registered under WITH_GAMEPLAY_DEBUGGER
+// but compiled under WITH_GAMEPLAY_DEBUGGER_MENU, as AIModule does.
+// SetupGameplayDebuggerSupport turns the second on whenever the first is, so the class always exists here.
 #if WITH_GAMEPLAY_DEBUGGER
 #include "Debug/GameplayDebuggerCategory_EcoSim.h"
 #include "GameplayDebugger.h"
 #endif
 
-/** Registers EcoSim's Gameplay Debugger category; the module has no other startup work. */
+/** Registers EcoSim's Gameplay Debugger category. The module has no other startup work. */
 class FEcoSimModule : public IModuleInterface
 {
 public:

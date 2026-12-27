@@ -21,7 +21,7 @@ public class EcoSim : ModuleRules
 			}
 			);
 
-		// The NavMesh locomotion queries the NavMesh for points, and its world tests build a NavMesh in code.
+		// The NavMesh locomotion uses it to find points and paths, and its tests to build a NavMesh in code.
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
@@ -31,8 +31,8 @@ public class EcoSim : ModuleRules
 
 		SetupGameplayDebuggerSupport(Target);
 
-		// The debug descriptions (EcoAgentDebug.h) compile only where something can read them:
-		// every build but Shipping, and Shipping when the project turns the Gameplay Debugger on.
+		// The debug descriptions (EcoAgentDebug.h) are compiled in every build but Shipping,
+		// and in Shipping if the project turns the Gameplay Debugger on.
 		bool bWithDebug = Target.Configuration != UnrealTargetConfiguration.Shipping || Target.bUseGameplayDebugger;
 		PublicDefinitions.Add("WITH_ECOSIM_DEBUG=" + (bWithDebug ? "1" : "0"));
 	}

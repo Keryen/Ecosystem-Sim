@@ -11,41 +11,39 @@
 
 struct FEcoAgentDefinitions;
 
-/** A fact that is true while the agent stands at the target chosen for one set of target kinds. */
+/** An arrival fact: true while the agent stands at the target chosen for one set of target kinds. */
 struct FEcoArrivalFact
 {
-	/** The fact, an untagged one of the registry. */
+	/** The fact's id in the registry. It has no tag. */
 	FEcoFactId Fact = INDEX_NONE;
 
-	/** The set's index in FEcoAgentPlanning::TargetKinds. */
+	/** Index of the set in FEcoAgentPlanning::TargetKinds. */
 	int32 TargetKinds = INDEX_NONE;
 };
 
-/** What a plan for one goal can use, whatever the agent believes. */
+/** What a plan for one goal could use, whatever the agent's facts are now. */
 struct FEcoGoalMeans
 {
 	/**
-	 * One per action of the agent, at the same index: true if the action brings about something the goal requires,
-	 * or something another of these actions needs. A plan for the goal uses no other action.
+	 * One flag per action, by action index. True if a plan for the goal could use the action:
+	 * it brings about something the goal requires, or something that another of these actions needs.
 	 */
 	TArray<bool> Actions;
 
-	/**
-	 * The sets of target kinds a search for the goal depends on, as indices in FEcoAgentPlanning::TargetKinds,
-	 * once each: those of its Actions.
-	 */
+	/** The sets of target kinds of those actions, once each, as indices in FEcoAgentPlanning::TargetKinds. */
 	TArray<int32> TargetKinds;
 
-	/** True for each fact the goal or one of its Actions needs, whether it needs it true or false. */
+	/** True for each fact that the goal or one of those actions needs, whether it needs it true or false. */
 	FEcoWorldState Facts;
 };
 
 // TODO(Enrique) - build once per species instead of per agent when the species-as-data task (M4)
 // adds the shared asset; only Facts stays per agent.
 /**
- * An agent's actions and goals as the planner reads them, and the facts the agent believes. Built from its
- * definitions when it is added: every tag its actions and goals mention becomes a fact,
- * and so does being at each target an action is done at.
+ * An agent's actions and goals in the form the planner reads,
+ * and the facts the agent believes. Built from its definitions when the agent is added.
+ * Every tag that its actions and goals mention becomes a fact,
+ * and so does being at each target where an action is done.
  */
 struct ECOSIM_API FEcoAgentPlanning
 {
@@ -55,42 +53,32 @@ struct ECOSIM_API FEcoAgentPlanning
 	 */
 	void Build(const FEcoAgentDefinitions& Definitions);
 
-	/**
-	 * Every fact the agent's actions and goals mention, in the order they are first mentioned. Then one untagged fact
-	 * for each set of TargetKinds that an action is done at.
-	 */
+	/** Every fact that the agent's actions and goals mention, in order of first mention, and then the arrival facts. */
 	FEcoFactRegistry Registry;
 
-	/** What the agent believes now, one bit per fact of Registry. */
+	/** The facts the agent believes now. */
 	FEcoWorldState Facts;
 
 	/**
-	 * One per action of the definitions, at the same index.
-	 * An empty action slot becomes an action that makes nothing true, so it is never planned.
+	 * The agent's actions, by action index. An empty slot becomes an action with no effects, which is never planned.
 	 */
 	TArray<FEcoPlanAction> Actions;
 
-	/** One per goal of the definitions, at the same index. */
+	/** The agent's goals, by goal index. */
 	TArray<FEcoPlanGoal> Goals;
 
-	/**
-	 * One per need of the definitions, at the same index: the need's satisfied fact,
-	 * or INDEX_NONE when it has none or no action or goal mentions it.
-	 */
+	/** The satisfied fact of each need, by need index; INDEX_NONE if it has none, or no action or goal mentions it. */
 	TArray<FEcoFactId> NeedSatisfiedFacts;
 
-	/**
-	 * Every set of target kinds the agent's actions name,
-	 * once each (the same tags in any order are one set), first mention first.
-	 */
+	/** Every different set of target kinds that the actions name, whatever the order of its tags. */
 	TArray<FGameplayTagContainer> TargetKinds;
 
-	/** One per action, at the same index: its set's index in TargetKinds, or INDEX_NONE when it needs no target. */
+	/** The set of each action, as an index in TargetKinds; INDEX_NONE if the action needs no target. */
 	TArray<int32> ActionTargetKinds;
 
-	/** One for each set of TargetKinds that an action is done at. */
+	/** One for each set of TargetKinds that some action is done at. */
 	TArray<FEcoArrivalFact> ArrivalFacts;
 
-	/** One per goal, at the same index: the actions and target kinds a plan for it can use. */
+	/** What a plan for each goal could use, by goal index. */
 	TArray<FEcoGoalMeans> GoalMeans;
 };

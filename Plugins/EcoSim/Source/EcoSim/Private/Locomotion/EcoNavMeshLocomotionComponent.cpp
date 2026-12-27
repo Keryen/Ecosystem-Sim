@@ -26,7 +26,7 @@ namespace EcoNavMeshFailure
 
 namespace
 {
-	/** Whether something locked the controller's path following, which then refuses every move that needs a path. */
+	/** True if something locked the controller's path following, which then refuses every move that needs a path. */
 	bool IsMovementLocked(const AAIController& Controller)
 	{
 		const UPathFollowingComponent* const PathFollowingComponent = Controller.GetPathFollowingComponent();
@@ -54,14 +54,14 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 
 	if (!Refusal.IsNone())
 	{
-		// The engine replaces the old move when it gets a new one; a refused order never reaches it.
+		// The engine stops the old move when it gets a new one, but a refused order never gets to it.
 		StopControllerMove();
 		Tracker.Fail(Id, Refusal);
 		return Id;
 	}
 
-	// The engine reports the old move's abort inside MoveTo, before returning the new id;
-	// with no id stored, that report is not taken for the new move.
+	// The engine reports the end of the old move inside MoveTo, before it returns the new id.
+	// With no id stored, that report is not taken for the new move's.
 	CurrentRequestId = FAIRequestID::InvalidRequest;
 	UPathFollowingComponent* const PathFollowingComponent = Controller->GetPathFollowingComponent();
 	BindPathFollowing(PathFollowingComponent);
@@ -69,7 +69,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	float AcceptanceRadius = Request.AcceptanceRadius.Get(DefaultAcceptanceRadius);
 	if (AcceptanceRadius < 0.f)
 	{
-		// The engine reads -1 as its own default and any other negative radius as an invalid request.
+		// The engine reads -1 as its own default, and any other negative radius as an invalid request.
 		const FString Message = FString::Printf(TEXT("EcoSim: %s was given an acceptance radius of %.1f; a radius is 0 or more, so it moves with 0."), *GetOwner()->GetActorNameOrLabel(), AcceptanceRadius);
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
@@ -79,7 +79,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 	const FAIMoveRequest Goal = Request.HasTargetActor() ? FAIMoveRequest(Request.GetTargetActor()) : FAIMoveRequest(Request.Location);
 	const FAIMoveRequest MoveRequest = MakeAIMoveRequest(Goal, AcceptanceRadius, *Controller);
 
-	// Read before the order: the engine reports a refused move as finished, and what listens can unlock it there.
+	// Read before the order: the engine reports a refused move as finished, and whatever listens can unlock it then.
 	const bool bWasLocked = IsMovementLocked(*Controller);
 	const FPathFollowingRequestResult Result = Controller->MoveTo(MoveRequest);
 	switch (Result.Code)
@@ -88,8 +88,8 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		Tracker.Arrive(Id);
 		break;
 	case EPathFollowingRequestResult::RequestSuccessful:
-		// The request can end inside MoveTo after its id was stored, on a path update or a custom nav link starting its
-		// segment, so its result was reported before this locomotion knew the id.
+		// The move can end inside MoveTo after its id was stored, on a path update or
+		// when a custom nav link starts its segment. Its result was then reported before this locomotion knew the id.
 		if (PathFollowingComponent->GetCurrentRequestId().GetID() == Result.MoveId.GetID())
 		{
 			CurrentMoveId = Id;
@@ -105,9 +105,10 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		break;
 	default:
 	{
-		// The engine does not say why it refused. When the cause is the agent, the reason says so,
-		// as every other destination would be refused too. Only the start matters here, so the goal is the agent's
-		// own place: the actor to reach can be gone by now, which the engine's query does not check.
+		// The engine does not say why it refused. This finds out whether the cause is the agent,
+		// as every other destination would then be refused too.
+		// Only the start of the path matters, so the goal is the agent's own place.
+		// The actor to reach may be gone by now, which the engine's query does not check.
 		FPathFindingQuery Query;
 		FNavLocation Start;
 		const FName AgentProblem = bWasLocked ? EcoNavMeshFailure::MovementLocked : BuildPathQuery(Pawn->GetNavAgentLocation(), *Pawn, *Controller, Query, Start);
@@ -118,14 +119,14 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 
 	if (Tracker.IsMoving())
 	{
-		// Unpossessing clears the controller's move without reporting its end, which would leave it moving forever.
+		// Unpossessing clears the controller's move without reporting its end, so the move would never end here.
 		Pawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &UEcoNavMeshLocomotionComponent::OnControllerChanged);
 		BoundPawn = Pawn;
 	}
 
 	if (Request.HasTargetActor() && Tracker.IsMoving())
 	{
-		// Listening to the target's EndPlay leaves the target as it is, which is what the request's const promises.
+		// Listening to the target's EndPlay does not change the target, so the request's const still holds.
 		if (AActor* const Target = const_cast<AActor*>(Request.GetTargetActor()))
 		{
 			Target->OnEndPlay.AddUniqueDynamic(this, &UEcoNavMeshLocomotionComponent::OnTargetEndPlay);
@@ -133,7 +134,7 @@ FEcoMoveId UEcoNavMeshLocomotionComponent::MoveTo(const FEcoMoveRequest& Request
 		}
 		else if (Tracker.Fail(Id, EcoMoveFailure::TargetGone))
 		{
-			// Gone during MoveTo, destroyed by something that reacted to the old move's abort.
+			// Gone during MoveTo, destroyed by something that reacted to the end of the old move.
 			StopControllerMove();
 		}
 	}
@@ -183,8 +184,7 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else if (PathFollowingComponent && PathFollowingComponent->HasReached(MakeAIMoveRequest(FAIMoveRequest(Origin + FVector(Radius, 0.0, 0.0)), ArrivalRadius, *Controller)))
 	{
-		// The agent already counts as at the circle's edge, so at every point in it: each would end a default move
-		// without a step, and the search below would skip them all.
+		// The agent already counts as arrived everywhere in the circle, so the search below would skip every point.
 		static const FName WithinArrival(TEXT("RadiusWithinArrival"));
 		if (!WarnedProblems.Contains(WithinArrival))
 		{
@@ -194,10 +194,10 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 	}
 	else
 	{
-		// The NavMesh, start and filter of the controller's moves, so a point found here is one its MoveTo reaches;
-		// the engine searches outwards from the agent's polygon, so the point is connected.
-		// It looks for that polygon any distance above or below, farther than a move does,
-		// so the search starts from the agent's place on the NavMesh.
+		// Uses the same NavMesh, start and filter as the controller's moves,
+		// so its MoveTo can reach the point found here.
+		// The search starts from the agent's place on the NavMesh,
+		// as the engine's own search looks for it farther above and below than a move does.
 		FPathFindingQuery Query;
 		FNavLocation Start;
 		const FName AgentProblem = BuildPathQuery(Origin, *Pawn, *Controller, Query, Start);
@@ -206,10 +206,10 @@ FEcoReachablePoint UEcoNavMeshLocomotionComponent::FindRandomReachablePoint(cons
 			return FEcoReachablePoint{ .FailureReason = AgentProblem };
 		}
 
-		// Each query samples at most 4 polygons with 4 tries each (findRandomPointAroundCircle),
-		// so on large flat polygons a small circle is often missed: on open ground one query misses 300 cm
-		// about half the time, 1000 cm 1 in 100. A point the agent already stands at, as the engine's
-		// already-at-goal check on a default move says, would end that move without a step, so it is skipped too.
+		// One query often misses a small circle on large flat ground,
+		// as it only samples 4 polygons with 4 tries each (findRandomPointAroundCircle).
+		// On open ground, it misses a radius of 300 cm about half the time, and one of 1000 cm 1 time in 100.
+		// A point where the agent already counts as arrived is skipped too, as going there would take no step.
 		constexpr int32 Attempts = 8;
 		for (int32 Attempt = 0; Attempt < Attempts; ++Attempt)
 		{
@@ -241,14 +241,13 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::CannotTell, .FailureReason = Problem };
 	}
 
-	// The end is where a move there ends: AAIController::MoveTo takes its goal to the NavMesh first, by flat distance.
-	// The path search takes the nearest NavMesh in height too, which can be another floor.
+	// The place where a move there would end: AAIController::MoveTo first takes its goal to the NavMesh,
+	// by flat distance. The path search takes the nearest NavMesh in height too, which can be another floor.
 	UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	FNavLocation Goal;
 	const bool bHasGoal = Navigation->ProjectPointToNavigation(Location, Goal, INVALID_NAVEXTENT, &Controller->GetNavAgentPropertiesRef());
 
-	// The engine's test answers only true or false, and an end off the NavMesh fails it as no path would,
-	// so both ends are looked for first.
+	// The engine's test answers the same for an end off the NavMesh as for no path, so both ends are checked first.
 	FPathFindingQuery Query;
 	FNavLocation OnNavMesh;
 	const FName AgentProblem = BuildPathQuery(Goal.Location, *Pawn, *Controller, Query, OnNavMesh);
@@ -262,10 +261,10 @@ FEcoReachTest UEcoNavMeshLocomotionComponent::CanReach(const FVector& Location)
 		return FEcoReachTest{ .Result = EEcoReach::Unreachable, .FailureReason = EcoNavMeshFailure::TargetOffNavMesh };
 	}
 
-	// Hierarchical tests whether both ends are connected through NavMesh clusters
-	// when the filter is the NavMesh's default one, which the query gets when the controller has no filter class;
-	// with another filter it searches a full path (ARecastNavMesh::TestHierarchicalPath). Compiled without
-	// cluster links, hierarchical fails every test, so a full search is used. A partial path counts as none.
+	// Hierarchical only tests whether both ends are connected through NavMesh clusters, which is cheaper.
+	// It needs the NavMesh's default filter, which the query has if the controller has no filter class.
+	// With another filter it searches a full path (ARecastNavMesh::TestHierarchicalPath).
+	// Without cluster links compiled in, it fails every test, so a full search is used. A partial path counts as none.
 #if WITH_NAVMESH_CLUSTER_LINKS
 	constexpr EPathFindingMode::Type Mode = EPathFindingMode::Hierarchical;
 #else
@@ -290,8 +289,9 @@ bool UEcoNavMeshLocomotionComponent::IsAt(const FVector& Location) const
 		return false;
 	}
 
-	// The same steps as the engine's already-at-goal check (AAIController::MoveTo): the point is taken to the NavMesh,
-	// then tested flat and by height. A point well above the ground would fail the height test if tested as it is.
+	// The same steps as the engine's check for a move that is already at its goal (AAIController::MoveTo):
+	// the point is taken to the NavMesh, and then tested flat and by height.
+	// Without the first step, a point well above the ground would fail the height test.
 	FNavLocation OnNavMesh;
 	if (!Navigation->ProjectPointToNavigation(Location, OnNavMesh, INVALID_NAVEXTENT, &Controller->GetNavAgentPropertiesRef()))
 	{
@@ -314,7 +314,7 @@ FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowing
 	case EPathFollowingResult::Aborted:
 		if (Result.HasFlag(FPathFollowingResultFlags::InvalidPath))
 		{
-			// The path became unusable, as when a repath finds no path at all.
+			// The path is no longer valid, which happens when a new search finds none.
 			return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::NoPath };
 		}
 
@@ -323,8 +323,8 @@ FEcoMoveStatus UEcoNavMeshLocomotionComponent::ToMoveStatus(const FPathFollowing
 		break;
 	}
 
-	// Any other abort, and OffPath, come from something else using the controller: this locomotion ends its own
-	// moves in the tracker before it stops or replaces them.
+	// Something else is using the controller. This locomotion ends its own moves in the tracker
+	// before it stops or replaces them, so it never gets here for those.
 	return FEcoMoveStatus{ EEcoMoveState::Failed, EcoMoveFailure::Interrupted };
 }
 
@@ -336,9 +336,9 @@ void UEcoNavMeshLocomotionComponent::BeginPlay()
 
 void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	// A move nobody tracks any more would drive the pawn on, so it is ended and stopped; a dying pawn's controller was
-	// unpossessed before this, so there is nothing left to stop.
-	// The tracker keeps answering GetStatus and Stop: the agent component may end its action after this.
+	// Nobody would follow the move any more, so it is ended and stopped.
+	// The controller of a dying pawn was unpossessed before this, so there is nothing left to stop.
+	// The tracker still answers GetStatus and Stop, as the agent component may end its action after this.
 	if (Tracker.IsMoving())
 	{
 		Tracker.Fail(CurrentMoveId, EcoMoveFailure::Interrupted);
@@ -351,7 +351,7 @@ void UEcoNavMeshLocomotionComponent::EndPlay(const EEndPlayReason::Type EndPlayR
 
 void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID RequestId, const FPathFollowingResult& Result)
 {
-	// Only the current move's result counts: an older move's abort, or a move that finished inside MoveTo, is ignored.
+	// Ignores the result of an older move, and of one that finished inside MoveTo.
 	if (!CurrentRequestId.IsValid() || RequestId.GetID() != CurrentRequestId.GetID())
 	{
 		return;
@@ -361,9 +361,10 @@ void UEcoNavMeshLocomotionComponent::OnRequestFinished(const FAIRequestID Reques
 	MovingController.Reset();
 	UnbindMoveEvents();
 
-	// The engine keeps a repath that found only part of the way, even with partial paths off, as when a followed
-	// target walks out of reach (ANavigationData::TickActor), and ends the move at the end of that part as a success.
-	// Its own record then says that the goal was not reached (UPathFollowingComponent::OnPathFinished).
+	// The engine keeps a new path that only goes part of the way, even with partial paths off,
+	// and ends the move at the end of that part as a success (ANavigationData::TickActor).
+	// This happens when a followed target walks out of reach.
+	// The path-following component still knows that the goal was not reached (UPathFollowingComponent::OnPathFinished).
 	FEcoMoveStatus Final = ToMoveStatus(Result);
 	const UPathFollowingComponent* const PathFollowingComponent = BoundPathFollowingComponent.Get();
 	if (Final.State == EEcoMoveState::Arrived && PathFollowingComponent && !PathFollowingComponent->DidMoveReachGoal())
@@ -390,7 +391,7 @@ void UEcoNavMeshLocomotionComponent::OnTargetEndPlay(AActor* const Actor, const 
 
 void UEcoNavMeshLocomotionComponent::OnControllerChanged(APawn* const Pawn, AController* const OldController, AController* const NewController)
 {
-	// Every dying or streamed-out pawn is unpossessed first, so this is no warning; the reason says what happened.
+	// Every pawn that dies or is streamed out is unpossessed first, so this is not worth a warning.
 	UnbindMoveEvents();
 	if (Tracker.Fail(CurrentMoveId, EcoNavMeshFailure::NoController))
 	{
@@ -458,7 +459,7 @@ void UEcoNavMeshLocomotionComponent::StopControllerMove()
 
 FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const AAIController* const Controller)
 {
-	// Looked for only until found, as finding a component is too slow for every move.
+	// Only looked for until it is found, as finding a component is too slow to do at every move.
 	bHasMovement = bHasMovement || (Pawn && Pawn->FindComponentByInterface<INavMovementInterface>());
 
 	FName Reason;
@@ -475,17 +476,17 @@ FName UEcoNavMeshLocomotionComponent::CheckSetup(const APawn* const Pawn, const 
 	}
 	else if (!GetWorld()->GetNavigationSystem())
 	{
-		// Without one, the engine's MoveTo replaces the destination with the world origin:
-		// an agent standing there reads as arrived, and anywhere else the move fails with no reason given.
+		// Without one, the engine's MoveTo changes the destination to the world origin.
+		// An agent there would count as arrived, and any other move would fail with no reason.
 		Reason = EcoNavMeshFailure::NoNavigation;
 		Problem = TEXT("its world has no navigation system. Check Enable Navigation System in the level's World Settings.");
 	}
 	else if (const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 		!Navigation || !Navigation->GetNavDataForProps(Controller->GetNavAgentPropertiesRef(), Pawn->GetNavAgentLocation()))
 	{
-		// Without one, the engine's MoveTo fails with no reason given and the point query finds nothing.
-		// The engine falls back to the best-fitting or main NavMesh,
-		// even one built for a smaller agent, so only a world with none gets here.
+		// Without one, the engine's MoveTo fails with no reason and no point is found.
+		// If no NavMesh fits the agent, the engine uses the closest or main one,
+		// so this only happens in a world with none.
 		Reason = EcoNavMeshFailure::NoNavMesh;
 		Problem = TEXT("its world has no NavMesh, or the streamed level that holds it has not loaded yet. Place a Nav Mesh Bounds Volume over the ground it walks on.");
 	}
@@ -508,8 +509,8 @@ FName UEcoNavMeshLocomotionComponent::BuildPathQuery(const FVector& Goal, const 
 		return EcoNavMeshFailure::NoNavMesh;
 	}
 
-	// Pathfinding looks for both ends in the default extent raised by the NavMesh's height compensation
-	// (FPImplRecastNavMesh::InitPathfinding), which ProjectPoint adds itself (ProjectPointToNavMesh).
+	// A path search looks for both ends within the default extent, raised by the NavMesh's height compensation
+	// (FPImplRecastNavMesh::InitPathfinding). ProjectPoint adds that compensation itself (ProjectPointToNavMesh).
 	const ANavigationData& NavData = *OutQuery.NavData;
 	const bool bIsOnNavMesh = NavData.ProjectPoint(Origin, OutStart, NavData.GetDefaultQueryExtent(), OutQuery.QueryFilter, &Controller);
 	return bIsOnNavMesh ? FName() : EcoNavMeshFailure::OffNavMesh;
@@ -517,7 +518,7 @@ FName UEcoNavMeshLocomotionComponent::BuildPathQuery(const FVector& Goal, const 
 
 FAIMoveRequest UEcoNavMeshLocomotionComponent::MakeAIMoveRequest(FAIMoveRequest Goal, const float AcceptanceRadius, const AAIController& Controller) const
 {
-	// The engine's MoveToLocation and MoveToActor use the controller's default filter when given none; MoveTo doesn't.
+	// MoveToLocation and MoveToActor use the controller's default filter if they get none, but MoveTo does not.
 	Goal.SetAcceptanceRadius(AcceptanceRadius)
 		.SetNavigationFilter(Controller.GetDefaultNavigationFilterClass())
 		.SetAllowPartialPath(false)

@@ -14,11 +14,12 @@ class UAbilitySystemComponent;
 
 
 /**
- * Every agent's state, in slots reused after removal. Owned by the world subsystem; plain data, no world needed.
- * Agents may be added or removed while an action runs: the slot array
- * changes only when the outermost loop (ForEach) or removal (EcoAgentUpdate::Remove) ends, so it never changes under
- * an action call made inside a hold. Outside one, the calls that run actions refuse its agents
- * (FEcoAgentState::RefuseOutsideHold). Never copied or moved, as each agent's state points back to it.
+ * The state of every agent in a world, in slots that are reused after a removal.
+ * The world subsystem owns it, but it works without a world.
+ * Actions can add or remove agents while they run. During a hold (HoldChanges, ForEach or EcoAgentUpdate::Remove),
+ * those changes wait until the outermost hold ends, so no agent moves in memory under a running action.
+ * The functions that run actions refuse to work on a stored agent outside a hold (FEcoAgentState::RefuseOutsideHold).
+ * It cannot be copied or moved, as each agent's state points back to it.
  */
 struct ECOSIM_API FEcoAgentStore
 {
@@ -26,89 +27,85 @@ struct ECOSIM_API FEcoAgentStore
 	UE_NONCOPYABLE(FEcoAgentStore)
 
 	/**
-	 * Adds an agent of the given kind, its needs starting at Now and its first goal re-score staggered by its slot,
-	 * and returns its handle. Definitions is a copy, so another agent's own may be passed.
-	 * While changes are held (during ForEach or a removal) the handle is returned at once but the agent is created
-	 * when the outermost hold returns, so the handle finds nothing until then. Locomotion
-	 * is what moves the agent and ASC its actor's Ability System Component, both kept in its state,
-	 * also when the add waits; an agent that never moves has no Locomotion, and one that uses no GAS no ASC.
-	 * Actor is the one that shows the agent, which gives it its location; none leaves the location unset.
+	 * Adds an agent and returns its handle. Its needs start at Now, and its slot decides the
+	 * delay of its first goal re-score, so that agents added together do not all re-score at once.
+	 * During a hold, the agent is only created when the outermost hold ends, and its handle finds nothing until then.
+	 * Locomotion moves the agent, ASC is its actor's Ability System Component, and Actor shows the agent
+	 * and gives it its location. Leave out those the agent does not have; without Actor, its location is unset.
+	 * Definitions is a copy, so another agent's own can be passed.
 	 */
 	FEcoAgentHandle Add(FEcoAgentDefinitions Definitions, const double Now, IEcoLocomotion* const Locomotion = nullptr, UAbilitySystemComponent* const ASC = nullptr, const AActor* const Actor = nullptr);
 
 	/**
-	 * Removes the agent; true if this call removed it. While changes are held it is no longer found,
-	 * counted or visited from then on, but its state stays in place until the outermost hold returns,
-	 * so an action still running on it is safe; removing one whose add still waits cancels it.
-	 * Its slot is reused by a later Add. Removing it again returns false.
-	 * Use EcoAgentUpdate::Remove, which also ends the agent's running action; this never does.
+	 * Removes the agent. Returns true if this call removed it. Its slot is reused by a later Add.
+	 * During a hold, the agent is no longer found, counted or visited, but its state stays in place until the outermost
+	 * hold ends, so an action still running on it is safe. If the agent was still waiting to be added, it never is.
+	 * This does not end the agent's running action. Use EcoAgentUpdate::Remove, which does.
 	 */
 	bool Remove(const FEcoAgentHandle Handle);
 
 	/**
-	 * The agent's state, or nullptr if the handle is default,
-	 * out of range or from a removed agent. Valid until the next Add outside a hold,
-	 * or until the outermost hold returns; keep the handle, not the pointer, between calls.
+	 * Returns the agent's state, or nullptr if the handle names no agent.
+	 * Keep the handle, not the pointer: the pointer is valid
+	 * until the next Add outside a hold, or until the outermost hold ends.
 	 */
 	FEcoAgentState* Find(const FEcoAgentHandle Handle);
 	const FEcoAgentState* Find(const FEcoAgentHandle Handle) const;
 
-	/** Number of agents in the store, not counting ones whose add or removal still waits to be applied. */
+	/** Returns the number of agents in the store, without those waiting to be added or removed. */
 	int32 Num() const;
 
 	/**
-	 * Runs Body with store changes held: additions and removals Body asks for wait, and are applied when the outermost
-	 * hold returns, so the slots never move under an agent's running action. Holds nest; ForEach is one.
+	 * Runs Body during a hold: the agents that Body adds or removes wait until the outermost hold ends,
+	 * so none moves in memory under a running action. Holds can be nested.
 	 */
 	void HoldChanges(const TFunctionRef<void()> Body);
 
-	/** True while a hold is running, when additions and removals wait for the outermost one to return. */
+	/** True during a hold. */
 	bool AreChangesHeld() const
 	{
 		return HoldDepth > 0;
 	}
 
 	/**
-	 * Calls Visit on every agent in the store, in slot order, then applies the additions and removals
-	 * Visit asked for. Must not run while changes are held (inside another ForEach or a removal);
-	 * it then logs a warning, raises an ensure and does nothing.
+	 * Calls Visit on every agent in slot order, during a hold.
+	 * It must not be called inside another hold: it then logs a warning, raises an ensure and does nothing.
 	 */
 	void ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit);
 
 	/**
-	 * Reports the objects every agent refers to, so the garbage collector keeps them.
-	 * This includes agents removed but not freed yet (their action may still run)
-	 * and agents whose add waits (created from their definitions later).
+	 * Reports the objects that every agent refers to, so the garbage collector keeps them.
+	 * That includes agents waiting to be added or removed.
 	 */
 	void AddReferencedObjects(FReferenceCollector& Collector);
 
 private:
-	/** One agent's place in the store. */
+	/** One place in the store. */
 	struct FSlot
 	{
 		/** The agent's state; empty while the slot is free. */
 		FEcoAgentState State;
 
-		/** Bumped on every removal, so handles from earlier agents in this slot stop matching. */
+		/** Goes up at every removal, so that old handles to this slot stop matching. */
 		uint32 Generation = 1;
 
-		/** True while an agent occupies the slot, so iteration skips free slots. */
+		/** True while an agent is in the slot. */
 		bool bInUse = false;
 
-		/** True once its agent is removed but not freed yet, while changes are held: no longer found or visited. */
+		/** True if the agent was removed during a hold and is not freed yet. It is no longer found or visited. */
 		bool bRemoving = false;
 	};
 
-	/** An agent added while changes are held, created when held changes are applied. */
+	/** An agent added during a hold. It is created when the outermost hold ends. */
 	struct FPendingAdd
 	{
-		/** The slot it will occupy, at the end of the array. */
+		/** The slot it will use, at the end of the array. */
 		int32 Index = INDEX_NONE;
 
 		/** What kind of agent it is. */
 		FEcoAgentDefinitions Definitions;
 
-		/** Simulation time it was added. */
+		/** Simulation time when it was added. */
 		double Now = 0.0;
 
 		/** What moves it, if anything. */
@@ -120,31 +117,31 @@ private:
 		/** The actor that shows it, if any. */
 		TWeakObjectPtr<const AActor> Actor;
 
-		/** True if it was removed while its add waited, so it is never created. */
+		/** True if it was removed while it was waiting. */
 		bool bCancelled = false;
 	};
 
-	/** Puts an agent in the slot at Index, its needs starting and its first goal re-score staggered from Now. */
+	/** Puts an agent in the slot at Index. Its needs and the delay of its first goal re-score start at Now. */
 	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC, const TWeakObjectPtr<const AActor>& Actor);
 
-	/** Empties an agent's slot, invalidates its handles and makes it free. */
+	/** Empties a slot and makes it free. Handles to its agent stop matching. */
 	void Vacate(const int32 Index);
 
-	/** Applies the additions and removals asked for while changes were held. */
+	/** Applies the additions and removals that waited during a hold. */
 	void ApplyPending();
 
-	/** All slots, live and free; a slot's position is a handle's Index. */
+	/** Every slot, used or free. The Index of a handle is an index in this array. */
 	TArray<FSlot> Slots;
 
-	/** Free slots, reused last-freed first. */
+	/** Indices of the free slots. The last one freed is reused first. */
 	TArray<int32> FreeSlots;
 
-	/** Agents added while changes are held, in the order of the slots they will occupy. */
+	/** Agents added during a hold, in the order of the slots they will use. */
 	TArray<FPendingAdd> PendingAdds;
 
-	/** Agents removed while changes are held. */
+	/** Agents removed during a hold. */
 	TArray<FEcoAgentHandle> PendingRemovals;
 
-	/** Holds running now, nested ones included; changes are applied when it falls back to 0. */
+	/** Number of holds running now, one inside another. Changes are applied when it goes back to 0. */
 	int32 HoldDepth = 0;
 };

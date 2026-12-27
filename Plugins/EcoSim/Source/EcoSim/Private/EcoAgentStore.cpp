@@ -11,7 +11,7 @@ FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const doub
 {
 	if (AreChangesHeld())
 	{
-		// The agent takes the next slot past the end once held changes are applied; new slots start at generation 1.
+		// The agent will take the next slot past the end when the hold ends. New slots start at generation 1.
 		const int32 Index = Slots.Num() + PendingAdds.Num();
 		PendingAdds.Add({ Index, MoveTemp(Definitions), Now, Locomotion, ASC, Actor });
 		return { Index, 1 };
@@ -24,7 +24,7 @@ FEcoAgentHandle FEcoAgentStore::Add(FEcoAgentDefinitions Definitions, const doub
 
 bool FEcoAgentStore::Remove(const FEcoAgentHandle Handle)
 {
-	// A pending agent's slot is new, so its generation is 1; a handle with another generation never named it.
+	// The slot of a pending agent is new, so its generation is 1. A handle with another generation never named it.
 	FPendingAdd* const Pending = PendingAdds.FindByPredicate([&Handle](const FPendingAdd& Candidate) { return Candidate.Index == Handle.Index && Handle.Generation == 1; });
 	if (Pending)
 	{
@@ -33,7 +33,7 @@ bool FEcoAgentStore::Remove(const FEcoAgentHandle Handle)
 		return bWasLive;
 	}
 
-	// Find skips an agent already removed during this hold, so it is listed once.
+	// Find skips an agent already removed during this hold, so it is listed only once.
 	if (!Find(Handle))
 	{
 		return false;
@@ -85,10 +85,10 @@ void FEcoAgentStore::HoldChanges(const TFunctionRef<void()> Body)
 
 void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 {
-	// Inside a removal's End, the loop could not tell its own changes from the removal's.
+	// Inside another hold, the loop could not tell its own changes from that hold's.
 	if (AreChangesHeld())
 	{
-		// Every skipped loop leaves all agents un-updated for a frame, so each one is logged, not only the first.
+		// Every skipped loop leaves all the agents without an update for a frame, so each one is logged.
 		const TCHAR* const Message = TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.");
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), Message);
 		ensureMsgf(false, TEXT("%s"), Message);
@@ -99,7 +99,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	{
 		for (FSlot& Slot : Slots)
 		{
-			// Checked at each slot's turn, so an agent removed earlier in the hold is skipped.
+			// Checked when the loop gets to the slot, so an agent removed earlier in the loop is skipped.
 			if (Slot.bInUse && !Slot.bRemoving)
 			{
 				Visit(Slot.State);
@@ -149,7 +149,7 @@ void FEcoAgentStore::ApplyPending()
 
 	PendingRemovals.Reset();
 
-	// Every pending agent gets the slot its handle names, even a cancelled one, which is then vacated at once.
+	// Every pending agent gets the slot that its handle names. A cancelled one leaves it at once.
 	for (const FPendingAdd& Pending : PendingAdds)
 	{
 		const int32 Index = Slots.AddDefaulted();
@@ -166,7 +166,7 @@ void FEcoAgentStore::ApplyPending()
 
 void FEcoAgentStore::AddReferencedObjects(FReferenceCollector& Collector)
 {
-	// Slots removed during a hold stay in use until it returns.
+	// Slots removed during a hold stay in use until it ends.
 	for (FSlot& Slot : Slots)
 	{
 		if (Slot.bInUse)

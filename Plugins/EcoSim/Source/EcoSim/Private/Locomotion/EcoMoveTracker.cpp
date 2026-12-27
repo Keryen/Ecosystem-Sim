@@ -5,7 +5,7 @@
 
 namespace
 {
-	/** Logs a warning for an id the tracker never issued and returns its text, for the caller's own ensure. */
+	/** Logs a warning about an id that the tracker never issued, and returns its text for the caller's ensure. */
 	FString ReportNeverIssued(const TCHAR* Call, const FEcoMoveId Id, const FString& OwnerName)
 	{
 		const FString Whose = OwnerName.IsEmpty() ? FString(TEXT("this locomotion")) : OwnerName + TEXT("'s locomotion");
@@ -22,7 +22,8 @@ FEcoMoveId FEcoMoveTracker::Begin()
 	return FEcoMoveId{ LatestId };
 }
 
-// Each call has its own ensure, which fires with its callstack once per session; the warning repeats for every refusal.
+// Each function has its own ensure, so that its callstack shows who called it.
+// It fires once per session, while the warning is logged every time.
 
 bool FEcoMoveTracker::Arrive(const FEcoMoveId Id)
 {
@@ -50,7 +51,7 @@ bool FEcoMoveTracker::Fail(const FEcoMoveId Id, const FName Reason)
 
 bool FEcoMoveTracker::Stop(const FEcoMoveId Id)
 {
-	// A default id is no move, which an action that never ordered one may stop; only an id past the latest is misuse.
+	// An action that never ordered a move can still stop its default id, so only an id past the latest is wrong.
 	if (IsPastLatest(Id))
 	{
 		const FString Message = ReportNeverIssued(TEXT("Stop"), Id, OwnerName);

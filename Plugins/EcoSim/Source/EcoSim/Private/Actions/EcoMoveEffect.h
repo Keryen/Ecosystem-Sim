@@ -12,8 +12,8 @@ struct FEcoActionContext;
 namespace EcoMoveEffect
 {
 	/**
-	 * Applies Effect as EcoAbilitySystem::ApplyEffect does. Warns, once per agent, when it is not Infinite:
-	 * it is applied all the same, but does not last as long as the walk.
+	 * Applies Effect with EcoAbilitySystem::ApplyEffect. Warns once per agent if the effect is
+	 * not Infinite, as it is still applied but does not last as long as the walk.
 	 */
 	FActiveGameplayEffectHandle Apply(const FEcoActionContext& Context, const TSubclassOf<UGameplayEffect>& Effect);
 }
