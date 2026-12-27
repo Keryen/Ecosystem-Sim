@@ -2,6 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-27 (Wording: agent and creature)
+
+**Done**
+- Warnings, the debug view and code names say "agent", as the tooltips do (decisions.md). The guide keeps "creature", explains the word at its start and quotes the new texts. Test names and helpers keep "creature".
+- The three longest comments of EcoPlanExecution.h keep what a caller needs; the other rules are next to the code that applies them (EcoPlanExecution.cpp). Three TODOs no longer name a milestone.
+
+**Open questions**: none added.
+
+**Next task**: as in the entry below.
+
+**Numbers**: 480 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25. The debug view's new texts were not looked at on screen.
+
 ## 2026-12-27 (M2.18 Failed actions, stopped plans)
 
 **Done**
