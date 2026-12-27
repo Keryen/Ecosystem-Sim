@@ -430,11 +430,12 @@ bool FEcoTargetFailedTest_AHoldBackStartsAfresh::RunTest(const FString& Paramete
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AUsedUpTargetStartsAfresh, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AUsedUpTargetStartsAfresh", EcoSimTests::TestFlags)
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AUsedUpTargetKeepsWhatFailed, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AUsedUpTargetKeepsWhatFailed", EcoSimTests::TestFlags)
 
-bool FEcoTargetFailedTest_AUsedUpTargetStartsAfresh::RunTest(const FString& Parameters)
+bool FEcoTargetFailedTest_AUsedUpTargetKeepsWhatFailed::RunTest(const FString& Parameters)
 {
 	// The nearest plant is blocked. The agent eats the other one whole and is still hungry, and then a new one grows.
+	// This goes on for longer than Failure Memory Seconds.
 	FEcoTargetList Targets;
 	const FEcoTargetHandle BlockedPlant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
 	Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
@@ -458,8 +459,8 @@ bool FEcoTargetFailedTest_AUsedUpTargetStartsAfresh::RunTest(const FString& Para
 	RunTargetFrames(Rabbit, Targets, 0, 1000);
 
 	const int32 TimesBlocked = Tried.FilterByPredicate([BlockedPlant](const FEcoTargetHandle& Plant) { return Plant == BlockedPlant; }).Num();
-	TestEqual(TEXT("The blocked plant fails again once it is forgotten"), TimesBlocked, 2);
-	TestEqual(TEXT("That holds nothing back, as the agent ate in between"), Fallback.Starts, 0);
+	TestEqual(TEXT("The blocked plant is not tried again while another can be eaten"), TimesBlocked, 1);
+	TestEqual(TEXT("Its failure holds nothing back"), Fallback.Starts, 0);
 	return true;
 }
 

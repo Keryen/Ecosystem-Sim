@@ -224,6 +224,29 @@ bool FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten::RunTest(const FSt
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_APlanThatEndsWellLetsOldFailuresGo, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.APlanThatEndsWellLetsOldFailuresGo", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_APlanThatEndsWellLetsOldFailuresGo::RunTest(const FString& Parameters)
+{
+	// One action serves both goals and failed at 0 s. The other way to the first goal takes 70 s.
+	FEcoTargetList Targets;
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Fails;
+	FEcoTestActionCalls Feeds;
+	FEcoTestActionCalls Washes;
+	FEcoTestAction Both = MakeBroken(Fails, TAG_TargetTest_Fed, 1.f);
+	Both.EffectsTrue.AddTag(TAG_TargetTest_Washed);
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Both, MakeWorking(Feeds, TAG_TargetTest_Fed, 5.f, 700), MakeWorking(Washes, TAG_TargetTest_Washed, 5.f, 1000) }, { TAG_TargetTest_Fed, TAG_TargetTest_Washed });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.RecordFailedAction(0, TEXT("TestBroken"), 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 690);
+	TestTrue(TEXT("On the way to the first goal, the failure is kept past its time"), Feeds.Starts == 1 && Feeds.Ends == 0 && Rabbit.FailedActions.Num() == 1);
+
+	RunTargetFrames(Rabbit, Targets, 690, 705);
+	TestTrue(TEXT("Once that goal is met it is forgotten, so the next goal starts with its cheapest way"), Feeds.Ends == 1 && Fails.Starts == 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ABlockedTargetStillSendsItToTheNext", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext::RunTest(const FString& Parameters)

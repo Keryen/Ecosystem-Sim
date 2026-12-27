@@ -105,10 +105,11 @@ void FEcoAgentState::ForgetFailedAction(const FEcoActionIndex Action)
 
 void FEcoAgentState::ForgetOldFailures(const double Now)
 {
-	// The goal the agent is on its way to, if any: its plan is running, or has failed in this update.
-	const EEcoPlanProgress Progress = RunningPlan.Cursor.GetProgress();
-	const bool bIsOnItsWay = Progress == EEcoPlanProgress::Running || Progress == EEcoPlanProgress::Failed;
-	const FEcoGoalMeans* const Means = bIsOnItsWay && Planning.GoalMeans.IsValidIndex(RunningPlan.Goal) ? &Planning.GoalMeans[RunningPlan.Goal] : nullptr;
+	// The goal the agent is on its way to, if any: its plan is running, or has failed or stopped in this update.
+	// A plan that stopped is dropped, and only the current goal is left. A plan that ended well still has its goal.
+	const bool bEndedWell = RunningPlan.Goal != INDEX_NONE && RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed;
+	const int32 Goal = bEndedWell ? INDEX_NONE : GoalMemory.CurrentGoal;
+	const FEcoGoalMeans* const Means = Planning.GoalMeans.IsValidIndex(Goal) ? &Planning.GoalMeans[Goal] : nullptr;
 
 	// Failures on the way are kept. Otherwise a goal whose tries take long would go back to the first one
 	// before it had tried them all. With no memory, none is kept.

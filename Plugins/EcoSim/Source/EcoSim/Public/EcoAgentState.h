@@ -126,7 +126,8 @@ struct ECOSIM_API FEcoAgentState
 	 * Forgets the targets and actions that failed Failure Memory Seconds ago or more.
 	 * If that setting is 0, forgets them all.
 	 * Keeps the failures of actions that the goal of the agent's plan can use, while that plan runs
-	 * and in the update in which it fails. The agent then tries everything else before it returns to one of them.
+	 * and in the update in which it fails or stops.
+	 * The agent then tries everything else before it returns to one of them.
 	 */
 	void ForgetOldFailures(const double Now);
 
