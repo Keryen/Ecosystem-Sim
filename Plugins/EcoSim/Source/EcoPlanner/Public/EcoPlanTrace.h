@@ -6,8 +6,8 @@
 #include "EcoPlanAction.h"
 
 /**
- * Whether Plan records traces; off in Shipping builds. To change it, define it for every module in a Build.cs:
- * Plan is compiled once, so setting it in one file has no effect on it.
+ * Whether searches can be traced. Off in Shipping builds.
+ * To change it, define it in a Build.cs: a define in a single file would not reach the search's own code.
  */
 #ifndef ECOPLANNER_WITH_TRACE
 #define ECOPLANNER_WITH_TRACE !UE_BUILD_SHIPPING
@@ -19,48 +19,45 @@ enum class EEcoTraceEvent : uint8
 	/** A node was expanded. */
 	Expanded,
 
-	/** A child was not added: a path to the same state with no more actions, costing no more, already exists. */
+	/** A child was skipped: its state was already reached with no more actions and at no higher cost. */
 	SkippedDominated,
 
-	/** A node at MaxDepth had at least one child in a new state, and its children were cut. */
+	/** A node at MaxDepth was not expanded, although at least one child would have been a new state. */
 	DepthCut,
 
-	/**
-	 * An action makes a needed fact right but another needed fact wrong,
-	 * so it was not applied; the entry holds the node it was tried on.
-	 */
+	/** An action was skipped, as it makes another needed fact wrong. The entry describes the node it was tried on. */
 	UndoesNeededFact,
 
 	/**
-	 * A child was not added: it would need a fact both true and false.
-	 * The entry holds the child; the fact is set in both masks.
+	 * A child was skipped: it would need the same fact both true and false.
+	 * The entry describes the child, with that fact set in both masks.
 	 */
 	NeedsFactBothWays,
 };
 
-/** One step of a search, as plain data with ids only. */
+/** One step of a search. */
 struct ECOPLANNER_API FEcoTraceEntry
 {
 	/** What happened. */
 	EEcoTraceEvent Event = EEcoTraceEvent::Expanded;
 
-	/** The action that produced the node, or the skipped action; INDEX_NONE for the root. */
+	/** The action that led to the node, or the one that was skipped. INDEX_NONE for the root. */
 	FEcoActionIndex Action = INDEX_NONE;
 
-	/** Facts the node, or the skipped child, still needs true; bit Id for fact Id. */
+	/** Facts that must be true at this node, or at the skipped child. Bit N is fact N. */
 	uint64 NeededTrue = 0;
 
-	/** Facts the node, or the skipped child, still needs false; bit Id for fact Id. */
+	/** Facts that must be false at this node, or at the skipped child. Bit N is fact N. */
 	uint64 NeededFalse = 0;
 
-	/** Actions from the root. */
+	/** Number of actions from the root. */
 	int32 Depth = 0;
 
-	/** Summed action cost from the root. */
+	/** Total cost of the actions from the root. */
 	float G = 0.f;
 };
 
-/** A search's steps, filled by Plan when one is passed; stays empty when ECOPLANNER_WITH_TRACE is off. */
+/** The steps of one search, filled by Plan. Stays empty if ECOPLANNER_WITH_TRACE is off. */
 struct ECOPLANNER_API FEcoPlanTrace
 {
 	/** Steps in the order they happened. */

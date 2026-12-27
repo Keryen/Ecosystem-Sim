@@ -4,5 +4,5 @@
 
 #include "Logging/LogMacros.h"
 
-/** The planner's log: a warning each time a request is malformed, also where an ensure reports only the first time. */
+/** Log of the planner. Invalid requests are logged as warnings every time, while their ensure only fires once. */
 ECOPLANNER_API DECLARE_LOG_CATEGORY_EXTERN(LogEcoPlanner, Log, All);

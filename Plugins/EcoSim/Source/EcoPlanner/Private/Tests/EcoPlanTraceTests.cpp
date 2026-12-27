@@ -10,7 +10,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// Recording tests need tracing on; the result test below holds either way.
+// These tests need tracing. The last one of the file works without it.
 #if ECOPLANNER_WITH_TRACE
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanTraceTest_RecordsExpandedNodes, EcoPlannerTests::FTestBase, "EcoSim.Planner.Trace.RecordsExpandedNodes", EcoPlannerTests::TestFlags)
@@ -62,7 +62,7 @@ bool FEcoPlanTraceTest_RecordsSkippedPath::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Hydrated = 0;
 	constexpr FEcoActionIndex RiverIndex = 1;
 
-	// Puddle and River both reach the empty state at depth 1; River, costlier and second, is skipped.
+	// Both actions lead to the same state in one step, so the second, which costs more, is skipped.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { Hydrated }, .Cost = 2.f },
 		{ .EffectsTrue = { Hydrated }, .Cost = 5.f },
@@ -147,7 +147,7 @@ bool FEcoPlanTraceTest_RecordsActionUndoingNeededFact::RunTest(const FString& Pa
 	constexpr FEcoFactId Rested = 7;
 	constexpr FEcoActionIndex DrinkAtNightIndex = 0;
 
-	// Drinking at night is cheap but costs the rest the goal also needs.
+	// The cheap way to drink makes Rested false, which the goal also needs.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { Hydrated }, .EffectsFalse = { Rested }, .Cost = 1.f },
 		{ .EffectsTrue = { Hydrated }, .Cost = 3.f },
@@ -177,7 +177,7 @@ bool FEcoPlanTraceTest_RecordsChildNeedingFactBothWays::RunTest(const FString& P
 	constexpr FEcoFactId Hydrated = 14;
 	constexpr FEcoActionIndex GoToWaterIndex = 1;
 
-	// Only a tired rabbit walks to the water, and a tired rabbit cannot drink.
+	// Only a tired rabbit can walk to the water, but a tired rabbit cannot drink.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Tired }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .PreconditionsTrue = { Tired }, .EffectsTrue = { AtWater }, .Cost = 2.f },

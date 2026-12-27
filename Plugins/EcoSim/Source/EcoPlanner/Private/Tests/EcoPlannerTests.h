@@ -12,19 +12,18 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Generic helpers shared by all planner tests; never test data, which lives inside each test.
- * Defined once here because unity builds merge test files, where per-file copies collide.
+ * Helpers shared by all the planner tests. Test data does not go here: each test holds its own.
+ * They are defined only here because unity builds merge the test files, where copies would collide.
  */
 namespace EcoPlannerTests
 {
-	/** Any application context, product filter. */
+	/** Runs in any application context, as a product test. */
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	/**
-	 * Every planner test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST:
-	 * a warning the test did not expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't,
-	 * or too often, is caught. Every planner ensure comes with a warning each time its check fails,
-	 * so a test still sees the failure after the ensure has reported once.
+	 * Base of every planner test, used through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST.
+	 * A warning that the test did not expect with AddExpectedMessage makes it fail.
+	 * Every planner ensure also logs a warning, so a failed check is noticed even after its ensure has fired once.
 	 */
 	class FTestBase : public FAutomationTestBase
 	{
@@ -36,23 +35,20 @@ namespace EcoPlannerTests
 			return true;
 		}
 
-		/** A project setting (Suppress Log Warnings in the automation settings) would otherwise drop every warning. */
+		/** Otherwise the project setting Suppress Log Warnings could hide warnings from the test. */
 		virtual bool SuppressLogWarnings() override
 		{
 			return false;
 		}
 
-		/**
-		 * A project setting (Suppress Log Errors) would otherwise drop every error,
-		 * the warnings elevated above included (AutomationTest.cpp, GetAutomationLogLevel).
-		 */
+		/** Otherwise the project setting Suppress Log Errors could hide errors, elevated warnings included. */
 		virtual bool SuppressLogErrors() override
 		{
 			return false;
 		}
 	};
 
-	/** A state where exactly these facts are true. */
+	/** A state in which only these facts are true. */
 	inline FEcoWorldState MakeState(const TArray<FEcoFactId>& TrueFacts)
 	{
 		FEcoWorldState State;
@@ -64,7 +60,7 @@ namespace EcoPlannerTests
 		return State;
 	}
 
-	/** The plan as "GoToWater, Drink", for readable test messages. */
+	/** The names of the plan's actions separated by commas, for test messages. */
 	inline FString PlanNames(const FEcoPlanResult& Result, const TArray<FEcoPlanAction>& Actions)
 	{
 		TArray<FString> Names;

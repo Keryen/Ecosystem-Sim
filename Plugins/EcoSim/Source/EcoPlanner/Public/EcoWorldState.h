@@ -4,12 +4,10 @@
 
 #include "EcoFactRegistry.h"
 
-/**
- * The value of every fact, one bit per id of an FEcoFactRegistry.
- */
+/** The value of every fact, as one bit per fact id. */
 struct ECOPLANNER_API FEcoWorldState
 {
-	/** Sets fact Id to bValue. Ignores INDEX_NONE and ids outside the registry's capacity. */
+	/** Sets the value of a fact. Ignores ids that are not valid. */
 	void Set(const FEcoFactId Id, const bool bValue)
 	{
 		if (!IsValidId(Id))
@@ -21,37 +19,37 @@ struct ECOPLANNER_API FEcoWorldState
 		Bits = bValue ? (Bits | Mask) : (Bits & ~Mask);
 	}
 
-	/** Returns the value of fact Id; false for INDEX_NONE and ids outside the registry's capacity. */
+	/** Returns the value of a fact, or false if the id is not valid. */
 	bool Get(const FEcoFactId Id) const
 	{
 		return IsValidId(Id) && (Bits & MaskFor(Id)) != 0;
 	}
 
-	/** All facts as bits, bit Id for fact Id; for bit operations in the search. */
+	/** Returns all the facts as bits. Bit N is fact N. */
 	uint64 GetBits() const
 	{
 		return Bits;
 	}
 
-	/** Two states are equal when every fact has the same value. */
+	/** True if every fact has the same value. */
 	bool operator==(const FEcoWorldState& Other) const
 	{
 		return Bits == Other.Bits;
 	}
 
 private:
-	/** True when Id can be stored as a bit; shifting by a negative number or by 64 or more is undefined behaviour. */
+	/** True if Id fits in the 64 bits. Shifting by any other number is undefined behaviour. */
 	static bool IsValidId(const FEcoFactId Id)
 	{
 		return Id >= 0 && Id < FEcoFactRegistry::MaxFacts;
 	}
 
-	/** A 64-bit value with only the bit for Id set. Id must be valid. */
+	/** Returns the bit of fact Id. Id must be valid. */
 	static uint64 MaskFor(const FEcoFactId Id)
 	{
 		return static_cast<uint64>(1) << Id;
 	}
 
-	/** Bit Id holds the value of fact Id. */
+	/** Bit N is the value of fact N. */
 	uint64 Bits = 0;
 };

@@ -31,7 +31,7 @@ FEcoFactId FEcoFactRegistry::AddUntagged()
 
 FEcoFactId FEcoFactRegistry::Find(const FGameplayTag& Tag) const
 {
-	// The empty tag would match the first untagged fact.
+	// Facts with no tag store an empty one, so searching for it would find them.
 	return Tag.IsValid() ? Tags.Find(Tag) : INDEX_NONE;
 }
 

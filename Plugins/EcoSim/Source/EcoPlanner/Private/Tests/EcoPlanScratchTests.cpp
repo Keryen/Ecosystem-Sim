@@ -18,8 +18,8 @@ bool FEcoPlanScratchTest_ReuseMatchesFresh::RunTest(const FString& Parameters)
 	constexpr FEcoFactId X = 1;
 	constexpr FEcoFactId Y = 2;
 
-	// Two routes to Goal. With MaxNodes 1 the first call stops while {Y} is still queued, so every buffer,
-	// the open list included, holds leftovers the second call must not see.
+	// With MaxNodes 1 the first search stops with a node still queued,
+	// so every buffer holds leftovers that the second search must ignore.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { X }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .PreconditionsTrue = { Y }, .EffectsTrue = { Goal }, .Cost = 1.f },
@@ -51,7 +51,7 @@ bool FEcoPlanScratchTest_ReportsNodesUsed::RunTest(const FString& Parameters)
 	constexpr FEcoFactId F1 = 1;
 	constexpr FEcoFactId F2 = 2;
 
-	// One action per step, so the search creates exactly the root, {F1}, {F0} and the empty node.
+	// Each step has a single action, so the search creates exactly four nodes.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .EffectsTrue = { F0 }, .Cost = 1.f },
 		{ .PreconditionsTrue = { F0 }, .EffectsTrue = { F1 }, .Cost = 1.f },
@@ -101,7 +101,7 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId Hydrated = 2;
 
-	// Twenty dead ends make the first search grow its buffers past a reservation of 2.
+	// Twenty dead ends make the first search grow its buffers beyond the 2 nodes reserved.
 	TArray<FEcoPlanAction> LargeActions;
 	for (int32 Index = 1; Index <= 20; ++Index)
 	{
@@ -119,7 +119,7 @@ bool FEcoPlanScratchTest_CapacityIsKept::RunTest(const FString& Parameters)
 	const FEcoWorldState WaterKnown = EcoPlannerTests::MakeState({ KnowsWater });
 	FEcoPlanRequest LargeRequest{ WaterKnown, FEcoPlanGoal{ { Hydrated } }, LargeActions, FEcoPlanBudget() };
 	LargeRequest.Budget.MaxNodes = 2;
-	// The small call's budget is below the capacity already reached, so its own Reserve cannot hide a lost capacity.
+	// The second search reserves less than the first one used, so it cannot hide that the capacity was lost.
 	FEcoPlanRequest SmallRequest{ WaterKnown, FEcoPlanGoal{ { Hydrated } }, SmallActions, FEcoPlanBudget() };
 	SmallRequest.Budget.MaxNodes = 2;
 

@@ -14,13 +14,10 @@
 
 namespace
 {
-	/** Benchmarks are slow by design: flagged as performance tests, named outside the fast EcoSim.Planner suite. */
+	/** Benchmarks are slow, so they are performance tests and stay out of the EcoSim.Planner group. */
 	constexpr EAutomationTestFlags BenchmarkFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter;
 
-	/**
-	 * Times Plan on one reused scratch: a warm-up call, then 5 repetitions of 1000 calls.
-	 * Logs one "EcoBenchmark" line with 4 significant digits.
-	 */
+	/** Times 5 repetitions of 1000 calls to Plan, after a warm-up call, and logs them in an "EcoBenchmark" line. */
 	void MeasurePlan(FAutomationTestBase& Test, const TCHAR* const Label, const FEcoPlanRequest& Request)
 	{
 		constexpr int32 Repetitions = 5;
@@ -49,8 +46,9 @@ namespace
 	}
 
 	/**
-	 * A seeded random domain over facts 0-15: each random action has one effect and 0-2 other preconditions, cost 1-4,
-	 * then the chain {15} -> {7} -> {3} -> {0} guarantees a plan from {15} to {0}. NumActions counts the chain.
+	 * Makes random actions over facts 0 to 15, always the same ones.
+	 * Each has one effect, up to two extra preconditions and a cost of 1 to 4.
+	 * The last three actions form the chain 15, 7, 3, 0, so there is always a plan from fact 15 to fact 0.
 	 */
 	TArray<FEcoPlanAction> MakeBenchmarkActions(const int32 NumActions)
 	{
@@ -85,7 +83,7 @@ namespace
 		return Actions;
 	}
 
-	/** Plans the random domain of NumActions from {15} to {0}, checks a plan exists, then measures it. */
+	/** Measures planning from fact 15 to fact 0 with NumActions random actions. */
 	void MeasureRandomDomain(FAutomationTestBase& Test, const TCHAR* const Label, const int32 NumActions)
 	{
 		const TArray<FEcoPlanAction> Actions = MakeBenchmarkActions(NumActions);
@@ -134,7 +132,7 @@ bool FEcoPlanBenchmark_Scaling::RunTest(const FString& Parameters)
 	constexpr FEcoActionIndex GoToWaterIndex = 1;
 	constexpr FEcoActionIndex DrinkIndex = 2;
 
-	// More dead ends of one kind, the same solution (Jacopin's scaling test).
+	// The solution stays the same while the number of dead ends grows (Jacopin's scaling test).
 	for (const int32 NumDeadEnds : { 10, 30, 60 })
 	{
 		TArray<FEcoPlanAction> Actions = {
@@ -170,7 +168,7 @@ bool FEcoPlanBenchmark_Competition::RunTest(const FString& Parameters)
 	constexpr int32 NumGoalFacts = 4;
 	constexpr int32 ProducersPerFact = 5;
 
-	// Many equal-cost solutions (Jacopin's competition test): any producer of each goal fact will do.
+	// Many plans with the same cost: any producer of each goal fact will do (Jacopin's competition test).
 	TArray<FEcoPlanAction> Actions;
 	TArray<FEcoFactId> GoalFacts;
 	for (FEcoFactId Fact = 0; Fact < NumGoalFacts; ++Fact)
@@ -211,8 +209,8 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Alert = 11;
 	constexpr FEcoFactId Groomed = 12;
 
-	// Shaped like an agent: exclusive locations, a burrow to enter and leave, and one action much cheaper than
-	// the rest, which weakens the heuristic. Each action that moves makes the other locations false.
+	// Similar to a real agent: places that exclude each other, a burrow to enter and leave,
+	// and one very cheap action, which makes the search's estimate less accurate.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { KnowsWater, Outside }, .EffectsTrue = { AtWater }, .EffectsFalse = { AtBurrow, AtFood, AtShade }, .Cost = 5.f },
 		{ .PreconditionsTrue = { KnowsFood, Outside }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtBurrow, AtWater, AtShade }, .Cost = 4.f },
@@ -260,7 +258,7 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 	const FEcoPlanRequest ThreeNeeds{ InBurrow, FEcoPlanGoal{ { Hydrated, Fed, Rested } }, Actions, FEcoPlanBudget() };
 	TestTrue(TEXT("Three needs at once have a plan"), Measure(TEXT("SpeciesThreeNeeds"), ThreeNeeds) == EEcoPlanSearchStatus::Found);
 
-	// Far targets: the four walks, the first actions, cost 8 more. The cheap actions weaken the heuristic more then.
+	// Far targets: the first four actions, which walk, cost 8 more. This makes the estimate even less accurate.
 	TArray<float> FarCosts;
 	for (FEcoActionIndex Action = 0; Action < Actions.Num(); ++Action)
 	{

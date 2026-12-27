@@ -89,7 +89,7 @@ bool FEcoFactRegistryTest_ExclusiveGroupMakesOthersFalse::RunTest(const FString&
 	const FEcoFactId AtBurrow = Registry.Register(TAG_Test_AtBurrow.GetTag());
 	const FEcoFactId AtWater = Registry.Register(TAG_Test_AtWater.GetTag());
 
-	// AtFood is 32 places after AtWater, so a 32-bit mask would confuse them.
+	// AtFood gets an id 32 above AtWater's, so a 32-bit mask would mix them up.
 	while (Registry.Num() < AtWater + 32)
 	{
 		Registry.AddUntagged();

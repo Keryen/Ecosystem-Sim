@@ -8,13 +8,14 @@
 namespace EcoPlanner
 {
 	/**
-	 * Cheapest sequence of actions that makes the goal true from the current state,
-	 * by regressive A*. Deterministic. Equal-cost ties go to the plan with fewer actions,
-	 * then to the node created first (actions are tried in array order).
-	 * Allocates its memory on every call; to search repeatedly, pass a scratch.
+	 * Finds the cheapest sequence of actions that makes the goal true,
+	 * with an A* search that runs backwards from the goal.
+	 * The same request always gives the same plan. If two plans cost the same,
+	 * the one with fewer actions wins, then the one found first, trying actions in array order.
+	 * It allocates memory on every call. To plan often, use the version that takes a scratch.
 	 */
 	ECOPLANNER_API FEcoPlanResult Plan(const FEcoPlanRequest& Request);
 
-	/** As Plan(Request), reusing the caller's scratch memory; OutTrace, if given, receives the search's steps. */
+	/** Same as above, but reuses the memory in Scratch. If OutTrace is given, it records the steps of the search. */
 	ECOPLANNER_API FEcoPlanResult Plan(const FEcoPlanRequest& Request, FEcoPlanScratch& Scratch, FEcoPlanTrace* OutTrace = nullptr);
 }

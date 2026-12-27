@@ -8,7 +8,7 @@
 
 namespace
 {
-	/** "none" when the steps still work, otherwise who needs which fact and its value, for readable test messages. */
+	/** The unmet fact in words, or "none", for test messages. */
 	FString DescribeUnmetFact(const TOptional<FEcoUnmetFact>& Unmet)
 	{
 		return Unmet.IsSet()

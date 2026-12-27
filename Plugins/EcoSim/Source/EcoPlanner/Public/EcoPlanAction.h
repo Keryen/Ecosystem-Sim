@@ -6,17 +6,13 @@
 #include "EcoFactRegistry.h"
 #include "UObject/NameTypes.h"
 
-/**
- * Position of an action in the array handed to the planner.
- */
+/** Index of an action in the array given to the planner. */
 using FEcoActionIndex = int32;
 
-/**
- * An action as the planner sees it: the facts it needs true or false, the facts it makes true or false, and its cost.
- */
+/** An action as the planner sees it: what it needs, what it changes and what it costs. */
 struct ECOPLANNER_API FEcoPlanAction
 {
-	/** Name for test messages and debugging; not used by the search. */
+	/** Name used in logs and tests; the search ignores it. */
 	FName DebugName;
 
 	/** Facts that must be true before the action can run. */
@@ -25,12 +21,12 @@ struct ECOPLANNER_API FEcoPlanAction
 	/** Facts that must be false before the action can run. */
 	TArray<FEcoFactId> PreconditionsFalse;
 
-	/** Facts that are true after the action has run. */
+	/** Facts that become true when the action has run. */
 	TArray<FEcoFactId> EffectsTrue;
 
-	/** Facts that are false after the action has run. A fact in both EffectsTrue and EffectsFalse ends up true. */
+	/** Facts that become false when the action has run. A fact also in EffectsTrue ends up true. */
 	TArray<FEcoFactId> EffectsFalse;
 
-	/** Planning cost, above 0; a request may give another. The search sums the costs of a plan's actions. */
+	/** Must be above 0. The search looks for the plan with the lowest total. A request can override it. */
 	float Cost = 1.f;
 };

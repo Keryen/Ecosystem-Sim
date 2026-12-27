@@ -4,56 +4,56 @@
 
 #include "EcoPlanTypes.h"
 
-/** Where a plan stands while it is followed. */
+/** State of a plan that is being followed. */
 enum class EEcoPlanProgress : uint8
 {
-	/** An action of the plan is current. */
+	/** One of its actions is the current one. */
 	Running,
 
-	/** Every action succeeded, or there was nothing to do. */
+	/** Every action succeeded, or the plan was empty. */
 	Completed,
 
-	/** An action failed; the plan is abandoned. */
+	/** An action failed, so the plan was abandoned. */
 	Failed,
 };
 
 /**
- * Steps through a plan for whoever executes it: the current action, then the next one each time an action succeeds,
- * until the plan completes or an action fails. Knows nothing about how actions run.
+ * Keeps track of the current step of a plan. It does not run the actions:
+ * its owner does, and reports how each one ended by calling Advance or Fail.
  */
 struct ECOPLANNER_API FEcoPlanCursor
 {
-	/** A cursor with no plan: completed, with no current action. */
+	/** A cursor with no plan. It counts as completed. */
 	FEcoPlanCursor() = default;
 
-	/** Starts following Plan; an empty plan is completed at once. */
+	/** Starts at the first action of Plan. An empty plan completes at once. */
 	explicit FEcoPlanCursor(const FEcoPlanActionIndices& Plan);
 
-	/** The action to run now, or INDEX_NONE unless the plan is running. */
+	/** Returns the action to run now, or INDEX_NONE if the plan is not running. */
 	FEcoActionIndex GetCurrentAction() const;
 
 	/** Whether the plan is running, completed or failed. */
 	EEcoPlanProgress GetProgress() const;
 
-	/** Index of the current step, or of the step that failed; equals the plan's length once it completes. */
+	/** Returns the index of the current or failed step. Once the plan completes, it is the number of steps. */
 	int32 GetStep() const;
 
-	/** Every action of the plan in execution order, finished steps included; empty with no plan. */
+	/** Returns every action of the plan in execution order, including finished ones. */
 	TConstArrayView<FEcoActionIndex> GetActions() const;
 
-	/** The current action succeeded: moves to the next one, or completes the plan. Does nothing unless running. */
+	/** The current action succeeded: moves to the next one, or completes the plan. Ignored if not running. */
 	void Advance();
 
-	/** The current action failed: the plan fails. Does nothing unless running. */
+	/** The current action failed, so the plan fails. Ignored if not running. */
 	void Fail();
 
 private:
 	/** The plan's actions in execution order. */
 	FEcoPlanActionIndices Actions;
 
-	/** Index into Actions of the current step. */
+	/** Index of the current step in Actions. */
 	int32 Step = 0;
 
-	/** Where the plan stands. */
+	/** Whether the plan is running, completed or failed. */
 	EEcoPlanProgress Progress = EEcoPlanProgress::Completed;
 };

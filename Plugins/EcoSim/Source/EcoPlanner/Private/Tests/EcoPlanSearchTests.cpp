@@ -12,8 +12,8 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// Each test declares its own facts, names and actions. Fact ids, action order and costs vary between tests on
-// purpose, so a pass does not depend on one data set; the search reads ids and costs, never names.
+// Each test has its own facts and actions, with different ids, order and costs.
+// A pass then does not depend on one set of data.
 
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_DrinkWhenWaterKnown, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.DrinkWhenWaterKnown", EcoPlannerTests::TestFlags)
 
@@ -45,7 +45,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ExploreThenDrinkWhenU
 
 bool FEcoPlanSearchTest_ExploreThenDrinkWhenUnknown::RunTest(const FString& Parameters)
 {
-	// The highest fact ids, up to bit 63, and the actions listed in reverse.
+	// Uses the highest fact ids, up to bit 63, and lists the actions in reverse.
 	constexpr FEcoFactId KnowsWater = 61;
 	constexpr FEcoFactId AtWater = 62;
 	constexpr FEcoFactId Hydrated = 63;
@@ -223,7 +223,7 @@ bool FEcoPlanSearchTest_ContradictionAtMaxDepthIsNoPlan::RunTest(const FString& 
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	// Only a tired rabbit walks to the water, and a tired rabbit cannot drink.
+	// Only a tired rabbit can walk to the water, but a tired rabbit cannot drink.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Drink, .PreconditionsTrue = { AtWater }, .PreconditionsFalse = { Tired }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .DebugName = GoToWater, .PreconditionsTrue = { Tired }, .EffectsTrue = { AtWater }, .Cost = 2.f },
@@ -253,7 +253,7 @@ bool FEcoPlanSearchTest_DepthLimitKeepsShallowerPlan::RunTest(const FString& Par
 	static const FName Long3(TEXT("Long3"));
 	static const FName Finish(TEXT("Finish"));
 
-	// Two ways from Z to Y: Direct (1 action, cost 10) or Long1..3 (3 actions, cost 3).
+	// Two ways from Z to Y: Direct (1 action, cost 10) or Long1 to Long3 (3 actions, cost 3).
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Start, .EffectsTrue = { Z }, .Cost = 1.f },
 		{ .DebugName = Direct, .PreconditionsTrue = { Z }, .EffectsTrue = { Y }, .Cost = 10.f },
@@ -280,7 +280,7 @@ bool FEcoPlanSearchTest_GoingInCirclesIsNoPlan::RunTest(const FString& Parameter
 	constexpr FEcoFactId Outside = 2;
 	constexpr FEcoFactId Inside = 3;
 
-	// Nothing makes AtWater, but leaving and entering the burrow can always be put before the Drink.
+	// Nothing makes AtWater true, but the search could add leaving and entering the burrow forever.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { AtWater, Outside }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .PreconditionsTrue = { Inside }, .EffectsTrue = { Outside }, .EffectsFalse = { Inside }, .Cost = 1.f },
@@ -293,7 +293,7 @@ bool FEcoPlanSearchTest_GoingInCirclesIsNoPlan::RunTest(const FString& Parameter
 	TestTrue(TEXT("Going out again reaches a state already reached with fewer actions, so the search ends knowing there is no plan"), Result.Status == EEcoPlanSearchStatus::NoPlan);
 	TestEqual(TEXT("After the goal, the Drink and one trip out"), Result.NodesExpanded, 3);
 
-	// At this depth the only way on is to go in again, back to a state reached one action earlier.
+	// The only next action is to enter the burrow again, which leads back to a state already reached.
 	Request.Budget.MaxDepth = 2;
 	TestTrue(TEXT("A depth cut that hides no new state is no depth limit: a longer plan cannot exist either"), EcoPlanner::Plan(Request).Status == EEcoPlanSearchStatus::NoPlan);
 	return true;
@@ -307,7 +307,7 @@ bool FEcoPlanSearchTest_NodeLimitWinsOverADepthCut::RunTest(const FString& Param
 	constexpr FEcoFactId AtWater = 1;
 	constexpr FEcoFactId AtPuddle = 2;
 
-	// The river's node is cheaper, so it is expanded and cut at MaxDepth first; the puddle's then meets the node limit.
+	// The river costs less, so its node is cut at MaxDepth first. The puddle's node then hits the node limit.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
 		{ .PreconditionsTrue = { AtPuddle }, .EffectsTrue = { Hydrated }, .Cost = 5.f },
@@ -330,7 +330,8 @@ bool FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice::RunTest(const FStr
 	constexpr FEcoFactId Hydrated = 0;
 	constexpr FEcoFactId AtWater = 1;
 
-	// Both drinks need AtWater, which nothing makes. The dearer one is tried first, so its node is already queued.
+	// Both actions need AtWater, which nothing makes true. The one that costs more is tried first,
+	// so its node is already queued when the cheaper one reaches the same state.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 5.f },
 		{ .PreconditionsTrue = { AtWater }, .EffectsTrue = { Hydrated }, .Cost = 1.f },
@@ -359,8 +360,8 @@ bool FEcoPlanSearchTest_ShorterPathKeepsACheaperOne::RunTest(const FString& Para
 	static const FName Short1(TEXT("Short1"));
 	static const FName Short2(TEXT("Short2"));
 
-	// Two ways from Shared to Goal: Long1..3 (cost 3) or Short1..2 (cost 7.5).
-	// The search reaches Shared by the long way first, and by the short one while the first is still queued.
+	// Two ways from Shared to Goal: Long1 to Long3 (cost 3) or Short1 and Short2 (cost 7.5).
+	// The search reaches Shared by the long way first, and by the short way while that node is still queued.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = Start, .EffectsTrue = { Shared }, .Cost = 1.f },
 		{ .DebugName = Long1, .PreconditionsTrue = { Shared }, .EffectsTrue = { B }, .Cost = 1.f },
@@ -389,9 +390,11 @@ bool FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne::RunTest(const FStr
 	constexpr FEcoFactId E = 5;
 	constexpr FEcoFactId Shared = 6;
 
-	// Nothing makes Shared. The search reaches it first with 3 actions costing 3 (through A and B), then with 2 actions
-	// costing 7.5 (through C). Later come 3 actions costing 4 (through A and D), which only the first path beats,
-	// and 2 actions costing 8 (through E), which only the second beats.
+	// Nothing makes Shared true. The search reaches it in this order:
+	// 3 actions, cost 3 (through A and B);
+	// 2 actions, cost 7.5 (through C);
+	// 3 actions, cost 4 (through A and D), which only the first path beats;
+	// 2 actions, cost 8 (through E), which only the second path beats.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
@@ -423,9 +426,10 @@ bool FEcoPlanSearchTest_NewPathDropsEveryOneItMatches::RunTest(const FString& Pa
 	constexpr FEcoFactId E = 5;
 	constexpr FEcoFactId Shared = 6;
 
-	// Nothing makes Shared. The search reaches it three times, in this order: 3 actions costing 5 (through A and D),
-	// 4 actions costing 4 (through A, B and C), 2 actions costing 5 (through E). The third drops the first, which costs
-	// the same with more actions, but not the cheaper second.
+	// Nothing makes Shared true. The search reaches it in this order:
+	// 3 actions, cost 5 (through A and D);
+	// 4 actions, cost 4 (through A, B and C);
+	// 2 actions, cost 5 (through E), which replaces the first path but not the second, which is cheaper.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
@@ -463,9 +467,9 @@ bool FEcoPlanSearchTest_EqualCostTiePrefersFewerActions::RunTest(const FString& 
 	static const FName A2(TEXT("A2"));
 	static const FName A3(TEXT("A3"));
 
-	// Both plans cost 5. The four-action plan is listed first and is cheaper until its last node, so that node is
-	// created before the three-action plan's and waits beside it at the same cost. It needs a fact the other does not,
-	// so neither node replaces the other, and only the tie-break can choose the plan with fewer actions.
+	// Both plans cost 5. The one with four actions is listed first and stays cheaper until its last node,
+	// so that node is created first. The two last nodes need different facts, so neither replaces the other
+	// and only the tie-break can choose the shorter plan.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = B4, .PreconditionsTrue = { Z }, .EffectsTrue = { Goal }, .Cost = 1.f },
 		{ .DebugName = B3, .PreconditionsTrue = { Y }, .EffectsTrue = { Z }, .Cost = 1.f },
@@ -514,7 +518,8 @@ bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Par
 	static const FName Eat(TEXT("Eat"));
 	static const FName Drink(TEXT("Drink"));
 
-	// Costs below one per effect: counting facts alone would overestimate and settle for EatAndDrink at 0.5.
+	// These actions cost less than 1 per effect.
+	// An estimate that only counted facts would be too high and would choose EatAndDrink, at 0.5.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = EatAndDrink, .EffectsTrue = { Fed, Hydrated }, .Cost = 0.5f },
 		{ .DebugName = Eat, .EffectsTrue = { Fed }, .Cost = 0.2f },
@@ -539,7 +544,7 @@ bool FEcoPlanRegressionTest_DanglingParents::RunTest(const FString& Parameters)
 	static const FName GoToWater(TEXT("GoToWater"));
 	static const FName Drink(TEXT("Drink"));
 
-	// Twenty costly dead ends come first, so the root's 21 children outgrow the node array's reservation.
+	// Twenty expensive dead ends give the root 21 children, more than the node array reserved.
 	TArray<FEcoPlanAction> Actions;
 	for (int32 Index = 1; Index <= 20; ++Index)
 	{
@@ -573,7 +578,7 @@ bool FEcoPlanSearchTest_RestStaysAtBurrow::RunTest(const FString& Parameters)
 	static const FName Eat(TEXT("Eat"));
 	static const FName Rest(TEXT("Rest"));
 
-	// Going somewhere leaves where the rabbit was, so it must come back to the burrow before resting.
+	// Going to one place means leaving the other, so the rabbit must return to the burrow before it rests.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .DebugName = GoToFood, .PreconditionsTrue = { KnowsFood }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtBurrow }, .Cost = 2.f },
 		{ .DebugName = GoToBurrow, .EffectsTrue = { AtBurrow }, .EffectsFalse = { AtFood }, .Cost = 2.f },
@@ -620,8 +625,8 @@ bool FEcoPlanSearchTest_FalseFactsAreNotEstimatedTooHigh::RunTest(const FString&
 	static const FName Hunt(TEXT("Hunt"));
 	static const FName Scavenge(TEXT("Scavenge"));
 
-	// In both cases the nap fixes two facts at once for 3, so Nap, Hunt costs 6 against 7 for scavenging.
-	// An estimate of 6 for the nap would make the hunt look like 9, and the search would settle for scavenging.
+	// In both cases the nap fixes two facts for a cost of 3, so Nap and Hunt cost 6 and scavenging costs 7.
+	// If the estimate counted the nap twice, the hunt would seem to cost 9 and scavenging would win.
 	{
 		constexpr FEcoFactId Rested = 0;
 		constexpr FEcoFactId Startled = 1;
@@ -689,7 +694,7 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("action DrinkForFree costs 0 (its own cost), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
 	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -710,7 +715,7 @@ bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Pa
 	};
 	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget{ .MaxNodes = -1, .MaxDepth = -1 } };
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("negative budget (MaxNodes -1, MaxDepth -1) read as 0"), ELogVerbosity::Warning);
 	const FEnsureScope BudgetGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("negative budget")) != nullptr; });
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
@@ -757,7 +762,7 @@ bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FStri
 	const TArray<bool> OneFlag = { true };
 	const TArray<bool> ThreeFlags = { true, false, false };
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("3 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
 	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
@@ -788,7 +793,7 @@ bool FEcoPlanSearchTest_CostsOfAnotherSizeAreIgnored::RunTest(const FString& Par
 	FEcoPlanRequest TooMany = TooFew;
 	TooMany.Costs = ThreeCosts;
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("1 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("3 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
 	const FEnsureScope CostsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("costs for")) != nullptr; });
@@ -816,7 +821,7 @@ bool FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable::RunTest(const FString&
 	FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
 	Request.Costs = FreeRiver;
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (from the request), so this search never uses it; a cost must be above 0"), ELogVerbosity::Warning);
 	const FEnsureScope CostGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a cost must be above 0")) != nullptr; });
 	const FEcoPlanResult Free = EcoPlanner::Plan(Request);
@@ -828,7 +833,7 @@ bool FEcoPlanSearchTest_NonPositiveRequestCostIsUnusable::RunTest(const FString&
 	const FEcoPlanResult Negative = EcoPlanner::Plan(Request);
 	TestEqual(TEXT("And so does a negative one"), EcoPlannerTests::PlanNames(Negative, Actions), FString(TEXT("DrinkFromPuddle")));
 
-	// A caller that passes every action's own cost unchanged is not the one to fix.
+	// When the request just repeats the action's own invalid cost, the warning blames the action.
 	const TArray<FEcoPlanAction> FreeActions = { { .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 0.f }, Actions[1] };
 	AddExpectedMessagePlain(TEXT("action DrinkFromRiver costs 0 (its own cost), so this search never uses it"), ELogVerbosity::Warning);
 	Request.Actions = FreeActions;
@@ -882,7 +887,7 @@ bool FEcoPlanSearchTest_LeftOutActionsCostIsNotChecked::RunTest(const FString& P
 
 namespace
 {
-	/** The facts as a bit mask, built here without the planner's helpers. */
+	/** The facts as a bit mask, built without the planner's helpers. */
 	uint64 OracleMask(const TArray<FEcoFactId>& Facts)
 	{
 		uint64 Mask = 0;
@@ -894,7 +899,7 @@ namespace
 		return Mask;
 	}
 
-	/** An action as the oracle sees it: masks built once per domain. */
+	/** An action as bit masks, for the exhaustive search below. */
 	struct FOracleAction
 	{
 		uint64 PreconditionsTrue = 0;
@@ -905,8 +910,9 @@ namespace
 	};
 
 	/**
-	 * Cheapest cost of a sequence of at most StepsLeft actions that makes every Goal fact true from State; -1 if none.
-	 * Tries every sequence forward, with no heuristic, so it shares nothing with the planner's backward A*.
+	 * The lowest cost of making every Goal fact true
+	 * from State in at most StepsLeft actions, or -1 if it is not possible.
+	 * It tries every sequence forwards, so it shares no logic with the planner and can be used to check it.
 	 */
 	float ExhaustiveCheapestCost(const TArray<FOracleAction>& Actions, const uint64 State, const uint64 Goal, const int32 StepsLeft)
 	{
@@ -941,27 +947,27 @@ namespace
 		return Cheapest;
 	}
 
-	/** How the oracle draws action costs. */
+	/** The kind of costs the random actions get. */
 	enum class EOracleCosts : uint8
 	{
 		WholeNumbers,
 		Fractional,
 	};
 
-	/** Which kinds of facts the oracle's actions use. */
+	/** The kind of facts the random actions use. */
 	enum class EOracleFacts : uint8
 	{
 		PositiveOnly,
 		WithFalseFacts,
 	};
 
-	/** Number of seeded random domains each randomized test plans. */
+	/** Number of random domains that each randomized test plans. */
 	constexpr int32 NumRandomDomains = 200;
 
-	/** Deepest plan the random domains allow. */
+	/** The most actions a plan can have in a random domain. */
 	constexpr int32 RandomDomainMaxDepth = 4;
 
-	/** A seeded random domain: its actions, the facts true now and the goal's facts. */
+	/** Random actions with the facts that are true now and those the goal needs. */
 	struct FRandomDomain
 	{
 		TArray<FEcoPlanAction> Actions;
@@ -970,9 +976,9 @@ namespace
 	};
 
 	/**
-	 * A random domain over facts 0-5 with 7 actions, the same for the same seed. Whole-number costs are 1-4;
-	 * fractional costs are 0.1-4.0 regardless of the number of effects. With false facts, each action may also make
-	 * a fact false and need a fact false, even one it makes true or needs true.
+	 * Makes a domain of 7 random actions over facts 0 to 5. The same seed always gives the same domain.
+	 * Whole costs go from 1 to 4 and fractional ones from 0.1 to 4. With false facts,
+	 * an action can also make facts false and need facts false, including ones it makes true or needs true.
 	 */
 	FRandomDomain MakeRandomDomain(const int32 Seed, const EOracleCosts Costs, const EOracleFacts Facts)
 	{
@@ -1037,8 +1043,8 @@ namespace
 	}
 
 	/**
-	 * A random domain's budget. A node needs each of 6 facts true, false or neither, at depths 0-4:
-	 * at most 3^6 × 5 = 3645 states, so MaxNodes never cuts the search.
+	 * A budget that never stops the search early. Each of the 6 facts can be needed true,
+	 * needed false or not needed, at depths 0 to 4, which gives at most 3^6 × 5 = 3645 states.
 	 */
 	FEcoPlanBudget MakeRandomDomainBudget()
 	{
@@ -1046,12 +1052,12 @@ namespace
 	}
 
 	/**
-	 * Plans the seeded random domains and checks each against ExhaustiveCheapestCost: same answer, same cost, and a
-	 * plan that replays forward. Reports the first mismatch with its seed.
+	 * Plans every random domain and compares the result with ExhaustiveCheapestCost:
+	 * both must agree on whether there is a plan and on its cost. The plan must also work when it is replayed forwards.
 	 */
 	void CheckAgainstExhaustiveSearch(FAutomationTestBase& Test, const EOracleCosts Costs, const EOracleFacts Facts)
 	{
-		// Sums of the same costs in a different order may differ in the last bits.
+		// Adding the same costs in a different order can change the last bits.
 		constexpr float CostTolerance = 1.e-4f;
 
 		for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
@@ -1084,7 +1090,7 @@ namespace
 				return;
 			}
 
-			// Replay the plan forward: each action's preconditions hold when it runs, and the goal holds at the end.
+			// Each action's preconditions must hold when it runs, and the goal must hold at the end.
 			uint64 State = OracleMask(CurrentFacts);
 			float ReplayCost = 0.f;
 			bool bEveryPreconditionHolds = true;
@@ -1138,8 +1144,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_TheCheckAgreesWithDoi
 
 bool FEcoPlanSearchTest_TheCheckAgreesWithDoingThePlan::RunTest(const FString& Parameters)
 {
-	// Each domain's plan is checked from the facts it was made from, where it must work, and again with each fact
-	// in turn changed, where stepping through it with masks says whether every step can still be done.
+	// Every plan must pass the check with the facts it was made from.
+	// Then each fact is flipped in turn, and the check must agree with replaying the plan by hand.
 	int32 NumPlans = 0;
 	int32 NumBroken = 0;
 	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
@@ -1187,8 +1193,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostsDoNotDecideWheth
 
 bool FEcoPlanSearchTest_CostsDoNotDecideWhetherAPlanFits::RunTest(const FString& Parameters)
 {
-	// Each domain is searched with its own costs and with redrawn ones. A search the node limit does not stop
-	// must find a plan with both or with neither, so its failure can be remembered while costs change.
+	// Plans each domain with its own costs and with other ones.
+	// Unless the node limit stops a search, costs must never change whether a plan exists.
 	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
 	{
 		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);
@@ -1220,10 +1226,9 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_RequestCostsSearchAsA
 
 bool FEcoPlanSearchTest_RequestCostsSearchAsActionCosts::RunTest(const FString& Parameters)
 {
-	// Each domain is searched twice: with its own costs, and with every action's own cost redrawn
-	// but the original costs given in the request. A search that read an action's own cost in the path cost
-	// or the heuristic would plan, cost or expand differently. Every cost here is above 0, so this says nothing
-	// about which cost the check above 0 reads.
+	// Plans each domain with its own costs. Then gives the actions other costs,
+	// and passes the original ones in the request.
+	// Any difference means that the search read an action's own cost somewhere.
 	for (int32 Seed = 1; Seed <= NumRandomDomains; ++Seed)
 	{
 		const FRandomDomain Domain = MakeRandomDomain(Seed, EOracleCosts::Fractional, EOracleFacts::WithFalseFacts);

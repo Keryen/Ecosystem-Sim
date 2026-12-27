@@ -8,40 +8,39 @@
 #include "EcoWorldState.h"
 #include "Misc/Optional.h"
 
-/** Whether the first of a plan's steps left is already being done. */
+/** Whether the first of the steps left in a plan has already started. */
 enum class EEcoFirstStep : uint8
 {
-	/** It is still to start, so its preconditions must hold. */
+	/** Not started yet, so its preconditions must hold. */
 	NotStarted,
 
-	/** It is under way, so its preconditions are not asked for again. */
+	/** Already running, so its preconditions are not checked again. */
 	Started,
 };
 
-/** A fact that does not have the value a plan's step needs it to have. */
+/** A fact without the value that a step of the plan needs. */
 struct ECOPLANNER_API FEcoUnmetFact
 {
-	/** The step that needs it, as an index into the actions. */
+	/** The action that needs the fact. */
 	FEcoActionIndex Action = INDEX_NONE;
 
-	/** The fact; INDEX_NONE for one the registry did not know. */
+	/** The fact, or INDEX_NONE if the registry does not know it. */
 	FEcoFactId Fact = INDEX_NONE;
 
-	/** The value needed. */
+	/** The value the action needs. */
 	bool bNeededValue = true;
 };
 
 namespace EcoPlanner
 {
-	/** Makes the action's false effects false, then its true effects true, so a fact in both ends up true. */
+	/** Applies the action's false effects, then its true ones, so a fact in both ends up true. */
 	ECOPLANNER_API void ApplyEffects(FEcoWorldState& Facts, const FEcoPlanAction& Action);
 
 	/**
-	 * Goes through StepsLeft from Current, on a copy, and returns the first fact that a step needs and does not find.
-	 * Unset if every step can still be done. StepsLeft are indices into Actions, in execution order.
-	 * Does not ask whether they reach the plan's goal: a goal's fact that turned false after a step made it true
-	 * is no reason to leave the other steps undone.
-	 * Facts true in NotChecked are never reported, whichever step needs them.
+	 * Checks that the steps left in a plan can still be done, by applying them one by one to a copy of Current.
+	 * Returns the first fact that does not have the value a step needs, or nothing if every step can be done.
+	 * It does not check that the plan still reaches its goal.
+	 * StepsLeft holds indices into Actions, in execution order. Facts true in NotChecked are never reported.
 	 */
 	ECOPLANNER_API TOptional<FEcoUnmetFact> FindUnmetFact(const FEcoWorldState& Current, TConstArrayView<FEcoPlanAction> Actions, TConstArrayView<FEcoActionIndex> StepsLeft, const EEcoFirstStep FirstStep, const FEcoWorldState& NotChecked);
 }

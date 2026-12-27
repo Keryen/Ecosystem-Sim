@@ -10,88 +10,88 @@
 #include "EcoWorldState.h"
 #include "Templates/TypeHash.h"
 
-/** How a planning request ended. */
+/** How a search ended. */
 enum class EEcoPlanSearchStatus : uint8
 {
-	/** A plan reaches the goal; it may be empty if the goal already holds. */
+	/** There is a plan. It is empty if the goal already holds. */
 	Found,
 
-	/** No sequence of the given actions reaches the goal; a bigger budget would not help. */
+	/** The actions cannot reach the goal, even with a bigger budget. */
 	NoPlan,
 
-	/** The search expanded MaxNodes nodes first; a bigger budget or other costs might find a plan. */
+	/** The search stopped after expanding MaxNodes nodes. A plan may still exist. */
 	NodeLimit,
 
-	/** No plan has MaxDepth actions or fewer, whatever the costs; a longer one might exist. */
+	/** No plan fits in MaxDepth actions. A longer one may exist. */
 	DepthLimit,
 };
 
-/** What a goal wants: facts that must all be true at the end of the plan. */
+/** What a goal asks for. */
 struct ECOPLANNER_API FEcoPlanGoal
 {
-	/** Facts the plan must make true; facts not listed are ignored. */
+	/** Facts that must be true at the end of the plan. Facts not listed can have any value. */
 	TArray<FEcoFactId> RequiredTrue;
 };
 
-/** Limits on one planning request, so a hard or impossible goal cannot stall a frame. */
+/** Limits on one search, so that a hard goal cannot stall a frame. */
 struct ECOPLANNER_API FEcoPlanBudget
 {
-	/** Most search nodes expanded before giving up. */
+	/** The search gives up after expanding this many nodes. */
 	int32 MaxNodes = 256;
 
-	/** Most actions in one plan. */
+	/** The most actions a plan can have. */
 	int32 MaxDepth = 8;
 };
 
-/** Everything one call to the planner needs. */
+/** The input of one search. */
 struct ECOPLANNER_API FEcoPlanRequest
 {
-	/** The facts that hold now. */
+	/** The facts as they are now. */
 	FEcoWorldState Current;
 
-	/** The facts to reach. */
+	/** What the plan must achieve. */
 	FEcoPlanGoal Goal;
 
-	/** Actions the search may use. A view, not a copy: the array must outlive the call. */
+	/** The actions the search can use. Not copied, so the array must outlive the call. */
 	TConstArrayView<FEcoPlanAction> Actions;
 
 	/** Limits for this request. */
 	FEcoPlanBudget Budget;
 
 	/**
-	 * One flag per action, at the same index: a true flag leaves the action out of this search. Empty leaves none out;
-	 * flags that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 * Optional: one flag per action, true to leave that action out of this search.
+	 * Ignored with a warning if its size does not match Actions. Not copied, so it must outlive the call.
 	 */
 	TConstArrayView<bool> LeftOutActions;
 
 	/**
-	 * One cost per action, at the same index, used everywhere in this search instead of the action's own;
-	 * each must be above 0, except a left-out action's, which is not read. Empty uses the actions' own costs;
-	 * costs that do not match the actions one to one are warned about and ignored. Must outlive the call.
+	 * Optional: one cost per action, used in this search instead of the action's own.
+	 * Each must be above 0, except for actions that are left out.
+	 * Ignored with a warning if its size does not match Actions. Not copied, so it must outlive the call.
 	 */
 	TConstArrayView<float> Costs;
 };
 
-/** A plan's action indices; plans up to the default MaxDepth of 8 need no heap allocation. */
+/** The actions of a plan, by index. Plans of up to 8 actions, the default MaxDepth, need no heap allocation. */
 using FEcoPlanActionIndices = TArray<FEcoActionIndex, TInlineAllocator<8>>;
 
-/** The answer to one planning request. */
+/** The outcome of one search. */
 struct ECOPLANNER_API FEcoPlanResult
 {
 	/** How the search ended. */
 	EEcoPlanSearchStatus Status = EEcoPlanSearchStatus::NoPlan;
 
-	/** The plan, as indices into FEcoPlanRequest::Actions in execution order. Empty unless Status is Found. */
+	/** The plan, as indices into the request's Actions in execution order. Empty unless Status is Found. */
 	FEcoPlanActionIndices ActionIndices;
 
-	/** Sum of the plan's action costs; 0 for an empty plan. */
+	/** Total cost of the plan's actions. */
 	float TotalCost = 0.f;
 
-	/** Search nodes expanded. */
+	/** Number of nodes the search expanded. */
 	int32 NodesExpanded = 0;
 };
 
-/** An action's facts as bit masks, and its cost in this search, as the search uses them. */
+/** An action as the search uses it: facts as bit masks, and the cost for this search. */
 struct ECOPLANNER_API FEcoPlanActionMasks
 {
 	uint64 PreconditionsTrue = 0;
@@ -101,48 +101,48 @@ struct ECOPLANNER_API FEcoPlanActionMasks
 	float Cost = 0.f;
 };
 
-/** One state reached by the search; the parent links form the plan. */
+/** A state the search reached. Following the parents gives the plan. */
 struct ECOPLANNER_API FEcoSearchNode
 {
-	/** Facts still needed true before the actions from here to the goal; bit Id for fact Id. */
+	/** Facts that must be true at this point of the plan. Bit N is fact N. */
 	uint64 NeededTrue = 0;
 
-	/** Facts still needed false before the actions from here to the goal; bit Id for fact Id. */
+	/** Facts that must be false at this point of the plan. Bit N is fact N. */
 	uint64 NeededFalse = 0;
 
-	/** Node expanded to reach this one; INDEX_NONE for the root. */
+	/** The node this one was reached from; INDEX_NONE for the root. */
 	int32 Parent = INDEX_NONE;
 
-	/** Action applied to the parent; INDEX_NONE for the root. */
+	/** The action that connects this node to its parent; INDEX_NONE for the root. */
 	FEcoActionIndex Action = INDEX_NONE;
 
-	/** Summed action cost from the root. */
+	/** Total cost of the actions from the root. */
 	float G = 0.f;
 
-	/** Actions from the root. */
+	/** Number of actions from the root. */
 	int32 Depth = 0;
 
-	/** The node added before this one for the same needed facts; INDEX_NONE for the first. */
+	/** The previous node that needs the same facts, or INDEX_NONE if this was the first. */
 	int32 PreviousForState = INDEX_NONE;
 
-	/** True once another node reached the same needed facts with no more actions at no higher cost. */
+	/** True if a later node needs the same facts with no more actions and at no higher cost, so this one is skipped. */
 	bool bIsDominated = false;
 };
 
-/** An entry of the search's open list. */
+/** A node waiting to be expanded. */
 struct ECOPLANNER_API FEcoOpenEntry
 {
-	/** G plus the heuristic. */
+	/** Cost from the root plus the estimated cost left. The lowest goes first. */
 	float F = 0.f;
 
-	/** Actions from the root; on equal F the shallower node goes first. */
+	/** Number of actions from the root. On equal F, the node with fewer goes first. */
 	int32 Depth = 0;
 
-	/** Index into the node array. */
+	/** Index in the node array. */
 	int32 NodeIndex = INDEX_NONE;
 };
 
-/** A node's needed facts: every node with the same ones has the same ways on to the current state. */
+/** Identifies a state by the facts it needs. */
 struct ECOPLANNER_API FEcoStateKey
 {
 	uint64 NeededTrue = 0;
@@ -157,35 +157,32 @@ struct ECOPLANNER_API FEcoStateKey
 };
 
 /**
- * Search memory owned by the caller and reused across calls, so planning stops allocating once it has grown.
- * The search fills and resets these buffers; callers only read the getters.
+ * Working memory of the search. Keep one and pass it to every call,
+ * so that planning stops allocating once the buffers have grown. Callers only need the getters.
  */
 struct ECOPLANNER_API FEcoPlanScratch
 {
-	/** Search nodes created by the last call. */
+	/** Returns the number of nodes the last search created. */
 	int32 GetNodesUsed() const
 	{
 		return Nodes.Num();
 	}
 
-	/** Node slots allocated; grows when a call needs more and is kept for the next call. */
+	/** Returns the number of nodes that fit without allocating. */
 	int32 GetNodeCapacity() const
 	{
 		return Nodes.Max();
 	}
 
-	/** Masks of the request's actions, by action index. */
+	/** The request's actions as masks, by action index. */
 	TArray<FEcoPlanActionMasks> ActionMasks;
 
-	/** Every node created; a node's position is its index. */
+	/** Every node created by the search. */
 	TArray<FEcoSearchNode> Nodes;
 
-	/** Heap of nodes waiting to be expanded. */
+	/** Nodes waiting to be expanded, as a heap. */
 	TArray<FEcoOpenEntry> Open;
 
-	/**
-	 * The last node added for each state, the start of its chain
-	 * of PreviousForState links; lookups only, never iterated.
-	 */
+	/** The last node added for each state. The earlier ones follow through PreviousForState. */
 	TMap<FEcoStateKey, int32> LastNodeByState;
 };

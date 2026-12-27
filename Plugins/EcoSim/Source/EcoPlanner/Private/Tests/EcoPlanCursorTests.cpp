@@ -33,7 +33,7 @@ bool FEcoPlanCursorTest_StepsThroughActions::RunTest(const FString& Parameters)
 	TestEqual(TEXT("After it succeeds, the second action is current"), Cursor.GetCurrentAction(), 2);
 	TestEqual(TEXT("At step 1 of 3"), Cursor.GetStep(), 1);
 
-	// The steps already done stay listed, so a debugger can show the whole plan with the current step marked.
+	// Finished steps stay in the list, so it always holds the whole plan.
 	TestTrue(TEXT("The plan's actions are listed in order, the finished step included"), TArray<FEcoActionIndex>(Cursor.GetActions()) == TArray<FEcoActionIndex>({ 4, 2, 7 }));
 	TestTrue(TEXT("A cursor with no plan lists none"), FEcoPlanCursor().GetActions().IsEmpty());
 	Cursor.Advance();
@@ -52,7 +52,7 @@ bool FEcoPlanCursorTest_FailEndsThePlan::RunTest(const FString& Parameters)
 	Plan.Append({ 1, 3 });
 	FEcoPlanCursor Cursor(Plan);
 
-	// Past the first step, so a step that fell back to 0 shows.
+	// Fails at the second step, so the test would notice a step reset to 0.
 	Cursor.Advance();
 	Cursor.Fail();
 
