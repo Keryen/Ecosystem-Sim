@@ -6,10 +6,11 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Done**
 - A plan that stops, because its target is gone or a fact changed, no longer lets the agent forget what failed (Enrique took Option 1, for both causes; `FEcoAgentState::ForgetOldFailures`; notes/m2-failed-actions.md, rule 4). One test added, one rewritten. Two mutations (313 and 314), each caught; 314 only with the added test. The 30-minute run, which failed once in a trial copy because of the engine's own internet check, passes.
+- M2.18's quiz is done (2026-12-27); its study is part of Enrique's review of all the code.
 
 **Open questions**: what a plan stopped for a lost target forgets, settled.
 
-**Next task**: M2.18's quiz.
+**Next task**: every task of M2 is ticked. The studies and quizzes still due (plan.md), then closing M2 (close-milestone).
 
 **Numbers**: 480 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25.
 
