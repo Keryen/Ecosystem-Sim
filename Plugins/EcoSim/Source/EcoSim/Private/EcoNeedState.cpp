@@ -28,21 +28,3 @@ void FEcoNeedState::SetRate(const float NewRate, const double Now)
 	LastChangeTime = Now;
 	Rate = NewRate;
 }
-
-TOptional<double> FEcoNeedState::GetSecondsUntil(const float Threshold, const double Now) const
-{
-	const float Gap = Threshold - GetValue(Now);
-	if (Gap == 0.f)
-	{
-		return 0.0;
-	}
-
-	const bool bMovesTowardThreshold = Gap * Rate > 0.f;
-	const bool bThresholdInRange = Threshold >= 0.f && Threshold <= 1.f;
-	if (!bMovesTowardThreshold || !bThresholdInRange)
-	{
-		return {};
-	}
-
-	return static_cast<double>(Gap) / Rate;
-}
