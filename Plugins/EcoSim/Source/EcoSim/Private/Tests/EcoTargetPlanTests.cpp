@@ -34,7 +34,7 @@ namespace
 	using EcoSimTests::RunTargetFrames;
 	using EcoSimTests::TargetTestFrame;
 
-	/** Whether the agent has no plan, still pursues Goal, and neither failed nor holds that goal back. */
+	/** True if the agent has no plan and still pursues Goal, which has neither failed nor been held back. */
 	bool HasStoppedWithoutFailing(const FEcoAgentState& State, const int32 Goal)
 	{
 		return State.RunningPlan.Goal == INDEX_NONE && State.GoalMemory.CurrentGoal == Goal
@@ -54,7 +54,7 @@ bool FEcoCheaperPlanTest_LeavesForAClearlyCheaperWay::RunTest(const FString& Par
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWayTo(ToPlant, TAG_TargetTest_Plant), MakeWayTo(ToPond, TAG_TargetTest_Water) }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// The plant's way costs 2.5, and the default margin is 0.5.
+	// The way through the plant costs 2.5, and the default margin is 0.5.
 	Targets.Add(MakePondAt(FVector(0.0, 1000.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("A way cheaper by exactly the margin is not taken"), ToPlant.Ends == 0 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0);
@@ -114,7 +114,7 @@ bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameter
 	TestTrue(TEXT("No target failed, so no way is marked as closed by one"), Rabbit.RunningPlan.FailedTargetActions.IsEmpty());
 	TestTrue(TEXT("The last change stays"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper && Changed.Time == ChangeTime);
 
-	// The only pond left fails, and the plant is dearer, but a way to a failed target is left for any other.
+	// The only pond left fails. The plant costs more, but any other way is better than one to a failed target.
 	Targets.Remove(FarPond);
 	Rabbit.RecordFailedTarget(GetHeldTarget(Rabbit, 1), 1, EcoMoveFailure::Stuck, Rabbit.NextEvaluationTime);
 	RunRescore(Rabbit, Targets);
@@ -158,7 +158,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		TestTrue(TEXT("With its only target failed, the plan is still the cheapest way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest);
 		TestTrue(TEXT("What is left counts the way to it: 1 and 1.5"), FMath::IsNearlyEqual(Rabbit.LastPlanComparison.CostLeft, 2.5f));
 
-		// The running action finishes, but from here it could not be planned again.
+		// The running action finishes, but it could not be planned again from here.
 		Rabbit.Planning.Facts.Set(KnowsFood, false);
 		RunRescore(Rabbit, Targets);
 		TestTrue(TEXT("Once it could not start any more, there is no other way"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NoOtherWay
@@ -166,7 +166,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 	}
 
 	{
-		// Each action of the other way needs the fact the one before makes: nine actions, one over the depth limit.
+		// Each action of the other way needs the one before it. There are nine, one more than the depth limit.
 		FEcoTargetList Targets;
 		Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 		FEcoTestActionCalls Calls;
@@ -196,7 +196,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 	}
 
 	{
-		// The walk goes to the pond, and the meal that follows needs the plant.
+		// The walk goes to the pond, and the meal after it needs the plant.
 		FEcoTargetList Targets;
 		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
 		Targets.Add(MakePondAt(FVector(0.0, 1500.0, 0.0)));
@@ -271,7 +271,7 @@ bool FEcoCheaperPlanTest_ComparesWithWhatIsLeft::RunTest(const FString& Paramete
 	}
 
 	{
-		// The walk goes to the pond, and the meal that follows needs the plant.
+		// The walk goes to the pond, and the meal after it needs the plant.
 		FEcoTargetList Targets;
 		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
 		const FEcoTargetHandle Pond = Targets.Add(MakePondAt(FVector(0.0, 500.0, 0.0)));
@@ -357,7 +357,7 @@ bool FEcoCheaperPlanTest_EachChangeMakesTheNextHarder::RunTest(const FString& Pa
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The first change takes the goal's margin"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && Rabbit.RunningPlan.TargetChanges == 1);
 
-	// 1.9 is left to the pond. The new walk starts in this update.
+	// The way to the pond has 1.9 left. The new walk starts in this update.
 	Targets.Add(MakePlantAt(FVector(300.0, 0.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	RunRescore(Rabbit, Targets);
@@ -407,7 +407,7 @@ bool FEcoCheaperPlanTest_TheSamePlanGoesOn::RunTest(const FString& Parameters)
 	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, false);
 	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Hidden);
 
-	// Added from the last to the first, as the search does, these come out lower than from the first to the last.
+	// Added from last to first, as the search does, these costs give a slightly lower sum than from first to last.
 	Walk.Cost = 1.1f;
 	Sniff.Cost = 1.1f;
 	Eat.Cost = 1.5f;
@@ -503,7 +503,7 @@ bool FEcoCheaperPlanTest_BeingAtAnotherTargetIsNotArriving::RunTest(const FStrin
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkTo(Walks, TAG_TargetTest_Plant), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// As good as the one it goes to, so it is chosen for being nearer, but the plan keeps its own.
+	// It is as good as the current target and nearer, so it is selected, but the plan keeps its own.
 	const FEcoTargetHandle Beside = Targets.Add(MakePlantAt(FVector(10.0, 0.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	RunRescore(Rabbit, Targets);
@@ -524,7 +524,7 @@ bool FEcoCheaperPlanTest_TheWalkDecidesWhenItArrives::RunTest(const FString& Par
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWalkTo(Walks, TAG_TargetTest_Plant), MakeEatAtFood(Meals) }, { TAG_TargetTest_Fed });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// Near its target in a straight line, as behind a thin wall its path goes round.
+	// Near its target in a straight line, as when only a thin wall is between them and the path goes around it.
 	MoveAgent(Rabbit, *Legs, FVector(990.0, 0.0, 0.0));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The arrival fact is true while the walk goes on"), Rabbit.Planning.Facts.Get(GetOnlyArrivalFact(Rabbit)));
@@ -536,7 +536,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_LaterTargetsAreCheck
 
 bool FEcoCheaperPlanTest_LaterTargetsAreCheckedWhereTheyAre::RunTest(const FString& Parameters)
 {
-	// It fetches a plant, washes it at the pond it stands at and eats it; a sniff, once possible, replaces the fetch.
+	// The agent fetches a plant, washes it at the pond where it stands and eats it.
+	// Once a sniff is possible, it replaces the fetch.
 	const auto MakeRabbit = [](UEcoFakeLocomotion& Legs, FEcoTestActionCalls& Calls)
 	{
 		FEcoTestAction Fetch = MakeWayTo(Calls, TAG_TargetTest_Plant);
@@ -713,7 +714,7 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneEndsTheWalk::RunTest(const FString& Pa
 	EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("With none left, the walk goes on until the next re-score"), Walks.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
 
-	// Comparing the plan before it is stopped logs a warning, which fails this test.
+	// If the plan were compared before it is stopped, a warning would fail this test.
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("There it ends once, as aborted"), Walks.Ends == 1 && Walks.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
@@ -759,7 +760,7 @@ bool FEcoPlanCheckUseTest_AFactALaterActionNeedsStopsThePlan::RunTest(const FStr
 		RunRescore(Rabbit, Targets);
 		TestEqual(TEXT("One a later action needs ends only an action that may change its target"), Walks.Ends, bAcceptsNewTarget ? 1 : 0);
 
-		// The one that keeps its target finishes; its last tick does not reach the re-score.
+		// The action that keeps its target finishes. Its last tick comes before the re-score.
 		for (int32 Tick = 0; Tick < Walk.TicksToFinish && Walks.Ends == 0; ++Tick)
 		{
 			EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
@@ -839,7 +840,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanCheckUseTest_WhatTheOldActionCha
 
 bool FEcoPlanCheckUseTest_WhatTheOldActionChangedIsSeen::RunTest(const FString& Parameters)
 {
-	// Leaving the first plan's walk undoes a fact the new plan was made with.
+	// Leaving the first plan's walk undoes a fact that the new plan was made with.
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
 	FEcoTestActionCalls Walks;

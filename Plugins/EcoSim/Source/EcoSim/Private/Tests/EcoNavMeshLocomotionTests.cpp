@@ -12,15 +12,15 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// These run in worlds without a NavMesh, so every move fails before the agent takes a step;
-// moves that succeed are tested in a world with a NavMesh.
+// These tests run in worlds without a NavMesh, so every move fails before the agent takes a step.
+// EcoNavMeshWorldTests.cpp tests the moves that succeed.
 
 namespace
 {
 	using EcoSimTests::MoveToPoint;
 	using EcoSimTests::SpawnWalker;
 
-	/** Somewhere far from the world origin, where a spawned actor stands. */
+	/** A place far from the world's origin, where spawned actors stand. */
 	const FVector FarAway(10000.0, 0.0, 0.0);
 }
 
@@ -37,7 +37,7 @@ bool FEcoNavMeshLocomotionTest_NothingWorksWithoutAIController::RunTest(const FS
 		return Legs;
 	};
 
-	// Four agents, each warned once: by whatever asks first, and never again.
+	// Four agents. Each logs one warning, at the first thing it is asked.
 	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 4);
 
 	UEcoNavMeshLocomotionComponent* const Rock = AddLegs(World.SpawnActor<AActor>());
@@ -74,7 +74,7 @@ bool FEcoNavMeshLocomotionTest_WarnsOncePerReason::RunTest(const FString& Parame
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Statue);
 	Legs->RegisterComponent();
 
-	// Fixing one problem and hitting the next still tells the designer about the next.
+	// A designer who fixes one problem and then has another is told about that one too.
 	AddExpectedMessagePlain(TEXT("cannot move: it is not a pawn possessed by an AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	AddExpectedMessagePlain(TEXT("cannot move: its pawn has no movement component"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	MoveToPoint(*Legs, FarAway);
@@ -94,7 +94,7 @@ bool FEcoNavMeshLocomotionTest_NothingWorksWithoutNavigationSystem::RunTest(cons
 {
 	const EcoSimTests::FTestWorld TestWorld;
 
-	// Two agents, each warned once, so the query warns by itself too.
+	// Two agents. Each logs one warning, so the query is shown to warn by itself.
 	AddExpectedMessagePlain(TEXT("cannot move: its world has no navigation system"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 
 	UEcoNavMeshLocomotionComponent* const Mover = SpawnWalker(*TestWorld.World);
@@ -115,7 +115,7 @@ bool FEcoNavMeshLocomotionTest_NothingWorksWithoutNavMesh::RunTest(const FString
 {
 	const EcoSimTests::FTestWorld TestWorld(EcoSimTests::ENavigation::System);
 
-	// Three agents, each warned once, so whatever is asked first warns by itself.
+	// Three agents. Each logs one warning, so each call is shown to warn by itself.
 	AddExpectedMessagePlain(TEXT("cannot move: its world has no NavMesh,"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 
 	UEcoNavMeshLocomotionComponent* const Tester = SpawnWalker(*TestWorld.World);

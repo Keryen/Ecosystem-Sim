@@ -124,7 +124,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultForOlderMoveIs
 
 bool FEcoMoveTrackerTest_ResultForOlderMoveIsIgnored::RunTest(const FString& Parameters)
 {
-	// The engine reports the old move's abort inside the call that starts the new one, after the new move has begun.
+	// The engine reports the old move as aborted inside the call that starts the new one, once that one has begun.
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	const FEcoMoveId ToFood = Tracker.Begin();
@@ -143,7 +143,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoMoveTrackerTest_ResultAfterStopIsIgn
 
 bool FEcoMoveTrackerTest_ResultAfterStopIsIgnored::RunTest(const FString& Parameters)
 {
-	// Halting the agent makes the engine report the move aborted, after the tracker has stopped it.
+	// When the agent is halted, the engine reports the move as aborted after the tracker has already stopped it.
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 	Tracker.Stop(ToWater);
@@ -162,7 +162,7 @@ bool FEcoMoveTrackerTest_NeverIssuedIdIsRefusedByEveryCall::RunTest(const FStrin
 	const FEcoMoveId ToWater = Tracker.Begin();
 	const FEcoMoveId NeverIssued{ ToWater.Value + 1 };
 
-	// One warning per refusal; each call's ensure fires once per session, so they are only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 3);
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
 
@@ -180,10 +180,10 @@ bool FEcoMoveTrackerTest_DefaultIdIsIgnoredOnlyByStop::RunTest(const FString& Pa
 	FEcoMoveTracker Tracker;
 	const FEcoMoveId ToWater = Tracker.Begin();
 
-	// An action that never ordered a move holds a default id, and its End may still stop it; that is not misuse.
+	// An action that never ordered a move has a default id, and its End may still stop it. That is correct use.
 	TestFalse(TEXT("Stopping with the default id ends nothing"), Tracker.Stop(FEcoMoveId()));
 
-	// A locomotion reporting a result for no move has lost its move's id, which would leave the move moving forever.
+	// A locomotion that reports a result for no move has lost its move's id, and that move would never end.
 	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
 
@@ -201,7 +201,7 @@ bool FEcoMoveTrackerTest_UnknownIdIsRefused::RunTest(const FString& Parameters)
 	const FEcoMoveId ToWater = Tracker.Begin();
 	const FEcoMoveId NeverIssued{ ToWater.Value + 1 };
 
-	// Two refusals, each logged; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("which this locomotion never issued"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which this locomotion never issued")) != nullptr; });
 	const FEcoMoveStatus NoMove = Tracker.GetStatus(FEcoMoveId());

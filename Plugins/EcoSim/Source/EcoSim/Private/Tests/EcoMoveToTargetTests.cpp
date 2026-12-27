@@ -49,7 +49,7 @@ bool FEcoMoveToTargetTest_WalksToTheStoredLocation::RunTest(const FString& Param
 		return true;
 	}
 
-	// The actor stands at the world's origin, away from where its target is stored.
+	// The actor stands at the world's origin, away from its target's stored location.
 	const FVector Stored(300.0, 200.0, 0.0);
 	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Stored, .Actor = TestWorld.World->SpawnActor<AActor>() });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
@@ -125,7 +125,7 @@ bool FEcoMoveToTargetTest_AMovedTargetGetsANewMove::RunTest(const FString& Param
 		return true;
 	}
 
-	// Stored at the world's origin first, which must get its order like any other place.
+	// The target is first at the world's origin, which must get an order like any other place.
 	const FEcoTargetHandle Clover = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector::ZeroVector });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
 	const FEcoAction_MoveToTarget GoToFood;
@@ -135,7 +135,7 @@ bool FEcoMoveToTargetTest_AMovedTargetGetsANewMove::RunTest(const FString& Param
 	FEcoActionContext Context{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Clover };
 	GoToFood.Start(Context);
 
-	// As when its actor moves and calls Update Location: the handle stays the same.
+	// As when its actor moves and calls Update Location. The handle stays the same.
 	Simulation->SetTargetLocation(Clover, FVector(300.0, 900.0, 0.0));
 	TestTrue(TEXT("When its target is moved on its way, it keeps running"), GoToFood.Tick(Context, 0.1f).Status == EEcoActionStatus::Running);
 	if (!TestEqual(TEXT("And orders a second move"), Legs->Requests.Num(), 2))
@@ -246,7 +246,7 @@ bool FEcoMoveToTargetTest_EndStopsItsMove::RunTest(const FString& Parameters)
 		return true;
 	}
 
-	// As when the target is lost: End finds nothing under its handle.
+	// The target is lost, so End finds nothing under its handle.
 	Simulation->RemoveTarget(Clover);
 	GoToFood.End(Context, EEcoActionEnd::Aborted);
 
@@ -304,7 +304,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	TestEqual(TEXT("Arriving takes the effect away"), CountEffects(), 0);
 	TestFalse(TEXT("And its tag with it"), ASC.HasMatchingGameplayTag(TAG_EffectTest_Walking));
 
-	// As when the agent's locomotion is destroyed while it walks.
+	// The agent's locomotion is destroyed while it walks.
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	GoToFood.Start(Context);
 	TestEqual(TEXT("Another walk applies it again"), CountEffects(), 1);
@@ -315,7 +315,7 @@ bool FEcoMoveToTargetTest_MoveEffectLastsTheWalk::RunTest(const FString& Paramet
 	Context.Locomotion = Legs;
 	GoToFood.MoveEffect = UEcoTestTimedEffect::StaticClass();
 
-	// The component can belong to another actor than the agent it acts for.
+	// The component can belong to an actor other than the one it acts for.
 	AActor* const Body = TestWorld.World->SpawnActor<AActor>();
 	ASC.InitAbilityActorInfo(ASC.GetOwner(), Body);
 	AddExpectedMessagePlain(FString::Printf(TEXT("%s's Move Effect EcoTestTimedEffect is not Infinite"), *Body->GetActorNameOrLabel()), ELogVerbosity::Warning);
@@ -392,14 +392,14 @@ bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parame
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_Wander>());
 	FEcoAgentPlanning Planning;
 
-	// A warning the test does not expect fails it, so this build must log none.
+	// This build must log nothing: an unexpected warning would fail the test.
 	Planning.Build(Rabbit);
 
 	FEcoAction_MoveToTarget GoNowhere;
 	GoNowhere.Label = TEXT("GoNowhere");
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoAction_MoveToTarget>(GoNowhere));
 
-	// An empty tag names no kind, so a set of only empty tags is no set.
+	// An empty tag names no kind, so a set with only empty tags counts as empty.
 	FEcoAction_MoveToTarget GoAstray;
 	GoAstray.Label = TEXT("GoAstray");
 	GoAstray.TargetKinds.AddTagFast(FGameplayTag());
@@ -412,7 +412,7 @@ bool FEcoMoveToTargetTest_NoTargetKindsIsReported::RunTest(const FString& Parame
 
 namespace
 {
-	/** Gives an agent Walk to the plants, a meal there that never ends, and the goal it serves. */
+	/** Gives an agent Walk to the plants, a meal there that never ends, and the goal that the meal meets. */
 	void AddMealAtPlant(FEcoAgentDefinitions& Definitions, FEcoAction_MoveToTarget Walk = FEcoAction_MoveToTarget())
 	{
 		Walk.TargetKinds.AddTag(TAG_MoveToTargetTest_Plant);
@@ -429,7 +429,7 @@ namespace
 		BeFed.RequiredFacts.AddTag(TAG_MoveToTargetTest_Fed);
 	}
 
-	/** Whether the agent is at the meal of AddMealAtPlant. */
+	/** True while the agent runs the meal of AddMealAtPlant. */
 	bool IsEating(const UEcoSimSubsystem& Simulation, const FEcoAgentHandle Agent)
 	{
 		const FEcoAgentState* const State = Simulation.FindAgent(Agent);
@@ -471,7 +471,7 @@ bool FEcoMoveToTargetTest_WalksToTheNearestOnTheNavMesh::RunTest(const FString& 
 	TestTrue(TEXT("It stands at the nearer plant, not the farther one nor the nearer water"), FVector::Dist2D(Stands, Near) < 150.0);
 	TestEqual(TEXT("After a single move order"), Legs->GetLatestMove().Value, 1u);
 
-	// Ordered again where it stands, the move has arrived before the order returns.
+	// Started again where the agent stands, so the move has already arrived when the order returns.
 	FInstancedStruct Data;
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
@@ -496,7 +496,7 @@ bool FEcoMoveToTargetTest_StaysUntilItsTargetIsGoneOnTheNavMesh::RunTest(const F
 		return true;
 	}
 
-	// The near one is stored well above the ground, as a tall target's pivot is.
+	// The near one is stored well above the ground, like the pivot of a tall target.
 	const FVector Far(-600.0, 0.0, 0.0);
 	const FEcoTargetHandle Near = Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = FVector(400.0, 0.0, 200.0) });
 	Simulation->AddTarget({ .Kind = TAG_MoveToTargetTest_Plant.GetTag(), .Location = Far });
@@ -549,7 +549,7 @@ bool FEcoMoveToTargetTest_ALockedAgentIsRefusedItsWalkOnTheNavMesh::RunTest(cons
 	TestTrue(TEXT("It arrives and eats"), NavWorld.TickUntil([&] { return IsEating(*Simulation, Rabbit); }, 10.0));
 	const FEcoMoveId Walk = Legs->GetLatestMove();
 
-	// As an animation played at the target does.
+	// An animation played at the target locks the movement like this.
 	PathFollowingComponent->LockResource(EAIRequestPriority::HardScript);
 	NavWorld.TickFor(3.0);
 	TestTrue(TEXT("Locked there, it goes on eating"), IsEating(*Simulation, Rabbit));
@@ -574,7 +574,7 @@ bool FEcoMoveToTargetTest_ChangesToANearerTargetOnTheNavMesh::RunTest(const FStr
 	FEcoAgentDefinitions Definitions;
 	AddMealAtPlant(Definitions);
 
-	// Slow, so a re-score comes long before it arrives.
+	// Slow, so that a re-score comes long before it arrives.
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0));
 	CastChecked<ACharacter>(Legs->GetOwner())->GetCharacterMovement()->MaxWalkSpeed = 100.f;
 	Simulation->AddAgent(Definitions, Legs, nullptr, Legs->GetOwner());

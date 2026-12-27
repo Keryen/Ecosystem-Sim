@@ -24,10 +24,10 @@ namespace
 	/** Simulation seconds between two frames. */
 	constexpr double FrameSeconds = 0.1;
 
-	/** FrameSeconds as the float frame time the update takes, like the engine's DeltaSeconds. */
+	/** FrameSeconds as a float, like the engine's DeltaSeconds. */
 	constexpr float FrameDelta = static_cast<float>(FrameSeconds);
 
-	/** Updates the agent once per frame, from frame First up to but not including frame Last. */
+	/** Updates the agent once per frame, from frame First to the one before Last. */
 	void RunFrames(FEcoAgentState& State, FEcoPlanScratch& Scratch, const int32 First, const int32 Last)
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
@@ -64,8 +64,8 @@ bool FEcoAgentUpdateTest_DrinksAgainWhenThirstReturns::RunTest(const FString& Pa
 	const FEcoFactId Hydrated = Rabbit.Planning.Registry.Find(TAG_UpdateTest_Hydrated);
 	FEcoPlanScratch Scratch;
 
-	// Thirst starts above the threshold. The drink brings it to 0 at 0.2 s and it grows 0.1 a second, back to 0.53 at
-	// 5.5 s, between the re-scores the timer schedules every half second from 0.2 s.
+	// Thirst starts above the threshold. The drink brings it to 0 at 0.2 s, and then it grows by 0.1 per second.
+	// It is back at 0.53 at 5.5 s, between the re-scores, which come every half second from 0.2 s.
 	int32 DrinkEndFrame = INDEX_NONE;
 	int32 GoalDroppedFrame = INDEX_NONE;
 	int32 ThirstyAgainFrame = INDEX_NONE;
@@ -151,8 +151,7 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 	Fox.Planning.Build(Fox.Definitions);
 	FEcoPlanScratch Scratch;
 
-	// Hunt's Chase fails as it starts. Even held back (20 x 0.1 = 2),
-	// Hunt outranks Quench at every re-score while the 2-second Drink runs.
+	// Hunt's Chase fails as it starts. Even held back (20 x 0.1 = 2), Hunt outranks Quench during the whole Drink.
 	RunFrames(Fox, Scratch, 0, 30);
 
 	TestEqual(TEXT("The held-back Hunt never interrupts the Drink, so it starts once"), DrinkCalls.Starts, 1);
@@ -164,8 +163,8 @@ bool FEcoAgentUpdateTest_FailingGoalDoesNotStarveAnother::RunTest(const FString&
 namespace
 {
 	/**
-	 * Adds an agent to Store that follows a plan of one test action
-	 * taking TicksToFinish ticks and making Fed true; it never re-scores.
+	 * Adds an agent to Store that never re-scores. It follows a plan with one test action,
+	 * which takes TicksToFinish ticks and makes Fed true.
 	 */
 	FEcoAgentHandle AddCreatureRunningAction(FEcoAgentStore& Store, FEcoTestActionCalls& Calls, const int32 TicksToFinish)
 	{
@@ -186,19 +185,19 @@ namespace
 		return Handle;
 	}
 
-	/** The agent's test action, to give it callbacks. */
+	/** The agent's test action, so that a test can set its callbacks. */
 	FEcoTestAction& GetTestAction(FEcoAgentStore& Store, const FEcoAgentHandle& Handle)
 	{
 		return Store.Find(Handle)->Definitions.Actions[0].GetMutable<FEcoTestAction>();
 	}
 
-	/** A callback that removes the agent Handle names from Store, as an action killing or eating it would. */
+	/** Returns a callback that removes the agent of Handle from Store, as an action that kills or eats it would. */
 	TFunction<void(FEcoActionContext&)> MakeRemoval(FEcoAgentStore& Store, const FEcoAgentHandle Handle)
 	{
 		return [&Store, Handle](FEcoActionContext& Context) { EcoAgentUpdate::Remove(Store, Handle, Context.Now, nullptr); };
 	}
 
-	/** Updates every agent in Store for frame Frame, as the subsystem's tick does. */
+	/** Updates every agent in Store for this frame, as the subsystem does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
 		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr); });
@@ -255,7 +254,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		EEcoActionEnd ExpectedEnd;
 	};
 
-	// Removed from inside End, the action is already ending with its own result, so End is not called again as aborted.
+	// In the End case, the action is already ending with its own result, so End is not called again as aborted.
 	const FCase Cases[] = { { &FEcoTestAction::OnStart, TEXT("Start"), EEcoActionEnd::Aborted }, { &FEcoTestAction::OnTick, TEXT("Tick"), EEcoActionEnd::Aborted }, { &FEcoTestAction::OnEnd, TEXT("End"), EEcoActionEnd::Succeeded } };
 	for (const FCase& Case : Cases)
 	{
@@ -276,7 +275,7 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 			});
 		};
 
-		// Frame 0 starts the action, frame 1 ticks it to success and ends it, frame 2 would start nothing anyway.
+		// Frame 0 starts the action. Frame 1 ticks it, and it succeeds and ends. Frame 2 has nothing left to start.
 		TickAndWatchFed(0);
 		TickAndWatchFed(1);
 		TickAndWatchFed(2);
@@ -303,7 +302,7 @@ bool FEcoAgentUpdateTest_ActionRemovingAnotherCreature::RunTest(const FString& P
 		FEcoPlanScratch Scratch;
 		FEcoTestActionCalls FoxCalls;
 		FEcoTestActionCalls RabbitCalls;
-		// Slots are updated in the order the agents were added.
+		// Slots are updated in the order in which the agents were added.
 		FEcoAgentHandle Rabbit;
 		FEcoAgentHandle Fox;
 		if (bRabbitFirst)
@@ -347,7 +346,7 @@ bool FEcoAgentUpdateTest_NestedRemovals::RunTest(const FString& Parameters)
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
 		TickStore(Store, Scratch, 0);
 
-		// Each one's End removes the other, as two agents that kill each other would.
+		// The End of each one removes the other, as when two agents kill each other.
 		GetTestAction(Store, Fox).OnEnd = MakeRemoval(Store, Rabbit);
 		GetTestAction(Store, Rabbit).OnEnd = MakeRemoval(Store, Fox);
 		if (bInsideLoop)
@@ -389,7 +388,8 @@ bool FEcoAgentUpdateTest_RemovalHoldsStoreChanges::RunTest(const FString& Parame
 	TickStore(Store, Scratch, 0);
 	const FEcoAgentState* const FoxState = Store.Find(Fox);
 
-	// The rabbit's End gives birth to a cub, then kills the fox, while the rabbit is removed outside the store's loop.
+	// In its End, the rabbit gives birth to a cub and then kills the fox.
+	// All of it happens while the rabbit is removed outside the store's loop.
 	FEcoAgentHandle Cub;
 	bool bCubFoundDuringEnd = true;
 	int32 CountAfterBirth = 0;
@@ -427,10 +427,9 @@ bool FEcoAgentUpdateTest_LoopInsideRemovalIsSkipped::RunTest(const FString& Para
 	AddCreatureRunningAction(Store, FoxCalls, 10);
 	TickStore(Store, Scratch, 0);
 
-	// Updating the store from the rabbit's End would apply the removal's held changes when the loop ended.
+	// If the rabbit's End could update the store, the end of that loop would apply the removal's held changes.
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Scratch](FEcoActionContext& Context) { TickStore(Store, Scratch, 1); };
-	// Only swallowed, not counted: an ensure fires once per session,
-	// so a count would fail on a second run in the same editor.
+	// The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("inside another loop or a removal; it was skipped"), ELogVerbosity::Warning);
 	const FEnsureScope NestedLoop([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("inside another loop or a removal")) != nullptr; });
 	EcoAgentUpdate::Remove(Store, Rabbit, 0.05, nullptr);
@@ -518,7 +517,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, RabbitCalls, 10);
 	TickStore(Store, Scratch, 0);
 
-	// The fox eats the rabbit on its next tick; the rabbit's aborted End gives birth to a kit.
+	// The fox eats the rabbit on its next tick. The rabbit's aborted End gives birth to a kit.
 	FEcoAgentHandle Kit;
 	GetTestAction(Store, Rabbit).OnEnd = [&Store, &Kit](FEcoActionContext& Context) { Kit = Store.Add(FEcoAgentDefinitions(), Context.Now); };
 	bool bKitFoundAfterRemoval = true;
@@ -528,7 +527,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 		bKitFoundAfterRemoval = Store.Find(Kit) != nullptr;
 	};
 
-	// The same loop TickStore runs, also noting every agent it visits.
+	// The same loop as TickStore, but it also records every agent it visits.
 	TArray<FEcoAgentHandle> Visited;
 	Store.ForEach([&](FEcoAgentState& State)
 	{

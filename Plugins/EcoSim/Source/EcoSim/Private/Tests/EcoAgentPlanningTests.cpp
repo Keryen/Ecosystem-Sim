@@ -25,7 +25,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtBurrow, "Fact.Test.Planning.Location.Burrow");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_AtFood, "Fact.Test.Planning.Location.Food");
 
-	/** Drink: needs AtWater and not Asleep, makes Hydrated true and Thirsty false. */
+	/** A drink that needs AtWater true and Asleep false, and makes Hydrated true and Thirsty false. */
 	TInstancedStruct<FEcoAction> MakeDrink()
 	{
 		FEcoAction Drink;
@@ -38,7 +38,7 @@ namespace
 		return TInstancedStruct<FEcoAction>::Make(Drink);
 	}
 
-	/** A goal that wants Hydrated. */
+	/** A goal that requires Hydrated. */
 	FEcoGoalDefinition MakeStayHydrated()
 	{
 		FEcoGoalDefinition Goal;
@@ -109,7 +109,7 @@ bool FEcoAgentPlanningTest_EmptyActionSlotKeepsIndices::RunTest(const FString& P
 	Rabbit.Actions.AddDefaulted();
 	Rabbit.Actions.Add(MakeDrink());
 
-	// The warning names the entry by its place in the list, as the empty entry has no label.
+	// The empty entry has no label, so the warning gives its place in the list.
 	AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -135,7 +135,7 @@ bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& 
 		Greedy.PreconditionsTrue.AddTag(Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), Index))));
 	}
 
-	// The fact that does not fit is named in three lists: the action's preconditions and effects, and a goal.
+	// Three lists name the fact that does not fit: the action's preconditions, its effects and a goal.
 	const FGameplayTag Overflowing = Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), FEcoFactRegistry::MaxFacts)));
 	Greedy.PreconditionsTrue.AddTag(Overflowing);
 	Greedy.EffectsTrue.AddTag(Overflowing);
@@ -143,7 +143,7 @@ bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& 
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
 	Rabbit.Goals.AddDefaulted_GetRef().RequiredFacts.AddTag(Overflowing);
 
-	// Expected exactly once: a count of 1 fails the test if the warning comes more often.
+	// Expected exactly once: the test fails if the warning is logged again.
 	AddExpectedMessagePlain(TEXT("fact Fact.Test.Planning.Bulk.64 kept as an unknown fact"), ELogVerbosity::Warning);
 	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("kept as an unknown fact")) != nullptr; });
 	FEcoAgentPlanning Planning;
@@ -162,7 +162,7 @@ bool FEcoAgentPlanningTest_FactPastTheLimitReportedOnce::RunTest(const FString& 
 
 namespace
 {
-	/** An action that makes Location true, as moving somewhere does. */
+	/** An action that makes Location true. */
 	TInstancedStruct<FEcoAction> MakeGoTo(const FGameplayTag& Location)
 	{
 		FEcoAction GoTo;
@@ -252,7 +252,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Unused, "Fact.Test.Planning.Unused");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Thirst, "Need.Test.Planning.Thirst");
 
-	/** Thirst at StartingValue whose satisfied fact, Hydrated, turns false at 0.5. */
+	/** A thirst that starts at StartingValue. Its satisfied fact, Hydrated, turns false at 0.5. */
 	FEcoNeedDefinition MakeThirst(const float StartingValue)
 	{
 		FEcoNeedDefinition Thirst;
@@ -326,8 +326,8 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtFood);
 	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtBurrow);
 
-	// Each of the two facts is reported, every run.
-	// The ensure fires once per session, so it is only swallowed, not counted.
+	// Both facts log a warning every time, so they are counted.
+	// The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("start true in one exclusive group"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Conflict([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("start true in one exclusive group")) != nullptr; });
 	FEcoAgentPlanning Planning;
@@ -338,10 +338,7 @@ bool FEcoAgentPlanningTest_StartingFactsInOneGroupAreReported::RunTest(const FSt
 
 namespace
 {
-	/**
-	 * A rabbit whose thirst starts at 0.4 and grows 0.1 a second,
-	 * so it reaches Hydrated's threshold of 0.5 after 1 second.
-	 */
+	/** A rabbit whose thirst starts at 0.4 and grows by 0.1 per second: it reaches Hydrated's threshold after 1 s. */
 	FEcoAgentState MakeThirstyRabbit()
 	{
 		FEcoAgentState Rabbit;
@@ -415,7 +412,7 @@ bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Pa
 	const FEcoAgentNeed ExtraNeed = Rabbit.Needs[0];
 	Rabbit.Needs.Add(ExtraNeed);
 
-	// The warning comes every time, so it is counted; the ensure fires once per session, so it is only swallowed.
+	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
 	AddExpectedMessagePlain(TEXT("needs (2), need definitions (1) and satisfied facts (1) do not line up"), ELogVerbosity::Warning);
 	const FEnsureScope Mismatch([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("do not line up")) != nullptr; });
 
@@ -456,8 +453,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNee
 
 bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString& Parameters)
 {
-	// A rabbit with hunger only: Drink names thirst, Eat names hunger,
-	// the fallback names no need, and a goal with no tag names thirst.
+	// The rabbit has only hunger. Drink is driven by thirst,
+	// Eat by hunger and the fallback by no need. A goal without a tag is driven by thirst.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Needs.AddDefaulted_GetRef().Tag = TAG_PlanningTest_Hunger;
 	FEcoGoalDefinition& Drink = Rabbit.Goals.Add_GetRef(MakeStayHydrated());
@@ -467,8 +464,8 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	Rabbit.Goals.Add(MakeStayHydrated());
 	Rabbit.Goals.Add_GetRef(MakeStayHydrated()).Need = TAG_PlanningTest_Thirst;
 
-	// Each goal driven by a need the agent lacks is reported, by its tag or, with none, by its place in the list.
-	// A report on the other two would be an unexpected warning, which fails the test.
+	// Each goal driven by a need the agent lacks logs a warning, with its tag or, if it has none,
+	// its place in the list. A warning about the other two would be unexpected and fail the test.
 	AddExpectedMessagePlain(TEXT("goal Goal.Test.Planning.Drink is driven by Need.Test.Planning.Thirst, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
@@ -500,7 +497,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_WarnsAboutANearTie
 
 bool FEcoAgentPlanningTest_WarnsAboutANearTieMarginTooWide::RunTest(const FString& Parameters)
 {
-	// A warning the test does not expect fails it, so only the last build may log one.
+	// An unexpected warning would fail the test, so only the last build may log one.
 	FEcoAgentDefinitions Definitions;
 	FEcoAgentPlanning Planning;
 	FEcoGoalSelectionSettings& Settings = Definitions.GoalSelection;
@@ -508,7 +505,7 @@ bool FEcoAgentPlanningTest_WarnsAboutANearTieMarginTooWide::RunTest(const FStrin
 	Settings.NearTieMargin = 0.19f;
 	Planning.Build(Definitions);
 
-	// Off, so no inertia is too low for it.
+	// The margin is 0, which turns near ties off, so no inertia is too low for it.
 	Settings.CurrentGoalInertia = 1.f;
 	Settings.NearTieMargin = 0.f;
 	Planning.Build(Definitions);
@@ -525,7 +522,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Water, "Target.Test.Planning.Water");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_PlanningTest_Burrow, "Target.Test.Planning.Burrow");
 
-	/** A walk to a target of Kind, which also makes Made true if that is set. */
+	/** A walk to a target of Kind. It also makes Made true, if that is set. */
 	TInstancedStruct<FEcoAction> MakeWalk(const FGameplayTag Kind, const FGameplayTag Made = FGameplayTag())
 	{
 		FEcoAction_MoveToTarget Walk;
@@ -553,7 +550,7 @@ namespace
 		return Use;
 	}
 
-	/** The untagged fact that says the agent is at the target chosen for the set at TargetKinds, or INDEX_NONE. */
+	/** The arrival fact of the target kinds at TargetKinds, or INDEX_NONE. */
 	FEcoFactId FindAtTargetFact(const FEcoAgentPlanning& Planning, const int32 TargetKinds)
 	{
 		const FEcoArrivalFact* const Found = Planning.ArrivalFacts.FindByPredicate([&](const FEcoArrivalFact& Arrival)
@@ -568,7 +565,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AnActionIsDoneAtIt
 
 bool FEcoAgentPlanningTest_AnActionIsDoneAtItsTarget::RunTest(const FString& Parameters)
 {
-	// Nothing here names a place: the Target Kinds alone say that both uses are done where the walk goes.
+	// No fact here names a place. Only the Target Kinds say that both actions are done where the walk goes.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, TAG_PlanningTest_Hydrated)));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
@@ -601,7 +598,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AWalkLeavesTheOthe
 
 bool FEcoAgentPlanningTest_AWalkLeavesTheOtherPlaces::RunTest(const FString& Parameters)
 {
-	// Nothing is done at the burrow, and no exclusive group is set: going there must still count as leaving the water.
+	// Nothing is done at the burrow, and there is no exclusive group. Going there must still mean leaving the water.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Burrow, TAG_PlanningTest_Asleep));
@@ -630,7 +627,7 @@ bool FEcoAgentPlanningTest_AnActionFromAfarNeedsNoWalk::RunTest(const FString& P
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Call));
 	FEcoAgentPlanning Planning;
 
-	// A warning the test does not expect fails it, so this build must log none.
+	// This build must log nothing: an unexpected warning would fail the test.
 	Planning.Build(Rabbit);
 	TestTrue(TEXT("It needs nothing, and its kinds get no fact"), Planning.Actions[0].PreconditionsTrue.IsEmpty() && Planning.ArrivalFacts.IsEmpty());
 
@@ -646,7 +643,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_AWalkToWhereNothin
 
 bool FEcoAgentPlanningTest_AWalkToWhereNothingIsDoneIsReported::RunTest(const FString& Parameters)
 {
-	// Drinking names no Target Kinds, so nothing says that it is done where its walk goes. The burrow is in use.
+	// The Drink has no Target Kinds, so nothing says that it is done where its walk goes. The burrow is used.
 	FEcoAction Drink;
 	Drink.EffectsTrue.AddTag(TAG_PlanningTest_Hydrated);
 	FEcoAgentDefinitions Rabbit;
@@ -656,7 +653,7 @@ bool FEcoAgentPlanningTest_AWalkToWhereNothingIsDoneIsReported::RunTest(const FS
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
 
-	// A walk with an effect of its own has a use; a warning the test does not expect fails it.
+	// A walk with an effect of its own is useful, so it must log nothing: an unexpected warning would fail the test.
 	FEcoAction_MoveToTarget Leave;
 	Leave.TargetKinds = FGameplayTagContainer(TAG_PlanningTest_Water);
 	Leave.EffectsFalse.AddTag(TAG_PlanningTest_Thirsty);
@@ -676,13 +673,13 @@ bool FEcoAgentPlanningTest_NoRoomForTheTargetFactMakesTheActionUnusable::RunTest
 		Greedy.PreconditionsTrue.AddTag(Manager.AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Planning.Bulk.%02d"), Index))));
 	}
 
-	// Drink makes a fact Greedy already uses, so the tags fill the registry exactly.
+	// The Drink makes a fact that Greedy already uses, so the tags fill the registry exactly.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(Greedy));
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeUse(TEXT("Drink"), TAG_PlanningTest_Water, Greedy.PreconditionsTrue.First())));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
 	AddExpectedMessagePlain(TEXT("no room for the fact of being at Target.Test.Planning.Water"), ELogVerbosity::Warning);
-	// Handles only that ensure, so any other still fails the test.
+	// Silences only this ensure, so any other still fails the test.
 	const FEnsureScope Overflow([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("no room for the fact of being at")) != nullptr; });
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
@@ -697,8 +694,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansFollowThe
 
 bool FEcoAgentPlanningTest_GoalMeansFollowTheChain::RunTest(const FString& Parameters)
 {
-	// The last step comes first in the list and the first step second, so one pass over the actions,
-	// from either end, is not enough. Two steps use one target, as a walk and what is done there do.
+	// The last step is first in the list and the first step is second, so a single pass over the actions,
+	// from either end, is not enough. Two steps share a target: a walk and what is done there.
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(TInstancedStruct<FEcoAction>::Make(MakeStep(TAG_PlanningTest_Thirsty, TAG_PlanningTest_Hydrated)));
 	Rabbit.Actions.Add(MakeWalk(TAG_PlanningTest_Water));
@@ -737,8 +734,9 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalMeansCountFact
 
 bool FEcoAgentPlanningTest_GoalMeansCountFactsNeededFalse::RunTest(const FString& Parameters)
 {
-	// Resting needs three facts false. Only the action that makes the burrow's true makes the food's false,
-	// as both are in one exclusive group; the one for the water's does the opposite of what is needed.
+	// Resting needs three facts false. The food and the burrow are in one exclusive group,
+	// so only the action that makes the burrow's fact true makes the food's false.
+	// The action for the water does the opposite of what is needed.
 	FEcoAction Rest;
 	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_Thirsty);
 	Rest.PreconditionsFalse.AddTag(TAG_PlanningTest_AtFood);

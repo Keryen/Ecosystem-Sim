@@ -115,7 +115,7 @@ bool FEcoAgentDebugTest_OverdueRescoreShowsZero::RunTest(const FString& Paramete
 
 namespace
 {
-	/** A rabbit with the goals Drink and Explore and the actions GoToWater and Drink, all named. */
+	/** A rabbit with the goals Drink and Explore and the actions GoToWater and Drink, all with names. */
 	FEcoAgentState MakeRabbitWithNames()
 	{
 		FEcoAgentState Rabbit;
@@ -135,18 +135,18 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 {
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
 	FEcoPlanActionIndices Plan;
-	// The list holds the actions the other way round from the plan, so a step's index is never its action's.
+	// The list has the actions in the opposite order to the plan, so a step's index is never its action's index.
 	Rabbit.Planning.Actions.Swap(0, 1);
 	Plan.Append({ 1, 0 });
-	// The walk added 0.63 to its Cost of 1 when the plan was made; the drink added nothing to its 2.
+	// The walk added 0.63 to its Cost of 1 when the plan was made. The drink added nothing to its Cost of 2.
 	Rabbit.Planning.Actions[0].Cost = 2.f;
 
-	// Three the plan does not use: one that added 0.42, one with no target, and one that only another goal can use.
+	// Three actions not in the plan: one that added 0.42, one with no target and one that only another goal can use.
 	Rabbit.Planning.Actions.AddDefaulted(3);
 	Rabbit.Planning.Actions[2].DebugName = TEXT("Graze");
 	Rabbit.Planning.Actions[3].DebugName = TEXT("GoHome");
 	Rabbit.Planning.Actions[4].DebugName = TEXT("Wander");
-	// The plan serves the second goal, so its goal is never the first of the list either.
+	// The plan is for the second goal, so its goal is not the first of the list either.
 	Rabbit.Definitions.Goals.Swap(0, 1);
 	Rabbit.Planning.GoalMeans = { { .Actions = { false, false, false, false, true } }, { .Actions = { true, true, true, true, false } } };
 	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
@@ -187,7 +187,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
-	// As for an agent none of whose actions has Target Kinds.
+	// As for an agent whose actions have no Target Kinds.
 	Rabbit.RunningPlan.LeftOutActions.Reset();
 	const FEcoAgentDebugInfo NoneLeftOut = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	if (TestEqual(TEXT("With none left out, the same actions are listed"), NoneLeftOut.OtherActions.Num(), 2))
@@ -279,14 +279,14 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	Rabbit.LastEvaluation.Ranked[0].PlanStatus = EEcoPlanSearchStatus::NoPlan;
 	const FEcoAgentDebugInfo Stuck = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 
-	// Stopping a plan asks for a re-score now, which comes at the next update.
+	// Stopping a plan asks for a re-score at that time, which comes at the next update.
 	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .LostTargetAction = 0, .Time = 2.0 };
 	Rabbit.NextEvaluationTime = 2.0;
 	const FEcoAgentDebugInfo Stopped = EcoDebug::DescribeAgent(Rabbit, 2.0, FEcoTargetList());
 	Rabbit.NextEvaluationTime = 2.6;
 	const FEcoAgentDebugInfo ScoredSince = EcoDebug::DescribeAgent(Rabbit, 2.1, FEcoTargetList());
 
-	// A plan with no steps is what the planner gives a goal that requires nothing.
+	// The planner gives a plan with no steps to a goal that requires nothing.
 	Rabbit.RunningPlan = { .Goal = 1 };
 	const FEcoAgentDebugInfo Idle = EcoDebug::DescribeAgent(Rabbit, 2.1, FEcoTargetList());
 
@@ -356,7 +356,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_ShowsANearTie, EcoSim
 
 bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 {
-	// Exploring scored less than drinking and won for its cost; the third goal has no tag.
+	// Exploring scored less than drinking and won because it costs less. The third goal has no tag.
 	FEcoAgentState Rabbit = MakeRabbitWithNames();
 	Rabbit.Definitions.Goals.AddDefaulted();
 	FEcoPlanActionIndices Plan;
@@ -379,7 +379,7 @@ bool FEcoAgentDebugTest_ShowsANearTie::RunTest(const FString& Parameters)
 	TestTrue(TEXT("And the others nothing"), Later.Goals[1].Planning.IsEmpty());
 	TestEqual(TEXT("But the plan still names the goals it beat"), Later.TiedGoals, Tied);
 
-	// The plan that lost is cheaper, so cost is not why.
+	// The plan that lost is cheaper, so it did not lose for its cost.
 	Rabbit.RunningPlan.TiedGoals = { { .Goal = 0, .Cost = 1.f, .Loss = EEcoTieLoss::UsesFailedAction }, { .Goal = 2, .Cost = 1.5f, .Loss = EEcoTieLoss::UsesFailedTarget } };
 	Rabbit.LastEvaluation.Ranked = { { .Goal = 0, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 1, .PlanStatus = EEcoPlanSearchStatus::Found }, { .Goal = 2, .PlanStatus = EEcoPlanSearchStatus::Found } };
 	const FEcoAgentDebugInfo WithFailure = Describe();
@@ -473,7 +473,7 @@ bool FEcoAgentDebugTest_ShowsTheLatestMove::RunTest(const FString& Parameters)
 
 namespace
 {
-	/** An agent sensing 20 m whose actions name NumSets sets of kinds: the plant first, then water and puddles. */
+	/** An agent that senses up to 20 m, with NumSets sets of target kinds: the plant, then water and puddles. */
 	FEcoAgentState MakeCreatureWithTargetKinds(const int32 NumSets)
 	{
 		FEcoAgentState Rabbit;
@@ -609,7 +609,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SaysWhyASetWasNotLook
 
 bool FEcoAgentDebugTest_SaysWhyASetWasNotLookedFor::RunTest(const FString& Parameters)
 {
-	// Both goals can use the second set, and none the first.
+	// Both goals can use the second set, and neither can use the first.
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.Definitions.Goals.AddDefaulted(2);
 	Rabbit.Definitions.Goals[0].Tag = TAG_AgentDebugTest_Explore.GetTag();
@@ -676,7 +676,7 @@ bool FEcoAgentDebugTest_ShowsThePlansTargets::RunTest(const FString& Parameters)
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_AgentDebugTest_Plant });
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
 	Targets.Remove(Pond);
-	// The puddle reuses the pond's slot, so only the generation tells the two apart.
+	// The puddle reuses the pond's slot, so only the generation tells them apart.
 	const FEcoTargetHandle Puddle = Targets.Add({ .Kind = TAG_AgentDebugTest_Puddle });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(2);
 	Rabbit.TargetSelections = {
@@ -710,7 +710,7 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_AgentDebugTest_Water });
 	FEcoAgentState Rabbit = MakeCreatureWithTargetKinds(3);
 	FEcoFactRegistry& Registry = Rabbit.Planning.Registry;
-	// Not in the order of the sets, so that a fact's id is never its set's index.
+	// In a different order from the sets, so a fact's id is never the index of its set.
 	const FEcoFactId AtWater = Registry.AddUntagged();
 	const FEcoFactId AtPlant = Registry.AddUntagged();
 	Rabbit.Planning.ArrivalFacts = { { .Fact = AtPlant, .TargetKinds = 0 }, { .Fact = AtWater, .TargetKinds = 1 } };
@@ -731,7 +731,7 @@ bool FEcoAgentDebugTest_ShowsWhenTheCreatureIsAtItsTarget::RunTest(const FString
 	TestFalse(TEXT("Where nothing is done, being there means nothing to the planner"), Info.Targets[2].bIsAtTarget);
 	TestEqual(TEXT("The selection says only what it chose"), Info.Targets[0].Selection, FString(TEXT("(no actor), 0.8 m, priority 0.35")));
 
-	// A walk that succeeds makes its fact true, and those of the other places false, before the next selection.
+	// A walk that succeeds makes its fact true and those of the other places false, before the next selection.
 	Rabbit.Planning.Facts.Set(AtWater, true);
 	Rabbit.Planning.Facts.Set(AtPlant, false);
 	const FEcoAgentDebugInfo Later = EcoDebug::DescribeAgent(Rabbit, 0.0, Targets);
@@ -779,7 +779,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentDebugTest_SurvivesSerialization
 
 bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters)
 {
-	// Every field set away from its default, so one the serializer misses comes back different.
+	// No field has its default value, so one that the serializer leaves out comes back different.
 	FEcoAgentDebugInfo Info;
 	Info.Needs = { { .Name = TEXT("Need.Thirst"), .Value = 0.4f, .Urgency = 0.6f } };
 	Info.Goals = { { .Name = TEXT("Goal.Drink"), .NeedName = TEXT("Need.Thirst"), .Urgency = 0.6f, .Weight = 10.f, .Inertia = 1.25f, .Discouragement = 0.5f, .Score = 3.75f, .bIsUrgencyHeld = true, .bIsCurrent = true, .bIsMet = true, .Planning = TEXT("plan found") } };
@@ -823,7 +823,7 @@ bool FEcoAgentDebugTest_SurvivesSerialization::RunTest(const FString& Parameters
 	FMemoryReader Reader(Bytes);
 	Reader << Copy;
 
-	// What the debugger sends a networked viewer is what it collected.
+	// A networked viewer is sent what was collected, so both must match.
 	TestTrue(TEXT("Every field comes back as it was written"), Copy == Info);
 	return true;
 }

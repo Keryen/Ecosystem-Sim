@@ -148,7 +148,7 @@ bool FEcoAgentStoreTest_RemovingSelfDuringForEachKeepsState::RunTest(const FStri
 		++Visits;
 		if (&State == Store.Find(Rabbit))
 		{
-			// The rabbit is killed by its own action: its actor ends play and removes it from the store.
+			// The rabbit is killed by its own action, which removes it from the store.
 			Store.Remove(Rabbit);
 			bRabbitFoundAfterRemoval = Store.Find(Rabbit) != nullptr;
 			CountAfterRemoval = Store.Num();
@@ -214,7 +214,7 @@ bool FEcoAgentStoreTest_AddingDuringForEachMovesNothing::RunTest(const FString& 
 	Store.ForEach([&](FEcoAgentState&)
 	{
 		++Visits;
-		// A litter born during the mother's update: far more than the array can hold without growing.
+		// Born during the mother's update, and far more than the array can hold without growing.
 		for (int32 Index = 0; Index < 500; ++Index)
 		{
 			Newborn = Store.Add({ .Needs = Needs }, 0.0);
@@ -282,7 +282,7 @@ bool FEcoAgentStoreTest_AddedDuringForEachWaitsEvenInFreeSlot::RunTest(const FSt
 		++Visits;
 		if (&State == Store.Find(First))
 		{
-			// Born while the first agent updates; the free slot after it must not be reused this tick.
+			// Born while the first agent updates. The free slot after it must not be reused in this tick.
 			Store.Add({}, 0.0);
 		}
 	});
@@ -330,8 +330,7 @@ bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Pa
 	bool bStrangerRemoved = true;
 	Store.ForEach([&](FEcoAgentState&)
 	{
-		// A handle the store never gave out, with the egg's slot but another generation,
-		// as one from another world's store could be.
+		// A handle that this store never gave out: the egg's slot with another generation.
 		Egg = Store.Add({}, 0.0);
 		bStrangerRemoved = Store.Remove({ Egg.Index, Egg.Generation + 1 });
 	});
@@ -344,7 +343,7 @@ bool FEcoAgentStoreTest_WrongGenerationCancelsNothing::RunTest(const FString& Pa
 
 namespace
 {
-	/** Records the objects reported to it, as the garbage collector marks them reachable. */
+	/** Records the objects reported to it, as the garbage collector does to mark them as reachable. */
 	class FRecordingReferenceCollector : public FReferenceCollector
 	{
 	public:
@@ -367,7 +366,7 @@ namespace
 		TSet<UObject*> Reported;
 	};
 
-	/** An agent kind whose one need reads its urgency from Curve. */
+	/** Definitions with one need, whose urgency comes from Curve. */
 	FEcoAgentDefinitions MakeDefinitionsUsing(UCurveFloat* const Curve)
 	{
 		FEcoAgentDefinitions Definitions;
@@ -388,7 +387,7 @@ bool FEcoAgentStoreTest_ReportsObjectsOfCreaturesChangingDuringLoop::RunTest(con
 	FRecordingReferenceCollector DuringLoop;
 	Store.ForEach([&](FEcoAgentState&)
 	{
-		// The mother dies giving birth, and an action forces a garbage collection before the loop ends.
+		// The mother dies while giving birth, and an action forces a garbage collection before the loop ends.
 		Store.Remove(Mother);
 		Store.Add(MakeDefinitionsUsing(NewbornCurve), 0.0);
 		Store.AddReferencedObjects(DuringLoop);

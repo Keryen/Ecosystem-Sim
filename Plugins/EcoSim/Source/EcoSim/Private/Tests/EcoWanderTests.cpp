@@ -117,7 +117,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_PausesLastBetweenMinAndMa
 
 bool FEcoWanderTest_PausesLastBetweenMinAndMax::RunTest(const FString& Parameters)
 {
-	// The pause is random, so the bounds are checked over many arrivals.
+	// The pause is random, so its limits are checked over many arrivals.
 	constexpr int32 Arrivals = 20;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
 	for (int32 Point = 0; Point <= Arrivals; ++Point)
@@ -156,7 +156,7 @@ bool FEcoWanderTest_PausesLastBetweenMinAndMax::RunTest(const FString& Parameter
 		TestEqual(TEXT("None is longer than Max Pause"), Legs->Requests.Num(), Arrival + 1);
 	}
 
-	// All 20 on the same side of the middle happens by chance once in about 500,000 runs.
+	// By chance, all 20 fall on the same side of the middle about once in 500,000 runs.
 	TestTrue(TEXT("Some are shorter than the middle of the two and some longer"), ShortPauses > 0 && ShortPauses < Arrivals);
 
 	return true;
@@ -194,7 +194,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoWanderTest_NoPathAndStuckAreRetriedU
 
 bool FEcoWanderTest_NoPathAndStuckAreRetriedUntilAnArrival::RunTest(const FString& Parameters)
 {
-	// With no pause, a tick sees the move end and the next one orders the next point.
+	// Without a pause, one tick sees the move end and the next one orders the next point.
 	constexpr int32 Points = 6;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs(NewObject<UEcoFakeLocomotion>());
 	for (int32 Point = 0; Point < Points; ++Point)
@@ -263,7 +263,7 @@ bool FEcoWanderTest_OtherFailuresFailAtOnce::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A move something else ended fails the action at once"), Interrupted.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the move's reason"), Interrupted.Reason, EcoMoveFailure::Interrupted);
 
-	// A reason of the locomotion's own, as the NavMesh one gives for an agent set up wrong.
+	// A reason of the locomotion's own, as for an agent that is set up wrong.
 	const FName NoController(TEXT("NoController"));
 	Legs->Points.Add(FEcoReachablePoint{ .FailureReason = NoController });
 	Data.InitializeAs(Wander.GetInstanceDataType());
@@ -380,9 +380,10 @@ bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
 	FEcoAgentState Rabbit;
 	FEcoActionContext Context{ Rabbit, Data, nullptr, World.GetTimeSeconds(), Legs };
 
-	// Driven as the executor drives it: on the simulation clock, one tick a frame. Each order is counted once, when it
-	// ends: an arrival only if the move was seen moving, so an order that arrives without a step does not count, and a
-	// failure however it came, an order refused inside MoveTo included.
+	// Ticks the action once per frame on the simulation clock,
+	// as the executor does, and counts each order when it ends.
+	// An arrival counts only if the move was seen moving, which leaves out orders that arrive without a step.
+	// Every failure counts, also that of an order refused inside MoveTo.
 	FEcoActionResult Result = Wander.Start(Context);
 	FEcoMoveId Watched;
 	bool bWalked = false;
@@ -419,7 +420,7 @@ bool FEcoWanderTest_WandersOnTheNavMesh::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The creature walks to point after point"), Arrivals >= 3);
 	TestEqual(TEXT("Every move on open ground arrives"), Failures, 0);
 
-	// Ended mid-walk, as when a better goal takes over.
+	// Ended in the middle of a walk, as when a better goal takes over.
 	for (double Waited = 0.0; Waited < 5.0 && Legs->GetStatus(Legs->GetLatestMove()).State != EEcoMoveState::Moving; Waited += EcoSimTests::FNavMeshTestWorld::TickSeconds)
 	{
 		NavWorld.Tick();

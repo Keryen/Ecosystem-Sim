@@ -42,10 +42,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Rested, "Fact.Test.Benchmark.Rested");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_AgentBenchmark_Cool, "Fact.Test.Benchmark.Cool");
 
-	/**
-	 * Times Call: a warm-up, then 5 repetitions of 1000.
-	 * Returns the fastest repetition, in microseconds per call.
-	 */
+	/** Times 5 repetitions of 1000 calls, after a warm-up call. Returns the fastest, in microseconds per call. */
 	double MeasureFastest(const TFunctionRef<void()> Call)
 	{
 		constexpr int32 Repetitions = 5;
@@ -67,11 +64,12 @@ namespace
 	}
 
 	/**
-	 * Times the re-score of an agent on a NavMesh that looks for a target for each of its NumSets goals and follows
-	 * a fallback. Each goal has a walk and a use of its own set of target kinds, and its use needs a fact that is
-	 * never true, so every re-score looks for its targets and no plan starts a walk. NumTargets targets, shared out
-	 * between the sets, stand around the agent. bSelects: whether it is given the target list; without it nothing is
-	 * selected. Returns the fastest repetition, in microseconds.
+	 * Times the re-score of an agent on a NavMesh that looks for a target for each of its NumSets goals
+	 * and follows a fallback. Returns the fastest repetition, in microseconds.
+	 * Each goal has a walk to its own set of target kinds and an action that uses that target.
+	 * The action needs a fact that is never true, so every re-score looks for the targets and no plan starts a walk.
+	 * NumTargets targets, shared between the sets, stand around the agent.
+	 * If bSelects is false, the agent gets no target list and selects nothing.
 	 */
 	double MeasureLookingRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets, const bool bSelects)
 	{
@@ -106,7 +104,7 @@ namespace
 			Agent.Definitions.Goals.Add(Goal);
 		}
 
-		// Below the others even with the favour the pursued goal gets, or a re-score would stop at it and look for nothing.
+		// Scores below the others even with its inertia, or a re-score would stop at it and look for nothing.
 		FEcoGoalDefinition Fallback;
 		Fallback.Weight = 0.1f;
 		Agent.Definitions.Goals.Add(Fallback);
@@ -114,7 +112,7 @@ namespace
 		Agent.Locomotion = &Legs;
 		Agent.Location = CastChecked<APawn>(Legs.GetOwner())->GetNavAgentLocation();
 
-		// A square grid over the ground, so targets stand at every distance and some are out of the Sense Range.
+		// A square grid over the ground, so there are targets at every distance and some are beyond the Sense Range.
 		FEcoTargetList Targets;
 		constexpr double GridHalfSize = EcoSimTests::FNavMeshTestWorld::GroundHalfSize - 200.0;
 		const int32 PerRow = FMath::CeilToInt32(FMath::Sqrt(static_cast<double>(NumTargets)));
@@ -138,11 +136,12 @@ namespace
 	}
 
 	/**
-	 * Times the re-score of an agent walking to a plant, with a costlier way to the same goal and NumOthers more
-	 * actions that would reach the goal from a fact it never has. bWide: seven more cheap actions, one that needs six
-	 * parts and that fact and one per part, so a search tries every set of parts before the plan it finds.
-	 * bCanLeave: whether its walk can be left for a cheaper plan.
-	 * A warm-up call, then 5 repetitions of 1000. Returns the fastest repetition, in microseconds.
+	 * Times the re-score of an agent that walks to a plant and has a more expensive way to the same goal.
+	 * Makes a warm-up call and then 5 repetitions of 1000, and returns the fastest one, in microseconds.
+	 * NumOthers more actions would reach the goal from a fact that is never true.
+	 * bWide adds seven cheap actions: one per part, and one that needs the six parts and that same fact.
+	 * The search then tries every set of parts before it finds the plan.
+	 * bCanLeave sets whether the agent can leave its walk for a cheaper plan.
 	 */
 	double MeasureWalkingRescore(FAutomationTestBase& Test, const int32 NumOthers, const bool bWide, const bool bCanLeave)
 	{

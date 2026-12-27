@@ -152,7 +152,7 @@ bool FEcoGoalSelectionTest_TiesGoToFirstListed::RunTest(const FString& Parameter
 {
 	TArray<FEcoGoalDefinition> Goals;
 	Goals.AddDefaulted(3);
-	// The tied goals come first: Unreal's sort uses selection sort for small arrays, which would swap them.
+	// The tied goals come first: Unreal sorts small arrays with a selection sort, which would swap them.
 	Goals[0].Weight = 0.8f;
 	Goals[1].Weight = 0.8f;
 	Goals[2].Weight = 0.5f;
@@ -261,7 +261,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalSelectionTest_Hydrated, "Fact.Test.GoalSelection.Hydrated");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_GoalSelectionTest_Fed, "Fact.Test.GoalSelection.Fed");
 
-	/** A rabbit with Goals and StartingFacts whose planning is built, and thirst at 0.8 when Goals use it. */
+	/** A rabbit with Goals and StartingFacts, its planning data built. Its thirst is 0.8 if Goals use it. */
 	FEcoAgentState MakePlanningRabbit(const TArray<FEcoGoalDefinition>& Goals, const FGameplayTagContainer& StartingFacts)
 	{
 		FEcoAgentState Rabbit;
@@ -368,7 +368,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_NoPlanMemoryCompar
 
 bool FEcoGoalSelectionTest_NoPlanMemoryComparesOnlyWhatTheGoalCanUse::RunTest(const FString& Parameters)
 {
-	// The goal can use action 0 and depends on fact 0; action 1 and fact 1 are other goals'.
+	// The goal can use action 0 and depends on fact 0. Action 1 and fact 1 belong to other goals.
 	FEcoGoalMeans Means;
 	Means.Actions = { true, false };
 	Means.Facts.Set(0, true);

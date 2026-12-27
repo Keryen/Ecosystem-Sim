@@ -120,7 +120,7 @@ bool FEcoTargetAgentTest_RepeatedOrEmptyTagsDoNotChangeASet::RunTest(const FStri
 {
 	FGameplayTagContainer WaterOrPlant(TAG_TargetTest_Water.GetTag());
 	WaterOrPlant.AddTag(TAG_TargetTest_Plant);
-	// Built from arrays, which keep repeated and empty tags as given.
+	// Containers made from arrays keep repeated and empty tags.
 	const FGameplayTagContainer WaterTwice = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ TAG_TargetTest_Water, TAG_TargetTest_Water });
 	const FGameplayTagContainer OnlyEmpty = FGameplayTagContainer::CreateFromArray(TArray<FGameplayTag>{ FGameplayTag() });
 
@@ -171,7 +171,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_UnknownKindReadsNone
 
 bool FEcoTargetAgentTest_UnknownKindReadsNoneOfKind::RunTest(const FString& Parameters)
 {
-	// What an action keeps after its kind was deleted from the project's tags: the old name, loaded as is.
+	// What an action holds after its kind was deleted from the project's tags: the old name, loaded as it is.
 	FGameplayTag Deleted;
 	Deleted.FromExportString(TEXT("(TagName=\"Target.Test.Deleted\")"), PPF_SerializedAsImportText);
 
@@ -183,8 +183,8 @@ bool FEcoTargetAgentTest_UnknownKindReadsNoneOfKind::RunTest(const FString& Para
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
 
-	// No warning or ensure: an unexpected one fails the test. MatchesTag is called on each target's own kind,
-	// which the list holds only when the project has it, and an unknown kind passed to it matches nothing.
+	// An unexpected warning or ensure would fail the test. MatchesTag raises one if it is called on an unknown tag.
+	// It is called on each target's kind, which always exists, and the unknown kind is only its argument.
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	TestTrue(TEXT("A kind the project no longer has finds no target, as a kind with none placed"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	return true;
@@ -217,7 +217,7 @@ bool FEcoTargetAgentTest_SelectsEachKindAtARescore::RunTest(const FString& Param
 	TestEqual(TEXT("At its distance"), Rabbit.TargetSelections[0].Distance, 300.0);
 	TestTrue(TEXT("The water kind finds the pond"), Rabbit.TargetSelections[1].TargetHandle == Pond);
 
-	// Between re-scores nothing is selected, so a nearer plant waits for the next one.
+	// Nothing is selected between re-scores, so a nearer plant has to wait for the next one.
 	const FEcoTargetHandle Nearer = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
 	const int32 TestsBefore = Legs->ReachQueries.Num();
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.1, TargetTestFrame, nullptr, &Targets);
@@ -351,7 +351,7 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	const double Interval = Rabbit.Definitions.GoalSelection.EvaluationSeconds;
 	FEcoPlanScratch Scratch;
 
-	// An agent still falling after it spawned stands off its NavMesh.
+	// An agent that is still falling after it spawned stands off its NavMesh.
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
 	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
 	{
@@ -414,14 +414,13 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	// What a locomotion that returns a default answer gives: CannotTell without a reason.
+	// The default answer: CannotTell without a reason.
 	Legs->ReachAnswers.Add(PlantLocation, FEcoReachTest());
 	Rabbit.Locomotion = Legs.Get();
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
 
-	// Handles only this ensure, so any other still fails the test;
-	// it fires once per session, so its count is not checked.
+	// Silences only this ensure, so any other still fails the test. It fires once per session, so it is not counted.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
@@ -445,7 +444,7 @@ bool FEcoTargetAgentTest_RootKindIsAnyTarget::RunTest(const FString& Parameters)
 	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
 	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
 
-	// No warning: an unexpected one fails the test.
+	// An unexpected warning would fail the test.
 	FEcoAgentState Rabbit = MakeCreatureWithKinds({ Root });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	Rabbit.Locomotion = Legs.Get();
@@ -488,13 +487,13 @@ bool FEcoTargetAgentTest_ActionsOfASetRankItsTargetsTogether::RunTest(const FStr
 		Eat.TargetKinds = Walk.TargetKinds;
 		Eat.TargetPriority = [CloverWorth](const FEcoTargetPriorityContext& Context) { return Context.Target.Kind == TAG_TargetTest_Clover.GetTag() ? CloverWorth : 1.f; };
 
-		// Works on other kinds, so its strong wish for grass must not count.
+		// This action works on other kinds, so its high priority for the grass must not count.
 		FEcoTestAction Hide;
 		Hide.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Stone.GetTag());
 		Hide.TargetPriority = [Grass](const FEcoTargetPriorityContext& Context) { return Context.TargetHandle == Grass ? 1000.f : 1.f; };
 
 		FEcoAgentState Rabbit;
-		// Ranks nothing itself, so the others decide as if it were not there.
+		// This action gives no priorities, so the others decide as if it were not there.
 		FEcoTestAction Rest;
 		Rest.TargetKinds = Walk.TargetKinds;
 		Rabbit.Definitions.Actions = { TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Hide), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Walk), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Eat), TInstancedStruct<FEcoAction>::Make<FEcoTestAction>(Rest) };
@@ -593,7 +592,7 @@ bool FEcoTargetAgentTest_PriorityBelowZeroCountsAsZero::RunTest(const FString& P
 	const FEcoTargetHandle Clover = Targets.Add({ .Kind = TAG_TargetTest_Clover.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	// Two answers below 0 would multiply into the highest priority.
+	// Multiplied together, two priorities below 0 would give the highest one.
 	FEcoTestAction Eat;
 	Eat.Label = TEXT("Eat");
 	Eat.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Plant.GetTag());
@@ -803,7 +802,7 @@ bool FEcoTargetAgentTest_ArrivalFactFollowsTheCreature::RunTest(const FString& P
 	FEcoTestAction Eat = MakeEatAtFood(Calls);
 	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Never);
 
-	// The goal needs to know whether the agent is at the food, but never has a plan, so nothing runs.
+	// The goal needs to know whether the agent is at the food, but it never has a plan, so nothing runs.
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeGoToFood(Calls, Targets, *Legs), Eat }, { TAG_TargetTest_Fed });
 	const FEcoFactId AtFood = GetOnlyArrivalFact(Rabbit);
 	FEcoPlanScratch Scratch;
@@ -868,13 +867,13 @@ bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parame
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 	Rabbit.Definitions.Goals[2].Weight = 0.2f;
 
-	// The last goal is met all along: a met goal that is not the plan's says nothing about the plan.
+	// The last goal is met all along. That says nothing about the plan, which is for another goal.
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Washed), true);
 
 	RunTargetFrames(Rabbit, Targets, 0, 15);
 	TestTrue(TEXT("The failed goal does not interrupt the rest"), Meals.Starts == 1 && Rests.Starts == 1 && Rests.Ends == 0);
 
-	// Something else meets the rest's goal before the rest ends.
+	// Something else meets the goal of the rest before the rest ends.
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
 	Rabbit.NextEvaluationTime = 1.5;
 	RunTargetFrames(Rabbit, Targets, 15, 17);
@@ -1003,7 +1002,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_GoalsThatShareASetA
 
 bool FEcoTargetLookupTest_GoalsThatShareASetAskOnce::RunTest(const FString& Parameters)
 {
-	// Both goals can use the walk; neither has a plan, as what each needs besides it is never true.
+	// Both goals can use the walk. Neither has a plan, because each also needs a fact that is never true.
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(300.0, 0.0, 0.0)));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
@@ -1037,7 +1036,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_TheArrivalFactOfKin
 
 bool FEcoTargetLookupTest_TheArrivalFactOfKindsNotLookedForIsFalse::RunTest(const FString& Parameters)
 {
-	// The only goal is already met, so nothing is looked for, though the agent is at the plant.
+	// The only goal is already met, so nothing is looked for, although the agent is at the plant.
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector::ZeroVector));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
@@ -1083,7 +1082,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryNoticesAnySet
 
 bool FEcoTargetLookupTest_ARetryNoticesAnySetThatChanged::RunTest(const FString& Parameters)
 {
-	// The best goal can use a plant or water; there is no water, so the set looked for last never changes.
+	// The best goal can use a plant or water. There is no water, so the set looked for last never changes.
 	const FVector PlantPlace(300.0, 0.0, 0.0);
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(PlantPlace));
@@ -1108,7 +1107,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetLookupTest_ARetryUpdatesTheArr
 
 bool FEcoTargetLookupTest_ARetryUpdatesTheArrivalFacts::RunTest(const FString& Parameters)
 {
-	// The best goal's water cannot be told about, so the agent looks again at each update while it goes to eat.
+	// The locomotion cannot tell about the best goal's water, so the agent looks again as it goes to eat.
 	const FVector PlantPlace(300.0, 0.0, 0.0);
 	const FVector PondPlace(0.0, 300.0, 0.0);
 	FEcoTargetList Targets;
@@ -1126,7 +1125,7 @@ bool FEcoTargetLookupTest_ARetryUpdatesTheArrivalFacts::RunTest(const FString& P
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 	TestTrue(TEXT("It walks to the plant, and is not there yet"), Walks.Starts == 1 && !Rabbit.Planning.Facts.Get(AtFood));
 
-	// No outcome changes, so no re-score comes before its time.
+	// No outcome changes, so no re-score comes early.
 	MoveAgent(Rabbit, *Legs, PlantPlace);
 	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
 	RunTargetFrames(Rabbit, Targets, 2, 3);
@@ -1156,7 +1155,7 @@ bool FEcoTargetLookupTest_ARetryForgetsOldFailures::RunTest(const FString& Param
 	RunTargetFrames(Rabbit, Targets, 0, 3);
 	TestTrue(TEXT("While it cannot tell, the failure is still remembered and the fallback runs"), Rabbit.HasFailedRecently(Near) && Rabbit.RunningPlan.Goal == 1);
 
-	// The failure grows too old in the same update, between two re-scores.
+	// The failure is forgotten in the same update, between two re-scores.
 	Legs->ReachAnswers.Reset();
 	RunTargetFrames(Rabbit, Targets, 3, 4);
 	TestTrue(TEXT("The nearest plant is as good as before, so the agent goes for it"), Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 0) == Near);

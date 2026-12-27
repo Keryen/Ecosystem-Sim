@@ -12,27 +12,27 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Generic helpers shared by all EcoSim tests; never test data, which lives inside each test.
- * Defined once here because unity builds merge test files, where per-file copies collide.
+ * Helpers shared by all the EcoSim tests. Test data does not go here: each test holds its own.
+ * They are defined only here because unity builds merge the test files, where copies would collide.
  */
 namespace EcoSimTests
 {
-	/** Whether a test world has a navigation system; it never has a NavMesh unless the test builds one. */
+	/** Whether a test world has a navigation system. It has no NavMesh unless the test builds one. */
 	enum class ENavigation : uint8
 	{
 		None,
 		System
 	};
 
-	/** Any application context, product filter. */
+	/** Runs in any application context, as a product test. */
 	inline constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	/**
-	 * Every EcoSim test derives from this, through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST: a warning the test did not
-	 * expect (AddExpectedMessage) fails it, so a warning that fires when it shouldn't, or too often, is caught. Every
-	 * EcoSim ensure comes with a warning each time its check fails (for FEcoActionResult::Failed, the executor's), so
-	 * a test still sees the failure after the ensure has reported once. The warning can come from any system that
-	 * logs while the test runs, so read its category in the log before blaming the test.
+	 * Base of every EcoSim test, used through IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST.
+	 * A warning that the test did not expect with AddExpectedMessage makes it fail.
+	 * Every EcoSim ensure comes with a warning, so a failed check is noticed even
+	 * after its ensure has fired once. For FEcoActionResult::Failed, the executor logs that warning.
+	 * Any system that logs while the test runs can cause the failure, so check the category of the warning in the log.
 	 */
 	class FTestBase : public FAutomationTestBase
 	{
@@ -44,16 +44,13 @@ namespace EcoSimTests
 			return true;
 		}
 
-		/** A project setting (Suppress Log Warnings in the automation settings) would otherwise drop every warning. */
+		/** Otherwise the project setting Suppress Log Warnings could hide warnings from the test. */
 		virtual bool SuppressLogWarnings() override
 		{
 			return false;
 		}
 
-		/**
-		 * A project setting (Suppress Log Errors) would otherwise drop every error,
-		 * the warnings elevated above included (AutomationTest.cpp, GetAutomationLogLevel).
-		 */
+		/** Otherwise the project setting Suppress Log Errors could hide errors, elevated warnings included. */
 		virtual bool SuppressLogErrors() override
 		{
 			return false;
@@ -61,10 +58,10 @@ namespace EcoSimTests
 	};
 
 	/**
-	 * A game world that has begun play, with no game mode or map, destroyed when the helper goes out of scope.
-	 * Setup and teardown follow CQTest's FActorTestSpawner; BeginPlay is routed through the world settings, as
-	 * a game mode would, so actors spawned into it begin play at once. A navigation system is added as
-	 * UEngine::LoadMap adds it, after InitializeActorsForPlay.
+	 * A game world that has begun play, without a game mode or a map. It is destroyed when this goes out of scope.
+	 * Setup and teardown follow FActorTestSpawner from the engine's CQTest.
+	 * BeginPlay goes through the world settings, as with a game mode, so actors spawned later begin play at once.
+	 * The navigation system is added after InitializeActorsForPlay, as UEngine::LoadMap does.
 	 */
 	struct FTestWorld
 	{
@@ -98,7 +95,7 @@ namespace EcoSimTests
 		FTestWorld(const FTestWorld&) = delete;
 		FTestWorld& operator=(const FTestWorld&) = delete;
 
-		/** The world; valid for the helper's lifetime. */
+		/** The world, valid while this object exists. */
 		UWorld* World = nullptr;
 	};
 }

@@ -220,7 +220,7 @@ bool FEcoTargetComponentTest_UpdateLocationMovesTarget::RunTest(const FString& P
 	Target->Kind = TAG_TargetTest_Plant.GetTag();
 	Target->RegisterComponent();
 
-	// As a spawner moving the actor after it began play, or the actor's own Event BeginPlay snapping it to the ground.
+	// The actor moves after it began play, as when a spawner places it or its Event BeginPlay snaps it to the ground.
 	Clover->SetActorLocation(FVector(250.0, -40.0, 10.0));
 	const FEcoTarget* Found = Simulation->FindTarget(Target->GetTargetHandle());
 	if (!TestNotNull(TEXT("The target was added when it began play"), Found))
@@ -409,8 +409,7 @@ bool FEcoTargetSelectionTest_AnswerWithoutReasonIsRefused::RunTest(const FString
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), { .Result = EEcoReach::Unreachable });
 
-	// Handles only this ensure, so any other still fails the test;
-	// it fires once per session, so its count is not checked.
+	// Silences only this ensure, so any other still fails the test. It fires once per session, so it is not counted.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEcoTargetSelection Unreachable = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs->Location, *Legs, TestRange);
@@ -418,7 +417,7 @@ bool FEcoTargetSelectionTest_AnswerWithoutReasonIsRefused::RunTest(const FString
 	TestTrue(TEXT("An Unreachable answer still counts: no plant is reachable"), Unreachable.Outcome == EEcoTargetSelectionOutcome::NoneReachable);
 	TestEqual(TEXT("Its reason is named for the debugger"), Unreachable.NearestUnreachableReason, EcoTargetFailure::MissingReason);
 
-	// What a locomotion that returns a default answer gives.
+	// The default answer: CannotTell without a reason.
 	Legs->ReachAnswers.Add(FVector(100.0, 0.0, 0.0), FEcoReachTest());
 	const FEcoTargetSelection CannotTell = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs->Location, *Legs, TestRange);
 
@@ -439,8 +438,7 @@ bool FEcoTargetSelectionTest_NoneOfTheKindSaysSo::RunTest(const FString& Paramet
 	TestTrue(TEXT("With no plant in the world, the selection says so, apart from none in range"), Selection.Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	TestEqual(TEXT("Saying why"), Selection.FailureReason, EcoTargetFailure::NoneOfKind);
 
-	// Handles only this ensure, so any other still fails the test;
-	// it fires once per session, so its count is not checked.
+	// Silences only this ensure, so any other still fails the test. It fires once per session, so it is not counted.
 	const FEnsureScope EmptyKind([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("selected targets with no kind")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("selected targets with no kind"), ELogVerbosity::Warning);
 	TestTrue(TEXT("Selecting with no kind is refused, and finds none of it"), Targets.Select(FGameplayTagContainer(), *Legs->Location, *Legs, TestRange).Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
@@ -521,8 +519,7 @@ bool FEcoTargetListTest_AddRefusesAnEmptyKind::RunTest(const FString& Parameters
 {
 	FEcoTargetList Targets;
 
-	// Handles only this ensure, so any other still fails the test;
-	// it fires once per session, so its count is not checked.
+	// Silences only this ensure, so any other still fails the test. It fires once per session, so it is not counted.
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a target with no kind was refused")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("a target with no kind was refused"), ELogVerbosity::Warning);
 	TestFalse(TEXT("A target with no kind gets no handle"), Targets.Add({ .Location = FVector(100.0, 0.0, 0.0) }).IsSet());
@@ -544,7 +541,7 @@ bool FEcoTargetSelectionTest_SaysWhetherTheCreatureIsThere::RunTest(const FStrin
 	Legs->Location = FVector(270.0, 0.0, 0.0);
 	TestTrue(TEXT("Within its locomotion's arrival, it is at the target"), Targets.Select(Kinds, *Legs->Location, *Legs, TestRange).bIsAtTarget);
 
-	// The locomotion decides, not the distance alone.
+	// The locomotion decides, so the distance is not enough.
 	Legs->ArrivalDistance = 10.0;
 	TestFalse(TEXT("A locomotion that arrives closer says it is not"), Targets.Select(Kinds, *Legs->Location, *Legs, TestRange).bIsAtTarget);
 	return true;

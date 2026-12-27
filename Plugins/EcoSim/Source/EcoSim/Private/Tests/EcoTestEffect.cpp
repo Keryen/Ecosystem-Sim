@@ -24,7 +24,7 @@ UEcoTestStackingEffect::UEcoTestStackingEffect()
 {
 	StackLimitCount = 3;
 
-	// The engine deprecates setting the field, but does not export its setter.
+	// The engine deprecates setting this field directly, but does not export its setter.
 PRAGMA_DISABLE_DEPRECATION_WARNINGS
 	StackingType = EGameplayEffectStackingType::AggregateByTarget;
 PRAGMA_ENABLE_DEPRECATION_WARNINGS

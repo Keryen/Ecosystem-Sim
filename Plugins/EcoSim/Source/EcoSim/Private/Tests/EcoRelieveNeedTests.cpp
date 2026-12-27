@@ -16,7 +16,7 @@ namespace
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_RelieveTest_Thirst, "Need.Test.Relieve.Thirst");
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_RelieveTest_Hunger, "Need.Test.Relieve.Hunger");
 
-	/** An agent whose only need is thirst, at Thirst at second 3 and growing by 0.05 a second. */
+	/** An agent with thirst as its only need, at Thirst at second 3 and growing by 0.05 per second. */
 	FEcoAgentState MakeThirstyAgent(const float Thirst)
 	{
 		FEcoAgentState Agent;
@@ -24,7 +24,7 @@ namespace
 		return Agent;
 	}
 
-	/** A Relieve Need for thirst that lowers it by 0.1 a second, and its data. */
+	/** A Relieve Need action that lowers thirst by 0.1 per second, with its instance data. */
 	struct FDrinkForTest
 	{
 		FDrinkForTest()
@@ -38,7 +38,7 @@ namespace
 		FInstancedStruct Data;
 	};
 
-	/** The agent's thirst at Now. */
+	/** Returns the agent's thirst at Now. */
 	float GetThirst(const FEcoAgentState& Agent, const double Now)
 	{
 		return Agent.FindNeed(TAG_RelieveTest_Thirst)->GetValue(Now);
@@ -141,7 +141,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoRelieveNeedTest_ZeroSecondsRelievesA
 
 bool FEcoRelieveNeedTest_ZeroSecondsRelievesAtOnce::RunTest(const FString& Parameters)
 {
-	// Not 1: a value that is not a number is clamped to 1, so it would look right.
+	// Starts below 1, because a value that is not a number is clamped to 1 and would look right.
 	FEcoAgentState Agent = MakeThirstyAgent(0.8f);
 	FDrinkForTest Gulp;
 	Gulp.Action.SecondsToRelieve = 0.f;

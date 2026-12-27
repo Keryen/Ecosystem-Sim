@@ -88,7 +88,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_PickersOfferOnlyRealActio
 
 bool FEcoActionTest_PickersOfferOnlyRealActions::RunTest(const FString& Parameters)
 {
-	// The editor's struct pickers skip any struct with Hidden metadata (SInstancedStructPicker.cpp).
+	// The editor's struct pickers leave out structs with Hidden metadata (SInstancedStructPicker.cpp).
 	static const FName Hidden(TEXT("Hidden"));
 
 	TestTrue(TEXT("The base action, which does nothing, is hidden from every picker"), FEcoAction::StaticStruct()->HasMetaData(Hidden));
@@ -102,7 +102,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoActionTest_FactPickersOfferOnlyFacts
 
 bool FEcoActionTest_FactPickersOfferOnlyFacts::RunTest(const FString& Parameters)
 {
-	// The editor's tag pickers show only the tags under a property's Categories metadata, or every tag without it.
+	// The editor's tag pickers show only the tags under a property's Categories metadata, or every tag if it has none.
 	const auto TestOffersOnlyFacts = [this](const UScriptStruct* const Struct, const FName Name)
 	{
 		const FProperty* const Property = Struct->FindPropertyByName(Name);
@@ -143,8 +143,7 @@ bool FEcoActionTest_PriorityCurveMapsItsRanges::RunTest(const FString& Parameter
 	Curve.CurveType = EAlphaBlendOption::CircularIn;
 	TestTrue(TEXT("And stays at them outside the input range"), Curve.Evaluate(-5000.f) == 6.f && Curve.Evaluate(5000.f) == 2.f);
 
-	// Volatile, so the compiler does not work the range out in advance
-	// and report the division by 0 that Evaluate avoids.
+	// Volatile, or the compiler would compute the range itself and report the division by 0 that Evaluate avoids.
 	const volatile float Step = 200.f;
 	Curve.InputRange = FFloatInterval(Step, Step);
 	TestTrue(TEXT("An input range of one value steps there"), Curve.Evaluate(199.f) == 6.f && Curve.Evaluate(200.f) == 2.f);

@@ -10,7 +10,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-/** Locomotion helpers shared by the test files that move agents; one copy, since unity builds merge those files. */
+/** Helpers for the tests that move agents. They are shared because unity builds merge the test files. */
 namespace EcoSimTests
 {
 	/** A character at Location, possessed by an AI controller of ControllerClass, with a NavMesh locomotion. */

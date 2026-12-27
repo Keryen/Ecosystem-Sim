@@ -25,7 +25,7 @@ namespace
 	using EcoSimTests::RunRescore;
 	using EcoSimTests::RunTargetFrames;
 
-	/** An action that would make Fact true where the agent stands, at Cost, but fails when it ticks, without blame. */
+	/** An action that would make Fact true where the agent stands, but fails at its first tick and blames no target. */
 	FEcoTestAction MakeBroken(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const float Cost)
 	{
 		FEcoTestAction Broken = MakeActionFor(Calls, Fact, 1, false);
@@ -34,7 +34,7 @@ namespace
 		return Broken;
 	}
 
-	/** An action that makes Fact true after TicksToFinish ticks where the agent stands, at Cost. */
+	/** An action that makes Fact true where the agent stands, after TicksToFinish ticks. */
 	FEcoTestAction MakeWorking(FEcoTestActionCalls& Calls, const FGameplayTag Fact, const float Cost, const int32 TicksToFinish)
 	{
 		FEcoTestAction Working = MakeActionFor(Calls, Fact, TicksToFinish, false);
@@ -42,7 +42,7 @@ namespace
 		return Working;
 	}
 
-	/** Whether the agent's plan lost a near tie to Goal's for Loss, at Index in its list. */
+	/** True if entry Index of the plan's tied goals is Goal, and it lost because of Loss. */
 	bool HasLoser(const FEcoAgentState& State, const int32 Index, const int32 Goal, const EEcoTieLoss Loss)
 	{
 		const TArray<FEcoTiedGoal>& Tied = State.RunningPlan.TiedGoals;
@@ -60,7 +60,7 @@ bool FEcoFailedActionTest_AnotherWayIsTriedAtOnce::RunTest(const FString& Parame
 	FEcoTestActionCalls Fails;
 	FEcoTestActionCalls Fallback;
 
-	// The broken way is second in the agent's list and the cheaper one.
+	// The broken way is second in the agent's list, and the cheaper one.
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeWorking(Works, TAG_TargetTest_KnowsFood, 50.f, 1), MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f) }, Fallback);
 	const FEcoFactId KnowsFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood);
 
@@ -69,7 +69,7 @@ bool FEcoFailedActionTest_AnotherWayIsTriedAtOnce::RunTest(const FString& Parame
 	TestTrue(TEXT("The action is remembered with its reason and time"),
 		Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Action == 1 && Rabbit.FailedActions[0].Reason == TEXT("TestFailure") && Rabbit.FailedActions[0].Time == 0.2);
 
-	// The goal comes back at 45 s, while the failure is remembered, and at 90 s, when it is not.
+	// The goal is wanted again at 45 s, while the failure is remembered, and at 90 s, once it is forgotten.
 	RunTargetFrames(Rabbit, Targets, 4, 450);
 	Rabbit.Planning.Facts.Set(KnowsFood, false);
 	RunTargetFrames(Rabbit, Targets, 450, 900);
@@ -111,7 +111,7 @@ bool FEcoFailedActionTest_EveryWayIsTriedBeforeTheHoldBack::RunTest(const FStrin
 	Run(0.f, 200);
 	TestTrue(TEXT("With no memory, the first failure holds the goal back"), Cheap.Starts == 1 && Dear.Starts == 0);
 
-	// The first failure is older than that by the time the second way fails.
+	// By the time the second way fails, the first failure is older than the memory.
 	// If it were forgotten, the two ways would take turns.
 	Run(0.15f, 200);
 	TestTrue(TEXT("However short the memory, each way is tried once"), Cheap.Starts == 1 && Dear.Starts == 1);
@@ -125,7 +125,7 @@ bool FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing::RunTest(const FStr
 	const FEcoTargetList Targets;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 
-	// The more urgent goal comes up on the way that works, or in the frame in which the cheap way fails.
+	// The more urgent goal comes up either during the way that works or in the frame in which the cheap way fails.
 	for (const bool bOnTheWay : { true, false })
 	{
 		FEcoTestActionCalls Fails;
@@ -133,7 +133,7 @@ bool FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing::RunTest(const FStr
 		FEcoTestActionCalls Wanders;
 		FEcoTestActionCalls Drinks;
 
-		// Food comes before the fallback and after water, which takes 65 s.
+		// Food ranks before the fallback and after water, which takes 65 s.
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs,
 			{ MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWorking(Works, TAG_TargetTest_Fed, 50.f, 1000), MakeWorking(Wanders, TAG_TargetTest_Washed, 1.f, 10000), MakeWorking(Drinks, TAG_TargetTest_KnowsFood, 1.f, 650) },
 			{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_KnowsFood });
@@ -148,7 +148,7 @@ bool FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing::RunTest(const FStr
 		const int32 WorksBefore = bOnTheWay ? 1 : 0;
 		TestTrue(TEXT("The cheap way failed once, and the more urgent goal took over"), Fails.Ends == 1 && Works.Starts == WorksBefore && Works.Ends == WorksBefore && Drinks.Starts == 1);
 
-		// Back after 65 s, with the first failure forgotten.
+		// The agent goes back to food after 65 s, when the first failure is forgotten.
 		RunTargetFrames(Rabbit, Targets, 100, 750);
 		TestTrue(TEXT("When the goal comes back and the cheap way fails again, the other way follows at once"), Fails.Starts == 2 && Works.Starts == WorksBefore + 1 && Wanders.Starts == 0);
 	}
@@ -160,7 +160,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AGoalThatOnlyWaitsK
 
 bool FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing::RunTest(const FString& Parameters)
 {
-	// The locomotion never knows whether the plant is within reach, so each failure only makes the goal wait.
+	// The locomotion can never tell whether the plant is within reach, so each failure only makes the goal wait.
 	const FVector Place(100.0, 0.0, 0.0);
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(Place));
@@ -184,8 +184,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureThatCanTell
 
 bool FEcoFailedActionTest_AFailureThatCanTellStartsTheTimeAgain::RunTest(const FString& Parameters)
 {
-	// The goal has been failing for 10 s while the locomotion could not tell, longer than the memory.
-	// Now it can, and a plant is blocked.
+	// The goal has been failing for 10 s, longer than the memory,
+	// while the locomotion could not tell. Now it can, and a plant is blocked.
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
 	Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
@@ -208,7 +208,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureTheGoalCann
 
 bool FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten::RunTest(const FString& Parameters)
 {
-	// The agent washes for longer than Failure Memory Seconds, and what failed can only feed it.
+	// The agent washes for longer than Failure Memory Seconds, and the action that failed can only feed it.
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
@@ -239,7 +239,7 @@ bool FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext::RunTest(const FSt
 	Eat.bBlamesTarget = true;
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
 
-	// The only way to eat failed a moment ago.
+	// The only way to eat has just failed.
 	Rabbit.RecordFailedAction(0, TEXT("TestFailure"), 0.0);
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 	TestTrue(TEXT("With no other way, the action that failed is used again"), Calls.Starts == 1 && GetHeldTarget(Rabbit, 0) == Near);
@@ -264,7 +264,7 @@ bool FEcoFailedActionTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(con
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// For a moment, around the failure, the agent is where nothing can be reached from.
+	// Around the time of the failure, the agent stands where nothing can be reached from.
 	Legs->ReachAnswers = { { Place, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") } } };
 	RunTargetFrames(Rabbit, Targets, 2, 4);
 	Legs->ReachAnswers.Reset();
@@ -294,7 +294,7 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 	Rabbit.Definitions.Goals[1].Weight = 10.f;
 	Rabbit.Definitions.Goals[2].Weight = 0.2f;
 
-	// Each try takes 7 s, so the goal that failed first no longer waits to retry when the other fails.
+	// Each try takes 7 s, so when the second goal fails, the first one no longer waits to retry.
 	RunTargetFrames(Rabbit, FEcoTargetList(), 0, 200);
 	TestTrue(TEXT("Once both have failed, the fallback runs"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
 	return true;
@@ -333,7 +333,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_SuccessOnTheWayClea
 
 bool FEcoFailedActionTest_SuccessOnTheWayClearsTheMark::RunTest(const FString& Parameters)
 {
-	// The only plan starts with an action that failed before, and goes on with a long walk.
+	// The only plan starts with an action that failed before, and then has a long walk.
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
@@ -368,7 +368,7 @@ bool FEcoFailedActionTest_EveryGoalTriesItLast::RunTest(const FString& Parameter
 	FEcoTestActionCalls Looks;
 	FEcoTestActionCalls Eats;
 
-	// The first action would do for both goals.
+	// The first action works for both goals.
 	FEcoTestAction Both = MakeBroken(Shared, TAG_TargetTest_KnowsFood, 1.f);
 	Both.EffectsTrue.AddTag(TAG_TargetTest_Fed);
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Both, MakeWorking(Looks, TAG_TargetTest_KnowsFood, 50.f, 1), MakeWorking(Eats, TAG_TargetTest_Fed, 50.f, 1) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed });
@@ -388,7 +388,8 @@ bool FEcoFailedActionTest_WhatFailedDecidesBeforeCost::RunTest(const FString& Pa
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Calls;
 
-	// A way to each fact, the cheaper the worse: to a target that failed, by an action that failed, and by neither.
+	// One way to each fact. The cheapest goes to a target that failed,
+	// the next uses an action that failed, and the most expensive uses neither.
 	const auto MakeWays = [&Calls](const FGameplayTag ByTarget, const FGameplayTag ByAction, const FGameplayTag ByNeither)
 	{
 		return TArray<FEcoTestAction>{ MakeActionFor(Calls, ByTarget, 1, true), MakeWorking(Calls, ByAction, 10.f, 1), MakeWorking(Calls, ByNeither, 50.f, 1) };
@@ -410,7 +411,7 @@ bool FEcoFailedActionTest_WhatFailedDecidesBeforeCost::RunTest(const FString& Pa
 	TestEqual(TEXT("Then the one by the action that failed"), Choose({ ForOneGoal[0], ForOneGoal[1] }, { Fed }).RunningPlan.Cursor.GetCurrentAction(), 1);
 	TestEqual(TEXT("The one to the target that failed is the last"), Choose({ ForOneGoal[0], MakeWorking(Calls, Washed, 1.f, 1) }, { Fed }).RunningPlan.Cursor.GetCurrentAction(), 0);
 
-	// The same between goals that score the same, one way each.
+	// The same choice between goals that score the same, each with one way.
 	const TArray<FEcoTestAction> ForEach = MakeWays(Fed, Rested, Washed);
 	const FEcoAgentState OfThree = Choose(ForEach, { Fed, Rested, Washed });
 	TestEqual(TEXT("Of three tied goals, the one whose plan uses nothing that failed is followed"), OfThree.RunningPlan.Goal, 2);
@@ -449,7 +450,7 @@ bool FEcoFailedActionTest_ATiedGoalThatFailedStaysOut::RunTest(const FString& Pa
 	RunTargetFrames(Rabbit, Targets, 0, 290);
 	TestTrue(TEXT("Food fails and the rabbit wanders"), Fails.Starts == 1 && Rabbit.RunningPlan.Goal == 2);
 
-	// 29 s after its failure, food scores 9.7: it ties with water, and its plan is the cheaper one.
+	// 29 s after its failure, food scores 9.7. That ties with water, and its plan is the cheaper one.
 	Rabbit.Planning.Facts.Set(Washed, false);
 	RunTargetFrames(Rabbit, Targets, 290, 297);
 	TestTrue(TEXT("Water ends the wander, and food, which failed recently, is not compared"), Rabbit.RunningPlan.Goal == 1 && Rabbit.RunningPlan.TiedGoals.IsEmpty() && Fails.Starts == 1);
@@ -491,13 +492,13 @@ bool FEcoFailedActionTest_AChangeOfPlanKeepsWhatFailed::RunTest(const FString& P
 	RunTargetFrames(Rabbit, Targets, 0, 4);
 	TestTrue(TEXT("After the failure, the agent walks to the plant"), Fails.Starts == 1 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1);
 
-	// The failure is older than Failure Memory Seconds before the change.
+	// By the time of the change, the failure is older than Failure Memory Seconds.
 	RunTargetFrames(Rabbit, Targets, 4, 700);
 	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	TestEqual(TEXT("It changes to a clearly cheaper walk"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
 
-	// The broken action costs 0.05 and the walk 1.1: cheaper by more than the margin, 1 after one change.
+	// The broken action costs 0.05 and the walk 1.1. The difference is above the margin, 1 after one change.
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The new plan still counts the action as failed"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 2 && Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest);
 
@@ -534,8 +535,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ThePlanKeepsWhyEach
 
 bool FEcoFailedActionTest_ThePlanKeepsWhyEachWasLeftOut::RunTest(const FString& Parameters)
 {
-	// Three ways to the goal failed; the first needs no target, the second has none,
-	// and the third has one that failed too.
+	// Three ways failed. The first needs no target, the second has none and the third has one that failed too.
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
@@ -566,7 +566,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_OnTheWayABetterClas
 
 bool FEcoFailedActionTest_OnTheWayABetterClassWins::RunTest(const FString& Parameters)
 {
-	// Walks to a plant at 2.5, then a pond appears. The way to the pond costs its distance and PondCost.
+	// The agent walks to a plant, which costs 2.5. Then a pond appears, which costs its distance plus PondCost.
 	struct FCase
 	{
 		bool bPlantFailed = false;
@@ -628,7 +628,7 @@ bool FEcoFailedActionTest_OnTheWayABetterClassWins::RunTest(const FString& Param
 	TestTrue(TEXT("The same between two targets that failed"), Meet({ .bPlantFailed = true, .bPondFailed = true }) == EEcoPlanComparisonOutcome::ChangedForCheaper);
 	TestTrue(TEXT("Which also takes more than the margin"), Meet({ .bPlantFailed = true, .bPondFailed = true, .PondCost = 2.f }) == EEcoPlanComparisonOutcome::NotClearlyCheaper);
 
-	// Two steps: a walk to a target that failed, then a meal on the spot that failed.
+	// Two steps: a walk to a target that failed, and then a meal on the spot that also failed.
 	FEcoTargetList Targets;
 	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 	FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Plant);

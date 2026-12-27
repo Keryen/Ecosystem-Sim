@@ -65,7 +65,7 @@ bool FEcoAgentComponentTest_SettingsReachTheAgent::RunTest(const FString& Parame
 		return true;
 	}
 
-	// No value is a default, so a setting that is not passed on shows.
+	// No value is a default, so the test notices a setting that is not passed on.
 	UEcoAgentComponent* const AgentComponent = NewObject<UEcoAgentComponent>(TestWorld.World->SpawnActor<AActor>());
 	AgentComponent->GoalSelection.CurrentGoalInertia = 1.5f;
 	AgentComponent->ExclusiveFactGroups.AddTag(TAG_AgentComponentTest_Location);
@@ -148,7 +148,7 @@ bool FEcoAgentComponentTest_CreatureKeepsItsDefinitions::RunTest(const FString& 
 	AgentComponent->Goals.AddDefaulted(3);
 	AgentComponent->RegisterComponent();
 
-	// A designer editing the playing agent in the details panel, freeing the arrays it was added with.
+	// As if a designer edited the agent during play, which frees the arrays it was added with.
 	AgentComponent->Needs.Empty();
 	AgentComponent->Goals.Empty();
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
@@ -174,7 +174,7 @@ bool FEcoAgentComponentTest_FindsCreatureLocomotion::RunTest(const FString& Para
 		return true;
 	}
 
-	// The locomotion registers first: an actor that has begun play begins each component as it registers.
+	// The locomotion registers first, because the actor has begun play and each component begins play as it registers.
 	AActor* const Rabbit = TestWorld.World->SpawnActor<AActor>();
 	UEcoNavMeshLocomotionComponent* const Legs = NewObject<UEcoNavMeshLocomotionComponent>(Rabbit);
 	Legs->RegisterComponent();

@@ -9,48 +9,48 @@
 #include "GameplayTagContainer.h"
 #include "EcoTestAction.generated.h"
 
-/** What a test action's lifecycle calls did, kept by the test because the action itself is stateless. */
+/** Records the calls that a test action gets. The test owns it, because actions are stateless. */
 struct FEcoTestActionCalls
 {
-	/** Times Start ran. */
+	/** How many times Start ran. */
 	int32 Starts = 0;
 
-	/** Times Tick ran. */
+	/** How many times Tick ran. */
 	int32 Ticks = 0;
 
-	/** Times End ran. */
+	/** How many times End ran. */
 	int32 Ends = 0;
 
-	/** How the action ended the last time End ran. */
+	/** How the action ended the last time. */
 	EEcoActionEnd LastEnd = EEcoActionEnd::Succeeded;
 
-	/** Whether instance data existed when End ran. */
+	/** True if instance data existed when End ran. */
 	bool bHadInstanceDataAtEnd = false;
 
-	/** Calls of the action in progress right now. */
+	/** Calls of the action that are running now. */
 	int32 CallsInProgress = 0;
 
-	/** True if one call of the action ever ran while another was in progress, as End inside Tick would. */
+	/** True if a call of the action ever ran inside another, as End inside Tick would. */
 	bool bCallInsideCall = false;
 };
 
-/** A test action's per-agent data: the ticks it has run. Hidden from the editor's struct pickers. */
+/** The per-agent data of a test action. The editor's struct pickers do not show it. */
 USTRUCT(meta = (Hidden))
 struct FEcoTestActionInstanceData
 {
 	GENERATED_BODY()
 
-	/** Ticks run since it started. */
+	/** How many ticks it has run since it started. */
 	int32 Ticks = 0;
 
-	/** An object the running action holds, as a real one holds an asset it loaded; for the garbage collection tests. */
+	/** An object that the running action holds, for the garbage collection tests. */
 	UPROPERTY()
 	TObjectPtr<UObject> Held;
 };
 
 /**
- * Finishes after a set number of ticks, succeeding or failing as told, and reports every lifecycle call.
- * Exists only in builds with tests, hidden from the editor's struct pickers.
+ * An action that succeeds or fails after a set number of ticks and records every call.
+ * It exists only in builds with tests, and the editor's struct pickers do not show it.
  */
 USTRUCT(meta = (Hidden))
 struct FEcoTestAction : public FEcoAction
@@ -113,52 +113,50 @@ struct FEcoTestAction : public FEcoAction
 		RunCallback(OnEnd, Context);
 	}
 
-	/** Ticks before it finishes; 0 finishes in Start. */
+	/** How many ticks it takes to finish. With 0, it finishes in Start. */
 	int32 TicksToFinish = 1;
 
-	/** Fails with FailureReason instead of succeeding. */
+	/** True to fail with FailureReason instead of succeeding. */
 	bool bFails = false;
 
-	/** Blames its target for that failure. */
+	/** True to blame its target when it fails. */
 	bool bBlamesTarget = false;
 
-	/** The reason it fails with when bFails is set; None tests an action that gives no reason. */
+	/** The reason it fails with. None tests an action that gives no reason. */
 	FName FailureReason = TEXT("TestFailure");
 
-	/** A need lowered to 0 when it succeeds, as a Drink relieves thirst; none if unset. */
+	/** The need that it lowers to 0 when it succeeds; none if unset. */
 	FGameplayTag NeedToRelieve;
 
-	/** Whether it takes the agent to its target. */
+	/** True if it takes the agent to its target. */
 	bool bGoesToTarget = false;
 
-	/** Whether it works from wherever the agent stands, so a test needs a walk only when it says otherwise. */
+	/** True if it works from wherever the agent stands. By default it does, so that most tests need no walk. */
 	bool bWorksFromAfar = true;
 
-	/** What it adds to its cost in a search; nothing if unset. */
+	/** What it adds to its Cost in a search; nothing if unset. */
 	TFunction<float(const FEcoActionCostContext&)> ExtraCost;
 
-	/** How good it says a target is; the base action's answer if unset. */
+	/** The priority it gives a target; the base action's answer if unset. */
 	TFunction<float(const FEcoTargetPriorityContext&)> TargetPriority;
 
-	/** Whether it takes a better target after its plan was made. */
+	/** True if it can change to a better target after its plan was made. */
 	bool bAcceptsNewTarget = false;
 
-	/** Run inside Start, Tick or End, so a test can act from inside an action (remove its agent); none if unset. */
+	/** Run inside Start, Tick and End, so that a test can do something from inside an action; none if unset. */
 	TFunction<void(FEcoActionContext&)> OnStart;
 	TFunction<void(FEcoActionContext&)> OnTick;
 	TFunction<void(FEcoActionContext&)> OnEnd;
 
-	/** Where the calls are counted; owned by the test, never null. */
+	/** Where its calls are recorded. The test owns it, and it is never null. */
 	FEcoTestActionCalls* Calls = nullptr;
 
-	/**
-	 * An asset the action refers to, as a real one refers to its montage or sound; for the garbage collection tests.
-	 */
+	/** An asset that the action refers to, for the garbage collection tests. */
 	UPROPERTY()
 	TObjectPtr<UObject> Asset;
 
 private:
-	/** Counts a call of the action as in progress while it lives, noting one made inside another. */
+	/** Counts a call of the action as running while it exists, and records if it is inside another. */
 	struct FCallScope
 	{
 		explicit FCallScope(FEcoTestActionCalls& InCalls)
@@ -176,7 +174,7 @@ private:
 		FEcoTestActionCalls& Calls;
 	};
 
-	/** Runs Callback with Context if it is set. */
+	/** Calls Callback with Context if it is set. */
 	static void RunCallback(const TFunction<void(FEcoActionContext&)>& Callback, FEcoActionContext& Context)
 	{
 		if (Callback)
@@ -185,7 +183,7 @@ private:
 		}
 	}
 
-	/** The result it finishes with: failure if told to fail, otherwise success after relieving its need. */
+	/** Returns the result it finishes with: a failure if bFails is set, otherwise a success after lowering its need. */
 	FEcoActionResult Finish(const FEcoActionContext& Context) const
 	{
 		if (bFails)

@@ -63,7 +63,7 @@ bool FEcoNeedStateTest_NegativeReduceStaysInRange::RunTest(const FString& Parame
 {
 	FEcoNeedState Fear(0.9f, -0.1f, 0.0);
 
-	// A scare raises the need by 0.6; stored unclamped, 1.5 would read 1 for five seconds before falling.
+	// Without the clamp, the need would be 1.5 and would read 1 for five seconds before it fell.
 	Fear.Reduce(-0.6f, 0.0);
 
 	TestNearlyEqual(TEXT("A negative amount raises the need, up to 1"), Fear.GetValue(0.0), 1.f);
@@ -90,7 +90,7 @@ bool FEcoNeedStateTest_SetRateStartsFromClampedValue::RunTest(const FString& Par
 {
 	FEcoNeedState Fatigue(0.9f, 0.1f, 0.0);
 
-	// By 5 s the unclamped value would be 1.4; resting must start from 1, not from 1.4.
+	// Without the clamp, the value would be 1.4 by 5 s, and the fall would start from there.
 	Fatigue.SetRate(-0.1f, 5.0);
 
 	TestNearlyEqual(TEXT("One second of resting after reaching 1 gives 0.9"), Fatigue.GetValue(6.0), 0.9f);

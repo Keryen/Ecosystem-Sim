@@ -12,42 +12,42 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
-// Agents here walk on a NavMesh, so these tests tick the world and take a few seconds of game time each.
+// Agents here walk on a NavMesh, so these tests tick the world, for a few seconds of game time each.
 
 namespace
 {
 	using EcoSimTests::MoveToPoint;
 	using EcoSimTests::SpawnWalker;
 
-	/** How far an agent that should have stopped may still drift, in centimetres. */
+	/** How far an agent that should have stopped can still drift, in centimetres. */
 	constexpr double StoppedDrift = 20.0;
 
 	/**
-	 * The agent's radius as the engine's reach test counts it: a character's capsule radius of 34,
-	 * times 1.1. An agent arrives within the acceptance radius plus this,
-	 * and walks at most 20 cm a tick, so it stops in the last 20 cm before that limit.
+	 * The agent's radius as the engine's reach test counts it: 1.1 times a character's capsule radius of 34.
+	 * An agent arrives within this plus the acceptance radius.
+	 * It walks at most 20 cm per tick, so it stops in the last 20 cm before that limit.
 	 */
 	constexpr double ReachRadius = 34.0 * 1.1;
 
-	/** Where a character stands on the test ground: its capsule's centre, a little above its half-height. */
+	/** Where a character stands on the test ground: the centre of its capsule, a little above its half height. */
 	FVector StandingAt(const double X, const double Y)
 	{
 		return FVector(X, Y, 100.0);
 	}
 
-	/** Where an agent stands, flat. */
+	/** Where an agent stands, with its height set to 0. */
 	FVector Where(const AActor& Creature)
 	{
 		return Creature.GetActorLocation() * FVector(1.0, 1.0, 0.0);
 	}
 
-	/** What an animation locks to hold the agent where it is. */
+	/** The agent's path following component, which an animation locks to hold the agent in place. */
 	UPathFollowingComponent& PathFollowingOf(const UEcoNavMeshLocomotionComponent& Legs)
 	{
 		return *CastChecked<AAIController>(Legs.GetOwner()->GetInstigatorController())->GetPathFollowingComponent();
 	}
 
-	/** True once the move has ended, however it ended. */
+	/** Returns a check that is true once the move has ended, in any way. */
 	auto Ended(const UEcoNavMeshLocomotionComponent& Legs, const FEcoMoveId Id)
 	{
 		return [&Legs, Id] { return Legs.GetStatus(Id).State != EEcoMoveState::Moving; };
@@ -106,7 +106,8 @@ bool FEcoNavMeshWorldTest_NegativeRadiusMovesWithZero::RunTest(const FString& Pa
 	TooClose.Location = Burrow;
 	TooClose.AcceptanceRadius = -5.f;
 
-	// An action bug, so it also ensures; the move goes on with a radius of 0, where the engine would refuse -5.
+	// This is an error in the action's code, so it also raises an ensure.
+	// The move goes on with a radius of 0, because the engine would refuse -5.
 	AddExpectedMessagePlain(TEXT("was given an acceptance radius of -5.0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("acceptance radius")) != nullptr; });
 	const FEcoMoveId Id = Legs->MoveTo(TooClose);
@@ -125,7 +126,7 @@ bool FEcoNavMeshWorldTest_IslandFailsWithNoPath::RunTest(const FString& Paramete
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// The island has NavMesh, so the point projects; only a path to it is missing.
+	// The island has NavMesh, so the point is on it. Only a path to it is missing.
 	const FEcoMoveId Id = MoveToPoint(*Legs, EcoSimTests::FNavMeshTestWorld::IslandCentre());
 
 	TestTrue(TEXT("A point no path reaches fails at once, instead of walking to the end of a partial path"), Legs->GetStatus(Id).State == EEcoMoveState::Failed);
@@ -153,7 +154,7 @@ bool FEcoNavMeshWorldTest_ARefusalOfTheAgentSaysSo::RunTest(const FString& Param
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	const FVector Reachable(800.0, 0.0, 0.0);
 
-	// Its feet 3 m above the NavMesh; nothing ticks, so it does not fall.
+	// Its feet are 3 m above the NavMesh. Nothing ticks, so it does not fall.
 	UEcoNavMeshLocomotionComponent* const Raised = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
 	TestEqual(TEXT("A creature off its NavMesh is refused for that, not for want of a path"), Raised->GetStatus(MoveToPoint(*Raised, Reachable)).FailureReason, EcoNavMeshFailure::OffNavMesh);
 
@@ -227,7 +228,7 @@ bool FEcoNavMeshWorldTest_MovedOffItsPathWhileLockedItIsInterrupted::RunTest(con
 	const FEcoMoveId Id = MoveToPoint(*Legs, FVector(1200.0, 0.0, 0.0));
 	NavWorld.TickFor(0.3);
 
-	// Onto NavMesh its path does not cross, where the engine ends a paused move instead of resuming it.
+	// Moved onto NavMesh that its path does not cross. There the engine ends a paused move instead of resuming it.
 	PathFollowingOf(*Legs).LockResource(EAIRequestPriority::HardScript);
 	Legs->GetOwner()->SetActorLocation(StandingAt(0.0, -1500.0));
 	NavWorld.TickFor(0.3);
@@ -266,7 +267,7 @@ bool FEcoNavMeshWorldTest_NewOrderReplacesMovingOne::RunTest(const FString& Para
 	const FEcoMoveId ToFood = MoveToPoint(*Legs, FVector(1500.0, 0.0, 0.0));
 	NavWorld.TickFor(0.3);
 
-	// The engine reports the first move's abort inside this second MoveTo, while the first is still moving.
+	// The engine reports that the first move was aborted inside this second MoveTo, while the first is still moving.
 	const FEcoMoveId Flee = MoveToPoint(*Legs, FVector(0.0, 900.0, 0.0));
 
 	TestEqual(TEXT("The first move reads Replaced"), Legs->GetStatus(ToFood).FailureReason, EcoMoveFailure::Replaced);
@@ -363,7 +364,7 @@ bool FEcoNavMeshWorldTest_RaisedTargetEndsStuck::RunTest(const FString& Paramete
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// An actor with no collision whose pivot floats above the ground, as a water trigger placed at its surface could.
+	// An actor without collision whose pivot is above the ground, like a water trigger placed at the surface.
 	AStaticMeshActor* const Water = NavWorld.TestWorld.World->SpawnActor<AStaticMeshActor>(FVector(600.0, 0.0, 200.0), FRotator::ZeroRotator);
 	FEcoMoveRequest ToWater;
 	ToWater.SetTargetActor(Water);
@@ -387,8 +388,8 @@ bool FEcoNavMeshWorldTest_BumpingTheTargetArrives::RunTest(const FString& Parame
 
 	const FEcoMoveId Id = Legs->MoveTo(ToFriend);
 
-	// With radius 0 the reach test needs the centres 37.4 cm apart,
-	// but the two capsules touch at 68: only the bump ends it.
+	// With a radius of 0, the reach test needs the centres to be 37.4 cm apart,
+	// but the capsules touch at 68. Only the bump ends the move.
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("Bumping into the target counts as arrived"), Legs->GetStatus(Id).State == EEcoMoveState::Arrived);
 	return true;
@@ -401,8 +402,9 @@ bool FEcoNavMeshWorldTest_TargetRadiusIsNotAdded::RunTest(const FString& Paramet
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// 105 cm apart: outside the default radius plus the mover's reach (87.4), inside it plus the target's capsule
-	// radius too (121.4). The engine adds a target's radius only when it checks whether a move starts at its goal.
+	// They are 105 cm apart. That is outside the default radius plus the mover's reach (87.4),
+	// but inside it once the target's capsule radius is added (121.4).
+	// The engine adds the target's radius only when it checks if a move starts at its goal.
 	const ACharacter* const Friend = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(105.0, 0.0), FRotator::ZeroRotator);
 	FEcoMoveRequest ToFriend;
 	ToFriend.SetTargetActor(Friend);
@@ -425,7 +427,7 @@ bool FEcoNavMeshWorldTest_RemovingTheLocomotionEndsItsMove::RunTest(const FStrin
 
 	Legs->DestroyComponent();
 
-	// Ticking can collect the destroyed component, so it is read before and only the pawn after.
+	// Ticking can collect the destroyed component, so it is read before. After it, only the pawn is read.
 	TestEqual(TEXT("The move ends, still readable"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::Interrupted);
 	const FVector StoppedAt = Where(*Rabbit);
 	NavWorld.TickFor(1.0);
@@ -444,8 +446,8 @@ bool FEcoNavMeshWorldTest_DestroyingAMovingCreatureIsSafe::RunTest(const FString
 
 	Legs->GetOwner()->Destroy();
 
-	// The pawn is unpossessed before its components end play, so the move fails as having lost its controller. Ticking
-	// can collect the destroyed agent, so nothing of it is read after.
+	// The pawn loses its controller before its components end play, so the move fails for that reason.
+	// Ticking can collect the destroyed agent, so none of it is read afterwards.
 	TestEqual(TEXT("The move of a destroyed creature has ended"), Legs->GetStatus(Id).FailureReason, EcoNavMeshFailure::NoController);
 	NavWorld.TickFor(0.5);
 	return true;
@@ -465,7 +467,7 @@ bool FEcoNavMeshWorldTest_TargetMovedOutOfReachEndsNoPath::RunTest(const FString
 
 	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X, 0.0));
 
-	// The engine keeps going along the part of the way it can still path, to the edge of the ground.
+	// The engine goes on along the part of the way that it can still find a path for, up to the edge of the ground.
 	TestTrue(TEXT("The move ends once the followed target is where no path reaches"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
 	TestTrue(TEXT("Failed, not arrived, at the end of the part it could path"), Legs->GetStatus(Id).State == EEcoMoveState::Failed);
 	TestEqual(TEXT("With NoPath"), Legs->GetStatus(Id).FailureReason, EcoMoveFailure::NoPath);
@@ -481,11 +483,11 @@ bool FEcoNavMeshWorldTest_TargetBackInReachArrives::RunTest(const FString& Param
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 	const UPathFollowingComponent* const PathFollowing = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController())->GetPathFollowingComponent();
 
-	// With a radius of 0 only the bump ends the move, with the centres 68 cm apart where the reach test needs 37.4, so
-	// only the path's own partial flag, cleared by the repath, tells this arrival from the end of a partial path.
-	// The waits rely on engine defaults: the NavMesh checks followed targets every 0.5 s from the move's start
-	// (ANavigationData::ObservedPathsTickInterval), so the repath to the island comes before the check at 0.6 s; and a
-	// Character's default walk speed keeps the agent well short of the ground's edge by then.
+	// With a radius of 0, only the bump ends the move: the centres are then 68 cm apart, and the reach test needs 37.4.
+	// So only the path's partial flag, which the new path clears, tells this arrival from the end of a partial path.
+	// The waits rely on engine defaults. The NavMesh checks followed targets every 0.5 s from the start of the move
+	// (ANavigationData::ObservedPathsTickInterval), so the new path to the island comes before the check at 0.6 s.
+	// At a Character's default walk speed, the agent is still far from the edge of the ground by then.
 	Legs->DefaultAcceptanceRadius = 0.f;
 	ACharacter* const Fox = NavWorld.TestWorld.World->SpawnActor<ACharacter>(StandingAt(1500.0, 0.0), FRotator::ZeroRotator);
 	FEcoMoveRequest Follow;
@@ -514,7 +516,7 @@ bool FEcoNavMeshWorldTest_StopFromElsewhereEndsInterrupted::RunTest(const FStrin
 	NavWorld.TickFor(0.3);
 	AAIController* const Controller = Cast<AAIController>(CastChecked<APawn>(Legs->GetOwner())->GetController());
 
-	// Another system, such as a behaviour tree on the same controller, stops the agent.
+	// Another system that uses the same controller stops the agent.
 	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	Controller->StopMovement();
 
@@ -535,8 +537,8 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	for (int32 Query = 0; Query < 20; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(Radius);
-		// One engine query misses 500 cm about 1 time in 6 on this ground,
-		// so twenty in a row show the query is retried, though not how often.
+		// On this ground, one engine query misses 500 cm about 1 time in 6.
+		// Twenty in a row show that the query is retried, but not how often.
 		if (!TestTrue(TEXT("Open ground always has a point"), Point.Location.IsSet()))
 		{
 			return true;
@@ -547,7 +549,7 @@ bool FEcoNavMeshWorldTest_RandomPointsLieWithinTheRadius::RunTest(const FString&
 	}
 	TestTrue(TEXT("Spread over the circle, not all at the creature's feet"), Farthest > Radius / 2.0);
 
-	// From an action's code or a designer's radius, so a warning, once per agent.
+	// The radius can come from an action's code or from a designer, so it logs a warning, once per agent.
 	AddExpectedMessagePlain(TEXT("was asked for a random point within 0.0 cm"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	TestEqual(TEXT("A radius of 0 finds none"), Legs->FindRandomReachablePoint(0.f).FailureReason, EcoMoveFailure::NoReachablePoint);
 	TestEqual(TEXT("Nor does a negative one"), Legs->FindRandomReachablePoint(-50.f).FailureReason, EcoMoveFailure::NoReachablePoint);
@@ -562,8 +564,7 @@ bool FEcoNavMeshWorldTest_RandomPointsAreReachable::RunTest(const FString& Param
 	const FVector Island = EcoSimTests::FNavMeshTestWorld::IslandCentre();
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(Island.X, Island.Y));
 
-	// The circle covers far more of the main ground than of the island,
-	// so points merely on NavMesh would mostly land there.
+	// Much more of the circle is main ground than island, so points that are only on NavMesh would mostly be there.
 	for (int32 Query = 0; Query < 10; ++Query)
 	{
 		const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(2000.f);
@@ -585,8 +586,8 @@ bool FEcoNavMeshWorldTest_RandomPointsKeepOutOfAreasTheFilterExcludes::RunTest(c
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
 
-	// The patch's inside, 50 cm in from its edge (the NavMesh marks areas cell by cell), covers about a fifth of the
-	// circle, so forty points would all miss it about once in 8,000 if the search ignored the filter.
+	// The inside of the patch, 50 cm from its edge because the NavMesh marks areas cell by cell, covers about a
+	// fifth of the circle. If the search ignored the filter, forty points would all miss it about once in 8,000 runs.
 	const FVector Patch = EcoSimTests::FNavMeshTestWorld::PatchCentre();
 	const double Inside = EcoSimTests::FNavMeshTestWorld::PatchHalfSize - 50.0;
 	for (int32 Query = 0; Query < 40; ++Query)
@@ -608,7 +609,7 @@ bool FEcoNavMeshWorldTest_RandomPointAboveTheNavMeshSaysWhy::RunTest(const FStri
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 
-	// Its feet 3 m above the ground's NavMesh, as on a ledge that has none; nothing ticks, so it does not fall.
+	// Its feet are 3 m above the ground's NavMesh, as on a ledge without one. Nothing ticks, so it does not fall.
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 300.0));
 
 	const FEcoReachablePoint Point = Legs->FindRandomReachablePoint(1000.f);
@@ -631,8 +632,9 @@ bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathNeedsANewOrder::RunTes
 	const FEcoMoveId Id = Legs->MoveTo(Watch);
 	NavWorld.TickFor(0.3);
 
-	// On the island's near edge: no path reaches it, and the engine ends the partial path about 12 m from it on this
-	// ground, within the radius, so it stops the agent short of that end, once it is within the radius.
+	// On the near edge of the island, which no path reaches. On this ground,
+	// the engine's partial path ends about 12 m away, which is within the radius,
+	// so the agent stops as soon as it is within the radius, before the end of that path.
 	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X - 250.0, 0.0));
 
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));
@@ -649,8 +651,8 @@ bool FEcoNavMeshWorldTest_RadiusWithinArrivalSaysWhy::RunTest(const FString& Par
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// Every point within this radius is within the default arrival:
-	// 50 cm plus the agent's reach. A designer's radius, so a warning, once per agent.
+	// Every point within this radius already counts as arrived, which is 50 cm plus the agent's reach.
+	// The radius can come from a designer, so it logs a warning, once per agent.
 	const float Radius = Legs->DefaultAcceptanceRadius + ReachRadius - 5.0;
 	AddExpectedMessagePlain(TEXT("lies where it already counts as arrived"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
 	for (int32 Query = 0; Query < 20; ++Query)
@@ -670,10 +672,10 @@ bool FEcoNavMeshWorldTest_RandomPointsLieBeyondArrival::RunTest(const FString& P
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// Not its default, so a search that ignored the setting would give points within it.
+	// Other than the default, so a search that ignored the setting would give points within it.
 	Legs->DefaultAcceptanceRadius = 100.f;
 
-	// A ring 60 cm wide just beyond the default arrival.
+	// A ring 60 cm wide, just beyond the arrival distance.
 	const double Arrival = Legs->DefaultAcceptanceRadius + ReachRadius;
 	const float Radius = Arrival + 60.0;
 	int32 Found = 0;
@@ -701,7 +703,7 @@ bool FEcoNavMeshWorldTest_ReachTestFindsTheGroundNotTheIsland::RunTest(const FSt
 	TestTrue(TEXT("A point on the ground it stands on is reachable"), Ground.Result == EEcoReach::Reachable);
 	TestEqual(TEXT("With no reason"), Ground.FailureReason, FName());
 
-	// The island has NavMesh, so the point is on it; only a path to it is missing.
+	// The island has NavMesh, so the point is on it. Only a path to it is missing.
 	const FEcoReachTest Island = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::IslandCentre());
 	TestTrue(TEXT("A point on the island beyond the gap is not reachable"), Island.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("With NoPath"), Island.FailureReason, EcoMoveFailure::NoPath);
@@ -719,7 +721,7 @@ bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshSaysWhy::RunTest(const FString
 	UWorld& World = *NavWorld.TestWorld.World;
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(World, StandingAt(0.0, 0.0));
 
-	// The NavMesh is looked for 250 cm above and below a point (its default query extent), as moves look for it.
+	// Like a move, it looks for the NavMesh up to 250 cm above and below the point, the default query extent.
 	const FEcoReachTest Near = Legs->CanReach(FVector(800.0, 0.0, 200.0));
 	TestTrue(TEXT("A point 2 m above the ground is still found on its NavMesh, and reachable"), Near.Result == EEcoReach::Reachable);
 
@@ -727,7 +729,7 @@ bool FEcoNavMeshWorldTest_ReachTestAboveTheNavMeshSaysWhy::RunTest(const FString
 	TestTrue(TEXT("A point 3 m above the ground is not reachable"), Far.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("Saying it is off the NavMesh, not that no path reaches it"), Far.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
 
-	// Its feet 3 m above the ground's NavMesh, as on a ledge that has none; nothing ticks, so it does not fall.
+	// Its feet are 3 m above the ground's NavMesh, as on a ledge without one. Nothing ticks, so it does not fall.
 	UEcoNavMeshLocomotionComponent* const OnALedge = SpawnWalker(World, StandingAt(0.0, 500.0) + FVector(0.0, 0.0, 300.0));
 	const FEcoReachTest FromLedge = OnALedge->CanReach(FVector(800.0, 0.0, 0.0));
 	TestTrue(TEXT("An agent off its NavMesh cannot tell whether any point is reachable"), FromLedge.Result == EEcoReach::CannotTell);
@@ -760,7 +762,7 @@ bool FEcoNavMeshWorldTest_ReachTestEndsWhereTheMoveDoes::RunTest(const FString& 
 	UWorld& World = *NavWorld.TestWorld.World;
 	const UNavigationSystemV1* const Navigation = FNavigationSystem::GetCurrent<UNavigationSystemV1>(&World);
 
-	// The edges of the two NavMeshes, on either side of the platform's side.
+	// The edges of the two NavMeshes, one on each side of the platform's wall.
 	const FVector Side = EcoSimTests::FNavMeshTestWorld::PlatformTop() - FVector(EcoSimTests::FNavMeshTestWorld::PlatformHalfSize, 0.0, 0.0);
 	const FVector Flat(150.0, 150.0, 30.0);
 	FNavLocation OnPlatform;
@@ -771,7 +773,7 @@ bool FEcoNavMeshWorldTest_ReachTestEndsWhereTheMoveDoes::RunTest(const FString& 
 		return true;
 	}
 
-	// At the platform's height, and a little closer to the ground's NavMesh measured flat.
+	// At the height of the platform, but a little closer to the ground's NavMesh when measured flat.
 	const FVector Between((OnPlatform.Location.X + OnGround.Location.X) / 2.0 - 2.0, 0.0, Side.Z);
 	TestTrue(TEXT("Both are within the default query extent of a point between them"), OnPlatform.Location.X - Between.X < 50.0 && Between.X - OnGround.Location.X < 50.0);
 
@@ -789,7 +791,7 @@ bool FEcoNavMeshWorldTest_ReachTestUsesControllerFilter::RunTest(const FString& 
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithPatch);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
 
-	// With a filter of its own, the engine skips its quick test and searches a full path.
+	// With a filter of its own, the engine skips its quick test and searches for a full path.
 	const FEcoReachTest InPatch = Legs->CanReach(EcoSimTests::FNavMeshTestWorld::PatchCentre());
 	TestTrue(TEXT("A point in an area the controller's filter excludes is not reachable"), InPatch.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("Saying it is off the NavMesh the creature may use"), InPatch.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
@@ -806,7 +808,7 @@ bool FEcoNavMeshWorldTest_ReachTestDoesNotCrossAreasTheFilterExcludes::RunTest(c
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this, EcoSimTests::ENavMeshTestGround::WithStrip);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestObstacleAvoidingController::StaticClass());
 
-	// The point lies on ground the filter allows, so only the path test, not the search for its polygon, can tell.
+	// The filter allows the ground under the point, so only the path test can tell. The search for its polygon cannot.
 	const FVector BeyondStrip = EcoSimTests::FNavMeshTestWorld::StripCentre() + FVector(EcoSimTests::FNavMeshTestWorld::StripHalfWidth + 400.0, 0.0, 0.0);
 	const FEcoReachTest Reach = Legs->CanReach(BeyondStrip);
 
@@ -827,7 +829,7 @@ bool FEcoNavMeshWorldTest_ReachTestLooksAsHighAsPathfinding::RunTest(const FStri
 		return true;
 	}
 
-	// Pathfinding then looks 250 + 100 cm above and below a point; read at each query, so it applies after the build.
+	// Pathfinding then looks 250 + 100 cm above and below a point. It reads this at each query, after the build too.
 	Recast->VerticalDeviationFromGroundCompensation = 100.f;
 	UEcoNavMeshLocomotionComponent* const OnGround = SpawnWalker(World, StandingAt(0.0, 0.0));
 
@@ -836,7 +838,7 @@ bool FEcoNavMeshWorldTest_ReachTestLooksAsHighAsPathfinding::RunTest(const FStri
 	TestTrue(TEXT("A point 4 m above it is beyond the height pathfinding looks, so not reachable"), High.Result == EEcoReach::Unreachable);
 	TestEqual(TEXT("Saying it is off the NavMesh, not that no path reaches it"), High.FailureReason, EcoNavMeshFailure::TargetOffNavMesh);
 
-	// Its feet about 4 m above the ground; nothing ticks, so it does not fall.
+	// Its feet are about 4 m above the ground. Nothing ticks, so it does not fall.
 	UEcoNavMeshLocomotionComponent* const Raised = SpawnWalker(World, StandingAt(-800.0, 0.0) + FVector(0.0, 0.0, 390.0));
 	const FEcoReachTest FromHigh = Raised->CanReach(FVector(800.0, 0.0, 0.0));
 	TestTrue(TEXT("A creature beyond that height cannot tell"), FromHigh.Result == EEcoReach::CannotTell);
@@ -851,8 +853,8 @@ bool FEcoNavMeshWorldTest_IsAtAgreesWithANewOrder::RunTest(const FString& Parame
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// Nothing ticks, so the agent stays where it is and a move there ends at once only if it already stands there.
-	// A radius of 50 from its body ends 87.4 cm from its centre; a raised point is taken down to the NavMesh.
+	// Nothing ticks, so the agent stays where it is, and a move ends at once only if the agent is already there.
+	// A radius of 50 from its body ends 87.4 cm from its centre. A raised point is taken down to the NavMesh.
 	for (const bool bUseAgentRadius : { true, false })
 	{
 		Legs->bUseAgentRadius = bUseAgentRadius;
@@ -873,12 +875,12 @@ bool FEcoNavMeshWorldTest_IsAtAgreesWithANewOrder::RunTest(const FString& Parame
 		}
 	}
 
-	// Still without the agent radius, so these are measured from the agent's centre.
+	// The agent radius is still off, so these are measured from the agent's centre.
 	Legs->DefaultAcceptanceRadius = 150.f;
 	TestTrue(TEXT("The designer's radius counts, not a fixed one"), Legs->IsAt(FVector(140.0, 0.0, 0.0)));
 	TestFalse(TEXT("And no farther"), Legs->IsAt(FVector(160.0, 0.0, 0.0)));
 
-	// The engine reads -1 as its own default, which is more than 0.
+	// The engine reads -1 as its own default, which is above 0.
 	Legs->DefaultAcceptanceRadius = -1.f;
 	TestFalse(TEXT("A negative radius counts as 0, as a move takes it"), Legs->IsAt(FVector(3.0, 0.0, 0.0)));
 	return true;
@@ -891,7 +893,7 @@ bool FEcoNavMeshWorldTest_IsAtOnceArrived::RunTest(const FString& Parameters)
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
 
-	// As the pivot of a tall target: higher above the ground than the engine's reach test accepts by itself.
+	// Like the pivot of a tall target: higher above the ground than the engine's reach test accepts by itself.
 	const FVector TreeTop(800.0, 300.0, 200.0);
 	TestFalse(TEXT("It is not at a place it has yet to walk to"), Legs->IsAt(TreeTop));
 
@@ -915,7 +917,7 @@ bool FEcoNavMeshWorldTest_IsNotAtAPlaceFarBelow::RunTest(const FString& Paramete
 {
 	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
 
-	// Its feet 2 m above the ground; nothing ticks, so it does not fall.
+	// Its feet are 2 m above the ground. Nothing ticks, so it does not fall.
 	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0) + FVector(0.0, 0.0, 200.0));
 
 	TestFalse(TEXT("A creature well above a place is not at it, though no distance away measured flat"), Legs->IsAt(FVector::ZeroVector));

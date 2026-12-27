@@ -26,8 +26,7 @@ bool FEcoMoveRequestTest_GoneTargetStillCountsAsSet::RunTest(const FString& Para
 	TestNull(TEXT("Once destroyed, the target can no longer be reached"), ToWater.GetTargetActor());
 	TestTrue(TEXT("But it still counts as set, so the move fails instead of walking to Location"), ToWater.HasTargetActor());
 
-	// An action whose stored pointer was already nulled (a stale weak pointer resolved,
-	// or a strong one the garbage collector cleared) passes null.
+	// What an action passes when its target is gone and its pointer reads null.
 	FEcoMoveRequest ToGoneFood;
 	ToGoneFood.SetTargetActor(nullptr);
 

@@ -12,8 +12,8 @@
 #include "EcoFakeLocomotion.generated.h"
 
 /**
- * A locomotion for world-free tests: records every order and stop, and ends a move only when the test says.
- * Exists only in builds with tests, and is hidden from class pickers.
+ * A locomotion for tests without a world. It records every order and stop, and a move ends only when the test says so.
+ * It exists only in builds with tests, and class pickers do not show it.
  */
 UCLASS(Transient, Hidden, NotBlueprintable)
 class UEcoFakeLocomotion : public UObject, public IEcoLocomotion
@@ -54,7 +54,7 @@ public:
 		Tracker.Stop(Id);
 	}
 
-	/** Records Radius and gives the next answer the test set in Points; with none left, finds no point. */
+	/** Records Radius and returns the next answer in Points, or no point if none is left. */
 	virtual FEcoReachablePoint FindRandomReachablePoint(const float Radius) override
 	{
 		PointRadii.Add(Radius);
@@ -68,7 +68,7 @@ public:
 		return Next;
 	}
 
-	/** Records Point and gives the answer the test set for it in ReachAnswers; Reachable for any other point. */
+	/** Records Point and returns the answer that ReachAnswers has for it, or Reachable if it has none. */
 	virtual FEcoReachTest CanReach(const FVector& Point) override
 	{
 		ReachQueries.Add(Point);
@@ -76,13 +76,13 @@ public:
 		return Answer ? *Answer : FEcoReachTest{ .Result = EEcoReach::Reachable };
 	}
 
-	/** Whether Point is within ArrivalDistance of Location, which only the test changes: no move of this one does. */
+	/** True if Point is within ArrivalDistance of Location. Only the test changes Location: moves do not. */
 	virtual bool IsAt(const FVector& Point) const override
 	{
 		return Location.IsSet() && FVector::Dist(*Location, Point) <= ArrivalDistance;
 	}
 
-	/** Ends the move with this id as arrived, as a real locomotion does when the agent gets there. */
+	/** Ends the move with this id as arrived. */
 	void Arrive(const FEcoMoveId Id)
 	{
 		Tracker.Arrive(Id);
@@ -94,41 +94,41 @@ public:
 		Tracker.Fail(Id, Reason);
 	}
 
-	/** Every order received, oldest first. */
+	/** Every order received, from oldest to newest. */
 	TArray<FEcoMoveRequest> Requests;
 
-	/** Why every order fails as soon as it is given, as a real locomotion refuses one; None accepts them. */
+	/** Why every order fails as soon as it is given; None to accept them. */
 	FName Refusal;
 
-	/** True to end every accepted order as arrived as soon as it is given, as when the agent is already there. */
+	/** True to end every accepted order as arrived as soon as it is given. */
 	bool bArrivesAtOnce = false;
 
-	/** The id each order received, in the same order as Requests. */
+	/** The id that each order got, in the order of Requests. */
 	TArray<FEcoMoveId> Moves;
 
-	/** Every id Stop was called with, oldest first. */
+	/** Every id that Stop was called with, from oldest to newest. */
 	TArray<FEcoMoveId> Stops;
 
-	/** The answers the point query gives, first one first: a point, or why there is none. */
+	/** The answers FindRandomReachablePoint gives, in this order: a point, or why there is none. */
 	TArray<FEcoReachablePoint> Points;
 
-	/** Every radius the point query was asked with, oldest first. */
+	/** Every radius that FindRandomReachablePoint was called with, from oldest to newest. */
 	TArray<float> PointRadii;
 
-	/** Where the agent stands, for IsAt; unset is at no point. Tests set the state's own Location with it. */
+	/** Where the agent stands, for IsAt; unset is at no point. Tests also set the state's own Location. */
 	TOptional<FVector> Location;
 
 	/** How close to a point counts as being there, in centimetres. */
 	double ArrivalDistance = 50.0;
 
-	/** The reach test's answer for each point the test sets; points not here are reachable. */
+	/** The answer CanReach gives for each point. Points not listed are reachable. */
 	TMap<FVector, FEcoReachTest> ReachAnswers;
 
-	/** Every point the reach test was asked about, oldest first. */
+	/** Every point that CanReach was asked about, from oldest to newest. */
 	TArray<FVector> ReachQueries;
 
 private:
-	/** The id rules every locomotion shares. */
+	/** Gives out the move ids and holds the state of the latest move. */
 	FEcoMoveTracker Tracker;
 };
 

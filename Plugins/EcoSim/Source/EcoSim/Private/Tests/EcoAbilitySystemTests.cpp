@@ -45,7 +45,7 @@ bool FEcoAbilitySystemTest_NothingToApplyOrToApplyItTo::RunTest(const FString& P
 	FEcoAgentState Rabbit;
 	FInstancedStruct Data;
 
-	// These three log nothing: an unexpected warning fails the test.
+	// These three log nothing: an unexpected warning would fail the test.
 	const FEcoActionContext NoLegs{ Rabbit, Data, nullptr, 0.0 };
 	TestNull(TEXT("A creature with no Ability System Component has none to find"), EcoAbilitySystem::Find(NoLegs));
 	TestFalse(TEXT("One with no actor either gets no effect, and nothing is wrong"), EcoAbilitySystem::ApplyEffect(NoLegs, UEcoTestMoveEffect::StaticClass()).IsValid());
@@ -74,7 +74,7 @@ bool FEcoAbilitySystemTest_RemovingAfterTheActorIsGone::RunTest(const FString& P
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestMoveEffect::StaticClass());
 	TestTrue(TEXT("The effect is applied"), Effect.IsValid());
 
-	// As when an agent is destroyed while it walks, before its action ends.
+	// The actor is destroyed while the agent walks, before its action ends.
 	ASC.GetOwner()->Destroy();
 	EcoAbilitySystem::RemoveEffect(Context, Effect);
 	TestFalse(TEXT("Removing its effect is safe and resets the handle"), Effect.IsValid());
@@ -92,7 +92,7 @@ bool FEcoAbilitySystemTest_RemovesOnlyItsOwnStack::RunTest(const FString& Parame
 	FInstancedStruct Data;
 	const FEcoActionContext Context{ Rabbit, Data, nullptr, 0.0 };
 
-	// Another system applies the same effect, which stacks.
+	// Another system applies the same effect, and the two stack.
 	ASC.BP_ApplyGameplayEffectToSelf(UEcoTestStackingEffect::StaticClass(), 1.f, FGameplayEffectContextHandle());
 	FActiveGameplayEffectHandle Effect = EcoAbilitySystem::ApplyEffect(Context, UEcoTestStackingEffect::StaticClass());
 	TestEqual(TEXT("Both stacks count"), ASC.GetGameplayEffectCount(UEcoTestStackingEffect::StaticClass(), nullptr), 2);

@@ -26,7 +26,7 @@ bool FEcoSimSubsystemTest_KeepsCreatureObjectsAlive::RunTest(const FString& Para
 		return true;
 	}
 
-	// Referenced only by the agent: a need's curve asset, an asset its action uses and one its running action holds.
+	// Only the agent refers to these: the curve of a need, an asset of its action and one its running action holds.
 	const TWeakObjectPtr<UCurveFloat> UrgencyCurve = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> ActionAsset = NewObject<UCurveFloat>(GetTransientPackage());
 	const TWeakObjectPtr<UCurveFloat> HeldAsset = NewObject<UCurveFloat>(GetTransientPackage());
@@ -82,7 +82,7 @@ bool FEcoSimSubsystemTest_ActionsGetTheirSubsystem::RunTest(const FString& Param
 	Definitions.Goals.AddDefaulted();
 	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions);
 
-	// Already following a plan of one Drink, and not re-scoring during the test.
+	// The agent already follows a plan with one Drink, and does not re-score during the test.
 	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
 	FEcoPlanActionIndices Plan;
 	Plan.Add(0);
@@ -115,7 +115,7 @@ bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString&
 		return true;
 	}
 
-	// Quench (weight 1) wants Hydrated through a Drink; Feed (weight 2) wants Fed through an Eat, and Fed starts true.
+	// Quench (weight 1) wants Hydrated through a Drink. Feed (weight 2) wants Fed through an Eat, and Fed starts true.
 	FEcoTestActionCalls DrinkCalls;
 	FEcoTestActionCalls EatCalls;
 	const UEcoSimSubsystem* SimulationAtEnd = nullptr;
@@ -144,14 +144,14 @@ bool FEcoSimSubsystemTest_GoalSwitchGivesEndItsSubsystem::RunTest(const FString&
 	const FEcoAgentHandle Rabbit = Simulation->AddAgent(Definitions);
 	FEcoAgentState* const State = Simulation->FindAgent(Rabbit);
 
-	// Frame 1 re-scores and plans the Drink (Feed is met), frame 2 starts it.
+	// Frame 1 re-scores and plans the Drink, as Feed is already met. Frame 2 starts it.
 	State->NextEvaluationTime = 0.0;
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
 	State->NextEvaluationTime = 100.0;
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
 	TestTrue(TEXT("The subsystem's tick starts the Drink"), DrinkCalls.Starts == 1 && DrinkCalls.Ends == 0);
 
-	// Fed turns false, so frame 3's re-score switches to Feed, which outranks Quench and has a plan.
+	// Fed turns false, so the re-score of frame 3 switches to Feed, which outranks Quench and has a plan.
 	State->Planning.Facts.Set(State->Planning.Registry.Find(TAG_SubsystemTest_Fed), false);
 	State->NextEvaluationTime = 0.0;
 	TestWorld.World->Tick(LEVELTICK_All, 1.f);
@@ -171,7 +171,7 @@ bool FEcoSimSubsystemTest_AMovingAgentWithoutItsActorWarns::RunTest(const FStrin
 		return true;
 	}
 
-	// With the actor, no warning is expected, so one fails the test.
+	// No warning is expected with the actor, so one would fail the test.
 	UEcoNavMeshLocomotionComponent* const Legs = EcoSimTests::SpawnWalker(*TestWorld.World);
 	Simulation->AddAgent({}, Legs, nullptr, Legs->GetOwner());
 

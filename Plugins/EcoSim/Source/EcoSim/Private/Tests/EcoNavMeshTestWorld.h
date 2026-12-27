@@ -20,61 +20,61 @@
 
 namespace EcoSimTests
 {
-	/** Editor only, product filter: the test ground is an engine mesh that cooked builds may not contain. */
+	/** Runs only in the editor, as a product test: the ground is an engine mesh that cooked builds may not have. */
 	inline constexpr EAutomationTestFlags NavMeshWorldTestFlags = EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter;
 
-	/** What the test ground holds besides plain NavMesh. */
+	/** What the test ground has besides plain NavMesh. */
 	enum class ENavMeshTestGround : uint8
 	{
 		/** Plain NavMesh only. */
 		Plain,
 
-		/** Also a patch of the engine's obstacle area beside the ground's centre, which a filter can exclude. */
+		/** Also a patch of the engine's obstacle area beside the centre of the ground. A filter can exclude it. */
 		WithPatch,
 
 		/**
 		 * Also a strip of the engine's obstacle area across the whole ground,
-		 * past where agents start, which an agent whose filter excludes the area cannot cross.
+		 * beyond where agents start. An agent whose filter excludes that area cannot cross it.
 		 */
 		WithStrip,
 
-		/** Also a platform too high to climb, its top at PlatformTop, with NavMesh of its own. */
+		/** Also a platform too high to climb, with its own NavMesh. Its top is at PlatformTop. */
 		WithPlatform,
 	};
 
 	/**
-	 * A test world with a square of flat ground, its top at height 0, a small island of ground beyond a gap
-	 * no agent crosses, and a NavMesh built over both. It gives the navigation system what a level gives it:
-	 * ground, a NavMesh of the project's class and generation, static or dynamic,
-	 * and a bounds volume (sized by a collision box, since it has no editor brush); then it builds.
-	 * Assumes the engine's default navigation settings in what matters here: NavMeshes created automatically, built
-	 * everywhere rather than only around invokers, one supported agent, and the default crowd manager. Settings that
-	 * leave the ground without NavMesh fail the test with an error that says so.
+	 * A test world with a flat square of ground at height 0,
+	 * a small island beyond a gap that no agent can cross, and a NavMesh over both.
+	 * The navigation system gets what a level would give it: ground, a NavMesh of the project's class and generation
+	 * (static or dynamic), and a bounds volume. A collision box sizes the volume, since it has no editor brush.
+	 * It relies on these default navigation settings: NavMeshes are created automatically and built everywhere
+	 * instead of only around invokers, there is one supported agent, and the crowd manager is the default one.
+	 * If the settings leave the ground without NavMesh, the test fails with an error that says so.
 	 */
 	struct FNavMeshTestWorld
 	{
-		/** Half the side of the main ground square, in centimetres. */
+		/** Half the side of the main ground, in centimetres. */
 		static constexpr double GroundHalfSize = 2000.0;
 
-		/** Half the side of the island. */
+		/** Half the side of the island, in centimetres. */
 		static constexpr double IslandHalfSize = 300.0;
 
-		/** The gap between the ground and the island. */
+		/** The gap between the ground and the island, in centimetres. */
 		static constexpr double IslandGap = 600.0;
 
 		/** Half the side of the patch, in centimetres. */
 		static constexpr double PatchHalfSize = 500.0;
 
-		/** Half the width of the strip, in centimetres; it runs the ground's full length. */
+		/** Half the width of the strip, in centimetres. It is as long as the ground. */
 		static constexpr double StripHalfWidth = 150.0;
 
 		/** Half the side of the platform, in centimetres. */
 		static constexpr double PlatformHalfSize = 300.0;
 
-		/** The world's frame time, as a game running at 30 frames per second. */
+		/** Seconds per frame, as in a game that runs at 30 frames per second. */
 		static constexpr float TickSeconds = 1.f / 30.f;
 
-		/** Builds the world, and gives Test an error when it does not hold the NavMesh described above. */
+		/** Builds the world. Adds an error to Test if the NavMesh is not as described above. */
 		explicit FNavMeshTestWorld(FAutomationTestBase& Test, const ENavMeshTestGround Ground = ENavMeshTestGround::Plain)
 			: TestWorld(ENavigation::System)
 			, CachedFrameCounter(GFrameCounter)
@@ -102,7 +102,7 @@ namespace EcoSimTests
 				SpawnGround(Test, World, PlatformTop(), PlatformHalfSize);
 			}
 
-			// The volume reports its bounds when it spawns, still empty; reporting again replaces that pending report.
+			// The volume reported its bounds when it spawned, still empty. Reporting them again replaces that report.
 			const double BoundsSize = (GroundHalfSize + IslandGap + IslandHalfSize * 2.0) * 2.0 + 400.0;
 			ANavMeshBoundsVolume* const Bounds = World.SpawnActor<ANavMeshBoundsVolume>();
 			UBrushComponent* const Brush = Bounds->GetBrushComponent();
@@ -111,9 +111,8 @@ namespace EcoSimTests
 			Brush->UpdateBounds();
 			Navigation->OnNavigationBoundsAdded(Bounds);
 
-			// The NavMesh a level would have saved, of the project's class and generation.
-			// A static one builds in a game world only when flagged for an initial build,
-			// as UNavigationSystemV1::SpawnMissingNavigationData flags it.
+			// The NavMesh that a level would have saved. In a game world, a static one builds only
+			// if it is flagged for an initial build, as UNavigationSystemV1::SpawnMissingNavigationData does.
 			const FNavDataConfig& Agent = Navigation->GetDefaultSupportedAgentConfig();
 			ANavigationData* const NavMesh = World.SpawnActorDeferred<ANavigationData>(Agent.GetNavDataClass<ANavigationData>(), FTransform::Identity);
 			NavMesh->SetConfig(Agent);
@@ -123,7 +122,7 @@ namespace EcoSimTests
 			}
 			NavMesh->FinishSpawning(FTransform::Identity);
 
-			// The navigation system registers the NavMesh and the bounds on its tick.
+			// The navigation system registers the NavMesh and the bounds when it ticks.
 			Tick();
 			Navigation->Build();
 
@@ -133,8 +132,7 @@ namespace EcoSimTests
 				Test.AddError(TEXT("The test world's ground has no NavMesh. The NavMesh world tests assume default navigation settings: NavMeshes created automatically and built everywhere, not only around invokers."));
 			}
 
-			// An area the NavMesh left unmarked would let a test
-			// of a filter that excludes it pass without showing anything.
+			// If the NavMesh did not mark the area, a test with a filter that excludes it would pass and prove nothing.
 			if (Ground == ENavMeshTestGround::WithPatch || Ground == ENavMeshTestGround::WithStrip)
 			{
 				const ARecastNavMesh* const Recast = Cast<ARecastNavMesh>(NavMesh);
@@ -149,9 +147,7 @@ namespace EcoSimTests
 			}
 		}
 
-		/**
-		 * Puts the frame counter back where it was, as the engine's FTestWorldWrapper does when its test world ends.
-		 */
+		/** Restores the frame counter, as the engine's FTestWorldWrapper does when its world ends. */
 		~FNavMeshTestWorld()
 		{
 			GFrameCounter = CachedFrameCounter;
@@ -166,13 +162,13 @@ namespace EcoSimTests
 			return FVector(GroundHalfSize + IslandGap + IslandHalfSize, 0.0, 0.0);
 		}
 
-		/** The centre of the patch's top: it starts 2 m from the ground's centre, where agents start. */
+		/** The centre of the patch's top. The patch starts 2 m from the centre of the ground, where agents start. */
 		static FVector PatchCentre()
 		{
 			return FVector(200.0 + PatchHalfSize, 0.0, 0.0);
 		}
 
-		/** The centre of the strip's top: it crosses the ground 10 m from its centre, where agents start. */
+		/** The centre of the strip's top. The strip is 10 m from the centre of the ground, where agents start. */
 		static FVector StripCentre()
 		{
 			return FVector(1000.0, 0.0, 0.0);
@@ -184,7 +180,7 @@ namespace EcoSimTests
 			return FVector(1000.0, 0.0, 200.0);
 		}
 
-		/** Ticks the world until Done returns true or MaxSeconds of game time pass; returns whether Done did. */
+		/** Ticks the world until Done returns true or MaxSeconds of game time pass. Returns true if Done did. */
 		bool TickUntil(const TFunctionRef<bool()> Done, const double MaxSeconds) const
 		{
 			for (double Elapsed = 0.0; Elapsed < MaxSeconds; Elapsed += TickSeconds)
@@ -205,10 +201,10 @@ namespace EcoSimTests
 		}
 
 		/**
-		 * Ticks the world one frame. A tick function runs at most once per engine frame and a test runs inside one,
-		 * so this advances the frame counter, as the engine's FTestWorldWrapper::TickTestWorld does.
-		 * Garbage collection, also once per frame at the end of UWorld::Tick,
-		 * can then run between two ticks: never use an object destroyed before a tick after it.
+		 * Ticks the world one frame.
+		 * A tick function runs at most once per engine frame, and a whole test runs inside one,
+		 * so this advances the frame counter as FTestWorldWrapper::TickTestWorld does.
+		 * Garbage collection can then run at the end of any tick, so never use a destroyed object after a tick.
 		 */
 		void Tick() const
 		{
@@ -216,11 +212,11 @@ namespace EcoSimTests
 			++GFrameCounter;
 		}
 
-		/** The world; it builds on the navigation option of the plain test world. */
+		/** The world, with a navigation system. */
 		FTestWorld TestWorld;
 
 	private:
-		/** A square of ground with its top centred on TopCentre: a 1 m engine cube, scaled flat. */
+		/** Spawns a square of ground, its top centred on TopCentre. It is a 1 m engine cube, scaled flat. */
 		static void SpawnGround(FAutomationTestBase& Test, UWorld& World, const FVector& TopCentre, const double HalfSize)
 		{
 			UStaticMesh* const Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -230,7 +226,7 @@ namespace EcoSimTests
 				return;
 			}
 
-			// Spawning registers its component, and a registered static component refuses a new mesh, so it is movable.
+			// Movable, because spawning registers the component and a registered static one rejects a new mesh.
 			AStaticMeshActor* const Ground = World.SpawnActor<AStaticMeshActor>(TopCentre - FVector(0.0, 0.0, 50.0), FRotator::ZeroRotator);
 			Ground->SetActorScale3D(FVector(HalfSize / 50.0, HalfSize / 50.0, 1.0));
 			Ground->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
@@ -238,9 +234,10 @@ namespace EcoSimTests
 		}
 
 		/**
-		 * A rectangle of the obstacle area centred on Centre: a nav modifier sized by its failsafe box,
-		 * since its actor has no collision. Test code adds no area class of its own:
-		 * the navigation system registers every area class and NavMeshes save the list.
+		 * Spawns a rectangle of the obstacle area centred on Centre.
+		 * It is a nav modifier sized by its failsafe box, since its actor has no collision.
+		 * It uses an engine area because the navigation system registers every area class,
+		 * and NavMeshes save that list. An area class made for tests would end up in it.
 		 */
 		static void SpawnObstacleArea(UWorld& World, const FVector& Centre, const FVector2D& HalfSize)
 		{

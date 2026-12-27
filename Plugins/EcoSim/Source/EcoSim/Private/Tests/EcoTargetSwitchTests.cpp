@@ -77,7 +77,7 @@ bool FEcoTargetSwitchTest_MeasuresTheOldTargetFromWhereTheCreatureIsNow::RunTest
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// 100 cm from the first plant and 80 cm from the new one, which is far nearer than the first was at the start.
+	// The new plant is 80 cm away and the first one 100 cm, though the first was much farther away at the start.
 	MoveAgent(Rabbit, *Legs, FVector(900.0, 0.0, 0.0));
 	const FEcoTargetHandle Beside = Targets.Add(MakePlantAt(FVector(900.0, 80.0, 0.0)));
 	RunRescore(Rabbit, Targets);
@@ -98,7 +98,7 @@ bool FEcoTargetSwitchTest_AFailedTargetLosesToAnyOther::RunTest(const FString& P
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// The failed one is ten times as near, and the one the agent goes to is out of its senses.
+	// The failed one is ten times as near, and the one the agent goes to is beyond its Sense Range.
 	const FEcoTargetHandle Failed = Targets.Add(MakePlantAt(FVector(0.0, 100.0, 0.0)));
 	Rabbit.RecordFailedTarget(Failed, 0, EcoMoveFailure::NoPath, 0.1);
 	Rabbit.Definitions.SenseRange = 500.f;
@@ -134,7 +134,7 @@ bool FEcoTargetSwitchTest_AWalkNotStartedKeepsOffFailedTargets::RunTest(const FS
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeActionFor(Rests, TAG_TargetTest_Rested, 1000, false), Walk }, { TAG_TargetTest_KnowsFood });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// The planned target is out of the agent's senses, so only the failed one is left to select.
+	// The planned target is beyond the agent's Sense Range, so only the failed one can be selected.
 	const FEcoTargetHandle Failed = Targets.Add(MakePlantAt(FVector(0.0, 400.0, 0.0)));
 	Rabbit.RecordFailedTarget(Failed, 0, EcoMoveFailure::NoPath, 0.1);
 	Rabbit.Definitions.SenseRange = 500.f;
@@ -174,7 +174,7 @@ bool FEcoTargetSwitchTest_EveryActionOfTheSetRanksBothTargets::RunTest(const FSt
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Clover hardly nearer but worth twice as much to eat makes the walk change"), GetHeldTarget(Rabbit, 0) == Clover);
 
-	// Grass more than twice as near: selected, but not better by the inertia than clover worth twice as much.
+	// Grass more than twice as near is selected, but clover is worth twice as much, so the agent keeps the clover.
 	const FEcoTargetHandle Grass = Targets.Add(MakePlantAt(FVector(0.0, 0.0, 400.0)));
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Grass much nearer is selected"), Rabbit.TargetSelections[0].TargetHandle == Grass);
@@ -226,7 +226,7 @@ bool FEcoTargetSwitchTest_TheInertiaIsThePlansGoals::RunTest(const FString& Para
 		Targets.Add(MakePlantAt(FVector(1000.0, 0.0, 0.0)));
 		FEcoTestActionCalls Calls;
 
-		// Nothing makes the first goal's fact true, so the plan serves the second.
+		// Nothing makes the first goal's fact true, so the plan is for the second.
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_Rested, TAG_TargetTest_KnowsFood });
 		Rabbit.Definitions.Goals[0].TargetInertia = OtherGoalsInertia;
 		Rabbit.Definitions.Goals[1].TargetInertia = PlansGoalsInertia;
@@ -271,7 +271,7 @@ bool FEcoTargetSwitchTest_ATargetTheCreatureWentToStays::RunTest(const FString& 
 	FEcoTestAction Walk = MakeLongWalk(Walks);
 	Walk.TicksToFinish = 1;
 
-	// Accepts too, but only the first action on the plant decides.
+	// It accepts new targets too, but only the first action that uses the plant decides.
 	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_Fed, 1000, true);
 	Eat.bAcceptsNewTarget = true;
 	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
@@ -331,7 +331,7 @@ bool FEcoTargetSwitchTest_ATargetOutOfRangeStillCounts::RunTest(const FString& P
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// As when the way to it leads around something, past the range.
+	// As when the path to it goes around something and leads out of range.
 	Rabbit.Definitions.SenseRange = 900.f;
 	const FEcoTargetHandle InRange = Targets.Add(MakePlantAt(FVector(0.0, 800.0, 0.0)));
 	RunRescore(Rabbit, Targets);
@@ -425,7 +425,7 @@ bool FEcoTargetSwitchTest_EachChangeMakesTheNextHarder::RunTest(const FString& P
 	TestTrue(TEXT("A larger one is"), GetHeldTarget(Rabbit, 0) == FourTimesAsGood);
 	TestEqual(TEXT("The switch is kept with the inertia it beat, not the goal's"), Rabbit.LastTargetSwitches[0].Inertia, 3.f);
 
-	// The same walk in a new plan, from a place where the nearest plant is far.
+	// The same walk in a new plan, from a place where even the nearest plant is far.
 	EcoPlanExecution::Abort(Rabbit, Rabbit.NextEvaluationTime, nullptr);
 	MoveAgent(Rabbit, *Legs, FVector(0.0, 2000.0, 0.0));
 	RunRescore(Rabbit, Targets);
@@ -477,7 +477,7 @@ bool FEcoTargetSwitchTest_TurningBackAndForthEnds::RunTest(const FString& Parame
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeLongWalk(Calls) }, { TAG_TargetTest_KnowsFood });
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
-	// The way to each plant leads past the other one, which is then more than twice as near.
+	// The path to each plant goes past the other one, which is then more than twice as near.
 	int32 Changes = 0;
 	int32 LastChange = 0;
 	for (int32 Rescore = 1; Rescore <= 20; ++Rescore)
@@ -518,7 +518,7 @@ bool FEcoTargetSwitchTest_ATargetOutOfReachIsGivenUp::RunTest(const FString& Par
 	TestTrue(TEXT("Once out of reach, it is left for one that is worse"), GetHeldTarget(Rabbit, 0) == Worse);
 	TestTrue(TEXT("In the same walk"), Calls.Starts == 1 && Calls.Ends == 0);
 
-	// Back in reach and a little better than the new one, about which the locomotion now cannot tell.
+	// Within reach again and a little better than the new one, about which the locomotion now cannot tell.
 	Legs->ReachAnswers.Reset();
 	Legs->ReachAnswers.Add(FVector(0.0, 1200.0, 0.0), { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("OffNavMesh") });
 	RunRescore(Rabbit, Targets);
