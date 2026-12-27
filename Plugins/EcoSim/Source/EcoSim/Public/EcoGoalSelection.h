@@ -288,19 +288,15 @@ namespace EcoGoals
 	 * best first. The same input always gives the same ranking.
 	 * Reuses OutEvaluation's memory, so scoring the same agent again allocates nothing.
 	 */
-	ECOSIM_API void Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,
-		const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
-		FEcoGoalEvaluation& OutEvaluation);
-
-	/** Returns the best goal that scores above 0, or INDEX_NONE if none does. */
-	ECOSIM_API int32 ChooseGoal(const FEcoGoalEvaluation& Evaluation);
+	ECOSIM_API void Evaluate(const FEcoAgentState& State, const double Now, FEcoGoalEvaluation& OutEvaluation);
 
 	/** True if the agent's re-score is due at Now. */
 	ECOSIM_API bool IsDue(const FEcoAgentState& State, const double Now);
 
 	/**
-	 * If the agent's re-score is due at Now, scores its goals, keeps the result,
-	 * pursues the best goal and schedules the next re-score one interval later. Returns true if it re-scored.
+	 * If the agent's re-score is due at Now, scores its goals, keeps the result
+	 * and schedules the next re-score one interval later. Returns true if it re-scored.
+	 * EcoPlanExecution::UpdatePlan then chooses the goal, as the best one may have no plan.
 	 */
 	ECOSIM_API bool UpdateIfDue(FEcoAgentState& State, const double Now);
 

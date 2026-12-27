@@ -134,10 +134,10 @@ TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, con
 	return Last.Status;
 }
 
-void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const TConstArrayView<FEcoNeedDefinition> NeedDefinitions,
-	const FEcoAgentState& State, const FEcoGoalMemory& Memory, const FEcoGoalSelectionSettings& Settings, const double Now,
-	FEcoGoalEvaluation& OutEvaluation)
+void EcoGoals::Evaluate(const FEcoAgentState& State, const double Now, FEcoGoalEvaluation& OutEvaluation)
 {
+	const TArray<FEcoGoalDefinition>& Goals = State.Definitions.Goals;
+	const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
 	const FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
 
@@ -150,25 +150,19 @@ void EcoGoals::Evaluate(const TConstArrayView<FEcoGoalDefinition> Goals, const T
 		Entry.Goal = Index;
 
 		// An action that relieves its goal's need also lowers the goal's urgency, so the running plan holds it.
-		const float NeedUrgency = Goals[Index].GetUrgency(State, NeedDefinitions, Now);
+		const float NeedUrgency = Goals[Index].GetUrgency(State, State.Definitions.Needs, Now);
 		const float HeldUrgency = bPlanRunning && Index == Plan.Goal ? Plan.HeldUrgency : 0.f;
 		Entry.Urgency = FMath::Max(NeedUrgency, HeldUrgency);
 		Entry.bIsUrgencyHeld = HeldUrgency > NeedUrgency;
 		Entry.Weight = Goals[Index].Weight;
-		Entry.Inertia = Index == Memory.CurrentGoal ? Settings.CurrentGoalInertia : 1.f;
-		Entry.Discouragement = Memory.GetDiscouragement(Index, Now, Settings);
+		Entry.Inertia = Index == State.GoalMemory.CurrentGoal ? Settings.CurrentGoalInertia : 1.f;
+		Entry.Discouragement = State.GoalMemory.GetDiscouragement(Index, Now, Settings);
 		Entry.bIsMet = IsMet(State.Planning, Index);
 		Entry.Score = Entry.bIsMet ? 0.f : Entry.Urgency * Entry.Weight * Entry.Inertia * Entry.Discouragement;
 	}
 
 	// A stable sort keeps the goals' order for equal scores, so the same input always gives the same ranking.
 	Ranked.StableSort([](const FEcoGoalScore& A, const FEcoGoalScore& B) { return A.Score > B.Score; });
-}
-
-int32 EcoGoals::ChooseGoal(const FEcoGoalEvaluation& Evaluation)
-{
-	const bool bHasUrgentGoal = !Evaluation.Ranked.IsEmpty() && Evaluation.Ranked[0].Score > 0.f;
-	return bHasUrgentGoal ? Evaluation.Ranked[0].Goal : INDEX_NONE;
 }
 
 bool EcoGoals::IsDue(const FEcoAgentState& State, const double Now)
@@ -183,10 +177,8 @@ bool EcoGoals::UpdateIfDue(FEcoAgentState& State, const double Now)
 		return false;
 	}
 
-	const FEcoAgentDefinitions& Definitions = State.Definitions;
-	Evaluate(Definitions.Goals, Definitions.Needs, State, State.GoalMemory, Definitions.GoalSelection, Now, State.LastEvaluation);
-	State.GoalMemory.CurrentGoal = ChooseGoal(State.LastEvaluation);
-	State.NextEvaluationTime = Now + Definitions.GoalSelection.EvaluationSeconds;
+	Evaluate(State, Now, State.LastEvaluation);
+	State.NextEvaluationTime = Now + State.Definitions.GoalSelection.EvaluationSeconds;
 	return true;
 }
 

@@ -37,9 +37,11 @@ bool FEcoGoalSelectionTest_RanksByUrgencyTimesWeight::RunTest(const FString& Par
 	Goals[1].Need = TAG_GoalSelectionTest_Thirst.GetTag();
 	Goals[2].Need = TAG_GoalSelectionTest_Hunger.GetTag();
 	Goals[2].Weight = 2.f;
+	Rabbit.Definitions.Needs = Needs;
+	Rabbit.Definitions.Goals = Goals;
 
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Goals, Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
 	if (!TestEqual(TEXT("Every goal is scored"), Evaluation.Ranked.Num(), 3))
 	{
@@ -75,20 +77,20 @@ bool FEcoGoalSelectionTest_InertiaKeepsCurrentGoal::RunTest(const FString& Param
 	Goals[0].Need = TAG_GoalSelectionTest_Thirst.GetTag();
 	Goals[1].Need = TAG_GoalSelectionTest_Hunger.GetTag();
 
-	FEcoGoalMemory Drinking;
-	Drinking.CurrentGoal = 0;
-	FEcoGoalSelectionSettings Settings;
-	Settings.CurrentGoalInertia = 1.5f;
+	Rabbit.Definitions.Needs = Needs;
+	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Definitions.GoalSelection.CurrentGoalInertia = 1.5f;
+	Rabbit.GoalMemory.CurrentGoal = 0;
 
 	FEcoGoalEvaluation Slightly;
-	EcoGoals::Evaluate(Goals, Needs, Rabbit, Drinking, Settings, 0.0, Slightly);
+	EcoGoals::Evaluate(Rabbit, 0.0, Slightly);
 	TestEqual(TEXT("A rival only slightly ahead (0.55 against 0.5 x 1.5) does not take over"), Slightly.Ranked[0].Goal, 0);
 	TestNearlyEqual(TEXT("The current goal's inertia is kept for the debugger"), Slightly.Ranked[0].Inertia, 1.5f);
 	TestNearlyEqual(TEXT("Other goals have no inertia"), Slightly.Ranked[1].Inertia, 1.f);
 
-	Goals[1].Weight = 1.5f;
+	Rabbit.Definitions.Goals[1].Weight = 1.5f;
 	FEcoGoalEvaluation Clearly;
-	EcoGoals::Evaluate(Goals, Needs, Rabbit, Drinking, Settings, 0.0, Clearly);
+	EcoGoals::Evaluate(Rabbit, 0.0, Clearly);
 	TestEqual(TEXT("A rival clearly ahead (0.825 against 0.75) takes over"), Clearly.Ranked[0].Goal, 1);
 	return true;
 }
@@ -97,23 +99,18 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_DiscouragementFade
 
 bool FEcoGoalSelectionTest_DiscouragementFadesBack::RunTest(const FString& Parameters)
 {
-	TArray<FEcoGoalDefinition> Goals;
-	Goals.AddDefaulted(1);
-	Goals[0].Weight = 2.f;
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Goals.AddDefaulted_GetRef().Weight = 2.f;
+	Rabbit.Definitions.GoalSelection.FailureDiscouragement = 0.1f;
+	Rabbit.Definitions.GoalSelection.DiscouragementSeconds = 30.f;
+	Rabbit.GoalMemory.RecordFailure(0, 100.0);
 
-	FEcoGoalMemory Memory;
-	Memory.RecordFailure(0, 100.0);
-	FEcoGoalSelectionSettings Settings;
-	Settings.FailureDiscouragement = 0.1f;
-	Settings.DiscouragementSeconds = 30.f;
-
-	const FEcoAgentState Rabbit;
 	FEcoGoalEvaluation JustFailed;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, Memory, Settings, 100.0, JustFailed);
+	EcoGoals::Evaluate(Rabbit, 100.0, JustFailed);
 	FEcoGoalEvaluation Halfway;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, Memory, Settings, 115.0, Halfway);
+	EcoGoals::Evaluate(Rabbit, 115.0, Halfway);
 	FEcoGoalEvaluation Recovered;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, Memory, Settings, 200.0, Recovered);
+	EcoGoals::Evaluate(Rabbit, 200.0, Recovered);
 
 	TestNearlyEqual(TEXT("Right after failing, the goal is discouraged to 0.1"), JustFailed.Ranked[0].Discouragement, 0.1f);
 	TestNearlyEqual(TEXT("Its score is scaled by the discouragement"), JustFailed.Ranked[0].Score, 0.2f);
@@ -126,19 +123,15 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_LatestFailureCount
 
 bool FEcoGoalSelectionTest_LatestFailureCounts::RunTest(const FString& Parameters)
 {
-	TArray<FEcoGoalDefinition> Goals;
-	Goals.AddDefaulted(2);
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Goals.AddDefaulted(2);
+	Rabbit.Definitions.GoalSelection.FailureDiscouragement = 0.f;
+	Rabbit.Definitions.GoalSelection.DiscouragementSeconds = 40.f;
+	Rabbit.GoalMemory.RecordFailure(1, 0.0);
+	Rabbit.GoalMemory.RecordFailure(1, 20.0);
 
-	FEcoGoalMemory Memory;
-	Memory.RecordFailure(1, 0.0);
-	Memory.RecordFailure(1, 20.0);
-	FEcoGoalSelectionSettings Settings;
-	Settings.FailureDiscouragement = 0.f;
-	Settings.DiscouragementSeconds = 40.f;
-
-	const FEcoAgentState Rabbit;
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, Memory, Settings, 30.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 30.0, Evaluation);
 
 	TestEqual(TEXT("The goal that never failed ranks first"), Evaluation.Ranked[0].Goal, 0);
 	TestNearlyEqual(TEXT("A goal that never failed, listed before one that did, is not discouraged at all"), Evaluation.Ranked[0].Discouragement, 1.f);
@@ -157,32 +150,13 @@ bool FEcoGoalSelectionTest_TiesGoToFirstListed::RunTest(const FString& Parameter
 	Goals[1].Weight = 0.8f;
 	Goals[2].Weight = 0.5f;
 
-	const FEcoAgentState Rabbit;
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Goals = Goals;
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
 	TestEqual(TEXT("Of two goals with equal scores, the one listed first wins"), Evaluation.Ranked[0].Goal, 0);
 	TestEqual(TEXT("The other follows"), Evaluation.Ranked[1].Goal, 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero, EcoSimTests::FTestBase, "EcoSim.Goals.Selection.ChooseSkipsGoalsScoringZero", EcoSimTests::TestFlags)
-
-bool FEcoGoalSelectionTest_ChooseSkipsGoalsScoringZero::RunTest(const FString& Parameters)
-{
-	FEcoGoalEvaluation Evaluation;
-	Evaluation.Ranked.AddDefaulted(2);
-	Evaluation.Ranked[0].Goal = 3;
-	Evaluation.Ranked[0].Score = 0.4f;
-	Evaluation.Ranked[1].Goal = 1;
-
-	FEcoGoalEvaluation NothingUrgent;
-	NothingUrgent.Ranked.AddDefaulted(1);
-	NothingUrgent.Ranked[0].Goal = 0;
-
-	TestEqual(TEXT("The best-ranked goal is chosen"), EcoGoals::ChooseGoal(Evaluation), 3);
-	TestEqual(TEXT("A goal scoring 0 is never chosen, even when it ranks first"), EcoGoals::ChooseGoal(NothingUrgent), static_cast<int32>(INDEX_NONE));
-	TestEqual(TEXT("No goals, no choice"), EcoGoals::ChooseGoal(FEcoGoalEvaluation()), static_cast<int32>(INDEX_NONE));
 	return true;
 }
 
@@ -201,11 +175,10 @@ bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 	Rabbit.NextEvaluationTime = 10.0;
 
 	TestFalse(TEXT("Before its time, the creature does not re-score"), EcoGoals::UpdateIfDue(Rabbit, 9.9));
-	TestEqual(TEXT("So it has no goal yet"), Rabbit.GoalMemory.CurrentGoal, static_cast<int32>(INDEX_NONE));
+	TestTrue(TEXT("So it has no scores yet"), Rabbit.LastEvaluation.Ranked.IsEmpty());
 
 	TestTrue(TEXT("At its time, the creature re-scores"), EcoGoals::UpdateIfDue(Rabbit, 10.2));
-	TestEqual(TEXT("It keeps the evaluation for the debugger"), Rabbit.LastEvaluation.Ranked.Num(), 2);
-	TestEqual(TEXT("It pursues the best goal"), Rabbit.GoalMemory.CurrentGoal, 1);
+	TestTrue(TEXT("It keeps the scores, best first"), Rabbit.LastEvaluation.Ranked.Num() == 2 && Rabbit.LastEvaluation.Ranked[0].Goal == 1);
 	TestNearlyEqual(TEXT("Its next re-score is one interval later"), Rabbit.NextEvaluationTime, 11.0);
 	return true;
 }
@@ -241,13 +214,14 @@ bool FEcoGoalSelectionTest_EvaluationReusesItsMemory::RunTest(const FString& Par
 	Goals.AddDefaulted(3);
 	Goals[2].Weight = 0.5f;
 
-	const FEcoAgentState Rabbit;
+	FEcoAgentState Rabbit;
+	Rabbit.Definitions.Goals = Goals;
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Goals, {}, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 	const FEcoGoalScore* const FirstBuffer = Evaluation.Ranked.GetData();
 
-	Goals.RemoveAt(1);
-	EcoGoals::Evaluate(Goals, {}, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 1.0, Evaluation);
+	Rabbit.Definitions.Goals.RemoveAt(1);
+	EcoGoals::Evaluate(Rabbit, 1.0, Evaluation);
 
 	TestEqual(TEXT("The second evaluation replaces the first: two goals, not five"), Evaluation.Ranked.Num(), 2);
 	TestTrue(TEXT("It refills the same memory instead of allocating new"), Evaluation.Ranked.GetData() == FirstBuffer);
@@ -288,7 +262,7 @@ bool FEcoGoalSelectionTest_MetGoalScoresZero::RunTest(const FString& Parameters)
 	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer(TAG_GoalSelectionTest_Hydrated));
 
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
 	TestTrue(TEXT("Every fact the goal requires holds, so it is met"), Evaluation.Ranked[0].bIsMet);
 	TestEqual(TEXT("A met goal scores 0, however urgent its need"), Evaluation.Ranked[0].Score, 0.f);
@@ -309,7 +283,7 @@ bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Para
 	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer(TAG_GoalSelectionTest_Hydrated));
 
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
 	TestFalse(TEXT("One of its two facts is still false, so the goal is not met"), Evaluation.Ranked[0].bIsMet);
 	TestNearlyEqual(TEXT("It scores urgency times weight as usual"), Evaluation.Ranked[0].Score, 8.f);
@@ -327,23 +301,22 @@ bool FEcoGoalSelectionTest_RunningPlanHoldsItsGoalsUrgency::RunTest(const FStrin
 	Goals[1].Weight = 0.5f;
 	FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
 	Rabbit.RunningPlan = { .Goal = 0, .HeldUrgency = 0.9f, .Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 0 }) };
-	const FEcoGoalSelectionSettings Settings;
 
 	FEcoGoalEvaluation Relieved;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, Relieved);
+	EcoGoals::Evaluate(Rabbit, 0.0, Relieved);
 	TestTrue(TEXT("Thirst at 0.8 is below the 0.9 the running plan holds, so its goal is scored with 0.9"), Relieved.Ranked[0].Goal == 0 && Relieved.Ranked[0].Score == 0.9f);
 	TestTrue(TEXT("And the debugger can tell the urgency is held"), Relieved.Ranked[0].bIsUrgencyHeld);
 	TestTrue(TEXT("Another goal driven by the same need is scored by the need"), Relieved.Ranked[1].Urgency == 0.8f && !Relieved.Ranked[1].bIsUrgencyHeld);
 
 	Rabbit.RunningPlan.HeldUrgency = 0.5f;
 	FEcoGoalEvaluation MoreUrgent;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, MoreUrgent);
+	EcoGoals::Evaluate(Rabbit, 0.0, MoreUrgent);
 	TestTrue(TEXT("A need that has grown past what the plan holds counts in full"), MoreUrgent.Ranked[0].Urgency == 0.8f && !MoreUrgent.Ranked[0].bIsUrgencyHeld);
 
 	Rabbit.RunningPlan.HeldUrgency = 0.9f;
 	Rabbit.RunningPlan.Cursor.Fail();
 	FEcoGoalEvaluation Ended;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), Settings, 0.0, Ended);
+	EcoGoals::Evaluate(Rabbit, 0.0, Ended);
 	TestTrue(TEXT("A plan that has ended holds nothing"), Ended.Ranked[0].Urgency == 0.8f && !Ended.Ranked[0].bIsUrgencyHeld);
 	return true;
 }
@@ -357,7 +330,7 @@ bool FEcoGoalSelectionTest_FallbackWithoutFactsIsNeverMet::RunTest(const FString
 	const FEcoAgentState Rabbit = MakePlanningRabbit(Goals, FGameplayTagContainer());
 
 	FEcoGoalEvaluation Evaluation;
-	EcoGoals::Evaluate(Rabbit.Definitions.Goals, Rabbit.Definitions.Needs, Rabbit, FEcoGoalMemory(), FEcoGoalSelectionSettings(), 0.0, Evaluation);
+	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
 	TestFalse(TEXT("A goal that requires no facts is never met"), Evaluation.Ranked[0].bIsMet);
 	TestNearlyEqual(TEXT("So a fallback keeps its weight as its score"), Evaluation.Ranked[0].Score, 0.2f);
