@@ -37,6 +37,43 @@ Measured in a throwaway version, in 10 simulated minutes with a fallback goal an
 
 Cost: up to three searches for a goal instead of two, only while something it can use has failed.
 
+## Proposed: nothing is forgotten on the way to a goal (2026-12-27, waits for Enrique)
+
+Enrique took the direction (Option 1 of the audit's Question 1); this is the rule to settle. Once settled, it is written into rules 3 and 4 and into point 2 of m2-blocked-targets.md, and this section goes.
+
+**Why.** Failure Memory Seconds has two jobs: how long a failure is remembered, and how long a goal may go on failing. The time spent walking counts in both, so an agent whose tries take long forgets the first target, or is held back, before it reaches the one that works.
+
+**The rule**
+1. While the agent follows a plan for a goal, or that plan has just failed, no failure of an action the goal can use is forgotten, targets included. Every other failure is forgotten after Failure Memory Seconds, as today, and an action still when it succeeds.
+2. A goal is held back only when nothing is left to try, with no limit of time. It always ends, as each failure leaves one thing less to try.
+3. While the locomotion cannot tell what is within reach, there is no knowing what is left, so the limit stays there: the goal waits one re-score interval after each failure, for at most Failure Memory Seconds in a row. That time starts again when the goal is met, held back, or fails while the locomotion can tell.
+4. Failure Memory Seconds at 0 still turns the memory off: every failure holds its goal back.
+
+**What it replaces**
+- The marks of a plan (rule 4, `FEcoRunningPlan::FailedActions`): the agent's own memory does their job. It also covers targets, so an agent no longer turns back to a blocked one on the way, which settles Question 2 of M2.18.2.
+- Two of the things that end a goal's row of failures: a target that is gone, and another goal taking over.
+- The known limits about a walk longer than the memory (rule 3) and about many blocked targets (m2-blocked-targets.md).
+
+**Measured** in a throwaway version, with test actions for 10 simulated minutes: seven plants, the nearest ones blocked, a fallback goal and default settings. The fallback's column is its share of the time.
+
+| One try takes | Blocked | Free plant reached: today | After | Fallback: today | After |
+|---|---|---|---|---|---|
+| 10 s | 4 | 41 s | 41 s | 29% | 40% |
+| 20 s | 3 | 60 s | 60 s | 25% | 20% |
+| 20 s | 4 | never | 81 s | 25% | 20% |
+| 20 s | 6 | never | 121 s | 25% | 20% |
+| 31 s | 3 | never | 93 s | 22% | 10% |
+| 61 s | 2 | never | 122 s | 18% | 5% |
+| 5 s | all 7 | never | never | 45% | 60% |
+| 20 s | all 7 | never | never | 25% | 20% |
+
+In these runs the free plant fails too once reached, so the share of the fallback is that of an agent that never eats. Of the 477 tests, four fail: each empties the memory by hand or expects it empty during a walk, and would be rewritten. Point 3 was not tried: the throwaway version kept what ends the row today.
+
+**Costs**
+- An agent tries everything in reach before it turns to a less urgent goal: seven blocked plants at 20 s each take it 140 s, where today it is held back after about 60 s. A goal that becomes more urgent still interrupts it at any re-score.
+- A goal that is interrupted forgets what is older than Failure Memory Seconds, and can try it again when it comes back. The same as today.
+- The debug view can list a failure older than Failure Memory Seconds, so its text must say that it is kept while the goal is pursued.
+
 ## Settings and debug view
 
 `Failure Memory Seconds`, 60 by default: how long the agent remembers a target or an action that failed. It is today's Failed Target Seconds with a wider name, renamed without a redirect, as no asset holds the old property (checked 2026-12-26); 0 turns both memories off. The debug view lists the failed actions beside the failed targets, with the reason and how long ago, and says "failed recently" next to an action left out of a plan only for that; one that also has no target, or one that failed, says so instead, as its own failure is not what closes it. A badly made action must stay visible, since the agent now copes with it.
