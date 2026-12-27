@@ -173,16 +173,11 @@ struct ECOSIM_API FEcoRunningPlan
 namespace EcoPlanExecution
 {
 	/**
-	 * Runs the agent's plan for one frame: starts the current action,
-	 * or ticks it if it has already started. When an action succeeds, its effects are applied
-	 * and the next one starts in the same frame. A plan that ends asks for a goal re-score now.
-	 * If an action fails, the plan fails and its goal is discouraged.
-	 * The failure is remembered against the target the action blames, or else against the action until it succeeds.
-	 * Before an action starts, the plan is stopped if any action left can no longer be done:
-	 * its target no longer exists, or a fact it needs would not have the right value.
-	 * Arrival facts are not checked. Before each Tick, only the target of the running action is checked.
-	 * Stopping is not a failure: the action ends as aborted if it had started, nothing is discouraged,
-	 * and the agent keeps its goal for the re-score. FEcoGoalMemory::LastStoppedPlan keeps the reason.
+	 * Runs the agent's plan for one frame: starts the current action, or ticks it if it has already started.
+	 * When an action succeeds, its effects are applied and the next one starts in the same frame.
+	 * If an action fails, the plan fails and its goal is discouraged. If an action left can no longer be done,
+	 * the plan is stopped, which is not a failure (FEcoGoalMemory::LastStoppedPlan).
+	 * A plan that completes, fails or is stopped asks for a goal re-score now.
 	 * Simulation is the subsystem running the agent, and is null in tests without a world.
 	 * Targets is the world's target list. If it is null, as in tests with no targets, no target is looked up.
 	 * For an agent in a store, call it during a hold (FEcoAgentStore::HoldChanges),
@@ -205,26 +200,13 @@ namespace EcoPlanExecution
 	/**
 	 * After a re-score, follows a plan for the best goal that scores above 0 and has one.
 	 * The agent then pursues that goal, or none if no goal has a plan.
-	 * The goals that tie with it (FEcoGoalSelectionSettings::NearTieMargin) are planned too. The best plan uses nothing
-	 * that failed recently. After it come those that use an action that did, and then those that use a target that did.
-	 * Between plans that are the same in that, the one that costs least wins, and then the one of the better goal.
-	 * The running plan is kept, with its action untouched, unless its goal is met
-	 * or a goal that ranks above it has a plan. Otherwise its action ends as aborted.
-	 * A goal that failed recently is skipped while it waits to retry (FEcoGoalMemory::IsWaitingToRetry).
-	 * While it is discouraged (FEcoGoalMemory::IsDiscouraged),
-	 * it is also skipped if a plan has just failed, or if one is running whose goal is not met.
-	 * A goal without a plan is not discouraged. It is skipped until something
-	 * that a plan for it could use changes (FEcoGoalMemory::FindNoPlan).
-	 * Targets are looked for just before the goal that needs them is planned,
-	 * and for the goal of a running plan that is kept, once per re-score for each set of target kinds.
-	 * A goal that planning does not get to has none looked for. An action
-	 * without the target it needs is left out of the search. The new plan holds the targets chosen for its actions.
-	 * Each goal is searched without the actions and targets that failed recently,
-	 * then without those targets only, and then with everything, until there is a plan.
-	 * Each action costs its Cost plus what its GetExtraCost returns, which is asked at most once per call.
-	 * An empty plan means that the goal has nothing left to do. It completes at once and asks for no re-score.
-	 * Simulation and the hold are as in Tick.
-	 * Targets can be null only in tests that set State.TargetSelections themselves.
+	 * If other goals tie with it (FEcoGoalSelectionSettings::NearTieMargin), the best of their plans is followed.
+	 * A plan that uses nothing that failed recently is better than one that does, and then the cheaper one is better.
+	 * A running plan is kept, with its action untouched, unless its goal is met
+	 * or a goal that ranks above it has a plan. If it is not kept, its action ends as aborted.
+	 * FEcoGoalScore::Skip says why a goal was not planned.
+	 * Simulation and the hold are as in Tick. Targets is where each goal's targets are looked for,
+	 * and can be null only in tests that set State.TargetSelections themselves.
 	 */
 	ECOSIM_API void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
@@ -241,19 +223,12 @@ namespace EcoPlanExecution
 	/**
 	 * At a re-score that kept the running plan, changes it for another plan for the same goal
 	 * that is cheaper than what is left of it by more than the goal's Cheaper Plan Margin.
-	 * What failed recently counts before the cost. If what is left uses a target that failed,
-	 * any plan that uses none is better. If it uses an action that failed,
-	 * any plan that uses neither is better. A plan is never left for one that is worse in that.
+	 * As in UpdatePlan, a plan that uses nothing that failed recently is better than one that does, whatever they cost.
 	 * It does so only if the running action has started and accepts a new target (FEcoAction::AcceptsNewTarget).
-	 * That action ends as aborted. Nothing is discouraged, and the goal and its held urgency stay.
-	 * The search starts from the agent's facts and uses the targets that the plan holds,
-	 * so another target of the same kinds never wins here. For the other sets, it uses the targets last chosen.
-	 * The arrival facts say whether the agent stands at those targets,
-	 * but the running action has not arrived until it finishes.
+	 * That action then ends as aborted, and the agent keeps its goal.
 	 * State.LastPlanComparison keeps the result, and State.LastCheaperPlan too if the plan changed.
-	 * Call it after UpdatePlan, after any change of the plan's targets and after StopPlanOnTheWay,
-	 * which ends a plan whose target is gone. If it still finds such a plan, it logs a warning,
-	 * raises an ensure and compares nothing. Simulation and the hold are as in Tick.
+	 * Call it after any change of the plan's targets and after StopPlanOnTheWay,
+	 * which ends a plan whose target is gone. Simulation and the hold are as in Tick.
 	 */
 	ECOSIM_API void ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
 

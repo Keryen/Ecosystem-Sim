@@ -370,6 +370,8 @@ namespace
 		const FSearchInputs& Inputs = Search.Inputs;
 		FEcoRunningPlan& Plan = State.RunningPlan;
 		Plan.Goal = Goal;
+
+		// An empty plan has nothing left to do. It completes at once, without asking for a re-score.
 		Plan.Cursor = FEcoPlanCursor(Actions);
 		Plan.TargetChanges = 0;
 
@@ -715,6 +717,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 			continue;
 		}
 
+		// Targets are looked for only now, so that a goal that planning does not get to has none looked for.
 		// An action that needs a target is left out unless one was chosen.
 		EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
 		Inputs.Targets = FindChosenTargets(State);
@@ -830,7 +833,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	EFailedUse RestUses = EFailedUse::Nothing;
 
 	// The search uses the targets that the plan holds, so another target of the same kinds cannot win here.
-	// SwitchTargets decides about those, by priority.
+	// SwitchTargets decides about those, by priority. For other kinds, the search uses the targets last chosen.
 	// The agent's arrival facts are about the targets last chosen,
 	// so the search gets its own copy, about the targets held.
 	FEcoWorldState Facts = State.Planning.Facts;
@@ -926,6 +929,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		return;
 	}
 
+	// The goal stays the same, so its held urgency stays too, and nothing is discouraged.
 	const int32 Changes = Plan.TargetChanges + 1;
 	FollowPlan(State, Plan.Goal, Search);
 	Plan.TargetChanges = Changes;
