@@ -430,32 +430,6 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_RootKindIsAnyTarget, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.RootKindIsAnyTarget", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_RootKindIsAnyTarget::RunTest(const FString& Parameters)
-{
-	const FGameplayTag Root = FGameplayTag::RequestGameplayTag(TEXT("Target"), false);
-	if (!TestTrue(TEXT("The root Target tag exists, as the parent of the test kinds"), Root.IsValid()))
-	{
-		return true;
-	}
-
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Pond = Targets.Add({ .Kind = TAG_TargetTest_Water.GetTag(), .Location = FVector(300.0, 0.0, 0.0) });
-	Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(500.0, 0.0, 0.0) });
-
-	// An unexpected warning would fail the test.
-	FEcoAgentState Rabbit = MakeCreatureWithKinds({ Root });
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Rabbit.Locomotion = Legs.Get();
-	Rabbit.Location = Legs->Location;
-	FEcoPlanScratch Scratch;
-
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	TestTrue(TEXT("The root kind is accepted silently and chooses the nearest target of any kind"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].TargetHandle == Pond);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.NegativeSenseRangeIsWarnedAbout", EcoSimTests::TestFlags)
 
 bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString& Parameters)

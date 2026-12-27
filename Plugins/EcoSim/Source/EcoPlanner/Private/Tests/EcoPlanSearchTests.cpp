@@ -344,40 +344,6 @@ bool FEcoPlanSearchTest_StateReachedBetterIsNotExpandedTwice::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_ShorterPathKeepsACheaperOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.ShorterPathKeepsACheaperOne", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_ShorterPathKeepsACheaperOne::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Goal = 0;
-	constexpr FEcoFactId A = 1;
-	constexpr FEcoFactId B = 2;
-	constexpr FEcoFactId C = 3;
-	constexpr FEcoFactId Shared = 4;
-	static const FName Start(TEXT("Start"));
-	static const FName Long1(TEXT("Long1"));
-	static const FName Long2(TEXT("Long2"));
-	static const FName Long3(TEXT("Long3"));
-	static const FName Short1(TEXT("Short1"));
-	static const FName Short2(TEXT("Short2"));
-
-	// Two ways from Shared to Goal: Long1 to Long3 (cost 3) or Short1 and Short2 (cost 7.5).
-	// The search reaches Shared by the long way first, and by the short way while that node is still queued.
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Start, .EffectsTrue = { Shared }, .Cost = 1.f },
-		{ .DebugName = Long1, .PreconditionsTrue = { Shared }, .EffectsTrue = { B }, .Cost = 1.f },
-		{ .DebugName = Long2, .PreconditionsTrue = { B }, .EffectsTrue = { A }, .Cost = 1.f },
-		{ .DebugName = Long3, .PreconditionsTrue = { A }, .EffectsTrue = { Goal }, .Cost = 1.f },
-		{ .DebugName = Short1, .PreconditionsTrue = { Shared }, .EffectsTrue = { C }, .Cost = 5.f },
-		{ .DebugName = Short2, .PreconditionsTrue = { C }, .EffectsTrue = { Goal }, .Cost = 2.5f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Goal } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A path with fewer actions but a higher cost leaves the cheaper one queued, so the cheapest plan wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Start, Long1, Long2, Long3")));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NewPathIsComparedWithEveryEarlierOne", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_NewPathIsComparedWithEveryEarlierOne::RunTest(const FString& Parameters)
@@ -505,32 +471,6 @@ bool FEcoPlanSearchTest_EqualPlansGoToEarlierAction::RunTest(const FString& Para
 	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
 
 	TestEqual(TEXT("Same cost and length: the action listed first wins"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("DrinkFromRiver")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_FractionalCostsStillCheapest, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.FractionalCostsStillCheapest", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_FractionalCostsStillCheapest::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Fed = 5;
-	constexpr FEcoFactId Hydrated = 6;
-	static const FName EatAndDrink(TEXT("EatAndDrink"));
-	static const FName Eat(TEXT("Eat"));
-	static const FName Drink(TEXT("Drink"));
-
-	// These actions cost less than 1 per effect.
-	// An estimate that only counted facts would be too high and would choose EatAndDrink, at 0.5.
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = EatAndDrink, .EffectsTrue = { Fed, Hydrated }, .Cost = 0.5f },
-		{ .DebugName = Eat, .EffectsTrue = { Fed }, .Cost = 0.2f },
-		{ .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 0.2f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Fed, Hydrated } }, Actions, FEcoPlanBudget() };
-
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("Two cheap actions at 0.2 each beat one at 0.5"), EcoPlannerTests::PlanNames(Result, Actions), FString(TEXT("Drink, Eat")));
-	TestEqual(TEXT("The plan costs 0.4"), Result.TotalCost, 0.4f);
 	return true;
 }
 

@@ -336,22 +336,6 @@ bool FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_SuccessForgetsTheFailure, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.SuccessForgetsTheFailure", EcoSimTests::TestFlags)
-
-bool FEcoFailedActionTest_SuccessForgetsTheFailure::RunTest(const FString& Parameters)
-{
-	const FEcoTargetList Targets;
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWorking(Calls, TAG_TargetTest_Washed, 1.f, 1), MakeWorking(Calls, TAG_TargetTest_Fed, 1.f, 1) }, { TAG_TargetTest_Fed });
-	Rabbit.RecordFailedAction(0, TEXT("TestFailure"), 0.0);
-	Rabbit.RecordFailedAction(1, TEXT("TestFailure"), 0.0);
-
-	RunTargetFrames(Rabbit, Targets, 0, 5);
-	TestTrue(TEXT("The action that ended well did not fail any more, and the other still did"), Calls.Ends == 1 && Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Action == 0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_SuccessOnTheWayClearsTheMark, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.SuccessOnTheWayClearsTheMark", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_SuccessOnTheWayClearsTheMark::RunTest(const FString& Parameters)

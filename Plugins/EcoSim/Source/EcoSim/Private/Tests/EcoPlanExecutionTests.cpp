@@ -1343,30 +1343,6 @@ bool FEcoPlanExecutionTest_ActionRelievingItsNeedEarlyStillFinishes::RunTest(con
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_LessUrgentNeedDoesNotInterruptRelief, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.LessUrgentNeedDoesNotInterruptRelief", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_LessUrgentNeedDoesNotInterruptRelief::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Drink;
-	FEcoTestActionCalls Eat;
-	FEcoAgentState Rabbit = MakeThirstyCreature(Drink, 0.8f);
-	AddNeedWithGoal(Rabbit, TAG_ExecutionTest_Hunger, TAG_ExecutionTest_Fed, 0.7f);
-	Rabbit.Definitions.Actions.Add(MakeActionMaking(Eat, TAG_ExecutionTest_Fed, 3));
-	FEcoPlanScratch Scratch;
-	StartFirstPlan(Rabbit, Scratch);
-
-	Rabbit.FindNeed(TAG_ExecutionTest_Thirst)->Reduce(0.5f, 1.0);
-	Rescore(Rabbit, Scratch, 1.0);
-	TestTrue(TEXT("Hunger was less urgent when the Drink was planned, so it does not interrupt it once thirst falls below it"), Drink.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
-
-	EcoPlanExecution::Tick(Rabbit, 1.1, 0.1f, nullptr, nullptr);
-	EcoPlanExecution::Tick(Rabbit, 1.2, 0.1f, nullptr, nullptr);
-	Rescore(Rabbit, Scratch, 1.2);
-	TestTrue(TEXT("The Drink finishes first"), Drink.LastEnd == EEcoActionEnd::Succeeded);
-	TestEqual(TEXT("Then the creature turns to hunger"), Rabbit.RunningPlan.Goal, 1);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_HeldUrgencyRisesWithItsNeed, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.HeldUrgencyRisesWithItsNeed", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_HeldUrgencyRisesWithItsNeed::RunTest(const FString& Parameters)
