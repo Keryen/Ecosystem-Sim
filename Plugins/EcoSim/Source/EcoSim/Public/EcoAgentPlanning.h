@@ -37,7 +37,7 @@ struct FEcoGoalMeans
 	FEcoWorldState Facts;
 };
 
-// TODO(Enrique) - build once per species instead of per agent when the species-as-data task (M4)
+// TODO(Enrique) - build once per species instead of per agent when the species-as-data task
 // adds the shared asset; only Facts stays per agent.
 /**
  * An agent's actions and goals in the form the planner reads,

@@ -28,7 +28,7 @@ public:
 	/** Returns the agent's handle in the world's EcoSim subsystem; unset before BeginPlay and after EndPlay. */
 	const FEcoAgentHandle& GetAgentHandle() const;
 
-	// TODO(Enrique) - moves to the species asset when the species-as-data task (M4) adds it.
+	// TODO(Enrique) - moves to the species asset when the species-as-data task adds it.
 	/**
 	 * The agent's needs: what each is called, how fast it grows and how urgent it feels.
 	 * Read once, when the agent starts playing.

@@ -26,7 +26,7 @@ class UAbilitySystemComponent;
 struct FEcoAgentStore;
 
 // TODO(Enrique) - replace these per-agent copies with a pointer
-// to the shared species asset when the species-as-data task (M4) adds it.
+// to the shared species asset when the species-as-data task adds it.
 /**
  * What kind of agent this is: its needs, goals, actions and settings. They are copied when the agent is added,
  * so editing the component of a playing agent cannot leave the simulation reading freed memory.
