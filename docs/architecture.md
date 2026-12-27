@@ -1,6 +1,8 @@
 # Architecture
 
-## Layers (each talks only to the one below)
+## Layers
+
+Each layer builds on the one below. The exception is an action, which can reach the world subsystem to add or remove agents.
 
 1. **Ecosystem**: world subsystem. Resources, populations, life cycle, simulation tiers, stats.
 2. **Knowledge**: shared spatial grid queries plus each agent's facts about the world.
@@ -32,7 +34,7 @@
 - Ecological state in subsystem-owned structs; actors are views.
 - Movement only through IEcoLocomotion: a component on the actor, given move orders (destination, acceptance radius) and polled for their status. Design note: docs/notes/m2-locomotion.md.
 - An action tells other layers (animation, sound) what the creature does by triggering Gameplay Effects or abilities on it, picked as data; those layers never read EcoSim's own state or tags. Design note: docs/notes/m2-action-effects.md.
-- Agents updated by the subsystem on a budget, not per-actor Tick; engine components that show a creature (path following, CharacterMovement) still tick per actor.
+- Agents updated by the subsystem, not per-actor Tick: every agent every frame today, on a budget from M8; engine components that show a creature (path following, CharacterMovement) still tick per actor.
 - Every decision explainable in the debugger.
 - Debug tools use only Unreal's systems (Gameplay Debugger, Visual Logger, Slate); no third-party plugins.
 - Population control is a safety net only.
@@ -54,7 +56,7 @@ A need (thirst, hunger) is a deficit from 0 (satisfied) to 1 (desperate), so a h
 
 Each goal (`FEcoGoalDefinition`: a `Goal.*` tag, the facts it requires, its driving need, a tiered weight) scores its need's urgency times its weight; the current goal's score is multiplied by an inertia factor and a goal that just failed by a discouragement that fades back to 1. The highest-scoring goal that has a plan wins; a creature about to follow a new plan also plans the goals that score almost as high (`Near Tie Margin`) and follows the cheapest of those plans (docs/notes/m2-near-ties.md). The world subsystem, a tickable world subsystem, re-scores each creature on a staggered timer through plain functions (`EcoGoals`), so the logic is tested without a world. Design note: docs/notes/m2-goal-selection.md.
 
-The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Actions are stateless `FEcoAction` structs: `Start`, `Tick` (a result with a reason) and an `End` that always runs, whether the action succeeded, failed or was aborted, so it always releases what it claimed. A creature runs one action at a time, with one instance-data struct for it. Actions give move orders to the locomotion and poll a handle, and trigger Gameplay Effects or abilities that the animation reacts to; they never drive movement or animation themselves. At each re-score the goal ranking is walked best first: the running plan is kept unless a goal ranked above its goal has a plan, which then replaces it and aborts the running action, or its goal is met. A plan kept that way, while its running action accepts a new target, first changes to a clearly better target of the same kinds, then is compared by cost with the cheapest other plan for its goal, which replaces it when it costs less than what is left by more than the goal's `Cheaper Plan Margin` (docs/notes/m2-cheaper-plan.md). While a plan runs, its goal's urgency can rise but not fall (`FEcoRunningPlan::HeldUrgency`), so an action that relieves its need as it runs is not interrupted by a goal less urgent than that need was. A goal with no plan, or whose search runs out of budget, is not a failure: the next one is tried, and the goal is not searched again until the creature's facts or left-out actions change or, after a search that hit the node limit, until an action's cost does. A goal that failed recently can take over a free creature but cannot interrupt a running plan or take over as another plan fails, and is not planned again within one re-score interval of its failure, unless a target failed it and another target or way is left. A plan that ends asks for a re-score at once. A plan whose running action's target no longer exists ends before the action's next call, as an abort: the goal is not held back, and the same update plans again with another target. Design note: docs/notes/m2-executor.md.
+The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Actions are stateless `FEcoAction` structs: `Start`, `Tick` (a result with a reason) and an `End` that always runs, whether the action succeeded, failed or was aborted, so it always releases what it claimed. A creature runs one action at a time, with one instance-data struct for it. Actions give move orders to the locomotion and poll a handle, and trigger Gameplay Effects or abilities that the animation reacts to; they never drive movement or animation themselves. At each re-score the goal ranking is walked best first: the running plan is kept unless a goal ranked above its goal has a plan, which then replaces it and aborts the running action, or its goal is met. A plan kept that way, while its running action accepts a new target, first changes to a clearly better target of the same kinds, then is compared by cost with the cheapest other plan for its goal, which replaces it when it costs less than what is left by more than the goal's `Cheaper Plan Margin` (docs/notes/m2-cheaper-plan.md). While a plan runs, its goal's urgency can rise but not fall (`FEcoRunningPlan::HeldUrgency`), so an action that relieves its need as it runs is not interrupted by a goal less urgent than that need was. A goal with no plan, or whose search runs out of budget, is not a failure: the next one is tried, and the goal is not searched again until the creature's facts or left-out actions change or, after a search that hit the node limit, until an action's cost does. A goal that failed recently can take over a free creature but cannot interrupt a running plan or take over as another plan fails, and is not planned again within one re-score interval of its failure. This holds only once nothing untried is left: while another way to the goal exists, with nothing that failed recently or, after a failure that blames a target, with another target, the goal is planned again in the same update and is not held back (docs/notes/m2-failed-actions.md). A plan that ends asks for a re-score at once. A plan whose running action's target no longer exists ends before the action's next call, as an abort: the goal is not held back, and the same update plans again with another target. Design note: docs/notes/m2-executor.md.
 
 ## Code sketches (the asset side; EcoPlanner's types exist in code)
 
@@ -67,29 +69,7 @@ The executor follows the winning goal's plan with a plan cursor (EcoPlanner). Ac
 // Wait (Actions/EcoAction_Wait.h) is the first concrete action.
 ```
 
-```cpp
-// A new behaviour (sketch): derive, expose tunables, and it shows up in every species asset
-USTRUCT(meta = (DisplayName = "Drink"))
-struct FEcoAction_Drink : public FEcoAction
-{
-    GENERATED_BODY()
-
-    // Thirst removed per second while drinking
-    UPROPERTY(EditAnywhere, Category = "EcoSim|Drink", meta = (ClampMin = "0"))
-    float ThirstReliefPerSecond = 0.2f;
-
-    virtual FEcoActionResult Tick(FEcoActionContext& Context, const float DeltaSeconds) const override
-    {
-        FEcoNeedState* const Thirst = Context.State.FindNeed(EcoTags::Need_Thirst);
-        if (!Thirst)
-        {
-            return FEcoActionResult::Failed(TEXT("NoThirstNeed"));
-        }
-        Thirst->Reduce(ThirstReliefPerSecond * DeltaSeconds, Context.Now);
-        return Thirst->GetValue(Context.Now) <= 0.f ? FEcoActionResult::Succeeded() : FEcoActionResult::Running();
-    }
-};
-```
+A new behaviour is a struct derived from `FEcoAction` with its own tunables, and the editor then offers it in every action list. `FEcoAction_RelieveNeed` (Actions/EcoAction_RelieveNeed.h) is the example to read: it brings a need down over a set time, however fast the need grows, so it always ends. docs/guide/programmer/cpp-actions.md explains how to write one.
 
 ```cpp
 // A species is one data asset. No code needed to make a new one.
