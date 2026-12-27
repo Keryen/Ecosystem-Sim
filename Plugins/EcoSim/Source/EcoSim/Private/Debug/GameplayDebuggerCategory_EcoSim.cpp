@@ -165,7 +165,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.FailedTargets.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s)"), Info.FailureMemorySeconds);
+		CanvasContext.Printf(TEXT("{white}Failed targets  {grey}(each tried last for %.0f s, longer while its goal is pursued)"), Info.FailureMemorySeconds);
 		for (const FEcoFailedTargetDebugLine& Failed : Info.FailedTargets)
 		{
 			CanvasContext.Printf(TEXT("  {orange}%s{grey}, %s, {yellow}%s{grey}, %.1f s ago"), *Failed.Target, *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);
@@ -174,7 +174,7 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 
 	if (!Info.FailedActions.IsEmpty())
 	{
-		CanvasContext.Printf(TEXT("{white}Failed actions  {grey}(each tried last for %.0f s or until it succeeds)"), Info.FailureMemorySeconds);
+		CanvasContext.Printf(TEXT("{white}Failed actions  {grey}(each tried last until it succeeds or for %.0f s, longer while its goal is pursued)"), Info.FailureMemorySeconds);
 		for (const FEcoFailedActionDebugLine& Failed : Info.FailedActions)
 		{
 			CanvasContext.Printf(TEXT("  {orange}%s{grey}, {yellow}%s{grey}, %.1f s ago"), *Failed.Action, *Failed.Reason, Failed.SecondsSinceFailure);

@@ -51,14 +51,6 @@ void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
 	}
 }
 
-void FEcoGoalMemory::LiftRetryWait(const int32 Goal)
-{
-	if (LastFailures.IsValidIndex(Goal))
-	{
-		LastFailures[Goal].bMustWait = false;
-	}
-}
-
 void FEcoGoalMemory::EndFailureRow(const int32 Goal)
 {
 	if (LastFailures.IsValidIndex(Goal) && !LastFailures[Goal].bDiscourages)
@@ -92,7 +84,7 @@ bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEc
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	// The same sum UpdateIfDue uses to schedule the next re-score, so that re-score is never still inside the wait.
-	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].bMustWait && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
+	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
 }
 
 void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,

@@ -91,10 +91,9 @@ public:
 	 * its target: that target, after any other target and any other way to its goal. An action that failed for any
 	 * other reason: the action, after any way to its goal that uses nothing that failed, for every goal and until it
 	 * succeeds. A target that failed comes after an action that did.
-	 * Keep it longer than trying several targets takes: once a goal has been failing for this long, it is held back
-	 * even with something left to try. That time starts again when the goal is met, when another goal takes over
-	 * while this one has a way left, when a target it was using is gone, or with the first failure after a hold-back.
-	 * 0 forgets a failure at once. Read once, when the agent starts playing.
+	 * While the agent follows a plan for a goal, it forgets nothing that goal can use, however long the way takes.
+	 * While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long.
+	 * 0 forgets a failure at once, so every failure holds its goal back. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))
 	float FailureMemorySeconds = 60.f;

@@ -106,9 +106,21 @@ void FEcoAgentState::ForgetFailedAction(const FEcoActionIndex Action)
 
 void FEcoAgentState::ForgetOldFailures(const double Now)
 {
+	// The goal the agent is on its way to, if any: its plan runs, or failed in this update.
+	const EEcoPlanProgress Progress = RunningPlan.Cursor.GetProgress();
+	const bool bIsOnItsWay = Progress == EEcoPlanProgress::Running || Progress == EEcoPlanProgress::Failed;
+	const FEcoGoalMeans* const Means = bIsOnItsWay && Planning.GoalMeans.IsValidIndex(RunningPlan.Goal) ? &Planning.GoalMeans[RunningPlan.Goal] : nullptr;
+
+	// What failed on the way stays, or a goal whose tries take long would start again with the first before the last.
+	// Without a memory nothing stays.
 	const double Seconds = Definitions.FailureMemorySeconds;
-	FailedTargets.RemoveAll([Now, Seconds](const FEcoFailedTarget& Failed) { return Now - Failed.Time >= Seconds; });
-	FailedActions.RemoveAll([Now, Seconds](const FEcoFailedAction& Failed) { return Now - Failed.Time >= Seconds; });
+	const auto IsForgotten = [Now, Seconds, Means](const FEcoActionIndex Action, const double Time)
+	{
+		const bool bIsKept = Means && Seconds > 0.0 && Means->Actions[Action];
+		return !bIsKept && Now - Time >= Seconds;
+	};
+	FailedTargets.RemoveAll([&IsForgotten](const FEcoFailedTarget& Failed) { return IsForgotten(Failed.Action, Failed.Time); });
+	FailedActions.RemoveAll([&IsForgotten](const FEcoFailedAction& Failed) { return IsForgotten(Failed.Action, Failed.Time); });
 }
 
 bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const

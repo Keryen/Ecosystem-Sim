@@ -28,51 +28,26 @@ Measured in a throwaway version, in 10 simulated minutes with a fallback goal an
 
 ## Rules
 
-1. An action that fails without blaming a target is remembered, with its reason and time. It is forgotten when it succeeds or when its time is over; an action that ends well but leaves its need unrelieved (`NeedNotRelieved`) has failed. A failure that blames a target is still the target's, not the action's.
+1. An action that fails without blaming a target is remembered, with its reason and time. It is forgotten when it succeeds or when its time is over, but not on the way to a goal that can use it (rule 4); an action that ends well but leaves its need unrelieved (`NeedNotRelieved`) has failed. A failure that blames a target is still the target's, not the action's.
 2. A goal is searched in this order, until there is a plan: without the failed actions and the failed targets; without the failed targets only; with everything. With only the first and the last, a goal whose only eat had failed was held back 30 s beside a free plant.
-3. After a failure that blames no target, the goal is not held back if the first of those searches finds a plan. After one that blames a target, what decides is as today. After either, while the locomotion cannot tell what is within reach, the goal is not held back but waits one re-score interval (m2-blocked-targets.md, point 5). The limit is the same: a goal that has been failing for Failure Memory Seconds is held back. That time starts again when the goal is met, when a target it was using is gone, or (since 2026-12-26, decisions.md) when another goal takes over while this one has a way left: it interrupts the running plan, or its plan is followed in the update in which this one's failed. A goal that is held back, or only waits while the locomotion cannot tell, keeps its time. Known limit: a walk that goes well counts, so a goal whose other way was a walk longer than the memory is held back if that walk then fails.
-4. On the way, a plan is left for any plan found by an earlier search of rule 2, whatever they cost: nothing failed is best, then a failed action, then a failed target. Between plans of the same search, cost decides, with Cheaper Plan Margin as today. An action that had failed when the plan was made still counts as failed on the way, even once its time is over, until it succeeds (since 2026-12-26, decisions.md). Without this, the agent turned back each time the memory ended and never finished a longer walk. A change of plan on the way keeps these marks, as it keeps `TargetChanges`; a plan made for any other reason starts without them.
+3. After a failure that blames no target, the goal is not held back if the first of those searches finds a plan. After one that blames a target, what decides is as today. There is no limit of time (since 2026-12-27, decisions.md): each failure leaves one thing less to try, as none is forgotten on the way (rule 4), so the goal is held back once nothing is left. While the locomotion cannot tell what is within reach there is no knowing what is left: the goal is not held back but waits one re-score interval (m2-blocked-targets.md, point 5), for at most Failure Memory Seconds in a row. That time starts again when the goal is met, held back, or fails while the locomotion can tell. With Failure Memory Seconds at 0, every failure holds its goal back.
+4. On the way, a plan is left for any plan found by an earlier search of rule 2, whatever they cost: nothing failed is best, then a failed action, then a failed target. Between plans of the same search, cost decides, with Cheaper Plan Margin as today. While the agent follows a plan for a goal, and in the update in which that plan fails, no failure of an action the goal can use is forgotten, targets included (since 2026-12-27, decisions.md; until then the plan marked its failed actions, and targets were forgotten). Without this, the agent turned back each time the memory ended, and one whose tries take long never reached the last target. A goal that is interrupted, or whose plan stops because a target is gone, forgets what is older than Failure Memory Seconds.
 5. The memory belongs to the agent, not to one goal: every goal that can use the action tries it last.
 6. Among tied goals (m2-near-ties.md), plans are compared by what they use, in the three levels of rule 4: nothing that failed is best, then a failed action, then a failed target. Cost decides between plans of the same level. Added on 2026-12-25 (decisions.md). Without it, a plant that just failed wins a tie for being near.
 
 Cost: up to three searches for a goal instead of two, only while something it can use has failed.
 
-## Proposed: nothing is forgotten on the way to a goal (2026-12-27, waits for Enrique)
+**Trying everything, however long it takes** (rules 3 and 4, 2026-12-27). Measured in a throwaway version for 10 simulated minutes, with seven plants, the nearest ones blocked, and a fallback goal. "Before" is the limit of Failure Memory Seconds in a row that rule 3 had.
 
-Enrique took the direction (Option 1 of the audit's Question 1); this is the rule to settle. Once settled, it is written into rules 3 and 4 and into point 2 of m2-blocked-targets.md, and this section goes.
+| One try takes | Blocked | Free plant reached: before | After |
+|---|---|---|---|
+| 10 s | 4 | 41 s | 41 s |
+| 20 s | 4 | never | 81 s |
+| 20 s | 6 | never | 121 s |
+| 31 s | 3 | never | 93 s |
+| 61 s | 2 | never | 122 s |
 
-**Why.** Failure Memory Seconds has two jobs: how long a failure is remembered, and how long a goal may go on failing. The time spent walking counts in both, so an agent whose tries take long forgets the first target, or is held back, before it reaches the one that works.
-
-**The rule**
-1. While the agent follows a plan for a goal, or that plan has just failed, no failure of an action the goal can use is forgotten, targets included. Every other failure is forgotten after Failure Memory Seconds, as today, and an action still when it succeeds.
-2. A goal is held back only when nothing is left to try, with no limit of time. It always ends, as each failure leaves one thing less to try.
-3. While the locomotion cannot tell what is within reach, there is no knowing what is left, so the limit stays there: the goal waits one re-score interval after each failure, for at most Failure Memory Seconds in a row. That time starts again when the goal is met, held back, or fails while the locomotion can tell.
-4. Failure Memory Seconds at 0 still turns the memory off: every failure holds its goal back.
-
-**What it replaces**
-- The marks of a plan (rule 4, `FEcoRunningPlan::FailedActions`): the agent's own memory does their job. It also covers targets, so an agent no longer turns back to a blocked one on the way, which settles Question 2 of M2.18.2.
-- Two of the things that end a goal's row of failures: a target that is gone, and another goal taking over.
-- The known limits about a walk longer than the memory (rule 3) and about many blocked targets (m2-blocked-targets.md).
-
-**Measured** in a throwaway version, with test actions for 10 simulated minutes: seven plants, the nearest ones blocked, a fallback goal and default settings. The fallback's column is its share of the time.
-
-| One try takes | Blocked | Free plant reached: today | After | Fallback: today | After |
-|---|---|---|---|---|---|
-| 10 s | 4 | 41 s | 41 s | 29% | 40% |
-| 20 s | 3 | 60 s | 60 s | 25% | 20% |
-| 20 s | 4 | never | 81 s | 25% | 20% |
-| 20 s | 6 | never | 121 s | 25% | 20% |
-| 31 s | 3 | never | 93 s | 22% | 10% |
-| 61 s | 2 | never | 122 s | 18% | 5% |
-| 5 s | all 7 | never | never | 45% | 60% |
-| 20 s | all 7 | never | never | 25% | 20% |
-
-In these runs the free plant fails too once reached, so the share of the fallback is that of an agent that never eats. Of the 477 tests, four fail: each empties the memory by hand or expects it empty during a walk, and would be rewritten. Point 3 was not tried: the throwaway version kept what ends the row today.
-
-**Costs**
-- An agent tries everything in reach before it turns to a less urgent goal: seven blocked plants at 20 s each take it 140 s, where today it is held back after about 60 s. A goal that becomes more urgent still interrupts it at any re-score.
-- A goal that is interrupted forgets what is older than Failure Memory Seconds, and can try it again when it comes back. The same as today.
-- The debug view can list a failure older than Failure Memory Seconds, so its text must say that it is kept while the goal is pursued.
+Its cost, accepted: an agent tries everything in reach before it turns to a less urgent goal. Seven blocked plants at 20 s each take it 140 s, where it was held back after about 60 s. A more urgent goal still interrupts it.
 
 ## Settings and debug view
 

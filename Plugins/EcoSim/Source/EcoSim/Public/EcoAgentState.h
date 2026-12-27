@@ -60,7 +60,10 @@ struct ECOSIM_API FEcoAgentDefinitions
 	/** How far the agent senses targets, in a straight line in centimetres; 0 senses nothing. */
 	float SenseRange = 2000.f;
 
-	/** Seconds of simulation time a target or an action that failed is tried last; 0 forgets it at once. */
+	/**
+	 * Seconds of simulation time a target or an action that failed is tried last, and longer while the agent follows
+	 * a plan for a goal that can use it; 0 forgets it at once.
+	 */
 	float FailureMemorySeconds = 60.f;
 };
 
@@ -127,7 +130,11 @@ struct ECOSIM_API FEcoAgentState
 	/** Forgets the failure of Action, if it has one. */
 	void ForgetFailedAction(const FEcoActionIndex Action);
 
-	/** Forgets the targets and actions whose failure is Failure Memory Seconds old or older at Now. */
+	/**
+	 * Forgets the targets and actions whose failure is Failure Memory Seconds old or older at Now.
+	 * Not those that failed an action the goal of the agent's plan can use, while that plan runs and in the update
+	 * in which it failed, so the agent tries everything else before it returns to one. With no memory, forgets all.
+	 */
 	void ForgetOldFailures(const double Now);
 
 	/** True while the target is in FailedTargets. */

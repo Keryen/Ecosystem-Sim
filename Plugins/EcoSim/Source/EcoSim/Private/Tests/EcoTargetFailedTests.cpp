@@ -27,6 +27,7 @@ namespace
 	using EcoSimTests::MakePlanningCreature;
 	using EcoSimTests::MakePlantAt;
 	using EcoSimTests::MakeUseOf;
+	using EcoSimTests::MakeWayTo;
 	using EcoSimTests::RunRescore;
 	using EcoSimTests::RunTargetFrames;
 	using EcoSimTests::TargetTestFrame;
@@ -225,8 +226,54 @@ bool FEcoTargetFailedTest_OtherFailuresHoldTheGoalBack::RunTest(const FString& P
 
 	TestEqual(TEXT("A failure not blamed on the target, with another in reach"), CountTries(60.f, false, 1), 1);
 	TestEqual(TEXT("A target forgotten at once, which would be chosen again"), CountTries(0.f, true, 1), 1);
-	TestEqual(TEXT("Targets forgotten before the next one fails: the second failure holds it back"), CountTries(0.15f, true, 1), 2);
-	TestEqual(TEXT("The same when each try takes long"), CountTries(4.f, true, 40), 2);
+	TestEqual(TEXT("With both targets tried, however short the memory"), CountTries(0.15f, true, 1), 2);
+	TestEqual(TEXT("The same when a try takes as long as the memory"), CountTries(4.f, true, 40), 2);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_EachIsTriedHoweverLongItTakes, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.EachIsTriedHoweverLongItTakes", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_EachIsTriedHoweverLongItTakes::RunTest(const FString& Parameters)
+{
+	// Each try takes 20 s, so the first target failed longer ago than Failure Memory Seconds by the time of the last.
+	FEcoTargetList Targets;
+	TArray<FEcoTargetHandle> Plants;
+	for (int32 Index = 1; Index <= 5; ++Index)
+	{
+		Plants.Add(Targets.Add(MakePlantAt(FVector(100.0 * Index, 0.0, 0.0))));
+	}
+
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls Fallback;
+	TArray<FEcoTargetHandle> Tried;
+	FEcoTestAction Blocked = MakeBlocked(Calls, Tried);
+	Blocked.TicksToFinish = 200;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Blocked }, Fallback);
+	RunTargetFrames(Rabbit, Targets, 0, 1000);
+	TestTrue(TEXT("Each target is tried once, with no fallback in between"), Tried == Plants && Fallback.Starts == 0);
+
+	RunTargetFrames(Rabbit, Targets, 1000, 1200);
+	TestTrue(TEXT("Then the goal is held back"), Tried == Plants && Fallback.Starts == 1);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AWalkDoesNotTurnBackToOne, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AWalkDoesNotTurnBackToOne", EcoSimTests::TestFlags)
+
+bool FEcoTargetFailedTest_AWalkDoesNotTurnBackToOne::RunTest(const FString& Parameters)
+{
+	// The walk takes 100 s, and the plant that failed is far nearer.
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Near = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const FEcoTargetHandle Far = Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Walks;
+	FEcoTestAction Walk = MakeWayTo(Walks, TAG_TargetTest_Plant);
+	Walk.TargetPriority = [](const FEcoTargetPriorityContext& Context) { return static_cast<float>(1.0 / Context.Distance); };
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk }, { TAG_TargetTest_Fed });
+	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::Stuck, 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 900);
+	TestTrue(TEXT("The agent goes on to the other plant once the failure is old"), Walks.Starts == 1 && GetHeldTarget(Rabbit, 0) == Far);
 	return true;
 }
 
@@ -282,7 +329,7 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	TestTrue(TEXT("The cheaper way is tried once, then the other, however much it costs"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 1);
 	TestEqual(TEXT("At once, without the fallback between them"), Fallback.Starts, 0);
 	TestTrue(TEXT("It runs with its own target"), Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 1) == Pond);
-	TestTrue(TEXT("The goal has been failing since the first try"), Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) > 2.0);
+	TestTrue(TEXT("With another way, the failure is not held against the goal"), Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) == 0.0);
 
 	// A new plan while the plant is still remembered.
 	EcoPlanExecution::Abort(Rabbit, 3.0, nullptr);
@@ -293,13 +340,6 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	Targets.Remove(Pond);
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("With no other way left, the failed target is planned with again"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && GetHeldTarget(Rabbit, 0) == Plant);
-
-	FEcoTestActionCalls QuickCalls;
-	FEcoTestAction QuickWay = MakeActionFor(QuickCalls, TAG_TargetTest_KnowsFood, 1, false);
-	QuickWay.Cost = 50.f;
-	FEcoAgentState Fox = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), QuickWay }, Fallback);
-	RunTargetFrames(Fox, Targets, 0, 30);
-	TestTrue(TEXT("Once another way has met the goal, it is not failing any more"), QuickCalls.Ends == 1 && Fox.FailedTargets.Num() == 1 && Fox.GoalMemory.GetSecondsFailing(0, 3.0) == 0.0);
 	return true;
 }
 
@@ -321,30 +361,6 @@ bool FEcoTargetFailedTest_AWayWithoutATargetIsNoOtherWay::RunTest(const FString&
 
 	RunTargetFrames(Rabbit, Targets, 0, 30);
 	TestTrue(TEXT("The goal is held back after one try, and the fallback goes on"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 0 && Rabbit.RunningPlan.Goal == 1 && Fallback.Starts == 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AMetGoalStartsAfresh, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AMetGoalStartsAfresh", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_AMetGoalStartsAfresh::RunTest(const FString& Parameters)
-{
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestActionCalls OtherCalls;
-	FEcoTestActionCalls Fallback;
-	TArray<FEcoTargetHandle> Tried;
-	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_KnowsFood, 1000000, false);
-	OtherWay.Cost = 50.f;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), OtherWay }, Fallback);
-	RunTargetFrames(Rabbit, Targets, 0, 30);
-	TestTrue(TEXT("The goal failed on its target and goes the other way"), OtherCalls.Starts == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) > 2.0);
-
-	// Met by something else than its plan, which never finishes.
-	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood), true);
-	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("Once it is met, its next failure is the first of a new row"), OtherCalls.Ends == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 4.0) == 0.0);
 	return true;
 }
 
@@ -403,7 +419,7 @@ bool FEcoTargetFailedTest_AHoldBackStartsAfresh::RunTest(const FString& Paramete
 	RunTargetFrames(Rabbit, Targets, 0, 1000);
 
 	// The three tries at the start end in the first hold-back. A later one follows another
-	// at once only if the goal has not been failing for Failure Memory Seconds since the start.
+	// at once only once the targets are forgotten, during the fallback.
 	int32 TriesInARow = 0;
 	for (int32 Index = 1; Index < TriedAt.Num(); ++Index)
 	{
@@ -444,38 +460,6 @@ bool FEcoTargetFailedTest_AUsedUpTargetStartsAfresh::RunTest(const FString& Para
 	const int32 TimesBlocked = Tried.FilterByPredicate([BlockedPlant](const FEcoTargetHandle& Plant) { return Plant == BlockedPlant; }).Num();
 	TestEqual(TEXT("The blocked plant fails again once it is forgotten"), TimesBlocked, 2);
 	TestEqual(TEXT("That holds nothing back, as the agent ate in between"), Fallback.Starts, 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AFactThatStopsAPlanDoesNot, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AFactThatStopsAPlanDoesNot", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_AFactThatStopsAPlanDoesNot::RunTest(const FString& Parameters)
-{
-	// The way that is left takes two actions, and the second needs a fact that turns false during the first.
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestActionCalls Washes;
-	FEcoTestActionCalls Meals;
-	FEcoTestActionCalls Fallback;
-	TArray<FEcoTargetHandle> Tried;
-	const FEcoTestAction Wash = MakeActionFor(Washes, TAG_TargetTest_Washed, 10, false);
-	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1000, false);
-	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Washed);
-	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_Rested);
-	Eat.Cost = 50.f;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), Wash, Eat }, Fallback);
-	const FEcoFactId Rested = Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested);
-	Rabbit.Planning.Facts.Set(Rested, true);
-	RunTargetFrames(Rabbit, Targets, 0, 5);
-	TestTrue(TEXT("The goal failed on its target and goes the other way"), Tried.Num() == 1 && Washes.Starts == 1 && Washes.Ends == 0);
-
-	Rabbit.Planning.Facts.Set(Rested, false);
-	RunTargetFrames(Rabbit, Targets, 5, 30);
-	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
-	TestTrue(TEXT("That plan is stopped for the fact, not for a target"), Stopped.UnmetFact.IsSet() && Stopped.LostTargetAction == INDEX_NONE && Meals.Starts == 0);
-	TestTrue(TEXT("The goal has been failing since its first failure"), Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) > 2.5);
 	return true;
 }
 

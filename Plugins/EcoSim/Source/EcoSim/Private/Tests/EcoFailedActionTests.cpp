@@ -96,6 +96,7 @@ bool FEcoFailedActionTest_EveryWayIsTriedBeforeTheHoldBack::RunTest(const FStrin
 		FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Cheap, TAG_TargetTest_KnowsFood, 1.f), MakeBroken(Dear, TAG_TargetTest_KnowsFood, 2.f) }, Fallback);
 		Rabbit.Definitions.FailureMemorySeconds = FailureMemorySeconds;
 		RunTargetFrames(Rabbit, FEcoTargetList(), 0, Frames);
+		return Rabbit.FailedActions.Num();
 	};
 
 	Run(60.f, 6);
@@ -105,12 +106,15 @@ bool FEcoFailedActionTest_EveryWayIsTriedBeforeTheHoldBack::RunTest(const FStrin
 	Run(60.f, 330);
 	TestTrue(TEXT("Then the cheaper of the failed ways is tried again, and only that one"), Cheap.Starts == 2 && Dear.Starts == 1);
 
+	const int32 Remembered = Run(0.f, 3);
+	TestTrue(TEXT("With no memory, a failure is forgotten in the update in which it happens"), Cheap.Ends == 1 && Remembered == 0);
 	Run(0.f, 200);
 	TestTrue(TEXT("With no memory, the first failure holds the goal back"), Cheap.Starts == 1 && Dear.Starts == 0);
 
-	// Each way is forgotten before the other has failed, so without a limit they would take turns.
+	// The first failure is older than that by the time the second way fails.
+	// If it were forgotten, the two ways would take turns.
 	Run(0.15f, 200);
-	TestTrue(TEXT("A goal that has been failing for longer than the memory is held back"), Cheap.Starts == 1 && Dear.Starts == 1);
+	TestTrue(TEXT("However short the memory, each way is tried once"), Cheap.Starts == 1 && Dear.Starts == 1);
 	return true;
 }
 
@@ -173,6 +177,50 @@ bool FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing::RunTest(const FString&
 	RunTargetFrames(Rabbit, Targets, 50, 250);
 	TestTrue(TEXT("It is tried again after each wait, for as long as the memory lasts"), TriesAtFirst >= 3 && Eats.Starts == 0);
 	TestEqual(TEXT("Then it is held back, although the fallback ran between the tries"), Fails.Starts, TriesAtFirst);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureThatCanTellStartsTheTimeAgain, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AFailureThatCanTellStartsTheTimeAgain", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AFailureThatCanTellStartsTheTimeAgain::RunTest(const FString& Parameters)
+{
+	// The goal has been failing for 10 s while the locomotion could not tell, longer than the memory.
+	// Now it can, and a plant is blocked.
+	FEcoTargetList Targets;
+	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoTestActionCalls Fallback;
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 5, true);
+	Eat.bFails = true;
+	Eat.bBlamesTarget = true;
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
+	Rabbit.Definitions.FailureMemorySeconds = 5.f;
+	Rabbit.GoalMemory.RecordFailure(0, 0.0);
+	Rabbit.GoalMemory.LiftDiscouragement(0);
+	RunTargetFrames(Rabbit, Targets, 100, 108);
+	TestTrue(TEXT("It goes to the next plant, and the time before no longer counts"), Calls.Starts == 2 && Calls.Ends == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 10.8) == 0.0);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AFailureTheGoalCannotUseIsForgotten", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten::RunTest(const FString& Parameters)
+{
+	// The agent washes for longer than Failure Memory Seconds, and what failed can only feed it.
+	FEcoTargetList Targets;
+	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Calls;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeWorking(Calls, TAG_TargetTest_Washed, 1.f, 1000), MakeActionFor(Calls, TAG_TargetTest_Fed, 1, true) }, { TAG_TargetTest_Washed });
+	Rabbit.RecordFailedAction(1, TEXT("TestFailure"), 0.0);
+	Rabbit.RecordFailedTarget(Plant, 1, TEXT("TestFailure"), 0.0);
+	RunTargetFrames(Rabbit, Targets, 0, 590);
+	TestTrue(TEXT("Both are remembered while their time lasts"), Rabbit.FailedActions.Num() == 1 && Rabbit.FailedTargets.Num() == 1);
+
+	RunTargetFrames(Rabbit, Targets, 590, 620);
+	TestTrue(TEXT("Then neither is, although the agent still follows its plan"), Calls.Starts == 1 && Calls.Ends == 0 && Rabbit.FailedActions.IsEmpty() && Rabbit.FailedTargets.IsEmpty());
 	return true;
 }
 
@@ -298,10 +346,10 @@ bool FEcoFailedActionTest_SuccessOnTheWayClearsTheMark::RunTest(const FString& P
 	Rabbit.RecordFailedAction(1, TEXT("TestBroken"), 0.0);
 	RunTargetFrames(Rabbit, Targets, 0, 1);
 	const FEcoRunningPlan& Plan = Rabbit.RunningPlan;
-	TestTrue(TEXT("The plan starts with the action, which counts as failed"), Plan.Cursor.GetCurrentAction() == 0 && Plan.FailedActions.Num() == 2);
+	TestTrue(TEXT("The plan starts with the action, which counts as failed"), Plan.Cursor.GetCurrentAction() == 0 && Rabbit.FailedActions.Num() == 2);
 
 	RunTargetFrames(Rabbit, Targets, 1, 4);
-	TestTrue(TEXT("Once it succeeds it does not, but the walk still does"), Plan.Cursor.GetCurrentAction() == 1 && Plan.FailedActions == TArray<FEcoActionIndex>{ 1 });
+	TestTrue(TEXT("Once it succeeds it does not, but the walk still does"), Plan.Cursor.GetCurrentAction() == 1 && Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Action == 1);
 
 	Targets.Add(MakePondAt(FVector(200.0, 0.0, 0.0)));
 	RunRescore(Rabbit, Targets);
@@ -423,10 +471,10 @@ bool FEcoFailedActionTest_ALongerWalkThanTheMemoryIsFinished::RunTest(const FStr
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 1.f), MakeWayTo(ToPond, TAG_TargetTest_Water), MakeWorking(Washes, TAG_TargetTest_Washed, 1.f, 1000) }, { TAG_TargetTest_Fed, TAG_TargetTest_Washed });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 	RunTargetFrames(Rabbit, Targets, 0, 900);
-	TestTrue(TEXT("Once the failure is forgotten, the agent does not turn back"), Rabbit.FailedActions.IsEmpty() && Fails.Starts == 1 && ToPond.Ends == 0);
+	TestTrue(TEXT("Once the failure is old, the agent does not turn back"), Rabbit.FailedActions.Num() == 1 && Fails.Starts == 1 && ToPond.Ends == 0);
 	RunTargetFrames(Rabbit, Targets, 900, 1010);
 	TestTrue(TEXT("And its walk ends well"), Fails.Starts == 1 && ToPond.Starts == 1 && ToPond.Ends == 1 && ToPond.LastEnd == EEcoActionEnd::Succeeded);
-	TestTrue(TEXT("The next goal's plan follows at once and does not count the action as failed"), Rabbit.RunningPlan.Goal == 1 && Rabbit.RunningPlan.FailedActions.IsEmpty());
+	TestTrue(TEXT("With its goal met, the next one follows at once and the failure is forgotten"), Rabbit.RunningPlan.Goal == 1 && Rabbit.FailedActions.IsEmpty());
 	return true;
 }
 
@@ -443,8 +491,8 @@ bool FEcoFailedActionTest_AChangeOfPlanKeepsWhatFailed::RunTest(const FString& P
 	RunTargetFrames(Rabbit, Targets, 0, 4);
 	TestTrue(TEXT("After the failure, the agent walks to the plant"), Fails.Starts == 1 && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1);
 
-	// Forgotten before the change, so only the old plan can tell the new one.
-	Rabbit.FailedActions.Empty();
+	// The failure is older than Failure Memory Seconds before the change.
+	RunTargetFrames(Rabbit, Targets, 4, 700);
 	Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	TestEqual(TEXT("It changes to a clearly cheaper walk"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
@@ -454,9 +502,8 @@ bool FEcoFailedActionTest_AChangeOfPlanKeepsWhatFailed::RunTest(const FString& P
 	TestTrue(TEXT("The new plan still counts the action as failed"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 2 && Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest);
 
 	EcoPlanExecution::Abort(Rabbit, Rabbit.NextEvaluationTime, nullptr);
-	TestTrue(TEXT("A plan that is dropped keeps nothing"), Rabbit.RunningPlan.FailedActions.IsEmpty());
 	RunRescore(Rabbit, Targets);
-	TestEqual(TEXT("A plan made afresh counts only what is remembered"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 0);
+	TestTrue(TEXT("Once its plan is dropped the failure is forgotten, and the action is tried again"), Rabbit.FailedActions.IsEmpty() && Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0);
 	return true;
 }
 
@@ -479,7 +526,7 @@ bool FEcoFailedActionTest_AChangeOfTargetKeepsWhatFailed::RunTest(const FString&
 	TestTrue(TEXT("The walk changes to the nearer plant"), Walks.Starts == 1 && GetHeldTarget(Rabbit, 0) == Nearer);
 
 	RunTargetFrames(Rabbit, Targets, 200, 900);
-	TestTrue(TEXT("Once the failure is forgotten, the agent still does not turn back"), Rabbit.FailedActions.IsEmpty() && Fails.Starts == 1 && Walks.Ends == 0);
+	TestTrue(TEXT("Once the failure is old, the agent still does not turn back"), Rabbit.FailedActions.Num() == 1 && Fails.Starts == 1 && Walks.Ends == 0);
 	return true;
 }
 
@@ -559,8 +606,6 @@ bool FEcoFailedActionTest_OnTheWayABetterClassWins::RunTest(const FString& Param
 
 		RunTargetFrames(Rabbit, Targets, 0, 2);
 
-		// On the way, what failed is what the plan says, even once the agent has forgotten it.
-		Rabbit.FailedActions.Empty();
 		Rabbit.Planning.Facts.Set(KnowsFood, !Case.bWalkToPlantCouldNotStartAgain);
 		const FEcoTargetHandle Pond = Targets.Add(MakePondAt(FVector(0.0, 100.0, 0.0)));
 		if (Case.bPondFailed)

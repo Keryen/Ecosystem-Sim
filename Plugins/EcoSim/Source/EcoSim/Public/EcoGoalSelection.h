@@ -54,8 +54,7 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
 	 * is 1, it cannot interrupt what the agent is doing, nor be the next one tried when another goal fails.
 	 * 0 means failures are not held against the goal.
-	 * Nor is one while the goal has another way to try, or another target after a failure because of one;
-	 * for at most Failure Memory Seconds in a row.
+	 * Nor is one while the goal has another way to try, or another target after a failure because of one.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Goal Selection", meta = (ClampMin = "0", Units = "Seconds"))
 	float DiscouragementSeconds = 30.f;
@@ -114,13 +113,13 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Notes that Goal (an index into the species' goals) failed at Now; a later failure replaces an earlier one. */
 	void RecordFailure(const int32 Goal, const double Now);
 
-	/** Stops holding Goal's latest failure against it. It still waits to retry, unless LiftRetryWait is called too. */
+	/** Stops holding Goal's latest failure against it. It still waits to retry, unless EndFailureRow is called too. */
 	void LiftDiscouragement(const int32 Goal);
 
-	/** Lets Goal be planned again at once after its latest failure; the next failure makes it wait again. */
-	void LiftRetryWait(const int32 Goal);
-
-	/** Ends Goal's row of lifted failures, so its next failure starts a new one; a discouragement it has stays. */
+	/**
+	 * Ends Goal's row of lifted failures: it can be planned again at once, and its next failure starts a new row.
+	 * Does nothing while it is discouraged.
+	 */
 	void EndFailureRow(const int32 Goal);
 
 	/**
@@ -142,8 +141,9 @@ struct ECOSIM_API FEcoGoalMemory
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * True while Goal failed less than one re-score interval before Now, unless LiftRetryWait was called since: it is
-	 * not planned again until the next regular re-score, so a goal that keeps failing at once cannot be retried every frame.
+	 * True while Goal failed less than one re-score interval before Now, unless EndFailureRow ended its row since:
+	 * it is not planned again until the next regular re-score,
+	 * so a goal that keeps failing at once cannot be retried every frame.
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
@@ -192,9 +192,6 @@ private:
 
 		/** False once its discouragement was lifted. */
 		bool bDiscourages = true;
-
-		/** False once its wait to retry was lifted. */
-		bool bMustWait = true;
 	};
 
 	/** Each goal's latest failure, by goal index; grows only up to the highest goal that failed. */
@@ -241,10 +238,13 @@ enum class EEcoGoalSkip : uint8
 	 */
 	NothingChanged,
 
-	/** It failed less than one re-score interval ago and its wait was not lifted (FEcoGoalMemory::LiftRetryWait). */
+	/** It failed less than one re-score interval ago (FEcoGoalMemory::IsWaitingToRetry). */
 	WaitingToRetry,
 
-	/** It failed recently, so it may not take over from the plan the agent follows, or from one that has just failed. */
+	/**
+	 * It failed recently, so it may not take over from the plan the agent follows,
+	 * or from one that has just failed.
+	 */
 	HeldBackWhileBusy,
 };
 

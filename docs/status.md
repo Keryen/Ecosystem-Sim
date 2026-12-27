@@ -2,16 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
-## 2026-12-27 (M2.18 Failed actions, Bug 1 of its audit)
+## 2026-12-27 (M2.18 Failed actions, Bug 1 and Question 1 of its audit)
 
 **Done**
 - Bug 1 of the audit of M2.17 and M2.18 (Enrique took Option 1): a goal held back after a failure also stays out of the update in which another plan fails (`UpdatePlan`; notes/m2-executor.md, point 30), so two goals that keep failing leave a lower one its turn. With water and food behind hidden pillars, the rabbit spends 60% of 10 minutes wandering instead of 0%. The audit's test failed without the change and passes with it.
+- Question 1 of the same audit (Enrique took Option 1): nothing that failed is forgotten on the way to a goal that can use it, targets included (`FEcoAgentState::ForgetOldFailures`), and a goal is held back only when nothing is left to try, with no limit of time except while the locomotion cannot tell (`ForgiveFailedPlan`; notes/m2-failed-actions.md, rules 3 and 4). An agent whose tries take 20 s now reaches a free plant behind four blocked ones. `FEcoRunningPlan::FailedActions` and `FEcoGoalMemory::LiftRetryWait` are gone. Four tests added, two removed with the rule they checked, six rewritten. Eleven mutations (302 to 312), each caught; 305 and 308 only after two tests were made stricter. Seen on screen: a rabbit still grazing 85 s after two failures lists both, with a memory of 60 s.
 
-**Open questions**: Bug 1 settled. Question 1 of the audit waits for Enrique to settle its new rule.
+**Open questions**: Bug 1 and Question 1 of the audit settled, and with them whether a failed target stays marked on the way (Question 2 of the review of M2.18.2). The one about a search that reaches the node limit now says that nothing ends its retries. One added, for M5: what a plan stopped for a lost target forgets.
 
-**Next task**: that rule, then M2.18's quiz.
+**Next task**: M2.18's quiz.
 
-**Numbers**: 477 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25.
+**Numbers**: 479 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25.
 
 ## 2026-12-26 (M2.18 Failed actions, its four pieces)
 

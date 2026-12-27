@@ -77,7 +77,6 @@ namespace
 		Plan.LeftOutActions.Reset();
 		Plan.FailedTargetActions.Reset();
 		Plan.LeftOutForFailing.Reset();
-		Plan.FailedActions.Reset();
 		Plan.TiedGoals.Reset();
 		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
@@ -362,10 +361,7 @@ namespace
 		EFailedUse Uses = EFailedUse::Nothing;
 	};
 
-	/**
-	 * Makes the plan Search found the agent's plan for Goal. Its old action must already have ended.
-	 * The actions that count as failed (FEcoRunningPlan::FailedActions) are left to the caller.
-	 */
+	/** Makes the plan Search found the agent's plan for Goal. Its old action must already have ended. */
 	void FollowPlan(FEcoAgentState& State, const int32 Goal, const FGoalSearch& Search)
 	{
 		const FEcoPlanActionIndices& Actions = Search.Result.ActionIndices;
@@ -473,8 +469,7 @@ namespace
 
 	/**
 	 * Ends the agent's plan because of Stopped: ends its action as aborted if it had started, and asks for a re-score
-	 * now. Not a failure: nothing is discouraged, and the agent keeps its goal. A target that is gone also ends the
-	 * goal's row of failures.
+	 * now. Not a failure: nothing is discouraged, and the agent keeps its goal.
 	 */
 	void StopPlan(FEcoAgentState& State, const FEcoStoppedPlan& Stopped, const double Now, UEcoSimSubsystem* const Simulation)
 	{
@@ -485,12 +480,6 @@ namespace
 		}
 
 		State.GoalMemory.LastStoppedPlan = Stopped;
-		if (Stopped.LostTargetAction != INDEX_NONE)
-		{
-			// An agent that uses its targets up one after another has not been failing since its first failure.
-			State.GoalMemory.EndFailureRow(Stopped.Goal);
-		}
-
 		DropPlan(State);
 
 		// Kept through the re-score, so the goal competes with its inertia for another plan.
@@ -593,7 +582,6 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		}
 
 		State.ForgetFailedAction(Index);
-		Plan.FailedActions.Remove(Index);
 		EcoPlanner::ApplyEffects(State.Planning.Facts, PlanAction);
 		Plan.Cursor.Advance();
 		Plan.TargetChanges = 0;
@@ -613,9 +601,9 @@ void EcoPlanExecution::ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch&
 		return;
 	}
 
-	// Once the first failure of the row is forgotten, what failed counts as untried again,
-	// so without this limit a goal whose every way fails would interrupt every other plan forever.
-	if (State.GoalMemory.GetSecondsFailing(Plan.Goal, Now) >= State.Definitions.FailureMemorySeconds)
+	// With no memory, what failed counts as untried at once, so a goal whose every way fails would never be held back.
+	const double MemorySeconds = State.Definitions.FailureMemorySeconds;
+	if (MemorySeconds <= 0.0)
 	{
 		return;
 	}
@@ -623,10 +611,15 @@ void EcoPlanExecution::ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch&
 	const FEcoGoalMeans& Means = State.Planning.GoalMeans[Plan.Goal];
 	EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
 
-	// While the locomotion cannot tell what is within reach, there may be another target.
+	// While the locomotion cannot tell what is within reach, there may be another target. Nothing shows when none is
+	// left, so without the limit a goal that keeps failing would interrupt every other plan for as long as that lasts.
 	if (Means.TargetKinds.ContainsByPredicate([&State](const int32 Set) { return State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::CannotTell; }))
 	{
-		State.GoalMemory.LiftDiscouragement(Plan.Goal);
+		if (State.GoalMemory.GetSecondsFailing(Plan.Goal, Now) < MemorySeconds)
+		{
+			State.GoalMemory.LiftDiscouragement(Plan.Goal);
+		}
+
 		return;
 	}
 
@@ -641,9 +634,9 @@ void EcoPlanExecution::ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch&
 	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, State.Planning.Facts, Inputs, GetFailedActions(State), Worst, Scratch);
 	if (Search.Result.Status == EEcoPlanSearchStatus::Found)
 	{
-		// What failed is remembered, so without a wait the goal still tries each way only once.
+		// Nothing that failed is forgotten on the way, so without a wait the goal still tries each way only once.
 		State.GoalMemory.LiftDiscouragement(Plan.Goal);
-		State.GoalMemory.LiftRetryWait(Plan.Goal);
+		State.GoalMemory.EndFailureRow(Plan.Goal);
 	}
 }
 
@@ -775,19 +768,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		return;
 	}
 
-	// A plan still running is only replaced by a better goal's. The goal it served was not failing,
-	// so its next failure is not counted from one before the interruption. The same when the plan has just failed
-	// and another goal comes first, if its goal had another way: a goal held back keeps its row in EndFailureRow,
-	// and one that only waits, as the locomotion cannot tell, may have none.
-	const bool bHadAnotherWay = bPlanJustFailed && BestPlan->Goal != Plan.Goal
-		&& !State.GoalMemory.IsWaitingToRetry(Plan.Goal, Now, State.Definitions.GoalSelection);
-	if (bPlanRunning || bHadAnotherWay)
-	{
-		State.GoalMemory.EndFailureRow(Plan.Goal);
-	}
-
 	FollowPlan(State, BestPlan->Goal, BestPlan->Search);
-	Plan.FailedActions = FailedActions;
 	Plan.HeldUrgency = BestPlan->Urgency;
 	State.GoalMemory.CurrentGoal = BestPlan->Goal;
 
@@ -848,6 +829,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	}
 
 	FSetTargets SetTargets = FindChosenTargets(State);
+	const TArray<FEcoActionIndex> FailedActions = GetFailedActions(State);
 	EFailedUse RestUses = EFailedUse::Nothing;
 
 	// The rest of the plan is measured to the targets it holds. The search plans with them too,
@@ -859,7 +841,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	const TConstArrayView<FEcoActionIndex> StepsLeft = GetStepsLeft(Plan);
 	for (const FEcoActionIndex Action : StepsLeft)
 	{
-		if (Plan.FailedActions.Contains(Action))
+		if (FailedActions.Contains(Action))
 		{
 			RestUses = FMath::Max(RestUses, EFailedUse::Action);
 		}
@@ -909,7 +891,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	}
 
 	// No plan is left for one that uses something worse than what is left of it.
-	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, Facts, Inputs, Plan.FailedActions, RestUses, Scratch);
+	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, Facts, Inputs, FailedActions, RestUses, Scratch);
 	const FEcoPlanResult& Result = Search.Result;
 
 	// The search adds the costs in another order, so the same steps can come out cheaper by a rounding error.
