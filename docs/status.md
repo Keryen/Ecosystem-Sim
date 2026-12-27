@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-27 (M2.18 Failed actions, Bug 1 of its audit)
+
+**Done**
+- Bug 1 of the audit of M2.17 and M2.18 (Enrique took Option 1): a goal held back after a failure also stays out of the update in which another plan fails (`UpdatePlan`; notes/m2-executor.md, point 30), so two goals that keep failing leave a lower one its turn. With water and food behind hidden pillars, the rabbit spends 60% of 10 minutes wandering instead of 0%. The audit's test failed without the change and passes with it.
+
+**Open questions**: Bug 1 settled. Question 1 of the audit waits for Enrique to settle its new rule.
+
+**Next task**: that rule, then M2.18's quiz.
+
+**Numbers**: 477 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25.
+
 ## 2026-12-26 (M2.18 Failed actions, its four pieces)
 
 **Done**

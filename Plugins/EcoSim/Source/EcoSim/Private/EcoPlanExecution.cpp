@@ -668,6 +668,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 	// A plan whose goal is already met has nothing left to reach, so it holds back no goal that failed.
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running && !bIsPlansGoalMet;
+	const bool bPlanJustFailed = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed;
 
 	// Kept from goal to goal, so an action that several can use is asked its cost once.
 	FSearchInputs Inputs = MakeSearchInputs(State);
@@ -714,8 +715,9 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		}
 
 		// A goal that failed recently may take over a free agent but not interrupt its plan,
-		// so a goal that keeps failing cannot restart another forever.
-		if (bPlanRunning && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
+		// so a goal that keeps failing cannot restart another forever. Nor may it follow a plan that has just failed,
+		// so two goals that keep failing cannot take turns forever and leave none to a goal below them.
+		if ((bPlanRunning || bPlanJustFailed) && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
 			continue;
@@ -777,7 +779,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	// so its next failure is not counted from one before the interruption. The same when the plan has just failed
 	// and another goal comes first, if its goal had another way: a goal held back keeps its row in EndFailureRow,
 	// and one that only waits, as the locomotion cannot tell, may have none.
-	const bool bHadAnotherWay = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed && BestPlan->Goal != Plan.Goal
+	const bool bHadAnotherWay = bPlanJustFailed && BestPlan->Goal != Plan.Goal
 		&& !State.GoalMemory.IsWaitingToRetry(Plan.Goal, Now, State.Definitions.GoalSelection);
 	if (bPlanRunning || bHadAnotherWay)
 	{

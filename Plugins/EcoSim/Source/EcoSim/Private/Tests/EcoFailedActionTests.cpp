@@ -228,6 +228,30 @@ bool FEcoFailedActionTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(con
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.TwoFailingGoalsLeaveRoomForTheFallback", EcoSimTests::TestFlags)
+
+bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
+	FEcoTestActionCalls Eats;
+	FEcoTestActionCalls Drinks;
+	FEcoTestActionCalls Fallback;
+	FEcoTestAction Eat = MakeBroken(Eats, TAG_TargetTest_Fed, 1.f);
+	Eat.TicksToFinish = 70;
+	FEcoTestAction Drink = MakeBroken(Drinks, TAG_TargetTest_Washed, 1.f);
+	Drink.TicksToFinish = 70;
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, Drink, MakeWorking(Fallback, TAG_TargetTest_Rested, 1.f, 100000) },
+		{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_Rested });
+	Rabbit.Definitions.Goals[0].Weight = 10.f;
+	Rabbit.Definitions.Goals[1].Weight = 10.f;
+	Rabbit.Definitions.Goals[2].Weight = 0.2f;
+
+	// Each try takes 7 s, so the goal that failed first no longer waits to retry when the other fails.
+	RunTargetFrames(Rabbit, FEcoTargetList(), 0, 200);
+	TestTrue(TEXT("Once both have failed, the fallback runs"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AnActionThatFailsAgainIsListedOnce", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce::RunTest(const FString& Parameters)

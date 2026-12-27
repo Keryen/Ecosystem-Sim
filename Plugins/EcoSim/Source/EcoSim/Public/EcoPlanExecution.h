@@ -244,6 +244,8 @@ namespace EcoPlanExecution
 	 * Every goal tried keeps how its planning ended for the debugger. A running plan's goal
 	 * scores 0 only when it is met, and its plan is then dropped unless a goal with a plan replaces it.
 	 * That may be a goal that failed recently, once it no longer waits to retry (FEcoGoalMemory::IsWaitingToRetry).
+	 * Such a goal is held back (FEcoGoalMemory::IsDiscouraged) while a plan runs whose goal is not met,
+	 * and in the update in which a plan failed.
 	 * If no goal scoring above 0 has a plan, the agent pursues no goal.
 	 * An empty plan means the goal has nothing left to do: it completes at once and asks for no re-score.
 	 * Simulation is passed to an action ended here; null in world-free tests.

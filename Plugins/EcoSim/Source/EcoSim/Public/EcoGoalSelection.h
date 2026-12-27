@@ -52,7 +52,8 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 
 	/**
 	 * Seconds of simulation time for a goal to recover fully after a failure; until then, unless Failure Discouragement
-	 * is 1, it cannot interrupt what the agent is doing. 0 means failures are not held against the goal.
+	 * is 1, it cannot interrupt what the agent is doing, nor be the next one tried when another goal fails.
+	 * 0 means failures are not held against the goal.
 	 * Nor is one while the goal has another way to try, or another target after a failure because of one;
 	 * for at most Failure Memory Seconds in a row.
 	 */
@@ -243,7 +244,7 @@ enum class EEcoGoalSkip : uint8
 	/** It failed less than one re-score interval ago and its wait was not lifted (FEcoGoalMemory::LiftRetryWait). */
 	WaitingToRetry,
 
-	/** It failed recently, so it may not interrupt the plan the agent is following. */
+	/** It failed recently, so it may not take over from the plan the agent follows, or from one that has just failed. */
 	HeldBackWhileBusy,
 };
 

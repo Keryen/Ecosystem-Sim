@@ -336,7 +336,7 @@ bool FEcoAgentDebugTest_DescribesHowEachGoalWasPlanned::RunTest(const FString& P
 	TestEqual(TEXT("Searched, every plan is too long"), Info.Goals[9].Planning, FString(TEXT("no plan short enough")));
 	TestEqual(TEXT("Not searched again with nothing changed"), Info.Goals[3].Planning, FString(TEXT("no plan; nothing changed, not searched again")));
 	TestEqual(TEXT("Waiting to retry"), Info.Goals[4].Planning, FString(TEXT("failed; waits one re-score before retrying")));
-	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not interrupt the running plan")));
+	TestEqual(TEXT("Held back"), Info.Goals[5].Planning, FString(TEXT("failed recently; may not take over from a plan that runs or just failed")));
 	TestTrue(TEXT("Never reached, as a better goal had a plan"), Info.Goals[6].Planning.IsEmpty());
 	TestEqual(TEXT("The running plan's goal, kept without a search"), Info.Goals[7].Planning, FString(TEXT("following its plan")));
 	Rabbit.LastPlanComparison.Outcome = EEcoPlanComparisonOutcome::ChangedForCheaper;
@@ -627,7 +627,7 @@ bool FEcoAgentDebugTest_SaysWhyASetWasNotLookedFor::RunTest(const FString& Param
 	TestFalse(TEXT("It chose no target"), Unreached.bChosen);
 	TestEqual(TEXT("Its best goal, not its first, was never reached"), Unreached.Selection, FString(TEXT("not looked for: a goal ranked above Goal.Test.AgentDebug.Drink had a plan")));
 	TestEqual(TEXT("Its goal waits"), Describe(1, { .Goal = 1, .Score = 2.f, .Skip = EEcoGoalSkip::WaitingToRetry }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink failed and waits to retry")));
-	TestEqual(TEXT("Its goal is held back"), Describe(1, { .Goal = 1, .Score = 2.f, .Skip = EEcoGoalSkip::HeldBackWhileBusy }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink failed recently and may not interrupt the running plan")));
+	TestEqual(TEXT("Its goal is held back"), Describe(1, { .Goal = 1, .Score = 2.f, .Skip = EEcoGoalSkip::HeldBackWhileBusy }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink failed recently and may not take over from a plan that runs or just failed")));
 	TestEqual(TEXT("Its goal is met"), Describe(1, { .Goal = 1, .bIsMet = true }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink is met")));
 	TestEqual(TEXT("Its goal is not met but scores 0"), Describe(1, { .Goal = 1 }).Selection, FString(TEXT("not looked for: Goal.Test.AgentDebug.Drink scores 0")));
 	TestEqual(TEXT("No goal can use it"), Describe(0, { .Goal = 1, .Score = 2.f }).Selection, FString(TEXT("not looked for: no goal can use it")));

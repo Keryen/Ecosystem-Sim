@@ -140,7 +140,7 @@ namespace
 
 		if (Score.Skip == EEcoGoalSkip::HeldBackWhileBusy)
 		{
-			return TEXT("failed recently; may not interrupt the running plan");
+			return TEXT("failed recently; may not take over from a plan that runs or just failed");
 		}
 
 		const bool bIsRunningPlansGoal = Score.Goal == Plan.Goal && Plan.Cursor.GetProgress() == EEcoPlanProgress::Running;
@@ -261,7 +261,7 @@ namespace
 		}
 
 		return Best->Skip == EEcoGoalSkip::HeldBackWhileBusy
-			? FString::Printf(TEXT("not looked for: %s failed recently and may not interrupt the running plan"), *GoalName)
+			? FString::Printf(TEXT("not looked for: %s failed recently and may not take over from a plan that runs or just failed"), *GoalName)
 			: FString::Printf(TEXT("not looked for: a goal ranked above %s had a plan"), *GoalName);
 	}
 
