@@ -2,6 +2,8 @@
 
 EcoSim simulates an ecosystem: creatures with needs choose goals, plan how to reach them, and keep the world alive without scripting. This guide is for the people who use it. The rest of `docs/` is the developers' record and is not needed to use the plugin.
 
+The editor, the debug view and the log say **agent** where this guide says creature: an agent is a creature that EcoSim runs.
+
 EcoSim needs Unreal Engine 5.9. Enable it in **Edit > Plugins**; to build it from this repository first, see the [README](../../README.md#build).
 
 | Guide | For | What it covers |

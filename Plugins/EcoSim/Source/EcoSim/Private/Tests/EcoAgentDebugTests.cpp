@@ -297,7 +297,7 @@ bool FEcoAgentDebugTest_NoPlanSaysWhy::RunTest(const FString& Parameters)
 	TestEqual(TEXT("But not once its goals were scored again"), ScoredSince.NoPlanReason, FString(TEXT("no goal above 0 has a plan")));
 	TestEqual(TEXT("When its goal requires nothing, it says so"), Idle.NoPlanReason, FString(TEXT("Goal.Test.AgentDebug.Explore needs no action; it chooses again at the next re-score")));
 	TestEqual(TEXT("Before its first re-score, it says the goals are not scored yet"), NotScored.NoPlanReason, FString(TEXT("goals not scored yet")));
-	TestEqual(TEXT("A creature with no goals says so"), NoGoals.NoPlanReason, FString(TEXT("the creature has no goals")));
+	TestEqual(TEXT("A creature with no goals says so"), NoGoals.NoPlanReason, FString(TEXT("the agent has no goals")));
 	return true;
 }
 

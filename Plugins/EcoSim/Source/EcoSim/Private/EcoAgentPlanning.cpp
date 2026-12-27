@@ -24,7 +24,7 @@ namespace
 			if (Id == INDEX_NONE && !Reported.HasTagExact(Tag))
 			{
 				Reported.AddTag(Tag);
-				const FString Message = FString::Printf(TEXT("EcoSim: fact %s kept as an unknown fact; a creature's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
+				const FString Message = FString::Printf(TEXT("EcoSim: fact %s kept as an unknown fact; an agent's actions and goals can use at most %d facts."), *Tag.ToString(), FEcoFactRegistry::MaxFacts);
 				UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 				ensureMsgf(false, TEXT("%s"), *Message);
 			}
@@ -119,7 +119,7 @@ namespace
 			const FString Kinds = Planning.TargetKinds[Set].ToStringSimple();
 			if (!IsGoneTo[Set])
 			{
-				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s is done at its target, but no action goes to %s, so the creature can use it only where it already stands; add a Move To Target with the same Target Kinds."), *PlanAction.DebugName.ToString(), *Kinds);
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s is done at its target, but no action goes to %s, so the agent can use it only where it already stands; add a Move To Target with the same Target Kinds."), *PlanAction.DebugName.ToString(), *Kinds);
 			}
 
 			if (SetFacts[Set] == INDEX_NONE)
@@ -131,7 +131,7 @@ namespace
 				}
 				else
 				{
-					const FString Message = FString::Printf(TEXT("EcoSim: no room for the fact of being at %s, so action %s is never used; a creature's actions and goals can use at most %d facts."), *Kinds, *PlanAction.DebugName.ToString(), FEcoFactRegistry::MaxFacts);
+					const FString Message = FString::Printf(TEXT("EcoSim: no room for the fact of being at %s, so action %s is never used; an agent's actions and goals can use at most %d facts."), *Kinds, *PlanAction.DebugName.ToString(), FEcoFactRegistry::MaxFacts);
 					UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 					ensureMsgf(false, TEXT("%s"), *Message);
 				}
@@ -151,7 +151,7 @@ namespace
 			// Checked before the effects below are added, so these are the action's own.
 			if (!IsUsed[OwnSet] && PlanAction.EffectsTrue.IsEmpty() && PlanAction.EffectsFalse.IsEmpty())
 			{
-				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s goes to %s, but no action is done there, so the creature never uses it; give the action to do there the same Target Kinds."), *PlanAction.DebugName.ToString(), *Planning.TargetKinds[OwnSet].ToStringSimple());
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s goes to %s, but no action is done there, so the agent never uses it; give the action to do there the same Target Kinds."), *PlanAction.DebugName.ToString(), *Planning.TargetKinds[OwnSet].ToStringSimple());
 			}
 
 			for (int32 Set = 0; Set < SetFacts.Num(); ++Set)
@@ -237,7 +237,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		if (!Action)
 		{
 			// A mistake in designer data, not in code, so it warns without an ensure.
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %d in the list is empty, so the creature cannot use it; pick an action type or remove the entry."), Index);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %d in the list is empty, so the agent cannot use it; pick an action type or remove the entry."), Index);
 			continue;
 		}
 
@@ -287,7 +287,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	// Code can set a range below 0, maybe meaning no limit, but it senses nothing, as 0 does.
 	if (Definitions.SenseRange < 0.f)
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the creature senses nothing; there is no unlimited range."), Definitions.SenseRange);
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Sense Range is %.0f cm, below 0, so the agent senses nothing; there is no unlimited range."), Definitions.SenseRange);
 	}
 
 	// The goal chosen in a near tie can score this much less than the best one,
@@ -295,7 +295,7 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	const FEcoGoalSelectionSettings& Selection = Definitions.GoalSelection;
 	if (Selection.NearTieMargin > 0.f && Selection.CurrentGoalInertia * (1.f - Selection.NearTieMargin) <= 1.f)
 	{
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Near Tie Margin is %g, too wide for a Current Goal Inertia of %g, so the creature can leave the goal it chose in a near tie at the next re-score; lower the margin or raise the inertia. A margin of 0 turns near ties off."),
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: Near Tie Margin is %g, too wide for a Current Goal Inertia of %g, so the agent can leave the goal it chose in a near tie at the next re-score; lower the margin or raise the inertia. A margin of 0 turns near ties off."),
 			Selection.NearTieMargin, Selection.CurrentGoalInertia);
 	}
 
@@ -309,18 +309,18 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
 		if (!bHasNeed)
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the agent does not have, so it is never urgent; fix the Need tag to match one of the agent's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
 		}
 
 		// The editor clamps both, so only code can set these.
 		if (Goal.TargetInertia < 1.f)
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Target Inertia of %g, below 1, so the creature can leave a target for a worse one; set it to 1 or more."), *Name, Goal.TargetInertia);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Target Inertia of %g, below 1, so the agent can leave a target for a worse one; set it to 1 or more."), *Name, Goal.TargetInertia);
 		}
 
 		if (Goal.CheaperPlanMargin <= 0.f)
 		{
-			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Cheaper Plan Margin of %g, which does not grow with each change, so the creature can keep turning between two ways; set it above 0."), *Name, Goal.CheaperPlanMargin);
+			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s has a Cheaper Plan Margin of %g, which does not grow with each change, so the agent can keep turning between two ways; set it above 0."), *Name, Goal.CheaperPlanMargin);
 		}
 
 		Goals.Add({ RegisterFacts(Registry, Goal.RequiredFacts, ReportedUnknown) });

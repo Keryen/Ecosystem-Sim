@@ -83,7 +83,7 @@ int32 FEcoTargetList::Num() const
 FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, const FVector& From, IEcoLocomotion& Locomotion, const float SenseRange, const FGetPriority GetPriority, const TConstArrayView<FEcoFailedTarget> FailedTargets) const
 {
 	// For warnings: the name of the actor that the locomotion component is on, or of the locomotion itself.
-	const auto CreatureName = [&Locomotion]()
+	const auto AgentName = [&Locomotion]()
 	{
 		const UActorComponent* const Component = Cast<UActorComponent>(&Locomotion);
 		return Component && Component->GetOwner() ? Component->GetOwner()->GetActorNameOrLabel() : GetNameSafe(Cast<UObject>(&Locomotion));
@@ -91,7 +91,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 
 	if (Kinds.IsEmpty())
 	{
-		const FString Message = FString::Printf(TEXT("EcoSim: %s selected targets with no kind, so none was chosen; name at least one kind, a tag under Target."), *CreatureName());
+		const FString Message = FString::Printf(TEXT("EcoSim: %s selected targets with no kind, so none was chosen; name at least one kind, a tag under Target."), *AgentName());
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return FEcoTargetSelection{ .Outcome = EEcoTargetSelectionOutcome::NoneOfKind, .FailureReason = EcoTargetFailure::NoneOfKind };
@@ -166,7 +166,7 @@ FEcoTargetSelection FEcoTargetList::Select(const FGameplayTagContainer& Kinds, c
 
 		if (Reach.Result != EEcoReach::Reachable && Reach.FailureReason.IsNone())
 		{
-			const FString Message = FString::Printf(TEXT("EcoSim: the locomotion of %s answered a reach test without a reason, so the debugger shows MissingReason; give every answer that is not Reachable a reason."), *CreatureName());
+			const FString Message = FString::Printf(TEXT("EcoSim: the locomotion of %s answered a reach test without a reason, so the debugger shows MissingReason; give every answer that is not Reachable a reason."), *AgentName());
 			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 			Reach.FailureReason = EcoTargetFailure::MissingReason;

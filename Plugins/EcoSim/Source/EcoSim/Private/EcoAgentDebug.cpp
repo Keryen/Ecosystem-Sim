@@ -168,7 +168,7 @@ namespace
 	{
 		if (State.Definitions.Goals.IsEmpty())
 		{
-			return TEXT("the creature has no goals");
+			return TEXT("the agent has no goals");
 		}
 
 		// Every re-score ranks every goal, so an empty ranking means that the first one has not come yet.

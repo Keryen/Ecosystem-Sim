@@ -20,7 +20,7 @@ FEcoActionResult FEcoAction_RelieveNeed::Start(FEcoActionContext& Context) const
 	if (!NeedState)
 	{
 		const FName Name = Label.IsNone() ? StaticStruct()->GetFName() : Label;
-		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s lowers %s, a need the creature does not have, so it fails; fix its Need tag to match one of the creature's needs, or add the need."), *Name.ToString(), *Need.ToString());
+		UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: action %s lowers %s, a need the agent does not have, so it fails; fix its Need tag to match one of the agent's needs, or add the need."), *Name.ToString(), *Need.ToString());
 		return FEcoActionResult::Failed(TEXT("NeedMissing"));
 	}
 

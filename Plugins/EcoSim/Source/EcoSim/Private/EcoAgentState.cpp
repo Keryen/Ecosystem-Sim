@@ -46,7 +46,7 @@ bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 	if (!bLinesUp)
 	{
 		// Runs at every update, so it warns every time, while the ensure only fires once.
-		const FString Message = FString::Printf(TEXT("EcoSim: a creature's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num());
+		const FString Message = FString::Printf(TEXT("EcoSim: an agent's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num());
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 		ensureMsgf(false, TEXT("%s"), *Message);
 		return false;

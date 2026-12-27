@@ -49,7 +49,7 @@ TSharedRef<FGameplayDebuggerCategory> FGameplayDebuggerCategory_EcoSim::MakeInst
 
 void FGameplayDebuggerCategory_EcoSim::FRepData::Serialize(FArchive& Ar)
 {
-	Ar << ActorName << bIsCreature << Info;
+	Ar << ActorName << bIsAgent << Info;
 }
 
 void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, AActor* DebugActor)
@@ -67,7 +67,7 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 	const FEcoAgentState* const State = AgentComponent && Simulation ? Simulation->FindAgent(AgentComponent->GetAgentHandle()) : nullptr;
 	if (State)
 	{
-		DataPack.bIsCreature = true;
+		DataPack.bIsAgent = true;
 		DataPack.Info = EcoDebug::DescribeAgent(*State, Simulation->GetTimeSeconds(), Simulation->GetTargets());
 	}
 }
@@ -76,18 +76,18 @@ void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGam
 {
 	if (DataPack.ActorName.IsEmpty())
 	{
-		CanvasContext.Print(TEXT("{grey}Select a creature to see its needs, goals and plan."));
+		CanvasContext.Print(TEXT("{grey}Select an agent to see its needs, goals and plan."));
 		return;
 	}
 
-	if (!DataPack.bIsCreature)
+	if (!DataPack.bIsAgent)
 	{
-		CanvasContext.Printf(TEXT("{yellow}%s{grey} is not an EcoSim creature (no Eco Agent component, or not playing)."), *DataPack.ActorName);
+		CanvasContext.Printf(TEXT("{yellow}%s{grey} is not an EcoSim agent (no Eco Agent component, or not playing)."), *DataPack.ActorName);
 		return;
 	}
 
 	const FEcoAgentDebugInfo& Info = DataPack.Info;
-	CanvasContext.Printf(TEXT("Creature: {yellow}%s"), *DataPack.ActorName);
+	CanvasContext.Printf(TEXT("Agent: {yellow}%s"), *DataPack.ActorName);
 
 	CanvasContext.Print(TEXT("{white}Needs  {grey}(value, urgency)"));
 	for (const FEcoNeedDebugLine& Need : Info.Needs)

@@ -38,7 +38,7 @@ private:
 		FString ActorName;
 
 		/** True if the selected actor is an agent in the EcoSim subsystem. */
-		bool bIsCreature = false;
+		bool bIsAgent = false;
 
 		/** The description of the agent. */
 		FEcoAgentDebugInfo Info;

@@ -16,7 +16,7 @@ The **EcoSim** category of Unreal's Gameplay Debugger shows what a creature is t
 ## What it shows
 
 ```
-Creature: BP_Rabbit_2
+Agent: BP_Rabbit_2
 Needs  (value, urgency)
   Need.Thirst  0.62, 0.62
   Need.Hunger  0.54, 0.54

@@ -101,7 +101,7 @@ Both appear in the output log when a creature begins play. They do not name the 
 
 | Message | What it means | What to do |
 |---|---|---|
-| `EcoSim: goal <goal> is driven by <need>, a need the creature does not have, …` | No need of the creature has the goal's **Need** tag, so the goal always scores 0. A goal with no **Tag** is named by its place in the list, starting at 0. | Pick one of the creature's needs, or add the need. Leave **Need** empty only for a fallback goal. |
+| `EcoSim: goal <goal> is driven by <need>, a need the agent does not have, …` | No need of the creature has the goal's **Need** tag, so the goal always scores 0. A goal with no **Tag** is named by its place in the list, starting at 0. | Pick one of the creature's needs, or add the need. Leave **Need** empty only for a fallback goal. |
 | `EcoSim: Near Tie Margin is <n>, too wide for a Current Goal Inertia of <n>, …` | The creature can leave the goal it chose in a near tie at the next re-score (see [Near ties](#near-ties)). | Lower **Near Tie Margin** or raise **Current Goal Inertia**. A margin of 0 turns near ties off. |
 
 ## Seeing goals in play

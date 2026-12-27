@@ -462,7 +462,7 @@ bool FEcoTargetAgentTest_NegativeSenseRangeIsWarnedAbout::RunTest(const FString&
 {
 	FEcoAgentDefinitions Definitions;
 	Definitions.SenseRange = -1.f;
-	AddExpectedMessagePlain(TEXT("Sense Range is -1 cm, below 0, so the creature senses nothing"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("Sense Range is -1 cm, below 0, so the agent senses nothing"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Definitions);
 	return true;

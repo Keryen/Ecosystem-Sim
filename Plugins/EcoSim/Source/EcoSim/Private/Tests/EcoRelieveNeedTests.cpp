@@ -125,7 +125,7 @@ bool FEcoRelieveNeedTest_MissingNeedFails::RunTest(const FString& Parameters)
 	Eat.Action.Need = TAG_RelieveTest_Hunger;
 	Eat.Action.Label = TEXT("Eat");
 	FEcoActionContext Context{ Agent, Eat.Data, nullptr, 3.0 };
-	AddExpectedMessagePlain(TEXT("action Eat lowers Need.Test.Relieve.Hunger, a need the creature does not have"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("action Eat lowers Need.Test.Relieve.Hunger, a need the agent does not have"), ELogVerbosity::Warning);
 
 	const FEcoActionResult Result = Eat.Action.Start(Context);
 	Eat.Action.End(Context, EEcoActionEnd::Failed);

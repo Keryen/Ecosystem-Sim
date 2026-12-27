@@ -466,7 +466,7 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 
 	// Each goal driven by a need the agent lacks logs a warning, with its tag or, if it has none,
 	// its place in the list. A warning about the other two would be unexpected and fail the test.
-	AddExpectedMessagePlain(TEXT("goal Goal.Test.Planning.Drink is driven by Need.Test.Planning.Thirst, a need the creature does not have, so it is never urgent; fix the Need tag to match one of the creature's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("goal Goal.Test.Planning.Drink is driven by Need.Test.Planning.Thirst, a need the agent does not have, so it is never urgent; fix the Need tag to match one of the agent's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), ELogVerbosity::Warning);
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);

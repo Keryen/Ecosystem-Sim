@@ -89,7 +89,7 @@ void FEcoAgentStore::ForEach(const TFunctionRef<void(FEcoAgentState&)> Visit)
 	if (AreChangesHeld())
 	{
 		// Every skipped loop leaves all the agents without an update for a frame, so each one is logged.
-		const TCHAR* const Message = TEXT("EcoSim: the creature store's loop started inside another loop or a removal; it was skipped.");
+		const TCHAR* const Message = TEXT("EcoSim: the agent store's loop started inside another loop or a removal; it was skipped.");
 		UE_LOG(LogEcoSim, Warning, TEXT("%s"), Message);
 		ensureMsgf(false, TEXT("%s"), Message);
 		return;

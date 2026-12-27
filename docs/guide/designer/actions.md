@@ -301,7 +301,7 @@ All but the last two appear when a creature begins play; those two appear each t
 | `EcoSim: action <action> goes to <kinds>, but no action is done there, …` | A walk leads to a target where the creature has nothing to do, so it never uses the walk. A walk with effects of its own gets no message, as a goal may need them. | Give the action to do there the same **Target Kinds**, or remove the walk. |
 | `EcoSim: no room for the fact of being at <kinds>, …` (*ensure*) | Being at each different set of Target Kinds takes one of the 64 facts, and this one did not fit. The creature never uses the action the message names. | Use fewer facts. |
 | `EcoSim: <action> succeeded but left <need> at …` | The action finished with the need still at or above its **Satisfied Threshold**, so it failed as **NeedNotRelieved** (see [Action properties](#action-properties)). | With Relieve Need, set **Done At** below the threshold. A programmer's action must last longer or relieve more. |
-| `EcoSim: action <action> lowers <need>, a need the creature does not have, …` | A Relieve Need has an empty **Need**, or one that is not among the creature's **Needs**, so it fails as **NeedMissing**. | Pick one of the creature's needs, or add the need. |
+| `EcoSim: action <action> lowers <need>, a need the agent does not have, …` | A Relieve Need has an empty **Need**, or one that is not among the creature's **Needs**, so it fails as **NeedMissing**. | Pick one of the creature's needs, or add the need. |
 
 ## What comes next
 
