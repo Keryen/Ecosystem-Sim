@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-27 (Comment review of all the code)
+
+**Done**
+- Every comment of EcoPlanner, EcoSim and their tests reviewed for a reader who sees the code for the first time (Enrique): shorter, the same wording for the same thing in every file, nothing that needs our chats to make sense, no examples outside the tests. 107 files and 160 fewer comment lines; no code, log text or test name changed. EcoSimEditor has no comments besides the copyright line. The rule is in coding-standards.md.
+
+**Open questions**: none added.
+
+**Next task**: M2.18's quiz.
+
+**Numbers**: 479 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25.
+
 ## 2026-12-27 (M2.18 Failed actions, Bug 1 and Question 1 of its audit)
 
 **Done**
