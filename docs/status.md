@@ -5,8 +5,8 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 ## 2026-12-27 (Wording: agent and creature)
 
 **Done**
-- Warnings, the debug view and code names say "agent", as the tooltips do (decisions.md). The guide keeps "creature", explains the word at its start and quotes the new texts. Test names and helpers keep "creature".
-- The three longest comments of EcoPlanExecution.h keep what a caller needs; the other rules are next to the code that applies them (EcoPlanExecution.cpp). Three TODOs no longer name a milestone.
+- Warnings, the debug view and code names say "agent", as the tooltips do (decisions.md). So does the guide, whose examples name the animal; two pages are renamed (first-agent.md, reading-agents.md). Test names and helpers keep "creature".
+- The three longest comments of EcoPlanExecution.h keep what a caller needs; the other rules are next to the code that applies them (EcoPlanExecution.cpp). Three TODOs no longer name a milestone; M4's species task in plan.md now says to search for them before closing it.
 
 **Open questions**: none added.
 

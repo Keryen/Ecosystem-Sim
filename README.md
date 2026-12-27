@@ -58,8 +58,8 @@ Press the apostrophe key during Play In Editor to open the Gameplay Debugger, th
 
 The [user guide](docs/guide/README.md) is where to start:
 
-- [Designer guide](docs/guide/designer/README.md): building creatures in the editor without code, starting with a first creature (species, needs, goals, actions, movement and targets).
-- [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint, and reading a creature from your own code.
+- [Designer guide](docs/guide/designer/README.md): building agents in the editor without code, starting with a first agent (species, needs, goals, actions, movement and targets).
+- [Programmer guide](docs/guide/programmer/README.md): extending EcoSim in C++ or Blueprint, and reading an agent from your own code.
 - [Debugging guide](docs/guide/debugging/README.md): the in-game debug view and what each part means.
 
 ## Requirements

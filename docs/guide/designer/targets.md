@@ -1,33 +1,33 @@
 # Targets
 
-A **target** is something a creature goes to and uses: a clover patch, a pond, a burrow. Any actor becomes a target with an **Eco Target** component. Actions name the **kinds** of target they work on, and each creature chooses, for each of them, the best target it can reach within its **Sense Range**: the nearest, unless you or a programmer rank them another way.
+A **target** is something an agent goes to and uses: a clover patch, a pond, a burrow. Any actor becomes a target with an **Eco Target** component. Actions name the **kinds** of target they work on, and each agent chooses, for each of them, the best target it can reach within its **Sense Range**: the nearest, unless you or a programmer rank them another way.
 
 ## Making an actor a target
 
 1. **Kinds.** In **Project Settings > Gameplay Tags**, add your kinds under `Target`, such as `Target.Plant.Clover`, `Target.Plant.Grass` and `Target.Water`. EcoSim declares none of its own. Group them as your actions need them: an action that names `Target.Plant` works on clover and grass alike.
 2. **The component.** Add the **Eco Target** component (under EcoSim in the Add Component list) to the actor, and set its **Kind**. Without a Kind the actor is not a target, and the output log says so when it begins play.
-3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The creature then goes to the best of them it can reach, normally the nearest.
+3. **Where it stands.** Keep the actor's pivot on ground the NavMesh covers. A pivot in the middle of a pond, or high on a tree, cannot be reached (see **TargetOffNavMesh** below), and moving the component or the mesh inside the Blueprint does not help: the actor's own location counts. For a pond, place small actors along its shore, each with an Eco Target of kind `Target.Water`. The agent then goes to the best of them it can reach, normally the nearest.
 4. **What it blocks.** A mesh with collision cuts a hole in the NavMesh around itself, so an actor whose pivot is inside its own mesh can be out of reach: with the default settings, a solid block 40 cm wide already is. What to do depends on its size:
-   - No part of the mesh is farther from the pivot than the creature's **Default Acceptance Radius** (50 cm by default): turn off **Can Ever Affect Navigation** on the mesh (an advanced property under Navigation). The creature then arrives beside it.
-   - Larger, and creatures can walk through it, such as tall grass: turn off its collision with creatures as well.
+   - No part of the mesh is farther from the pivot than the agent's **Default Acceptance Radius** (50 cm by default): turn off **Can Ever Affect Navigation** on the mesh (an advanced property under Navigation). The agent then arrives beside it.
+   - Larger, and agents can walk through it, such as tall grass: turn off its collision with agents as well.
    - Larger and solid, such as a tree: place small actors around it as targets, as for a pond.
-5. **Check it.** Play, and select in the [debug view](../debugging/debug-view.md) a creature that needs this kind now, such as a thirsty one for water. Its Targets section names the target it chose. **not looked for** says nothing about your target, only that the creature has no use for one yet.
+5. **Check it.** Play, and select in the [debug view](../debugging/debug-view.md) an agent that needs this kind now, such as a thirsty one for water. Its Targets section names the target it chose. **not looked for** says nothing about your target, only that the agent has no use for one yet.
 
 | Property | What it does | Default |
 |---|---|---|
 | **Kind** | What kind of target this is, a tag under `Target`. Read once, when the actor begins play. | None |
 
-A target exists from the moment its actor begins play until it ends play: destroying the actor, or streaming its level out, removes it, and creatures no longer see it.
+A target exists from the moment its actor begins play until it ends play: destroying the actor, or streaming its level out, removes it, and agents no longer see it.
 
 ## Moving a target
 
-A target stays where its actor was when the component began play, which is before the actor's own **Event BeginPlay**. Creatures go to that stored location, not to the actor, so after moving the actor, call **Update Location** on its Eco Target component. This covers:
+A target stays where its actor was when the component began play, which is before the actor's own **Event BeginPlay**. Agents go to that stored location, not to the actor, so after moving the actor, call **Update Location** on its Eco Target component. This covers:
 
 - moving the actor in its own Event BeginPlay, or any time later from a Blueprint;
 - a physics body that falls or rolls when play starts: turn on **Generate Wake Events** on the body (an advanced property under Physics, off by default), then bind its **On Component Sleep** event and call Update Location there, once it has settled;
 - an actor attached to something that moves: call Update Location once the parent has settled. If it rarely settles, leave at least 10 seconds between calls.
 
-A creature already walking there with **Move To Target** turns to the new place. Until the next call, creatures go to the last stored place. Each change finds the path again and restarts the check for a blocked creature, which takes about 5 seconds: with calls closer together than that, a blocked creature never fails as **Stuck** and keeps trying.
+An agent already walking there with **Move To Target** turns to the new place. Until the next call, agents go to the last stored place. Each change finds the path again and restarts the check for a blocked agent, which takes about 5 seconds: with calls closer together than that, a blocked agent never fails as **Stuck** and keeps trying.
 
 The [debug view](../debugging/debug-view.md) shows how far a target's actor stands from its stored location, once that is 1 cm or more, for the targets it names, such as the one chosen.
 
@@ -36,15 +36,15 @@ The [debug view](../debugging/debug-view.md) shows how far a target's actor stan
 An action that works on a target names its kinds in **Target Kinds** (see [Action properties](actions.md#action-properties)):
 
 - A target counts if its Kind is one of the action's kinds or under one of them: `Target.Plant` takes `Target.Plant.Clover`. `Target` alone takes every target.
-- With several kinds, the creature picks the best target of any of them. One action naming every kind a creature eats picks one food among them all; separate actions per kind each pick the best of their own, and the planner compares their costs (see [Two ways to reach one goal](actions.md#two-ways-to-reach-one-goal)).
-- **Actions that must work on the same target name the same set of kinds.** The creature chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
+- With several kinds, the agent picks the best target of any of them. One action naming every kind an agent eats picks one food among them all; separate actions per kind each pick the best of their own, and the planner compares their costs (see [Two ways to reach one goal](actions.md#two-ways-to-reach-one-goal)).
+- **Actions that must work on the same target name the same set of kinds.** The agent chooses one target per different set, so a "walk to the food" and an "eat the food" that both name `Target.Plant` go to and eat the same clover, while one naming `Target.Plant` and another naming `Target.Plant.Clover` could pick two different plants. The order of the kinds in a set does not matter.
 - Leave Target Kinds empty for an action done anywhere, such as Wander. A Wait with Target Kinds is done at its target, like any other action.
 
 An action with Target Kinds is done at its target, so the planner puts a walk there before it. For the walk, use **Move To Target** with the same kinds (see [Walking to a target, then using it](actions.md#walking-to-a-target-then-using-it)).
 
-## How a creature chooses
+## How an agent chooses
 
-At each goal re-score the creature goes down its goals from the highest score, and looks for targets just before it plans each one. It looks only for the kinds named by the actions that can help with that goal, and stops at the goal it follows, or, before it chooses a new plan, after the goals tied with the best one it can reach (see [Near ties](goals.md#near-ties)). So a creature that is not thirsty does not look for water, and one that is busy eating does not look for the water of a less urgent Drink.
+At each goal re-score the agent goes down its goals from the highest score, and looks for targets just before it plans each one. It looks only for the kinds named by the actions that can help with that goal, and stops at the goal it follows, or, before it chooses a new plan, after the goals tied with the best one it can reach (see [Near ties](goals.md#near-ties)). So an agent that is not thirsty does not look for water, and one that is busy eating does not look for the water of a less urgent Drink.
 
 For each different set of those kinds, it chooses the target:
 
@@ -58,24 +58,24 @@ Both are on the **Eco Agent** component, under **Eco Sim > Targets**:
 
 | Property | What it does | Default |
 |---|---|---|
-| **Sense Range** | How far the creature senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the creature begins play. | 2000 |
-| **Failure Memory Seconds** | How long, in seconds of simulation time, the creature remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). While it follows a plan for a goal, it forgets nothing that goal can use, however long the way takes. While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long (see [Goals](goals.md#how-a-creature-chooses)). 0 turns the memory off. Read once, when the creature begins play. | 60 |
+| **Sense Range** | How far the agent senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the agent begins play. | 2000 |
+| **Failure Memory Seconds** | How long, in seconds of simulation time, the agent remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). While it follows a plan for a goal, it forgets nothing that goal can use, however long the way takes. While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long (see [Goals](goals.md#how-an-agent-chooses)). 0 turns the memory off. Read once, when the agent begins play. | 60 |
 
 What another **Failure Memory Seconds** changes:
 
-- **Longer**: the creature keeps away for longer from what failed, also once it would work again, and takes farther or dearer ways meanwhile.
+- **Longer**: the agent keeps away for longer from what failed, also once it would work again, and takes farther or dearer ways meanwhile.
 - **Shorter**: it goes back to what failed sooner. It still tries everything else once before the goal is held back, as nothing is forgotten on the way.
-- **0**: every failure holds the goal back at once. When the goal is tried again, the creature takes the same best way as before, so its other ways get no turn.
+- **0**: every failure holds the goal back at once. When the goal is tried again, the agent takes the same best way as before, so its other ways get no turn.
 
-**A creature knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty creature turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your creatures roam.
+**An agent knows only the targets within its Sense Range**, and forgets one as soon as it is out of range. With no water in range, a thirsty agent turns to its next goal, normally exploring, and drinks only if it happens to come near some. So place water and food within Sense Range of wherever your agents roam.
 
-**While no target is chosen for a set, the actions naming it are left out of planning**, as if the creature did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the creature looks for a goal's targets before it plans the goal.
+**While no target is chosen for a set, the actions naming it are left out of planning**, as if the agent did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the agent looks for a goal's targets before it plans the goal.
 
 It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs.
 
 ### What makes a target better
 
-A target's **priority** says how good it is for the creature: a number, 0 or more, that its actions give. Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
+A target's **priority** says how good it is for the agent: a number, 0 or more, that its actions give. Only the ratio between two priorities matters: at twice the priority, a target is twice as good.
 
 Of the built-in actions, only **Move To Target** ranks targets, by distance, with its **Priority By Distance**:
 
@@ -91,9 +91,9 @@ With the defaults the nearest target always wins:
 |---|---|---|---|---|---|---|---|---|
 | Priority | 1 | 0.71 | 0.51 | 0.27 | 0.16 | 0.09 | 0.06 | 0.05 |
 
-- **Fit Input Range to the Sense Range.** Beyond its Max every target has the same priority. The creature still chooses the nearest, but on its way it never changes to another at the same priority.
-- **Keep Output Range above 0.** A target at 0 comes after every other that has not failed, and Target Inertia (below) cannot hold a creature to it, as any priority above 0 beats 0 times the inertia.
-- **Every action that names the set ranks it**, also those of other goals, and their priorities are multiplied. Two walks with the same Target Kinds, a slow and a fast one, count distance twice. It leaves the order as it was, but makes the creature change targets more easily. To count it once, set the Output Range of one of them to 1 and 1.
+- **Fit Input Range to the Sense Range.** Beyond its Max every target has the same priority. The agent still chooses the nearest, but on its way it never changes to another at the same priority.
+- **Keep Output Range above 0.** A target at 0 comes after every other that has not failed, and Target Inertia (below) cannot hold an agent to it, as any priority above 0 beats 0 times the inertia.
+- **Every action that names the set ranks it**, also those of other goals, and their priorities are multiplied. Two walks with the same Target Kinds, a slow and a fast one, count distance twice. It leaves the order as it was, but makes the agent change targets more easily. To count it once, set the Output Range of one of them to 1 and 1.
 
 What to use for the choice you want:
 
@@ -105,9 +105,9 @@ What to use for the choice you want:
 
 ### Changing target on the way
 
-A creature walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
+An agent walking to a target with **Move To Target** can change to another of the same Target Kinds, such as a plant that has just grown nearby. It looks at each goal re-score, and changes when:
 
-- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the creature stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two. Leaving a plan for a cheaper one counts as a change too, and the count goes on in the new plan. Leaving a target it can no longer reach, or changing before it sets off, does not count; it starts again when a walk arrives or the creature makes a new plan for any other reason. So a creature does not keep turning back and forth between two targets;
+- **another is clearly better**: its priority is more than the goal's **Target Inertia** times the priority of the one it is walking to, both measured from where the agent stands now. The default is 1.5 (see [Goal properties](goals.md#goal-properties)). Each change makes the next one harder: twice the inertia after one, three times after two. Leaving a plan for a cheaper one counts as a change too, and the count goes on in the new plan. Leaving a target it can no longer reach, or changing before it sets off, does not count; it starts again when a walk arrives or the agent makes a new plan for any other reason. So an agent does not keep turning back and forth between two targets;
 - **it can no longer reach its own**, whatever the inertia;
 - **its own failed recently** and the other did not, whatever the inertia. It never leaves a target it can still reach that has not failed for one that has.
 
@@ -125,40 +125,40 @@ For another Target Inertia, multiply. With 2 and 10 m left, a new target needs m
 - **Only the target changes.** The plan goes on with its goal, its actions and their kinds. Turning from clover to grass that another walk names is a change of plan, decided by cost: see [Changing to a cheaper way](actions.md#changing-to-a-cheaper-way).
 - **Once it arrives, it keeps the target.** The actions done there use the one it walked to, even if a better one appears.
 - **Before it sets off**, while an earlier action of the plan runs, there is no inertia: the plan takes the target chosen at each re-score, if the action that goes there accepts a new one, as Move To Target does. The one exception is a target that failed recently, which does not replace one that has not and is still within reach.
-- **The curve matters as much as the inertia.** The inertia compares priorities, so a flatter Priority By Distance makes changes rarer, and the table above holds only for the default curve. With an Output Range of 1 and 1 the creature still sets off for the nearest target, but distance never makes it change on the way.
+- **The curve matters as much as the inertia.** The inertia compares priorities, so a flatter Priority By Distance makes changes rarer, and the table above holds only for the default curve. With an Output Range of 1 and 1 the agent still sets off for the nearest target, but distance never makes it change on the way.
 
 ### Targets that failed
 
-A creature that cannot get to a target does one of two things, depending on whether the NavMesh shows what is in the way:
+An agent that cannot get to a target does one of two things, depending on whether the NavMesh shows what is in the way:
 
 | | The NavMesh does not reach the target | The NavMesh reaches it, but something blocks the way |
 |---|---|---|
-| **Such as** | A fenced field, an island | A crate that does not affect navigation, other creatures standing there |
-| **The creature** | Never sets off, and goes for another target or goal | Sets off, pushes for about 5 seconds, then the walk fails as **Stuck** |
+| **Such as** | A fenced field, an island | A crate that does not affect navigation, other agents standing there |
+| **The agent** | Never sets off, and goes for another target or goal | Sets off, pushes for about 5 seconds, then the walk fails as **Stuck** |
 | **What waits** | Nothing: it can go there from the re-score after a way opens | The target is tried last for **Failure Memory Seconds** (60 by default); with nothing else left to try, the goal is held back too, for **Discouragement Seconds** (30 by default) |
 
 The rest of this section is about the second.
 
-When Move To Target finds no path to its target, or gets stuck on the way, the creature remembers that target for **Failure Memory Seconds**, or longer while it goes on for the same goal, and tries it last: it goes to the best other one of those kinds it can reach, even a farther one, or takes another way to its goal, whichever of the two costs less. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other creatures standing in the way; the target then counts as failed too, and is tried last until the time is up, even if the creature gets to it before.
+When Move To Target finds no path to its target, or gets stuck on the way, the agent remembers that target for **Failure Memory Seconds**, or longer while it goes on for the same goal, and tries it last: it goes to the best other one of those kinds it can reach, even a farther one, or takes another way to its goal, whichever of the two costs less. Only with nothing else left does it try the same one again. Among targets that all failed, the highest priority goes first. A walk can also get stuck on other agents standing in the way; the target then counts as failed too, and is tried last until the time is up, even if the agent gets to it before.
 
-- **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the creature goes for it at once. Once every one it can reach has failed, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-a-creature-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
-- **Another kind of food counts as another way.** A creature with one walk for clover and another for grass, whose only clover within reach is blocked, goes to the grass, although the clover way is the cheaper. If it is already on its way back to that clover when grass comes within reach, it turns to the grass.
-- **Moving a target does not clear its failure.** After you unblock one and call Update Location, creatures it failed still try it last until their time is up.
+- **The goal is held back only when nothing else is left.** While another target or another way to the goal has not failed, the agent goes for it at once. Once every one it can reach has failed, the goal is held back like any failed goal (see [Goals that fail](goals.md#how-an-agent-chooses)). Behind another goal's plan it then waits until that plan ends, or for **Discouragement Seconds** (30 by default) if that comes first. A Wander never ends on its own, so behind one it waits the full time.
+- **Another kind of food counts as another way.** An agent with one walk for clover and another for grass, whose only clover within reach is blocked, goes to the grass, although the clover way is the cheaper. If it is already on its way back to that clover when grass comes within reach, it turns to the grass.
+- **Moving a target does not clear its failure.** After you unblock one and call Update Location, agents it failed still try it last until their time is up.
 
-A failure with another cause, such as a push during the walk, is not held against the target but against the action (see [When an action fails](actions.md#when-an-action-fails)). The debug view lists the targets a creature remembers under **Failed targets**.
+A failure with another cause, such as a push during the walk, is not held against the target but against the action (see [When an action fails](actions.md#when-an-action-fails)). The debug view lists the targets an agent remembers under **Failed targets**.
 
 ## When a target disappears
 
-A target can go while a creature is on its way to it or using it: another creature ate it, or its level streamed out. What happens depends on which action needs it:
+A target can go while an agent is on its way to it or using it: another agent ate it, or its level streamed out. What happens depends on which action needs it:
 
-- **The action it is on works on that target**: the creature notices at once.
-- **Only a later action of the plan needs it**: if the creature has chosen another target of those kinds and is not yet on its way there, the plan takes that one and goes on, as long as the action that goes there accepts a new one, as Move To Target does. If not, the creature notices before its next action starts or, during a walk, at the next goal re-score (see [When a plan can no longer be done](actions.md#when-a-plan-can-no-longer-be-done)).
+- **The action it is on works on that target**: the agent notices at once.
+- **Only a later action of the plan needs it**: if the agent has chosen another target of those kinds and is not yet on its way there, the plan takes that one and goes on, as long as the action that goes there accepts a new one, as Move To Target does. If not, the agent notices before its next action starts or, during a walk, at the next goal re-score (see [When a plan can no longer be done](actions.md#when-a-plan-can-no-longer-be-done)).
 
 Once it notices:
 
 - The plan ends. An action still running is stopped and changes no facts.
-- This is not a failure: the goal is not held back, the target is not remembered as failed, and it keeps its **Current Goal Inertia**. But it is scored with the need as it is now: a creature that has eaten part of its fill can turn to drinking instead of the next plant.
-- The creature chooses goals and targets again, so it usually sets off for the next best target.
+- This is not a failure: the goal is not held back, the target is not remembered as failed, and it keeps its **Current Goal Inertia**. But it is scored with the need as it is now: an agent that has eaten part of its fill can turn to drinking instead of the next plant.
+- The agent chooses goals and targets again, so it usually sets off for the next best target.
 
 The debug view shows it under **Last stopped plan**.
 
@@ -168,25 +168,25 @@ The debug view's Targets section shows, for each set, the target chosen or the r
 
 | Reason | What happened | What to check |
 |---|---|---|
-| **not looked for** | The creature had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and **Effects False**, and the goals' **Required Facts**. For a walk, check that an action done at the target has exactly the same **Target Kinds**. |
+| **not looked for** | The agent had no use for one at its last re-score. The line names the best goal that can use it and says why: it is met, for example, or a goal ranked above it had a plan. | Nothing, unless you expected that goal to win: then see the Goals section. With **no goal can use it**, no goal needs what the actions with these kinds do: check their **Effects True** and **Effects False**, and the goals' **Required Facts**. For a walk, check that an action done at the target has exactly the same **Target Kinds**. |
 | **NoneOfKind** | No target of these kinds exists. | The target components' **Kind**, and the action's **Target Kinds**: does one match the other, or sit under it? |
 | **NoneInRange** | Targets of these kinds exist, but none is closer than the Sense Range. The debug view names the nearest and gives its distance, and how far its actor stands from the stored location if it moved. | **Sense Range**, and whether the target is stored where its actor stands (see [Moving a target](#moving-a-target)). |
-| **NoneReachable** | Targets are in range, but the creature can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the creature and the targets. |
-| **NoLocomotion** | The creature has no locomotion component, so it can go to no target. | That its actor has one (see [Making a creature move](movement.md#setting-up-a-creature)). |
-| **NoLocation** | The creature has no location. Only one added from C++ without an actor can read this. | The code that adds it (see [Other creatures](../programmer/cpp-actions.md#other-creatures)). |
-| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The creature selects again, at each update until that changes, every set it had looked for. | The reason. |
+| **NoneReachable** | Targets are in range, but the agent can reach none. The debug view names the nearest, the reason its locomotion gave (below) and how many targets were tested. | The NavMesh view (**P**) between the agent and the targets. |
+| **NoLocomotion** | The agent has no locomotion component, so it can go to no target. | That its actor has one (see [Making an agent move](movement.md#setting-up-an-agent)). |
+| **NoLocation** | The agent has no location. Only one added from C++ without an actor can read this. | The code that adds it (see [Other agents](../programmer/cpp-actions.md#other-agents)). |
+| **CannotTell** | The locomotion could not test any target now, for the reason shown (below). The agent selects again, at each update until that changes, every set it had looked for. | The reason. |
 
 The reasons a locomotion gives, as the NavMesh locomotion does:
 
 | Reason | With | What it means |
 |---|---|---|
-| **NoPath** | NoneReachable | No path on the NavMesh connects the creature to the target: an island, a fenced field, or a pivot inside a large solid mesh. |
-| **TargetOffNavMesh** | NoneReachable | The target's pivot lies where the NavMesh does not reach: more than about 50 cm beside it or 250 cm above or below it (the NavMesh's Default Query Extent), or on ground the creature's navigation filter forbids. Move the pivot onto walkable ground. If the ground there is walkable, the target's own mesh may have cut a hole in the NavMesh (see [Making an actor a target](#making-an-actor-a-target)). |
-| **OffNavMesh** | CannotTell | The creature stands where its NavMesh does not reach, such as in the air after spawning. It clears once the creature lands. |
-| **NoController**, **NoMovement**, **NoNavigation**, **NoNavMesh** | CannotTell | The creature's movement setup is incomplete; see [Why a move fails](movement.md#why-a-move-fails). |
+| **NoPath** | NoneReachable | No path on the NavMesh connects the agent to the target: an island, a fenced field, or a pivot inside a large solid mesh. |
+| **TargetOffNavMesh** | NoneReachable | The target's pivot lies where the NavMesh does not reach: more than about 50 cm beside it or 250 cm above or below it (the NavMesh's Default Query Extent), or on ground the agent's navigation filter forbids. Move the pivot onto walkable ground. If the ground there is walkable, the target's own mesh may have cut a hole in the NavMesh (see [Making an actor a target](#making-an-actor-a-target)). |
+| **OffNavMesh** | CannotTell | The agent stands where its NavMesh does not reach, such as in the air after spawning. It clears once the agent lands. |
+| **NoController**, **NoMovement**, **NoNavigation**, **NoNavMesh** | CannotTell | The agent's movement setup is incomplete; see [Why a move fails](movement.md#why-a-move-fails). |
 | **MissingReason** | NoneReachable or CannotTell | The locomotion gave no reason, which is a bug in it; the output log says so. A CannotTell without a reason is tried again only at the next re-score. |
 
-A reachable target can still end in a failed move: the reach test only checks that the creature and the target are connected, not the path itself (see [Why a move fails](movement.md#why-a-move-fails)).
+A reachable target can still end in a failed move: the reach test only checks that the agent and the target are connected, not the path itself (see [Why a move fails](movement.md#why-a-move-fails)).
 
 ## Messages in the log
 

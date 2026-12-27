@@ -1,4 +1,4 @@
-# A first creature
+# A first agent
 
 A rabbit that explores, drinks, eats and rests on its own, with every setting it needs. Build it once as it is here, then change one thing at a time; each part links to the page that explains it. A property not named here keeps its default.
 
@@ -13,7 +13,7 @@ In **Project Settings > Gameplay Tags**, add:
 
 ## 2. The level
 
-1. Place a **Nav Mesh Bounds Volume** over flat ground, about 40 m across, and press **P** to check that the ground turns green (see [Making a creature move](movement.md#setting-up-a-creature)). On much larger ground the rabbit can wander away from its water and food: it only knows of targets within its **Sense Range**, 20 m.
+1. Place a **Nav Mesh Bounds Volume** over flat ground, about 40 m across, and press **P** to check that the ground turns green (see [Making an agent move](movement.md#setting-up-an-agent)). On much larger ground the rabbit can wander away from its water and food: it only knows of targets within its **Sense Range**, 20 m.
 2. Around the place where the rabbit will start, about 10 m from it, place four **Target Point** actors on the ground. Give each an **Eco Target** component, two with the **Kind** `Target.Water`, on opposite sides, and two with `Target.Plant`, on the other two. Real plants and ponds come later: their collision needs some care (see [Making an actor a target](targets.md#making-an-actor-a-target)).
 
 ## 3. The Blueprint
@@ -61,7 +61,7 @@ Most mistakes are a tag that differs between two places that must match. No mess
 - A need's **Satisfied Fact** is the fact its goal has in **Required Facts**, and the one its Relieve Need has in **Effects True**.
 - The **Kind** of the actors in the level is one of the actions' **Target Kinds**, or sits under one.
 
-Many other mistakes, such as a **Need** that the creature does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see the messages about [actions](actions.md#messages-in-the-log) and [goals](goals.md#messages-in-the-log)).
+Many other mistakes, such as a **Need** that the agent does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see the messages about [actions](actions.md#messages-in-the-log) and [goals](goals.md#messages-in-the-log)).
 
 ## 5. Play
 
