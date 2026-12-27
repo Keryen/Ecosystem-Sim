@@ -2,6 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-27 (Audit before M3)
+
+**Done**
+- Audit of all of M2 on Enrique's five concerns, with the fresh-eyes review (audits/m2-fresh-review.md). Cases that are not real, tests and convoluted code hold in part, mostly around what happens when a plan fails; the design matches the references read again.
+- Fixed without changing behaviour: `FEcoNeedState::GetSecondsUntil`, `EcoGoals::ChooseGoal` and four arguments of `Evaluate` are gone, and the architecture page and the store's header say what the code does. Seven tests removed and six made two; 257 deliberate bugs show that nothing they caught is lost.
+
+**Decisions**: two in decisions.md. Five questions wait for Enrique (open-questions.md); trials of the first and the third pass the tests that do not check the removed rules.
+
+**Next task**: Enrique's answers, then the planning chat's audit, the studies and quizzes still due and his review of all the code, then closing M2.
+
+**Numbers**: 469 tests passing, scenarios included (480 before). Lines without comments: 5,460 of code (5,487 before) and 13,268 of tests (13,451 before). Benchmarks not run; last results in the entry of 2026-12-25.
+
 ## 2026-12-27 (Wording: agent and creature)
 
 **Done**
