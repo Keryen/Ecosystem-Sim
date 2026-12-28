@@ -631,7 +631,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
 		const bool bJustFailed = bPlanJustFailed && Score.Goal == Plan.Goal;
-		if (!bJustFailed && State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
+		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::WaitingToRetry;
 			continue;

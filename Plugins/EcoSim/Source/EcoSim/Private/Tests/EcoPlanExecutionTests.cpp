@@ -1288,6 +1288,13 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 	TestTrue(TEXT("At the next regular re-score, one interval later, the goal is planned again"), GetPlanStatus(Rabbit, 0) == TOptional(EEcoPlanSearchStatus::Found));
 	TestTrue(TEXT("And the new plan runs"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Running);
 	TestEqual(TEXT("The failure stays on record for the debugger after the new plan starts"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("TestFailure")));
+
+	const double SecondFailureTime = NextEvaluationTime + 0.1;
+	EcoPlanExecution::Tick(Rabbit, NextEvaluationTime, 0.1f, nullptr, nullptr);
+	EcoPlanExecution::Tick(Rabbit, SecondFailureTime, 0.1f, nullptr, nullptr);
+	EcoGoals::UpdateIfDue(Rabbit, SecondFailureTime);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, SecondFailureTime, nullptr, nullptr);
+	TestTrue(TEXT("Failing again while still discouraged makes it wait again"), GetSkip(Rabbit, 0) == EEcoGoalSkip::WaitingToRetry);
 	return true;
 }
 
