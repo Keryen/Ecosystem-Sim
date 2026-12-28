@@ -11,7 +11,6 @@
 #include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
 #include "Targets/EcoTargetList.h"
-#include "Tests/EnsureScope.h"
 #include "UObject/StrongObjectPtr.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -198,7 +197,7 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 	{
 		// The walk goes to the pond, and the meal after it needs the plant.
 		FEcoTargetList Targets;
-		const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
+		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
 		Targets.Add(MakePondAt(FVector(0.0, 1500.0, 0.0)));
 		FEcoTestActionCalls Calls;
 		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Water);
@@ -209,13 +208,6 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 		RunTargetFrames(Rabbit, Targets, 0, 2);
 		RunRescore(Rabbit, Targets);
 		TestEqual(TEXT("While both targets exist, both steps are compared"), Rabbit.LastPlanComparison.StepsLeft.Num(), 2);
-		Targets.Remove(Plant);
-		FEcoPlanScratch Scratch;
-		const FEnsureScope Refused([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("compared a plan whose target no longer exists")) != nullptr; });
-		AddExpectedMessagePlain(TEXT("compared a plan whose target no longer exists"), ELogVerbosity::Warning);
-		EcoPlanExecution::ChangeToCheaperPlan(Rabbit, Scratch, Rabbit.NextEvaluationTime, nullptr, Targets);
-		TestTrue(TEXT("Called on a plan with a later target gone, which an update stops first, it compares nothing"), Rabbit.LastPlanComparison.Outcome == EEcoPlanComparisonOutcome::NotStarted && Calls.Ends == 0);
-		TestTrue(TEXT("And nothing stays of the comparison before"), Rabbit.LastPlanComparison.StepsLeft.IsEmpty() && Rabbit.LastPlanComparison.CostLeft == 0.f);
 	}
 	return true;
 }

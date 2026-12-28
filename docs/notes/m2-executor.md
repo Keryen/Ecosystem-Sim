@@ -110,12 +110,7 @@ Amendments from these points: point 23's "each goal that had no plan is discoura
 
 ## After the planning-chat audit of 2c096d5..3f23a08 (2026-12-08, Enrique)
 
-41. An action of an agent in a store runs only inside a hold (rewritten on 2026-12-25; decisions.md). The functions that can run one (`EcoAgentUpdate::Tick`; `EcoPlanExecution::Tick`, `UpdatePlan`, `StopPlanOnTheWay`, `ChangeToCheaperPlan` and `Abort`) first call `FEcoAgentState::RefuseOutsideHold`: if the agent's store has no changes held, they log a warning (every time), raise an ensure (once per session) and do nothing, so the agent keeps its plan and its running action. Why: outside a hold, an action that removes its own agent frees the state it runs on, and one that adds an agent can move it (point 37). An agent's state in no store is never refused.
-- Each state points to its store (`FEcoAgentState::Store`), so a store is never copied or moved.
-- `EcoPlanExecution.h` states the rule where a caller will look.
-- Before, the store kept an agent removed during its own call until the next hold. It saw only that case, not an add from another agent's call, and it was code that made misuse work.
-- Rejected: refusing the removal instead. A removal opens a hold of its own, so one nested in it cannot be told from one inside a hold around the call.
-- Test: each function called outside a hold is refused and leaves the action running; the next loop runs it.
+41. An action of an agent in a store runs only inside a hold (rewritten on 2026-12-27; decisions.md). `UEcoSimSubsystem::Tick` and `RemoveAgent` open one, and the functions that run actions are private to the module (`EcoAgentUpdate`, `EcoPlanExecution`), so no other code can call them outside one. Their headers state the rule. Why: outside a hold, an action that removes its own agent frees the state it runs on, and one that adds an agent can move it (point 37).
 
 ## After the planning-chat audit of 3f23a08..8a567e3 (2026-12-09, Enrique)
 

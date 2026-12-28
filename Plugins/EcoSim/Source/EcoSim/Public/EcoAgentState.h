@@ -10,7 +10,7 @@
 #include "EcoGoalSelection.h"
 #include "EcoNeedDefinition.h"
 #include "EcoNeedState.h"
-#include "EcoPlanExecution.h"
+#include "EcoRunningPlan.h"
 #include "GameplayTagContainer.h"
 #include "Locomotion/EcoLocomotion.h"
 #include "Math/Vector.h"
@@ -23,7 +23,6 @@
 class AActor;
 class FReferenceCollector;
 class UAbilitySystemComponent;
-struct FEcoAgentStore;
 
 // TODO(Enrique) - replace these per-agent copies with a pointer
 // to the shared species asset when the species-as-data task adds it.
@@ -139,16 +138,6 @@ struct ECOSIM_API FEcoAgentState
 
 	/** This agent's handle in its store. */
 	FEcoAgentHandle Handle;
-
-	/** The store that holds this agent; null if it is in none. */
-	const FEcoAgentStore* Store = nullptr;
-
-	/**
-	 * True if the agent is in a store outside a hold (FEcoAgentStore::HoldChanges).
-	 * The function named in Call must then do nothing, as an action it runs could free or move the agent in memory.
-	 * When true, it logs a warning every time and raises an ensure once per session.
-	 */
-	bool RefuseOutsideHold(const TCHAR* const Call) const;
 
 	/** What kind of agent this is: its needs, goals, actions and settings. */
 	FEcoAgentDefinitions Definitions;

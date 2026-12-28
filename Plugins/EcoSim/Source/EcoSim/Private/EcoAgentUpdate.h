@@ -25,9 +25,9 @@ namespace EcoAgentUpdate
 	 * the agent looks for them again at every update, and a changed outcome makes a re-score due now.
 	 * Scratch is the planner's working memory, which every agent can share. Simulation can be null in tests
 	 * without a world, and Targets, the world's target list, in tests that select no targets.
-	 * For an agent in a store, call it during a hold (FEcoAgentStore::HoldChanges).
+	 * For an agent in a store, call it only during a hold (FEcoAgentStore::HoldChanges).
 	 */
-	ECOSIM_API void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
+	void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
 	 * True while the agent chooses its targets again at every update,
@@ -35,7 +35,7 @@ namespace EcoAgentUpdate
 	 * False if the locomotion gives no reason for that (MissingReason):
 	 * it has a bug, and a retry would repeat its warning every frame.
 	 */
-	ECOSIM_API bool IsRetryingSelection(const FEcoAgentState& State);
+	bool IsRetryingSelection(const FEcoAgentState& State);
 
 	/**
 	 * Removes the agent from Store, after ending its running action as aborted.
@@ -44,5 +44,5 @@ namespace EcoAgentUpdate
 	 * it ends when its call returns (EcoPlanExecution::Abort), and the agent is no longer updated.
 	 * Simulation is passed to the action's End. Null in tests without a world.
 	 */
-	ECOSIM_API bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle, const double Now, UEcoSimSubsystem* const Simulation);
+	bool Remove(FEcoAgentStore& Store, const FEcoAgentHandle Handle, const double Now, UEcoSimSubsystem* const Simulation);
 }

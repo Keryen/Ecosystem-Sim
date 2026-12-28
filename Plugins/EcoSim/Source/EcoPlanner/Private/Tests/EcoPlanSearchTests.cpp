@@ -643,28 +643,6 @@ bool FEcoPlanSearchTest_NonPositiveCostIsUnusable::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_NegativeBudgetSearchesNothing, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.NegativeBudgetSearchesNothing", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_NegativeBudgetSearchesNothing::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	static const FName Drink(TEXT("Drink"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = Drink, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-	};
-	const FEcoPlanRequest Request{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget{ .MaxNodes = -1, .MaxDepth = -1 } };
-
-	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
-	AddExpectedMessagePlain(TEXT("negative budget (MaxNodes -1, MaxDepth -1) read as 0"), ELogVerbosity::Warning);
-	const FEnsureScope BudgetGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("negative budget")) != nullptr; });
-	const FEcoPlanResult Result = EcoPlanner::Plan(Request);
-
-	TestEqual(TEXT("A negative budget is read as 0 instead of crashing, so nothing is expanded"), Result.Status, EEcoPlanSearchStatus::NodeLimit);
-	TestEqual(TEXT("No node was expanded"), Result.NodesExpanded, 0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutActionIsNeverUsed, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutActionIsNeverUsed", EcoPlannerTests::TestFlags)
 
 bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Parameters)
@@ -684,64 +662,6 @@ bool FEcoPlanSearchTest_LeftOutActionIsNeverUsed::RunTest(const FString& Paramet
 	const TArray<bool> BothLeftOut = { true, true };
 	const FEcoPlanResult NoneLeft = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), BothLeftOut });
 	TestEqual(TEXT("With every action left out there is no plan"), NoneLeft.Status, EEcoPlanSearchStatus::NoPlan);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.LeftOutFlagsOfAnotherSizeAreIgnored", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_LeftOutFlagsOfAnotherSizeAreIgnored::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
-	};
-	const TArray<bool> OneFlag = { true };
-	const TArray<bool> ThreeFlags = { true, false, false };
-
-	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
-	AddExpectedMessagePlain(TEXT("1 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
-	AddExpectedMessagePlain(TEXT("3 left-out flags for 2 actions, so none is left out"), ELogVerbosity::Warning);
-	const FEnsureScope FlagsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("left-out flags")) != nullptr; });
-	const FEcoPlanResult TooFew = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), OneFlag });
-	const FEcoPlanResult TooMany = EcoPlanner::Plan({ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget(), ThreeFlags });
-
-	TestEqual(TEXT("Fewer flags than actions are ignored, so the river is used"), EcoPlannerTests::PlanNames(TooFew, Actions), FString(TEXT("DrinkFromRiver")));
-	TestEqual(TEXT("More flags than actions are ignored too"), EcoPlannerTests::PlanNames(TooMany, Actions), FString(TEXT("DrinkFromRiver")));
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanSearchTest_CostsOfAnotherSizeAreIgnored, EcoPlannerTests::FTestBase, "EcoSim.Planner.Search.CostsOfAnotherSizeAreIgnored", EcoPlannerTests::TestFlags)
-
-bool FEcoPlanSearchTest_CostsOfAnotherSizeAreIgnored::RunTest(const FString& Parameters)
-{
-	constexpr FEcoFactId Hydrated = 0;
-	static const FName DrinkFromRiver(TEXT("DrinkFromRiver"));
-	static const FName DrinkFromPuddle(TEXT("DrinkFromPuddle"));
-
-	const TArray<FEcoPlanAction> Actions = {
-		{ .DebugName = DrinkFromRiver, .EffectsTrue = { Hydrated }, .Cost = 1.f },
-		{ .DebugName = DrinkFromPuddle, .EffectsTrue = { Hydrated }, .Cost = 3.f },
-	};
-	const TArray<float> OneCost = { 5.f };
-	const TArray<float> ThreeCosts = { 5.f, 3.f, 3.f };
-	FEcoPlanRequest TooFew{ FEcoWorldState(), FEcoPlanGoal{ { Hydrated } }, Actions, FEcoPlanBudget() };
-	TooFew.Costs = OneCost;
-	FEcoPlanRequest TooMany = TooFew;
-	TooMany.Costs = ThreeCosts;
-
-	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
-	AddExpectedMessagePlain(TEXT("1 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
-	AddExpectedMessagePlain(TEXT("3 costs for 2 actions, so each action's own cost is used"), ELogVerbosity::Warning);
-	const FEnsureScope CostsGuard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("costs for")) != nullptr; });
-	const FEcoPlanResult FewerResult = EcoPlanner::Plan(TooFew);
-	const FEcoPlanResult MoreResult = EcoPlanner::Plan(TooMany);
-
-	TestEqual(TEXT("Fewer costs than actions are ignored, so the river's own cost wins"), EcoPlannerTests::PlanNames(FewerResult, Actions), FString(TEXT("DrinkFromRiver")));
-	TestEqual(TEXT("More costs than actions are ignored too"), EcoPlannerTests::PlanNames(MoreResult, Actions), FString(TEXT("DrinkFromRiver")));
 	return true;
 }
 

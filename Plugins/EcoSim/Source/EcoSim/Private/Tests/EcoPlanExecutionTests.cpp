@@ -187,39 +187,6 @@ bool FEcoPlanExecutionTest_InstanceDataOnlyWhileRunning::RunTest(const FString& 
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_MissingActionFailsPlan, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.MissingActionFailsPlan", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_MissingActionFailsPlan::RunTest(const FString& Parameters)
-{
-	// The warnings are logged every time, so they are counted.
-	// The ensure fires once per session, so it is only silenced.
-	AddExpectedMessagePlain(TEXT("a plan reached action slot 0, which is empty or missing"), ELogVerbosity::Warning);
-	AddExpectedMessagePlain(TEXT("a plan reached action slot 3, which is empty or missing"), ELogVerbosity::Warning);
-	const FEnsureScope MissingSlot([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("which is empty or missing")) != nullptr; });
-
-	{
-		// Building the agent also warns about the empty entry.
-		AddExpectedMessagePlain(TEXT("action 0 in the list is empty"), ELogVerbosity::Warning);
-		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ TInstancedStruct<FEcoAction>() });
-		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-		TestTrue(TEXT("A plan that reaches an empty action slot fails"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-		TestEqual(TEXT("The slot is remembered, so its goal's other ways come first"), Rabbit.FailedActions.Num(), 1);
-		TestEqual(TEXT("With a reason the debugger can show"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
-	}
-
-	{
-		FEcoTestActionCalls Calls;
-		FEcoAgentState Rabbit = MakeCreatureFollowingPlan({ MakeTestAction(Calls, 1) });
-		Rabbit.RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 3 });
-		EcoPlanExecution::Tick(Rabbit, 1.0, 0.1f, nullptr, nullptr);
-		TestTrue(TEXT("A plan that names an action the agent does not have fails instead of reading past the array"), Rabbit.RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Failed);
-		TestEqual(TEXT("With the same reason"), Rabbit.GoalMemory.LastPlanFailure.Reason, FName(TEXT("MissingAction")));
-		TestEqual(TEXT("And the agent's one action never runs"), Calls.Starts, 0);
-	}
-
-	return true;
-}
-
 namespace
 {
 	UE_DEFINE_GAMEPLAY_TAG_STATIC(TAG_ExecutionTest_Hunger, "Need.Test.Execution.Hunger");

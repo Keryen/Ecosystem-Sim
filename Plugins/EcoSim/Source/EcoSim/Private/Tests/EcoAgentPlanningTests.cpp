@@ -404,23 +404,6 @@ bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FSt
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_MismatchedNeedsAreReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.MismatchedNeedsAreReported", EcoSimTests::TestFlags)
-
-bool FEcoAgentPlanningTest_MismatchedNeedsAreReported::RunTest(const FString& Parameters)
-{
-	FEcoAgentState Rabbit = MakeThirstyRabbit();
-	const FEcoAgentNeed ExtraNeed = Rabbit.Needs[0];
-	Rabbit.Needs.Add(ExtraNeed);
-
-	// The warning is logged every time, so it is counted. The ensure fires once per session, so it is only silenced.
-	AddExpectedMessagePlain(TEXT("needs (2), need definitions (1) and satisfied facts (1) do not line up"), ELogVerbosity::Warning);
-	const FEnsureScope Mismatch([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("do not line up")) != nullptr; });
-
-	TestFalse(TEXT("Needs that do not match their definitions change nothing"), Rabbit.UpdateSatisfiedFacts(1.1));
-	TestTrue(TEXT("So Hydrated is still true"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated)));
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_FactNeededBothWaysIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.FactNeededBothWaysIsReported", EcoSimTests::TestFlags)
 
 bool FEcoAgentPlanningTest_FactNeededBothWaysIsReported::RunTest(const FString& Parameters)

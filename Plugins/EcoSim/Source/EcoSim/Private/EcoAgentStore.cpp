@@ -113,7 +113,6 @@ void FEcoAgentStore::Occupy(const int32 Index, FEcoAgentDefinitions InDefinition
 	FSlot& Slot = Slots[Index];
 	Slot.bInUse = true;
 	Slot.State.Handle = { Index, Slot.Generation };
-	Slot.State.Store = this;
 	Slot.State.Definitions = MoveTemp(InDefinitions);
 	const FEcoAgentDefinitions& Definitions = Slot.State.Definitions;
 	Slot.State.Locomotion = Locomotion;

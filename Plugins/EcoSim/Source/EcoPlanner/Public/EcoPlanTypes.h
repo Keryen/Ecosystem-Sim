@@ -33,7 +33,7 @@ struct ECOPLANNER_API FEcoPlanGoal
 	TArray<FEcoFactId> RequiredTrue;
 };
 
-/** Limits on one search, so that a hard goal cannot stall a frame. */
+/** Limits on one search, so that a hard goal cannot stall a frame. Neither can be negative. */
 struct ECOPLANNER_API FEcoPlanBudget
 {
 	/** The search gives up after expanding this many nodes. */
@@ -59,15 +59,14 @@ struct ECOPLANNER_API FEcoPlanRequest
 	FEcoPlanBudget Budget;
 
 	/**
-	 * Optional: one flag per action, true to leave that action out of this search.
-	 * Ignored with a warning if its size does not match Actions. Not copied, so it must outlive the call.
+	 * One flag per action, true to leave that action out of this search; empty to leave out none.
+	 * Not copied, so it must outlive the call.
 	 */
 	TConstArrayView<bool> LeftOutActions;
 
 	/**
-	 * Optional: one cost per action, used in this search instead of the action's own.
-	 * Each must be above 0, except for actions that are left out.
-	 * Ignored with a warning if its size does not match Actions. Not copied, so it must outlive the call.
+	 * One cost per action, used in this search instead of the action's own; empty to use those.
+	 * Each must be above 0, except for actions that are left out. Not copied, so it must outlive the call.
 	 */
 	TConstArrayView<float> Costs;
 };

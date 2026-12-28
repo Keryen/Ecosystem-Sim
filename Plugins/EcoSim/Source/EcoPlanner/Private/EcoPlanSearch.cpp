@@ -203,37 +203,11 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		return Result;
 	}
 
-	// A negative size would crash Reserve, so a negative budget counts as 0 and nothing is expanded.
-	if (Request.Budget.MaxNodes < 0 || Request.Budget.MaxDepth < 0)
-	{
-		const FString Message = FString::Printf(TEXT("EcoPlanner: negative budget (MaxNodes %d, MaxDepth %d) read as 0."), Request.Budget.MaxNodes, Request.Budget.MaxDepth);
-		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
-		ensureMsgf(false, TEXT("%s"), *Message);
-	}
-
-	const FEcoPlanBudget Budget{ .MaxNodes = FMath::Max(0, Request.Budget.MaxNodes), .MaxDepth = FMath::Max(0, Request.Budget.MaxDepth) };
-
 	// Only allocates if the buffers are smaller than this. They can still grow during the search.
 	ActionMasks.Reserve(Request.Actions.Num());
-	Nodes.Reserve(Budget.MaxNodes);
-	Open.Reserve(Budget.MaxNodes);
-	LastNodeByState.Reserve(Budget.MaxNodes);
-
-	const bool bHasLeftOutFlags = Request.LeftOutActions.Num() == Request.Actions.Num();
-	if (!Request.LeftOutActions.IsEmpty() && !bHasLeftOutFlags)
-	{
-		const FString Message = FString::Printf(TEXT("EcoPlanner: %d left-out flags for %d actions, so none is left out."), Request.LeftOutActions.Num(), Request.Actions.Num());
-		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
-		ensureMsgf(false, TEXT("%s"), *Message);
-	}
-
-	const bool bHasCosts = Request.Costs.Num() == Request.Actions.Num();
-	if (!Request.Costs.IsEmpty() && !bHasCosts)
-	{
-		const FString Message = FString::Printf(TEXT("EcoPlanner: %d costs for %d actions, so each action's own cost is used."), Request.Costs.Num(), Request.Actions.Num());
-		UE_LOG(LogEcoPlanner, Warning, TEXT("%s"), *Message);
-		ensureMsgf(false, TEXT("%s"), *Message);
-	}
+	Nodes.Reserve(Request.Budget.MaxNodes);
+	Open.Reserve(Request.Budget.MaxNodes);
+	LastNodeByState.Reserve(Request.Budget.MaxNodes);
 
 	// An action that cannot be used gets no effects, so the search never picks it and the estimate ignores it.
 	// An unknown fact is always false, so needing one false is fine.
@@ -241,9 +215,9 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 	for (int32 Index = 0; Index < Request.Actions.Num(); ++Index)
 	{
 		const FEcoPlanAction& Action = Request.Actions[Index];
-		const float Cost = bHasCosts ? Request.Costs[Index] : Action.Cost;
+		const float Cost = Request.Costs.IsEmpty() ? Action.Cost : Request.Costs[Index];
 		const bool bHasValidCost = Cost > 0.f;
-		const bool bIsLeftOut = bHasLeftOutFlags && Request.LeftOutActions[Index];
+		const bool bIsLeftOut = !Request.LeftOutActions.IsEmpty() && Request.LeftOutActions[Index];
 		if (!bHasValidCost && !bIsLeftOut)
 		{
 			const FString Message = FString::Printf(TEXT("EcoPlanner: action %s costs %g (%s), so this search never uses it; a cost must be above 0."),
@@ -307,7 +281,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 			return Result;
 		}
 
-		if (Result.NodesExpanded >= Budget.MaxNodes)
+		if (Result.NodesExpanded >= Request.Budget.MaxNodes)
 		{
 			Result.Status = EEcoPlanSearchStatus::NodeLimit;
 			return Result;
@@ -319,7 +293,7 @@ FEcoPlanResult EcoPlanner::Plan(const FEcoPlanRequest& Request, FEcoPlanScratch&
 		// The plan cannot grow past MaxDepth, so this node is not expanded.
 		// The search only reports a depth limit if that hides a state no other node has reached.
 		const int32 ChildDepth = Node.Depth + 1;
-		if (ChildDepth > Budget.MaxDepth)
+		if (ChildDepth > Request.Budget.MaxDepth)
 		{
 			if (AnyActionReachesANewState(ActionMasks, LastNodeByState, Node.NeededTrue, Node.NeededFalse))
 			{

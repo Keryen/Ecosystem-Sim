@@ -1,9 +1,6 @@
 // Copyright Enrique Gonzalez Rodriguez. All Rights Reserved.
 
 #include "EcoAgentState.h"
-#include "Containers/UnrealString.h"
-#include "EcoAgentStore.h"
-#include "EcoSimLog.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Pawn.h"
 #include "Templates/Casts.h"
@@ -42,16 +39,6 @@ const FEcoNeedState* FEcoAgentState::FindNeed(const FGameplayTag& Tag) const
 
 bool FEcoAgentState::UpdateSatisfiedFacts(const double Now)
 {
-	const bool bLinesUp = Needs.Num() == Definitions.Needs.Num() && Needs.Num() == Planning.NeedSatisfiedFacts.Num();
-	if (!bLinesUp)
-	{
-		// Runs at every update, so it warns every time, while the ensure only fires once.
-		const FString Message = FString::Printf(TEXT("EcoSim: an agent's needs (%d), need definitions (%d) and satisfied facts (%d) do not line up; its satisfied facts are not updated."), Needs.Num(), Definitions.Needs.Num(), Planning.NeedSatisfiedFacts.Num());
-		UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-		ensureMsgf(false, TEXT("%s"), *Message);
-		return false;
-	}
-
 	bool bAnyTurnedFalse = false;
 	for (int32 Index = 0; Index < Needs.Num(); ++Index)
 	{
@@ -126,17 +113,4 @@ void FEcoAgentState::ForgetOldFailures(const double Now)
 bool FEcoAgentState::HasFailedRecently(const FEcoTargetHandle& TargetHandle) const
 {
 	return FailedTargets.ContainsByPredicate([&TargetHandle](const FEcoFailedTarget& Failed) { return Failed.TargetHandle == TargetHandle; });
-}
-
-bool FEcoAgentState::RefuseOutsideHold(const TCHAR* const Call) const
-{
-	if (!Store || Store->AreChangesHeld())
-	{
-		return false;
-	}
-
-	const FString Message = FString::Printf(TEXT("EcoSim: %s was called outside a hold on an agent of a store, so it did nothing; call it inside HoldChanges."), Call);
-	UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-	ensureMsgf(false, TEXT("%s"), *Message);
-	return true;
 }

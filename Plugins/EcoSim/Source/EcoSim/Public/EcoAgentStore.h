@@ -19,8 +19,8 @@ class UAbilitySystemComponent;
  * The world subsystem owns it, but it works without a world.
  * Actions can add or remove agents while they run. During a hold (HoldChanges, ForEach or EcoAgentUpdate::Remove),
  * those changes wait until the outermost hold ends, so no agent moves in memory under a running action.
- * The functions that run actions refuse to work on a stored agent outside a hold (FEcoAgentState::RefuseOutsideHold).
- * It cannot be copied or moved, as each agent's state points back to it.
+ * An agent's actions must run only during a hold.
+ * It cannot be copied or moved, as each agent has a handle that names it in one store.
  */
 struct ECOSIM_API FEcoAgentStore
 {
@@ -61,12 +61,6 @@ struct ECOSIM_API FEcoAgentStore
 	 * so none moves in memory under a running action. Holds can be nested.
 	 */
 	void HoldChanges(const TFunctionRef<void()> Body);
-
-	/** True during a hold. */
-	bool AreChangesHeld() const
-	{
-		return HoldDepth > 0;
-	}
 
 	/**
 	 * Calls Visit on every agent in slot order, during a hold.
@@ -121,6 +115,12 @@ private:
 		/** True if it was removed while it was waiting. */
 		bool bCancelled = false;
 	};
+
+	/** True during a hold. */
+	bool AreChangesHeld() const
+	{
+		return HoldDepth > 0;
+	}
 
 	/** Puts an agent in the slot at Index. Its needs and the delay of its first goal re-score start at Now. */
 	void Occupy(const int32 Index, FEcoAgentDefinitions InDefinitions, const double Now, const TWeakInterfacePtr<IEcoLocomotion>& Locomotion, const TWeakObjectPtr<UAbilitySystemComponent>& ASC, const TWeakObjectPtr<const AActor>& Actor);

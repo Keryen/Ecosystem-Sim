@@ -28,9 +28,7 @@ namespace
 	 */
 	int32 FindNeedLeftUnrelieved(const FEcoAgentState& State, const FEcoPlanAction& Action, const double Now)
 	{
-		// UpdateSatisfiedFacts reports arrays of different sizes. Here they are only kept in range.
-		const int32 Count = FMath::Min3(State.Needs.Num(), State.Definitions.Needs.Num(), State.Planning.NeedSatisfiedFacts.Num());
-		for (int32 Index = 0; Index < Count; ++Index)
+		for (int32 Index = 0; Index < State.Needs.Num(); ++Index)
 		{
 			const FEcoFactId Fact = State.Planning.NeedSatisfiedFacts[Index];
 			const bool bMakesFactTrue = Fact != INDEX_NONE && Action.EffectsTrue.Contains(Fact);
@@ -493,27 +491,13 @@ namespace
 
 void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
-	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::Tick")))
-	{
-		return;
-	}
-
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
 	// Repeats only while actions finish in this frame, so at most once per action of the plan.
 	while (Plan.Cursor.GetProgress() == EEcoPlanProgress::Running)
 	{
 		const FEcoActionIndex Index = Plan.Cursor.GetCurrentAction();
-		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
-		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
-		if (!Action)
-		{
-			const FString Message = FString::Printf(TEXT("EcoSim: a plan reached action slot %d, which is empty or missing; the planner should never choose it."), Index);
-			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-			ensureMsgf(false, TEXT("%s"), *Message);
-			FailPlan(State, TEXT("MissingAction"), FEcoTargetHandle(), Now);
-			return;
-		}
+		const FEcoAction& Action = State.Definitions.Actions[Index].Get();
 
 		// Before an action starts, all the actions left are checked,
 		// so that none starts for nothing. Once it runs, it only needs its own target.
@@ -530,13 +514,13 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		Plan.bInActionCall = true;
 		if (Plan.bActionStarted)
 		{
-			Result = Action->Tick(Context, DeltaSeconds);
+			Result = Action.Tick(Context, DeltaSeconds);
 		}
 		else
 		{
-			Plan.InstanceData.InitializeAs(Action->GetInstanceDataType());
+			Plan.InstanceData.InitializeAs(Action.GetInstanceDataType());
 			Plan.bActionStarted = true;
-			Result = Action->Start(Context);
+			Result = Action.Start(Context);
 		}
 
 		Plan.bInActionCall = false;
@@ -544,7 +528,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		// The action aborted its own agent, so its result no longer counts.
 		if (Plan.bAbortDeferred)
 		{
-			EndAction(State, *Action, EEcoActionEnd::Aborted, Now, Simulation);
+			EndAction(State, Action, EEcoActionEnd::Aborted, Now, Simulation);
 			return;
 		}
 
@@ -577,7 +561,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 		}
 
 		const bool bSucceeded = Result.Status == EEcoActionStatus::Succeeded;
-		if (EndAction(State, *Action, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed, Now, Simulation))
+		if (EndAction(State, Action, bSucceeded ? EEcoActionEnd::Succeeded : EEcoActionEnd::Failed, Now, Simulation))
 		{
 			return;
 		}
@@ -602,11 +586,6 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 
 void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
-	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::UpdatePlan")))
-	{
-		return;
-	}
-
 	// A plan whose goal is already met has nothing left to reach, so it does not hold back any goal.
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	const bool bIsPlansGoalMet = State.LastEvaluation.Ranked.ContainsByPredicate([&Plan](const FEcoGoalScore& Score) { return Score.Goal == Plan.Goal && Score.bIsMet; });
@@ -739,11 +718,6 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
-	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::StopPlanOnTheWay")))
-	{
-		return;
-	}
-
 	// Tick checks a new plan before its first action starts, so it is not checked here.
 	// Ending the old action may also have changed what the new plan needs.
 	const FEcoRunningPlan& Plan = State.RunningPlan;
@@ -760,11 +734,6 @@ void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now,
 
 void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
-	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::ChangeToCheaperPlan")))
-	{
-		return;
-	}
-
 	FEcoRunningPlan& Plan = State.RunningPlan;
 	FEcoPlanComparison& Comparison = State.LastPlanComparison;
 	Comparison = { .Outcome = EEcoPlanComparisonOutcome::NotStarted, .Goal = Plan.Goal, .Time = Now };
@@ -807,16 +776,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		}
 
 		const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
-		const TOptional<double> Distance = Targets.Measure(HeldHandle, *State.Location);
-		if (!Distance.IsSet())
-		{
-			const FString Message = FString::Printf(TEXT("EcoSim: compared a plan whose target no longer exists, for %s; call StopPlanOnTheWay first."), *State.Planning.Actions[Action].DebugName.ToString());
-			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
-			ensureMsgf(false, TEXT("%s"), *Message);
-			return;
-		}
-
-		SetTargets[Set] = { .TargetHandle = HeldHandle, .Distance = *Distance };
+		SetTargets[Set] = { .TargetHandle = HeldHandle, .Distance = *Targets.Measure(HeldHandle, *State.Location) };
 		if (State.HasFailedRecently(HeldHandle))
 		{
 			RestUses = EFailedUse::Target;
@@ -893,11 +853,6 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 
 void EcoPlanExecution::Abort(FEcoAgentState& State, const double Now, UEcoSimSubsystem* const Simulation)
 {
-	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::Abort")))
-	{
-		return;
-	}
-
 	// Ending the action now would run End inside its own Start, Tick or End. Tick does it when the call returns.
 	if (State.RunningPlan.bInActionCall)
 	{
