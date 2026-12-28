@@ -277,37 +277,6 @@ bool FEcoTargetFailedTest_AWalkDoesNotTurnBackToOne::RunTest(const FString& Para
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_ALocomotionThatCannotTellHoldsNothingBack, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.ALocomotionThatCannotTellHoldsNothingBack", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(const FString& Parameters)
-{
-	const FVector FirstPlace(100.0, 0.0, 0.0);
-	const FVector SecondPlace(200.0, 0.0, 0.0);
-	FEcoTargetList Targets;
-	const FEcoTargetHandle First = Targets.Add(MakePlantAt(FirstPlace));
-	const FEcoTargetHandle Second = Targets.Add(MakePlantAt(SecondPlace));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestActionCalls Fallback;
-	TArray<FEcoTargetHandle> Tried;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried) }, Fallback);
-	RunTargetFrames(Rabbit, Targets, 0, 2);
-
-	// Around the time of the failure, the agent stands where nothing can be reached from.
-	const FEcoReachTest CannotTell{ .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") };
-	Legs->ReachAnswers = { { FirstPlace, CannotTell }, { SecondPlace, CannotTell } };
-	RunTargetFrames(Rabbit, Targets, 2, 4);
-	TestTrue(TEXT("The first target failed and the fallback took over"), Tried == TArray<FEcoTargetHandle>{ First } && Calls.Ends == 1 && Rabbit.RunningPlan.Goal == 1);
-
-	Legs->ReachAnswers.Reset();
-	RunTargetFrames(Rabbit, Targets, 4, 6);
-	TestTrue(TEXT("The goal still waits before it is tried again"), Tried.Num() == 1 && Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::WaitingToRetry);
-
-	RunTargetFrames(Rabbit, Targets, 6, 15);
-	TestTrue(TEXT("Once it can tell again, the other target is tried"), Tried == TArray<FEcoTargetHandle>{ First, Second });
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AnotherWayComesFirst, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AnotherWayComesFirst", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameters)
@@ -329,7 +298,7 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	TestTrue(TEXT("The cheaper way is tried once, then the other, however much it costs"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 1);
 	TestEqual(TEXT("At once, without the fallback between them"), Fallback.Starts, 0);
 	TestTrue(TEXT("It runs with its own target"), Rabbit.RunningPlan.Goal == 0 && GetHeldTarget(Rabbit, 1) == Pond);
-	TestTrue(TEXT("With another way, the failure is not held against the goal"), Rabbit.GoalMemory.GetSecondsFailing(0, 3.0) == 0.0);
+	TestTrue(TEXT("With another way, the failure is not held against the goal"), !Rabbit.GoalMemory.IsDiscouraged(0, 3.0, Rabbit.Definitions.GoalSelection));
 
 	// A new plan, made while the plant is still remembered as failed.
 	EcoPlanExecution::Abort(Rabbit, 3.0, nullptr);
@@ -361,42 +330,6 @@ bool FEcoTargetFailedTest_AWayWithoutATargetIsNoOtherWay::RunTest(const FString&
 
 	RunTargetFrames(Rabbit, Targets, 0, 30);
 	TestTrue(TEXT("The goal is held back after one try, and the fallback goes on"), Tried == TArray<FEcoTargetHandle>{ Plant } && OtherCalls.Starts == 0 && Rabbit.RunningPlan.Goal == 1 && Fallback.Starts == 1);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_AGoalMetDuringAnotherPlanStartsAfresh, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.AGoalMetDuringAnotherPlanStartsAfresh", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_AGoalMetDuringAnotherPlanStartsAfresh::RunTest(const FString& Parameters)
-{
-	for (const bool bHeldBack : { false, true })
-	{
-		AddInfo(bHeldBack ? TEXT("Held back for its failure") : TEXT("With its hold-back lifted"));
-		const FEcoTargetList Targets;
-		const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-		FEcoTestActionCalls Fallback;
-		FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, {}, Fallback);
-		Rabbit.GoalMemory.RecordFailure(0, 0.0);
-		if (!bHeldBack)
-		{
-			Rabbit.GoalMemory.LiftDiscouragement(0);
-		}
-
-		RunTargetFrames(Rabbit, Targets, 0, 10);
-		TestTrue(TEXT("The goal that failed has no plan, so the fallback runs"), Rabbit.RunningPlan.Goal == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 1.0) == 1.0);
-
-		Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood), true);
-		RunRescore(Rabbit, Targets);
-		TestTrue(TEXT("The fallback goes on once the goal is met"), Rabbit.RunningPlan.Goal == 1 && Fallback.Ends == 0);
-		if (bHeldBack)
-		{
-			TestTrue(TEXT("A goal held back stays so when it is met"), Rabbit.GoalMemory.IsDiscouraged(0, 2.0, Rabbit.Definitions.GoalSelection));
-		}
-		else
-		{
-			TestEqual(TEXT("Its next failure is the first of a new row"), Rabbit.GoalMemory.GetSecondsFailing(0, 2.0), 0.0);
-		}
-	}
-
 	return true;
 }
 

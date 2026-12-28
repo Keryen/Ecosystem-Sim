@@ -59,7 +59,7 @@ Both are on the **Eco Agent** component, under **Eco Sim > Targets**:
 | Property | What it does | Default |
 |---|---|---|
 | **Sense Range** | How far the agent senses targets, in a straight line in any direction, in centimetres. 0 senses nothing. Read once, when the agent begins play. | 2000 |
-| **Failure Memory Seconds** | How long, in seconds of simulation time, the agent remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). While it follows a plan for a goal, it forgets nothing that goal can use, however long the way takes. While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long (see [Goals](goals.md#how-an-agent-chooses)). 0 turns the memory off. Read once, when the agent begins play. | 60 |
+| **Failure Memory Seconds** | How long, in seconds of simulation time, the agent remembers what failed and tries it last: a target, if the action failed because of it (see [Targets that failed](#targets-that-failed)), or else the action (see [When an action fails](actions.md#when-an-action-fails)). While it follows a plan for a goal, it forgets nothing that goal can use, however long the way takes. 0 turns the memory off. Read once, when the agent begins play. | 60 |
 
 What another **Failure Memory Seconds** changes:
 

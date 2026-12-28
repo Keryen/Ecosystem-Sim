@@ -112,38 +112,23 @@ struct ECOSIM_API FEcoStoppedPlan
 /** What an agent remembers about its goals between re-scores. Every Goal below is an index in the agent's goals. */
 struct ECOSIM_API FEcoGoalMemory
 {
-	/** Records that Goal failed at Now. Replaces its earlier failure. */
+	/** Records that Goal failed at Now and had no other way left. Replaces its earlier failure. */
 	void RecordFailure(const int32 Goal, const double Now);
-
-	/** Stops holding Goal's last failure against it. It still waits to retry, unless EndFailureRow is called too. */
-	void LiftDiscouragement(const int32 Goal);
-
-	/**
-	 * Ends Goal's row of failures: the goal can be planned again at once,
-	 * and its next failure starts a new row. Does nothing while the goal is discouraged.
-	 */
-	void EndFailureRow(const int32 Goal);
-
-	/**
-	 * Returns the seconds from the first failure of Goal's row to Now.
-	 * The row is its last failure and the lifted ones before it. 0 if the goal never failed or its row was ended.
-	 */
-	double GetSecondsFailing(const int32 Goal, const double Now) const;
 
 	/**
 	 * Returns Goal's discouragement at Now, a factor of its score: Settings.FailureDiscouragement right
-	 * after a failure, then rising in a straight line to 1. It is 1 once the failure is lifted.
+	 * after a failure, then rising in a straight line to 1.
 	 */
 	float GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
 	 * True while Goal's discouragement is below 1: it failed less than Settings.DiscouragementSeconds ago,
-	 * the failure was not lifted and Settings.FailureDiscouragement is not 1.
+	 * and Settings.FailureDiscouragement is not 1.
 	 */
 	bool IsDiscouraged(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
 	/**
-	 * True if Goal failed less than one re-score interval ago, unless EndFailureRow was called since.
+	 * True if Goal failed less than one re-score interval ago.
 	 * The goal is not planned again until then, so one that fails at once is not retried every frame.
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
@@ -163,21 +148,8 @@ private:
 	/** Time of a goal that never failed: so long ago that its discouragement is 1. */
 	static constexpr double NeverFailed = TNumericLimits<double>::Lowest();
 
-	/** The last failure of a goal. */
-	struct FGoalFailure
-	{
-		/** Simulation time of the failure. */
-		double Time = NeverFailed;
-
-		/** Simulation time of the first failure of its row: this one, or the first of the lifted ones before it. */
-		double RowStart = NeverFailed;
-
-		/** False once the failure has been lifted. */
-		bool bDiscourages = true;
-	};
-
-	/** The last failure of each goal, by goal index. Only as long as the highest index that has failed. */
-	TArray<FGoalFailure> LastFailures;
+	/** Simulation time of the last failure of each goal, by goal index. Only as long as the highest index that has failed. */
+	TArray<double> LastFailures;
 };
 
 /** Why a re-score did not search for a plan for a goal. */

@@ -21,8 +21,7 @@ namespace EcoAgentUpdate
 	 * (EcoPlanExecution::StopPlanOnTheWay) or be changed for a cheaper one (EcoPlanExecution::ChangeToCheaperPlan).
 	 * The plan runs before the re-score, so a plan that ends is replaced in the same frame.
 	 * The first action of the new plan starts on the next one.
-	 * A re-score looks for targets only for the goals that planning gets to,
-	 * and for a goal that has just failed. While IsRetryingSelection is true,
+	 * A re-score looks for targets only for the goals that planning gets to. While IsRetryingSelection is true,
 	 * the agent looks for them again at every update, and a changed outcome makes a re-score due now.
 	 * Scratch is the planner's working memory, which every agent can share. Simulation can be null in tests
 	 * without a world, and Targets, the world's target list, in tests that select no targets.

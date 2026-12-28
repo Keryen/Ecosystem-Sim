@@ -94,7 +94,6 @@ public:
 	 * after any way to a goal that uses nothing that failed. This applies to every goal,
 	 * and ends as soon as the action succeeds. A target that failed comes after an action that did.
 	 * While the agent follows a plan for a goal, it forgets nothing that goal can use, however long the way takes.
-	 * While its locomotion cannot tell what is within reach, a goal that keeps failing is held back after this long.
 	 * 0 forgets a failure at once, so every failure holds its goal back. Read once, when the agent starts playing.
 	 */
 	UPROPERTY(EditAnywhere, Category = "EcoSim|Targets", meta = (ClampMin = "0", Units = "Seconds"))

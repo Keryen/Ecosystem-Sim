@@ -44,7 +44,7 @@ namespace
 	}
 
 	/**
-	 * Fails the agent's plan because of Reason: records the failure, discourages the goal and asks for a re-score now.
+	 * Fails the agent's plan because of Reason and asks for a re-score now, where UpdatePlan decides about its goal.
 	 * BlamedTargetHandle is the target that the action blamed, or a default handle.
 	 * That target, or else the action, is remembered as failed, so it is tried last.
 	 */
@@ -63,7 +63,6 @@ namespace
 
 		State.GoalMemory.LastPlanFailure = { .Goal = Plan.Goal, .Action = Action, .Reason = Reason, .Time = Now, .BlamedTargetHandle = BlamedTargetHandle };
 		Plan.Cursor.Fail();
-		State.GoalMemory.RecordFailure(Plan.Goal, Now);
 		EcoGoals::RequestEvaluation(State, Now);
 	}
 
@@ -595,54 +594,6 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 	}
 }
 
-void EcoPlanExecution::ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
-{
-	// The failed plan is still here only in the update of its failure, until UpdatePlan replaces or drops it.
-	const FEcoRunningPlan& Plan = State.RunningPlan;
-	if (Plan.Cursor.GetProgress() != EEcoPlanProgress::Failed)
-	{
-		return;
-	}
-
-	// With no memory, what failed counts as untried at once, so a goal would never be held back.
-	const double MemorySeconds = State.Definitions.FailureMemorySeconds;
-	if (MemorySeconds <= 0.0)
-	{
-		return;
-	}
-
-	const FEcoGoalMeans& Means = State.Planning.GoalMeans[Plan.Goal];
-	EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
-
-	// While the locomotion cannot tell what is in reach, there may be another target.
-	// The time limit stops a goal that keeps failing from interrupting every other plan for as long as that lasts.
-	if (Means.TargetKinds.ContainsByPredicate([&State](const int32 Set) { return State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::CannotTell; }))
-	{
-		if (State.GoalMemory.GetSecondsFailing(Plan.Goal, Now) < MemorySeconds)
-		{
-			State.GoalMemory.LiftDiscouragement(Plan.Goal);
-		}
-
-		return;
-	}
-
-	// Only whether there is a plan matters here, not its cost, so no action is asked what it adds.
-	FSearchInputs Inputs = MakeSearchInputs(State);
-	Inputs.Targets = FindChosenTargets(State);
-	LeaveOutWithoutTarget(State, Means, Inputs);
-
-	// After a failure that blames a target, a plan with another target will do, even if it uses an action that failed.
-	// After any other failure, only a plan with nothing that failed is worth trying at once.
-	const EFailedUse Worst = State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet() ? EFailedUse::Action : EFailedUse::Nothing;
-	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, State.Planning.Facts, Inputs, GetFailedActions(State), Worst, Scratch);
-	if (Search.Result.Status == EEcoPlanSearchStatus::Found)
-	{
-		// Nothing that failed is forgotten on the way, so the goal still tries each way only once.
-		State.GoalMemory.LiftDiscouragement(Plan.Goal);
-		State.GoalMemory.EndFailureRow(Plan.Goal);
-	}
-}
-
 void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
 {
 	if (State.RefuseOutsideHold(TEXT("EcoPlanExecution::UpdatePlan")))
@@ -650,20 +601,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		return;
 	}
 
-	// Once a goal is met, its earlier failures no longer count as in a row with later ones.
-	FEcoRunningPlan& Plan = State.RunningPlan;
-	bool bIsPlansGoalMet = false;
-	for (const FEcoGoalScore& Score : State.LastEvaluation.Ranked)
-	{
-		if (Score.bIsMet)
-		{
-			State.GoalMemory.EndFailureRow(Score.Goal);
-			bIsPlansGoalMet |= Score.Goal == Plan.Goal;
-		}
-	}
-
 	// A plan whose goal is already met has nothing left to reach, so it does not hold back any goal.
+	FEcoRunningPlan& Plan = State.RunningPlan;
+	const bool bIsPlansGoalMet = State.LastEvaluation.Ranked.ContainsByPredicate([&Plan](const FEcoGoalScore& Score) { return Score.Goal == Plan.Goal && Score.bIsMet; });
 	const bool bPlanRunning = Plan.Cursor.GetProgress() == EEcoPlanProgress::Running && !bIsPlansGoalMet;
+
+	// A failed plan is still here only in the update of its failure, until this function replaces or drops it.
 	const bool bPlanJustFailed = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed;
 
 	// Shared by all the goals, so an action that several can use is asked its cost once.
@@ -702,7 +645,8 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		}
 
 		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
-		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
+		const bool bJustFailed = bPlanJustFailed && Score.Goal == Plan.Goal;
+		if (!bJustFailed && State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::WaitingToRetry;
 			continue;
@@ -711,7 +655,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		// A goal that failed recently must not interrupt a plan, or a goal
 		// that keeps failing could restart another forever. Nor may it follow a plan that has just failed,
 		// or two goals that keep failing could take turns forever and leave no turn to the goals below them.
-		if ((bPlanRunning || bPlanJustFailed) && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
+		if (!bJustFailed && (bPlanRunning || bPlanJustFailed) && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
 			continue;
@@ -724,11 +668,24 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		LeaveOutWithoutTarget(State, Means, Inputs);
 		AskExtraCosts(State, Means, Now, Simulation, Inputs);
 
-		FGoalSearch Search = SearchBestFirst(State, Score.Goal, State.Planning.Facts, Inputs, FailedActions, EFailedUse::Target, Scratch);
-		Score.PlanStatus = Search.Result.Status;
+		// After a failure that blames a target, a plan with another target will do, even if it uses an action that failed.
+		// After any other failure, only a plan with nothing that failed is worth trying at once.
+		const EFailedUse WorstAfterFailure = State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet() ? EFailedUse::Action : EFailedUse::Nothing;
+		FGoalSearch Search = SearchBestFirst(State, Score.Goal, State.Planning.Facts, Inputs, FailedActions, bJustFailed ? WorstAfterFailure : EFailedUse::Target, Scratch);
+		const bool bFound = Search.Result.Status == EEcoPlanSearchStatus::Found;
 
-		// Not a failure. The goal is not discouraged, and is planned again once the facts, targets or costs change.
-		if (Search.Result.Status != EEcoPlanSearchStatus::Found)
+		// With no other way, the failure holds the goal back.
+		// With no memory of what failed, the plan found could be the one that has just failed.
+		if (bJustFailed && (!bFound || State.Definitions.FailureMemorySeconds <= 0.f))
+		{
+			State.GoalMemory.RecordFailure(Score.Goal, Now);
+			Score.Skip = EEcoGoalSkip::WaitingToRetry;
+			continue;
+		}
+
+		// Finding no plan is not a failure. The goal is not discouraged, and is planned again at the next re-score.
+		Score.PlanStatus = Search.Result.Status;
+		if (!bFound)
 		{
 			continue;
 		}

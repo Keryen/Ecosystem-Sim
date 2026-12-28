@@ -85,7 +85,7 @@ Drink scores a little more, but the two are close enough to count as tied, and t
   - **following its plan**: it kept the plan it already had.
   - **changed to a cheaper plan**, **changed to a plan without the failed action** or **changed to a plan without the failed target**: it kept the goal and changed the plan, for the reason under **Last change of plan**.
   - **no plan**: no chain of the agent's actions reaches the goal from what it believes now; an action that needs a target is left out while none of its kind is chosen. **no plan short enough** means no chain of 8 actions, the longest plan allowed, or fewer reaches it; a longer one might, so give the agent a shorter way. **search hit its node limit** means the search stopped after 256 steps, before trying every chain; fewer actions, or fewer that change the same facts, make it shorter.
-  - **failed; waits one re-score before retrying**: an action of its plan just failed, and the agent had nothing else to try, or could not tell what is within reach.
+  - **failed; waits one re-score before retrying**: an action of its plan just failed, and the agent had nothing else to try.
   - **failed recently; may not take over from a plan that runs or just failed**: it is still held back after a failure, for its **Discouragement Seconds**. It can take over an agent with nothing to do, but not interrupt what it is doing, nor be the next goal tried when another one fails.
   - Nothing in brackets: it was not tried, because it scored 0, or because a better goal already had a plan and this one did not compete with it (see [Near ties](../designer/goals.md#near-ties)).
 - **Next re-score**: how long until the agent weighs its goals again.

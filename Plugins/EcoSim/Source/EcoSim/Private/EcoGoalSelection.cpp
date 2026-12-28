@@ -28,51 +28,22 @@ namespace
 
 void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 {
-	if (Goal < 0)
+	while (LastFailures.Num() <= Goal)
 	{
-		return;
+		LastFailures.Add(NeverFailed);
 	}
 
-	if (LastFailures.Num() <= Goal)
-	{
-		LastFailures.SetNum(Goal + 1);
-	}
-
-	FGoalFailure& Failure = LastFailures[Goal];
-	const double RowStart = Failure.bDiscourages ? Now : Failure.RowStart;
-	Failure = { .Time = Now, .RowStart = RowStart };
-}
-
-void FEcoGoalMemory::LiftDiscouragement(const int32 Goal)
-{
-	if (LastFailures.IsValidIndex(Goal))
-	{
-		LastFailures[Goal].bDiscourages = false;
-	}
-}
-
-void FEcoGoalMemory::EndFailureRow(const int32 Goal)
-{
-	if (LastFailures.IsValidIndex(Goal) && !LastFailures[Goal].bDiscourages)
-	{
-		LastFailures[Goal] = FGoalFailure();
-	}
-}
-
-double FEcoGoalMemory::GetSecondsFailing(const int32 Goal, const double Now) const
-{
-	const bool bHasFailed = LastFailures.IsValidIndex(Goal) && LastFailures[Goal].RowStart != NeverFailed;
-	return bHasFailed ? Now - LastFailures[Goal].RowStart : 0.0;
+	LastFailures[Goal] = Now;
 }
 
 float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
-	if (!LastFailures.IsValidIndex(Goal) || !LastFailures[Goal].bDiscourages || Settings.DiscouragementSeconds <= 0.f)
+	if (!LastFailures.IsValidIndex(Goal) || Settings.DiscouragementSeconds <= 0.f)
 	{
 		return 1.f;
 	}
 
-	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailures[Goal].Time) / Settings.DiscouragementSeconds, 0.0, 1.0));
+	const float Recovered = static_cast<float>(FMath::Clamp((Now - LastFailures[Goal]) / Settings.DiscouragementSeconds, 0.0, 1.0));
 	return FMath::Lerp(Settings.FailureDiscouragement, 1.f, Recovered);
 }
 
@@ -84,7 +55,7 @@ bool FEcoGoalMemory::IsDiscouraged(const int32 Goal, const double Now, const FEc
 bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	// The same sum that schedules the next re-score in UpdateIfDue, so the wait is always over by then.
-	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
+	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal] + Settings.EvaluationSeconds > Now;
 }
 
 void EcoGoals::Evaluate(const FEcoAgentState& State, const double Now, FEcoGoalEvaluation& OutEvaluation)

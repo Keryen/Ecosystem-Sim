@@ -156,54 +156,6 @@ bool FEcoFailedActionTest_AnInterruptedGoalHasNotBeenFailing::RunTest(const FStr
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AGoalThatOnlyWaitsKeepsFailing", EcoSimTests::TestFlags)
-
-bool FEcoFailedActionTest_AGoalThatOnlyWaitsKeepsFailing::RunTest(const FString& Parameters)
-{
-	// The locomotion can never tell whether the plant is within reach, so each failure only makes the goal wait.
-	const FVector Place(100.0, 0.0, 0.0);
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(Place));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	Legs->ReachAnswers = { { Place, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") } } };
-	FEcoTestActionCalls Fails;
-	FEcoTestActionCalls Eats;
-	FEcoTestActionCalls Fallback;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f), MakeActionFor(Eats, TAG_TargetTest_KnowsFood, 1, true) }, Fallback);
-	Rabbit.Definitions.FailureMemorySeconds = 2.f;
-
-	RunTargetFrames(Rabbit, Targets, 0, 50);
-	const int32 TriesAtFirst = Fails.Starts;
-	RunTargetFrames(Rabbit, Targets, 50, 250);
-	TestTrue(TEXT("It is tried again after each wait, for as long as the memory lasts"), TriesAtFirst >= 3 && Eats.Starts == 0);
-	TestEqual(TEXT("Then it is held back, although the fallback ran between the tries"), Fails.Starts, TriesAtFirst);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureThatCanTellStartsTheTimeAgain, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AFailureThatCanTellStartsTheTimeAgain", EcoSimTests::TestFlags)
-
-bool FEcoFailedActionTest_AFailureThatCanTellStartsTheTimeAgain::RunTest(const FString& Parameters)
-{
-	// The goal has been failing for 10 s, longer than the memory,
-	// while the locomotion could not tell. Now it can, and a plant is blocked.
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
-	Targets.Add(MakePlantAt(FVector(200.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestActionCalls Fallback;
-	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 5, true);
-	Eat.bFails = true;
-	Eat.bBlamesTarget = true;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
-	Rabbit.Definitions.FailureMemorySeconds = 5.f;
-	Rabbit.GoalMemory.RecordFailure(0, 0.0);
-	Rabbit.GoalMemory.LiftDiscouragement(0);
-	RunTargetFrames(Rabbit, Targets, 100, 108);
-	TestTrue(TEXT("It goes to the next plant, and the time before no longer counts"), Calls.Starts == 2 && Calls.Ends == 1 && Rabbit.GoalMemory.GetSecondsFailing(0, 10.8) == 0.0);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.AFailureTheGoalCannotUseIsForgotten", EcoSimTests::TestFlags)
 
 bool FEcoFailedActionTest_AFailureTheGoalCannotUseIsForgotten::RunTest(const FString& Parameters)
@@ -269,33 +221,6 @@ bool FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext::RunTest(const FSt
 
 	RunTargetFrames(Rabbit, Targets, 2, 4);
 	TestTrue(TEXT("Its target blocked, it goes to the next one at once"), Calls.Starts == 2 && GetHeldTarget(Rabbit, 0) == Next && Fallback.Starts == 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoFailedActionTest_ALocomotionThatCannotTellHoldsNothingBack, EcoSimTests::FTestBase, "EcoSim.Actions.Failed.ALocomotionThatCannotTellHoldsNothingBack", EcoSimTests::TestFlags)
-
-bool FEcoFailedActionTest_ALocomotionThatCannotTellHoldsNothingBack::RunTest(const FString& Parameters)
-{
-	const FVector Place(100.0, 0.0, 0.0);
-	FEcoTargetList Targets;
-	Targets.Add(MakePlantAt(Place));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestActionCalls Fallback;
-	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, true);
-	Eat.bFails = true;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
-	RunTargetFrames(Rabbit, Targets, 0, 2);
-
-	// Around the time of the failure, the agent stands where nothing can be reached from.
-	Legs->ReachAnswers = { { Place, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") } } };
-	RunTargetFrames(Rabbit, Targets, 2, 4);
-	Legs->ReachAnswers.Reset();
-	RunTargetFrames(Rabbit, Targets, 4, 6);
-	TestTrue(TEXT("The goal waits before it is tried again, and the fallback takes over"), Calls.Starts == 1 && Fallback.Starts == 1 && Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::WaitingToRetry);
-
-	RunTargetFrames(Rabbit, Targets, 6, 15);
-	TestTrue(TEXT("At the next re-score it interrupts the fallback"), Calls.Starts == 2 && Fallback.Ends == 1);
 	return true;
 }
 

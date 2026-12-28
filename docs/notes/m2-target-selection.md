@@ -19,14 +19,14 @@ Settled by Enrique on 2026-12-24: Option 1 on the three questions. Enrique decid
 | The running plan's goal is reached in the list, so the plan stays | Its sets, so the plan can change to a better target or a cheaper way, as today |
 | Goals below the one followed | None for them |
 | Two goals use the same set | Once per re-score |
-| An action blames its target | The failed goal's sets, before scoring, to decide whether the goal is held back (m2-blocked-targets.md, rule 1) |
+| An action fails | Its goal's sets when the goal's turn comes, as for any other goal |
 | The locomotion cannot tell what is within reach | Only the sets looked for at the last re-score are tried again at each update; a changed answer asks for a re-score, as today |
 
 ## Rules
 
 1. **The sets a goal can use** are worked out once, when the creature is added (`FEcoAgentPlanning::Build`): from the goal's facts back through every action that can bring one about, then through what those actions need, and so on. It can name a set the cheapest plan ends up not using, never miss one it needs.
 2. **Only a goal's own actions count for it.** Only its own actions (`FEcoGoalMeans`) have their targets looked for and their extra cost asked.
-3. **A failure is judged by the failed goal's sets.** Today a goal is not held back while any set reads CannotTell, even one it does not use (open-questions.md, M2.7, review of M2.5.5.3); this settles it.
+3. **A failure is judged by the failed goal's sets**, never by a set that the goal does not use.
 4. **Extra Cost and Target Priority** are asked only for the goals whose turn comes. Choosing asks each action once per re-score, and each target once. Two later steps ask again on purpose, about the targets the running plan holds: whether to change to a better target, and whether another way is cheaper.
 
 ## What the engine does
@@ -39,7 +39,7 @@ No new setting. The debug view says which sets were not looked for, and why (Que
 
 ## Questions
 
-**Question 1. A goal that requires an arrival fact** ("be at the nest"). Gone since M2.16.2: no goal can name a place any more (m2-at-target.md, Question 2), so nothing is looked for before scoring except for a failed target. As settled for M2.15: such a goal could only be scored once the creature knew whether it was there; the guide advised against these goals, but they worked.
+**Question 1. A goal that requires an arrival fact** ("be at the nest"). Gone since M2.16.2: no goal can name a place any more (m2-at-target.md, Question 2), so nothing is looked for before scoring. As settled for M2.15: such a goal could only be scored once the creature knew whether it was there; the guide advised against these goals, but they worked.
 - Option 1 (taken): look for the targets of those facts before scoring, only for creatures with such a goal. They go on working, and nobody else pays.
 - Option 2: score them with what the creature knew at its last re-score. No special case, but the creature can set off for the place where it already stands.
 

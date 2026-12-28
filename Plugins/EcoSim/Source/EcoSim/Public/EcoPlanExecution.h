@@ -175,7 +175,7 @@ namespace EcoPlanExecution
 	/**
 	 * Runs the agent's plan for one frame: starts the current action, or ticks it if it has already started.
 	 * When an action succeeds, its effects are applied and the next one starts in the same frame.
-	 * If an action fails, the plan fails and its goal is discouraged. If an action left can no longer be done,
+	 * If an action fails, the plan fails, and UpdatePlan decides about its goal. If an action left can no longer be done,
 	 * the plan is stopped, which is not a failure (FEcoGoalMemory::LastStoppedPlan).
 	 * A plan that completes, fails or is stopped asks for a goal re-score now.
 	 * Simulation is the subsystem running the agent, and is null in tests without a world.
@@ -186,24 +186,15 @@ namespace EcoPlanExecution
 	ECOSIM_API void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
 
 	/**
-	 * Lifts the discouragement of a goal whose plan has just failed, if there is another plan for it.
-	 * Call it in the update of the failure, before the goals are scored.
-	 * At any other time, or if Failure Memory Seconds is 0, it does nothing.
-	 * The other plan must use no target that failed recently. It must use no action that did either,
-	 * unless the action that has just failed blamed its target. The goal is then planned again in the same update.
-	 * The discouragement is also lifted while the locomotion cannot tell whether a target of the goal is in reach.
-	 * The goal then waits one re-score interval, and this stops once it has been failing for Failure Memory Seconds.
-	 * It looks in Targets for the targets of the goal that were not looked for yet. Targets is as in UpdatePlan.
-	 */
-	ECOSIM_API void ForgiveFailedPlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
-
-	/**
 	 * After a re-score, follows a plan for the best goal that scores above 0 and has one.
 	 * The agent then pursues that goal, or none if no goal has a plan.
 	 * If other goals tie with it (FEcoGoalSelectionSettings::NearTieMargin), the best of their plans is followed.
 	 * A plan that uses nothing that failed recently is better than one that does, and then the cheaper one is better.
 	 * A running plan is kept, with its action untouched, unless its goal is met
 	 * or a goal that ranks above it has a plan. If it is not kept, its action ends as aborted.
+	 * After a failure, the plan's goal is planned again at once without what failed. If the failure blamed a target,
+	 * other actions that failed recently can be used too. If there is no such plan,
+	 * or Failure Memory Seconds is 0, the goal is discouraged (FEcoGoalMemory::RecordFailure).
 	 * FEcoGoalScore::Skip says why a goal was not planned.
 	 * Simulation and the hold are as in Tick. Targets is where each goal's targets are looked for,
 	 * and can be null only in tests that set State.TargetSelections themselves.
