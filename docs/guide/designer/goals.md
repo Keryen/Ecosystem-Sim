@@ -97,11 +97,13 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 
 ## Messages in the log
 
-Both appear in the output log when an agent begins play. They do not name the agent: to find it, play with one kind of agent at a time.
+They appear in the output log when an agent begins play. They do not name the agent: to find it, play with one kind of agent at a time.
 
 | Message | What it means | What to do |
 |---|---|---|
 | `EcoSim: goal <goal> is driven by <need>, a need the agent does not have, …` | No need of the agent has the goal's **Need** tag, so the goal always scores 0. A goal with no **Tag** is named by its place in the list, starting at 0. | Pick one of the agent's needs, or add the need. Leave **Need** empty only for a fallback goal. |
+| `EcoSim: goal <goal> requires <fact>, but no action the agent can use makes it true, …` | None of the agent's actions with a **Cost** above 0 lists the fact in its **Effects True**, so the planner never finds a way to the goal. Often one of the two tags is wrong. | Add the fact to the Effects True of an action, or fix the tag. |
+| `EcoSim: nothing makes the Required Facts of goal <goal> false, …` | No need and no action turns those facts false, so the agent reaches the goal once and never pursues it again, even as its need grows. | Require the **Satisfied Fact** of the goal's need, and fill it in on the need if it is empty (see [Coming back to a need](needs.md#coming-back-to-a-need)). |
 | `EcoSim: Near Tie Margin is <n>, too wide for a Current Goal Inertia of <n>, …` | The agent can leave the goal it chose in a near tie at the next re-score (see [Near ties](#near-ties)). | Lower **Near Tie Margin** or raise **Current Goal Inertia**. A margin of 0 turns near ties off. |
 
 ## Seeing goals in play

@@ -55,6 +55,12 @@ namespace EcoSimTests
 		{
 			return false;
 		}
+
+		/** For a test with a goal that nothing satisfies on purpose: expects the warning about it, once or more. */
+		void ExpectGoalNoPlanCanReach()
+		{
+			AddExpectedMessagePlain(TEXT("so no plan can reach the goal"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 0);
+		}
 	};
 
 	/**

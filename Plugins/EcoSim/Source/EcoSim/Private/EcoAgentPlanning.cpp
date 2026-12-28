@@ -214,6 +214,81 @@ namespace
 
 		return Means;
 	}
+
+	bool HasNeed(const FEcoAgentDefinitions& Definitions, const FGameplayTag& NeedTag)
+	{
+		return Definitions.Needs.ContainsByPredicate([&NeedTag](const FEcoNeedDefinition& Need) { return Need.Tag == NeedTag; });
+	}
+
+	/** The goal's tag, or its place in the list if it has none. */
+	FString GetGoalName(const FEcoAgentDefinitions& Definitions, const int32 Index)
+	{
+		const FGameplayTag& Tag = Definitions.Goals[Index].Tag;
+		return Tag.IsValid() ? Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
+	}
+
+	/**
+	 * Reports each goal that no plan can reach, as no action makes one of its facts true,
+	 * and each goal that its need cannot bring back, as nothing makes its facts false once it is met.
+	 * Call it once Planning has its starting facts, and its actions all their effects.
+	 */
+	void ReportGoalsThatCannotWork(const FEcoAgentPlanning& Planning, const FEcoAgentDefinitions& Definitions)
+	{
+		// What can change while the agent lives. The planner cannot use an action with a Cost of 0 or less.
+		FEcoWorldState CanTurnTrue;
+		FEcoWorldState CanTurnFalse;
+		for (const FEcoPlanAction& Action : Planning.Actions)
+		{
+			if (Action.Cost > 0.f)
+			{
+				for (const FEcoFactId Fact : Action.EffectsTrue)
+				{
+					CanTurnTrue.Set(Fact, true);
+				}
+
+				for (const FEcoFactId Fact : Action.EffectsFalse)
+				{
+					CanTurnFalse.Set(Fact, true);
+				}
+			}
+		}
+
+		for (const FEcoFactId Fact : Planning.NeedSatisfiedFacts)
+		{
+			CanTurnFalse.Set(Fact, true);
+		}
+
+		for (int32 Index = 0; Index < Planning.Goals.Num(); ++Index)
+		{
+			// A fact that did not fit in the registry is already reported.
+			const TArray<FEcoFactId>& Required = Planning.Goals[Index].RequiredTrue;
+			if (Required.IsEmpty() || Required.Contains(INDEX_NONE))
+			{
+				continue;
+			}
+
+			const FEcoFactId* const Unreachable = Required.FindByPredicate([&Planning, &CanTurnTrue, &CanTurnFalse](const FEcoFactId Fact)
+			{
+				const bool bStaysTrue = Planning.Facts.Get(Fact) && !CanTurnFalse.Get(Fact);
+				return !CanTurnTrue.Get(Fact) && !bStaysTrue;
+			});
+			if (Unreachable)
+			{
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s requires %s, but no action the agent can use makes it true, so no plan can reach the goal; add the fact to the Effects True of an action, or fix the tag."),
+					*GetGoalName(Definitions, Index), *Planning.Registry.GetTag(*Unreachable).ToString());
+				continue;
+			}
+
+			// A need that the agent does not have is already reported.
+			const FGameplayTag& Need = Definitions.Goals[Index].Need;
+			const bool bCanComeBack = Required.ContainsByPredicate([&CanTurnFalse](const FEcoFactId Fact) { return CanTurnFalse.Get(Fact); });
+			if (HasNeed(Definitions, Need) && !bCanComeBack)
+			{
+				UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: nothing makes the Required Facts of goal %s false, so once it is met the agent never pursues it again, however high %s is; require the Satisfied Fact of that need, and fill it in if it is empty."),
+					*GetGoalName(Definitions, Index), *Need.ToString());
+			}
+		}
+	}
 }
 
 void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
@@ -303,9 +378,8 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	{
 		const FEcoGoalDefinition& Goal = Definitions.Goals[Index];
 
-		// A goal with no tag is named by its place in the list.
-		const FString Name = Goal.Tag.IsValid() ? Goal.Tag.ToString() : FString::Printf(TEXT("%d in the list"), Index);
-		const bool bHasNeed = !Goal.Need.IsValid() || Definitions.Needs.ContainsByPredicate([&Goal](const FEcoNeedDefinition& Need) { return Need.Tag == Goal.Need; });
+		const FString Name = GetGoalName(Definitions, Index);
+		const bool bHasNeed = !Goal.Need.IsValid() || HasNeed(Definitions, Goal.Need);
 		if (!bHasNeed)
 		{
 			UE_LOG(LogEcoSim, Warning, TEXT("EcoSim: goal %s is driven by %s, a need the agent does not have, so it is never urgent; fix the Need tag to match one of the agent's needs, or add the need. Clearing Need makes it a fallback goal, scored by its weight alone."), *Name, *Goal.Need.ToString());
@@ -373,4 +447,5 @@ void FEcoAgentPlanning::Build(const FEcoAgentDefinitions& Definitions)
 	}
 
 	Facts = MakeStartingFacts(Registry, Definitions, NeedSatisfiedFacts);
+	ReportGoalsThatCannotWork(*this, Definitions);
 }

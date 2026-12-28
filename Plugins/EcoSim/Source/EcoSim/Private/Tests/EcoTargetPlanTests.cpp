@@ -626,6 +626,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoCheaperPlanTest_ThePlansGoalDecides,
 
 bool FEcoCheaperPlanTest_ThePlansGoalDecides::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoTargetList Targets;
 	Targets.Add(MakePlantAt(FVector(1500.0, 0.0, 0.0)));
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();

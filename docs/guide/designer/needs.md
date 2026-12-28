@@ -29,7 +29,7 @@ Needs are read once, when the agent begins play. Changing them on an agent that 
 | **Seconds To Desperate** | Seconds of simulation time for the need to go from satisfied (0) to desperate (1) when nothing satisfies it. Smaller is faster. The smallest value accepted is 1 second. | 180 (3 minutes) |
 | **Starting Value** | The need's value when the agent is spawned, from 0 (satisfied) to 1 (desperate). | 0 |
 | **Urgency Curve** | How urgent the need feels at each value. See below. | A straight line from (0, 0) to (1, 1) |
-| **Satisfied Fact** | A fact under `Fact` that is true while the need is satisfied (for example `Fact.Hydrated`). The goal that deals with this need requires it. See [Coming back to a need](#coming-back-to-a-need). Leave empty only if no goal deals with this need: otherwise the agent satisfies it once and never again. | None |
+| **Satisfied Fact** | A fact under `Fact` that is true while the need is satisfied (for example `Fact.Hydrated`). The goal that deals with this need requires it. See [Coming back to a need](#coming-back-to-a-need). Leave empty only if no goal deals with this need: otherwise the agent satisfies it once and never again, and the log says so. | None |
 | **Satisfied Threshold** | The need's value at which Satisfied Fact turns false, from 0 (satisfied) to 1 (desperate). The smallest value is 0.01, so the fact never turns false right after the need is satisfied. | 0.5 |
 
 To create need tags, open **Project Settings > Gameplay Tags** and add tags under `Need`, such as `Need.Thirst` and `Need.Hunger`.

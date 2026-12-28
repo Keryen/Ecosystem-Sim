@@ -254,6 +254,8 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_MetGoalScoresZero,
 
 bool FEcoGoalSelectionTest_MetGoalScoresZero::RunTest(const FString& Parameters)
 {
+	// The need has no satisfied fact, so nothing makes the goal's fact false again.
+	AddExpectedMessagePlain(TEXT("so once it is met the agent never pursues it again"), ELogVerbosity::Warning);
 	TArray<FEcoGoalDefinition> Goals;
 	FEcoGoalDefinition& Drink = Goals.AddDefaulted_GetRef();
 	Drink.Need = TAG_GoalSelectionTest_Thirst.GetTag();
@@ -274,6 +276,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoGoalSelectionTest_GoalMissingAFactIs
 
 bool FEcoGoalSelectionTest_GoalMissingAFactIsNotMet::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	TArray<FEcoGoalDefinition> Goals;
 	FEcoGoalDefinition& Picnic = Goals.AddDefaulted_GetRef();
 	Picnic.Need = TAG_GoalSelectionTest_Thirst.GetTag();

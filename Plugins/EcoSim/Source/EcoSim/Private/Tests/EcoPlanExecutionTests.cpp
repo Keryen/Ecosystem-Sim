@@ -312,6 +312,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanFal
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanFallsThrough::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 2.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Calls, TAG_ExecutionTest_Hydrated, 1) });
 	FEcoPlanScratch Scratch;
@@ -396,6 +397,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TiesAreMeasuredFro
 
 bool FEcoPlanExecutionTest_TiesAreMeasuredFromTheBestGoalWithAPlan::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	// Nothing makes Never or Thirsty true. The last goal scores within a tenth of the second, but not of the first.
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal(
@@ -461,6 +463,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NoGoalWhenNoScorin
 
 bool FEcoPlanExecutionTest_NoGoalWhenNoScoringGoalHasAPlan::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoTestActionCalls Calls;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Fed, 1.f), MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { MakeActionMaking(Calls, TAG_ExecutionTest_Hydrated, 1) }, FGameplayTagContainer(TAG_ExecutionTest_Hydrated));
 	// Its last plan, which made Hydrated true, has finished.
@@ -554,6 +557,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_GoalWithoutPlanDoe
 
 bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoTestActionCalls Drink;
 	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f), MakeGoal(TAG_ExecutionTest_Fed, 20.f) }, { MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 10) });
 	FEcoPlanScratch Scratch;

@@ -219,6 +219,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetSwitchTest_TheInertiaIsThePlan
 
 bool FEcoTargetSwitchTest_TheInertiaIsThePlansGoals::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	const auto Changes = [&](const float OtherGoalsInertia, const float PlansGoalsInertia)
 	{

@@ -830,6 +830,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AMetGoalHoldsNoOther
 
 bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	const FEcoTargetList Targets;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Meals;
@@ -860,6 +861,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AnotherGoalMetChange
 
 bool FEcoTargetAgentTest_AnotherGoalMetChangesNothing::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	const FEcoTargetList Targets;
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Meals;

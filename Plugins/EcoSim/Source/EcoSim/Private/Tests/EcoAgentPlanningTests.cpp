@@ -216,6 +216,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_ExclusiveGroupSees
 
 bool FEcoAgentPlanningTest_ExclusiveGroupSeesLaterFacts::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Actions.Add(MakeGoTo(TAG_PlanningTest_AtFood));
 	FEcoGoalDefinition Rest;
@@ -300,6 +301,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactStart
 
 bool FEcoAgentPlanningTest_SatisfiedFactStartsTrueOnlyBelowThreshold::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	const auto StartsHydrated = [](const float StartingThirst)
 	{
 		FEcoAgentDefinitions Rabbit;
@@ -356,6 +358,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_SatisfiedFactTurns
 
 bool FEcoAgentPlanningTest_SatisfiedFactTurnsFalseAtThreshold::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoAgentState Rabbit = MakeThirstyRabbit();
 	const FEcoFactId Hydrated = Rabbit.Planning.Registry.Find(TAG_PlanningTest_Hydrated);
 
@@ -381,6 +384,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_NeedSatisfiedFacts
 
 bool FEcoAgentPlanningTest_NeedSatisfiedFactsAreCachedAtBuild::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	FEcoAgentDefinitions Rabbit;
 	Rabbit.Needs.Add(MakeThirst(0.2f));
 	FEcoNeedDefinition& Hunger = Rabbit.Needs.AddDefaulted_GetRef();
@@ -436,6 +440,7 @@ IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalWithMissingNee
 
 bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString& Parameters)
 {
+	ExpectGoalNoPlanCanReach();
 	// The rabbit has only hunger. Drink is driven by thirst,
 	// Eat by hunger and the fallback by no need. A goal without a tag is driven by thirst.
 	FEcoAgentDefinitions Rabbit;
@@ -453,6 +458,74 @@ bool FEcoAgentPlanningTest_GoalWithMissingNeedIsReported::RunTest(const FString&
 	AddExpectedMessagePlain(TEXT("goal 3 in the list is driven by Need.Test.Planning.Thirst"), ELogVerbosity::Warning);
 	FEcoAgentPlanning Planning;
 	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalNoPlanCanReachIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalNoPlanCanReachIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_GoalNoPlanCanReachIsReported::RunTest(const FString& Parameters)
+{
+	// Hydrated has a drink that makes it true. AtBurrow starts true and stays so. AtWater starts true,
+	// but going to the food makes it false for good. Nothing ever makes Thirsty true.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtBurrow);
+	Rabbit.StartingFacts.AddTag(TAG_PlanningTest_AtWater);
+	Rabbit.Actions.Add(MakeDrink());
+	TInstancedStruct<FEcoAction> GoToFood = MakeGoTo(TAG_PlanningTest_AtFood);
+	GoToFood.GetMutable<FEcoAction>().EffectsFalse.AddTag(TAG_PlanningTest_AtWater);
+	Rabbit.Actions.Add(GoToFood);
+	for (const FGameplayTag& Fact : { TAG_PlanningTest_Hydrated.GetTag(), TAG_PlanningTest_AtBurrow.GetTag(), TAG_PlanningTest_AtWater.GetTag(), TAG_PlanningTest_Thirsty.GetTag() })
+	{
+		Rabbit.Goals.AddDefaulted_GetRef().RequiredFacts.AddTag(Fact);
+	}
+
+	// A warning about the first two would be unexpected and fail the test.
+	AddExpectedMessagePlain(TEXT("goal 2 in the list requires Fact.Test.Planning.AtWater, but no action the agent can use makes it true"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("goal 3 in the list requires Fact.Test.Planning.Thirsty, but no action the agent can use makes it true"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	// The planner cannot use an action that costs 0, so what it makes true does not count.
+	Rabbit.Goals.SetNum(1);
+	Rabbit.Actions[0].GetMutable<FEcoAction>().Cost = 0.f;
+	AddExpectedMessagePlain(TEXT("action Drink costs 0.00"), ELogVerbosity::Warning);
+	AddExpectedMessagePlain(TEXT("goal 0 in the list requires Fact.Test.Planning.Hydrated, but no action the agent can use makes it true"), ELogVerbosity::Warning);
+	Planning.Build(Rabbit);
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoAgentPlanningTest_GoalItsNeedCannotBringBackIsReported, EcoSimTests::FTestBase, "EcoSim.Agents.Planning.GoalItsNeedCannotBringBackIsReported", EcoSimTests::TestFlags)
+
+bool FEcoAgentPlanningTest_GoalItsNeedCannotBringBackIsReported::RunTest(const FString& Parameters)
+{
+	// Thirst has no satisfied fact, so nothing makes Hydrated false after the first drink.
+	FEcoAgentDefinitions Rabbit;
+	Rabbit.Needs.AddDefaulted_GetRef().Tag = TAG_PlanningTest_Thirst;
+	Rabbit.Actions.Add(MakeDrink());
+	Rabbit.Goals.Add_GetRef(MakeStayHydrated()).Need = TAG_PlanningTest_Thirst;
+	Rabbit.Goals.Add(MakeStayHydrated());
+
+	// A fallback goal, the second one, can be meant to be met once.
+	AddExpectedMessagePlain(TEXT("nothing makes the Required Facts of goal 0 in the list false, so once it is met the agent never pursues it again, however high Need.Test.Planning.Thirst is"), ELogVerbosity::Warning);
+	FEcoAgentPlanning Planning;
+	Planning.Build(Rabbit);
+
+	// A goal with a need that the agent does not have gets only the warning about that.
+	FEcoAgentDefinitions WithoutNeed = Rabbit;
+	WithoutNeed.Needs.Reset();
+	AddExpectedMessagePlain(TEXT("goal 0 in the list is driven by Need.Test.Planning.Thirst, a need the agent does not have"), ELogVerbosity::Warning);
+	Planning.Build(WithoutNeed);
+
+	// From here on, any warning is unexpected.
+	FEcoAgentDefinitions WithFact = Rabbit;
+	WithFact.Needs[0].SatisfiedFact = TAG_PlanningTest_Hydrated;
+	Planning.Build(WithFact);
+
+	FEcoAgentDefinitions WithEffect = Rabbit;
+	TInstancedStruct<FEcoAction> Run = MakeGoTo(TAG_PlanningTest_AtFood);
+	Run.GetMutable<FEcoAction>().EffectsFalse.AddTag(TAG_PlanningTest_Hydrated);
+	WithEffect.Actions.Add(Run);
+	Planning.Build(WithEffect);
 	return true;
 }
 
