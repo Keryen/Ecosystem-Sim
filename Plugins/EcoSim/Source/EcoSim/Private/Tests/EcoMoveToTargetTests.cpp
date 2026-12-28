@@ -209,7 +209,7 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 	Data.InitializeAs(GoToFood.GetInstanceDataType());
 	Legs->Refusal = EcoMoveFailure::Interrupted;
 	const FEcoActionResult Interrupted = GoToFood.Start(Context);
-	TestTrue(TEXT("A move something else ended fails the action without blaming the target"), Interrupted.Status == EEcoActionStatus::Failed && !Interrupted.bTargetFailed);
+	TestTrue(TEXT("A move something else ended interrupts the action, with the move's reason"), Interrupted.Status == EEcoActionStatus::Interrupted && Interrupted.Reason == EcoMoveFailure::Interrupted);
 
 	for (const FName Reason : { EcoNavMeshFailure::OffNavMesh, EcoNavMeshFailure::MovementLocked })
 	{

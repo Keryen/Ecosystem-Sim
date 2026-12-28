@@ -3,6 +3,7 @@
 #include "Actions/EcoAction_MoveToTarget.h"
 #include "Actions/EcoAction_RelieveNeed.h"
 #include "Actions/EcoAction_Wander.h"
+#include "AIController.h"
 #include "Components/CapsuleComponent.h"
 #include "EcoAgentComponent.h"
 #include "EcoAgentState.h"
@@ -15,6 +16,7 @@
 #include "Engine/TargetPoint.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
 #include "Locomotion/EcoMoveTypes.h"
 #include "Math/UnrealMathUtility.h"
 #include "Misc/AutomationTest.h"
@@ -263,6 +265,12 @@ namespace
 			GetState().FindNeed(Need)->Reduce(GetNeed(Need) - Value, Simulation->GetTimeSeconds());
 		}
 
+		/** Stops the walk through the rabbit's controller, as another system of the game would. */
+		void StopWalkFromOutside() const
+		{
+			CastChecked<AAIController>(CastChecked<APawn>(AgentComponent->GetOwner())->GetController())->StopMovement();
+		}
+
 		/** Where the rabbit was at its last update. */
 		FVector GetLocation() const
 		{
@@ -497,6 +505,23 @@ bool FEcoScenarioTest_GoesToAnotherPlantWhenItsOwnIsGone::RunTest(const FString&
 	TestTrue(TEXT("Its meal finished, it explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 10.0));
 	TestNearlyEqual(TEXT("With its hunger gone"), Rabbit.GetNeed(TAG_ScenarioTest_Hunger), 0.f, 0.01f);
 	Rabbit.TestStory(*this, TEXT("Go To Food, Go To Food, Eat, Go To Food, Eat, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_GoesOnAfterItsWalkIsInterrupted, EcoSimTests::FTestBase, "EcoSim.Scenarios.GoesOnAfterItsWalkIsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_GoesOnAfterItsWalkIsInterrupted::RunTest(const FString& Parameters)
+{
+	FRabbitScenario Rabbit(*this, 0.6f, 0.f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(800.0, 0.0, 0.0));
+	TestTrue(TEXT("The thirsty rabbit sets off for the water"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToWater, 5.0));
+
+	Rabbit.RunFor(0.5);
+	AddExpectedMessagePlain(TEXT("move was interrupted by something else using its AI controller"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Rabbit.StopWalkFromOutside();
+	TestTrue(TEXT("Stopped on the way, it sets off again at once"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToWater, 0.2));
+	TestTrue(TEXT("Then it drinks and explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 15.0));
+	Rabbit.TestStory(*this, TEXT("Go To Water, Go To Water, Drink, Wander"));
 	return true;
 }
 

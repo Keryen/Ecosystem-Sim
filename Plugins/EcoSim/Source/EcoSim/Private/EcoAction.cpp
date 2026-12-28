@@ -27,6 +27,11 @@ FEcoActionResult FEcoActionResult::TargetFailed(const FName Reason)
 	return Result;
 }
 
+FEcoActionResult FEcoActionResult::Interrupted(const FName Reason)
+{
+	return { EEcoActionStatus::Interrupted, Reason };
+}
+
 const UScriptStruct* FEcoAction::GetInstanceDataType() const
 {
 	return nullptr;

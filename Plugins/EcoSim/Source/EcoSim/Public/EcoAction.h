@@ -23,6 +23,9 @@ enum class EEcoActionStatus : uint8
 
 	/** Cannot finish, so the plan fails. */
 	Failed,
+
+	/** Something outside the action ended it, so the plan stops, which is not a failure. */
+	Interrupted,
 };
 
 /** How an action ended, as End is told. */
@@ -38,7 +41,7 @@ enum class EEcoActionEnd : uint8
 	Aborted,
 };
 
-/** The result of starting or ticking an action, with the reason if it failed. */
+/** The result of starting or ticking an action, with the reason if it failed or was interrupted. */
 struct ECOSIM_API FEcoActionResult
 {
 	/** Still working. */
@@ -63,10 +66,17 @@ struct ECOSIM_API FEcoActionResult
 	 */
 	static FEcoActionResult TargetFailed(const FName Reason);
 
-	/** Whether the action is running, succeeded or failed. */
+	/**
+	 * Something outside the action ended it, because of Reason, which must not be None.
+	 * The plan stops, which is not a failure, and the agent plans again in the same update.
+	 * It can start this action again at once, so use it only for a cause that does not last.
+	 */
+	static FEcoActionResult Interrupted(const FName Reason);
+
+	/** Whether the action is running, or how it finished. */
 	EEcoActionStatus Status = EEcoActionStatus::Running;
 
-	/** Why it failed; None otherwise. */
+	/** Why it failed or was interrupted; None otherwise. */
 	FName Reason;
 
 	/** True if the cause of the failure lies with the target, as TargetFailed says. */

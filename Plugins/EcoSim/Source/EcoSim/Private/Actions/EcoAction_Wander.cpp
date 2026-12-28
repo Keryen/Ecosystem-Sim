@@ -86,6 +86,11 @@ FEcoActionResult FEcoAction_Wander::Tick(FEcoActionContext& Context, const float
 		Failure = Status.FailureReason;
 	}
 
+	if (Failure == EcoMoveFailure::Interrupted)
+	{
+		return FEcoActionResult::Interrupted(Failure);
+	}
+
 	// Another point may work after these. After any other failure, no point would.
 	const bool bAnotherPointMayWork = Failure == EcoMoveFailure::NoReachablePoint || Failure == EcoMoveFailure::NoPath || Failure == EcoMoveFailure::Stuck;
 	++Data.FailuresInRow;

@@ -1320,6 +1320,31 @@ bool FEcoPlanExecutionTest_FailedGoalWaitsOneIntervalBeforeRetry::RunTest(const 
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_AnInterruptedActionIsPlannedAgainAtOnce, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.AnInterruptedActionIsPlannedAgainAtOnce", EcoSimTests::TestFlags)
+
+bool FEcoPlanExecutionTest_AnInterruptedActionIsPlannedAgainAtOnce::RunTest(const FString& Parameters)
+{
+	FEcoTestActionCalls Drink;
+	TInstancedStruct<FEcoAction> Interrupted = MakeActionMaking(Drink, TAG_ExecutionTest_Hydrated, 1);
+	Interrupted.GetMutable<FEcoTestAction>().bIsInterrupted = true;
+	FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ MakeGoal(TAG_ExecutionTest_Hydrated, 1.f) }, { Interrupted });
+	FEcoPlanScratch Scratch;
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.0, 0.1f, nullptr, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.1, 0.1f, nullptr, nullptr);
+
+	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
+	TestTrue(TEXT("The action ends as aborted"), Drink.Ends == 1 && Drink.LastEnd == EEcoActionEnd::Aborted);
+	TestTrue(TEXT("The plan is stopped, for the action's reason"), Stopped.Goal == 0 && Stopped.Action == 0 && Stopped.InterruptReason == TEXT("TestFailure") && Stopped.Time == 0.1);
+	TestTrue(TEXT("Nothing counts as failed"), Rabbit.GoalMemory.LastPlanFailure.Goal == INDEX_NONE && Rabbit.FailedActions.IsEmpty());
+
+	EcoGoals::UpdateIfDue(Rabbit, 0.1);
+	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.1, nullptr, nullptr);
+	EcoPlanExecution::Tick(Rabbit, 0.2, 0.1f, nullptr, nullptr);
+	TestEqual(TEXT("The same action starts again"), Drink.Starts, 2);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.TwoFailingGoalsDoNotAlternate", EcoSimTests::TestFlags)
 
 bool FEcoPlanExecutionTest_TwoFailingGoalsDoNotAlternate::RunTest(const FString& Parameters)

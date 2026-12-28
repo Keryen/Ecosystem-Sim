@@ -95,6 +95,11 @@ FEcoActionResult FEcoAction_MoveToTarget::Tick(FEcoActionContext& Context, const
 		break;
 	}
 
+	if (Status.FailureReason == EcoMoveFailure::Interrupted)
+	{
+		return FEcoActionResult::Interrupted(Status.FailureReason);
+	}
+
 	// The way to another target may be free after these. Any other reason would stop a move to any target.
 	const bool bTargetFailed = Status.FailureReason == EcoMoveFailure::NoPath || Status.FailureReason == EcoMoveFailure::Stuck;
 	return bTargetFailed ? FEcoActionResult::TargetFailed(Status.FailureReason) : FEcoActionResult::Failed(Status.FailureReason);

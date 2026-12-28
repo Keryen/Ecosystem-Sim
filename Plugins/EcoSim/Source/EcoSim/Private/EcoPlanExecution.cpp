@@ -553,6 +553,12 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 			return;
 		}
 
+		if (Result.Status == EEcoActionStatus::Interrupted)
+		{
+			StopPlan(State, { .Goal = Plan.Goal, .Action = Index, .InterruptReason = Result.Reason, .Time = Now }, Now, Simulation);
+			return;
+		}
+
 		// Checked before End, so that End is told that the action failed.
 		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
 		const int32 Unrelieved = Result.Status == EEcoActionStatus::Succeeded ? FindNeedLeftUnrelieved(State, PlanAction, Now) : INDEX_NONE;

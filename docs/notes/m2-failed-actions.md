@@ -61,7 +61,7 @@ A near tie says why each goal lost: its plan costs more, it costs the same and t
 - Option 2: Discouragement Seconds, 30 s. No renaming, and a failure counts for the same time everywhere. The broken way is tried more often (12 times instead of 7 above). At 0 it needs a guard, or an action that fails at once would be planned again at every update.
 - Option 3: a setting of its own. More control, and one more number to explain.
 
-**Question 2. Failures that are not the action's fault** (`Interrupted`, `MovementLocked`).
+**Question 2. Failures that are not the action's fault** (`Interrupted`, `MovementLocked`). Settled again on 2026-12-27 (decisions.md): Option 1 stays for `MovementLocked`, and an interrupted walk is no failure any more. The action returns `FEcoActionResult::Interrupted`, the plan stops as when a target is gone (m2-plan-checks.md), and the agent plans again in the same update.
 - Option 1 (Claude's lean): they count too. A simple rule, and the agent does something at once. The cost: after a push, it can take a dearer way for up to a minute.
 - Option 2: they don't count. The goal is then held back as today, also when it has another way.
 - Either way, what happens when there is no other way stays an open question (open-questions.md, "With the first animation that locks movement").

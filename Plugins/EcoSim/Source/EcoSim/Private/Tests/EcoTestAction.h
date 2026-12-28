@@ -122,7 +122,10 @@ struct FEcoTestAction : public FEcoAction
 	/** True to blame its target when it fails. */
 	bool bBlamesTarget = false;
 
-	/** The reason it fails with. None tests an action that gives no reason. */
+	/** True to be interrupted, for FailureReason, instead of succeeding. */
+	bool bIsInterrupted = false;
+
+	/** The reason it fails or is interrupted with. None tests an action that gives no reason. */
 	FName FailureReason = TEXT("TestFailure");
 
 	/** The need that it lowers to 0 when it succeeds; none if unset. */
@@ -183,12 +186,17 @@ private:
 		}
 	}
 
-	/** Returns the result it finishes with: a failure if bFails is set, otherwise a success after lowering its need. */
+	/** Returns the result it finishes with, as bFails and bIsInterrupted say. It lowers its need only if it succeeds. */
 	FEcoActionResult Finish(const FEcoActionContext& Context) const
 	{
 		if (bFails)
 		{
 			return bBlamesTarget ? FEcoActionResult::TargetFailed(FailureReason) : FEcoActionResult::Failed(FailureReason);
+		}
+
+		if (bIsInterrupted)
+		{
+			return FEcoActionResult::Interrupted(FailureReason);
 		}
 
 		if (FEcoNeedState* const Need = Context.State.FindNeed(NeedToRelieve))

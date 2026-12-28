@@ -67,7 +67,8 @@ To use it, give the agent a fallback goal (a goal with no Need, see [Goals](goal
 
 - Every point is one the agent can walk to: on its NavMesh, connected to where it stands, and allowed by its AI controller's navigation filter. A point it already stands at is never picked.
 - When no point is found, or a move finds no path or gets stuck, Wander rests and tries another point. Three of these in a row, with no arrival between them, fail it with the last reason: **NoReachablePoint**, **NoPath** or **Stuck**.
-- Any other reason fails it at once: the agent has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked as it sets off for a point (**MovementLocked**), is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)), or something else moved it (**Interrupted**).
+- Any other reason fails it at once: the agent has no locomotion (**NoLocomotion**), stands off its NavMesh (**OffNavMesh**), has its movement locked as it sets off for a point (**MovementLocked**), or is set up wrong (**NoController** and the others in [Why a move fails](movement.md#why-a-move-fails)).
+- If something else stops the walk (**Interrupted**), it does not fail: the plan stops, and the agent plans again at once (see [When a plan can no longer be done](#when-a-plan-can-no-longer-be-done)).
 - When the agent switches to another goal, Wander stops the agent's move.
 - Points and rests are random, so two runs of the same level differ: where an agent is and when it gets somewhere change, and with them its later choices. Each choice is still decided the same way for the same state, so the debug view can explain it.
 
@@ -175,7 +176,9 @@ The planner knows only costs. If the nearer food is worse, say so in its **Cost*
 A walk that fails is not tried again: the action fails at once, with the move's reason (see [Why a move fails](movement.md#why-a-move-fails)). What the agent then tries last depends on that reason:
 
 - **It found no path or got stuck** (NoPath, Stuck): the target (see [Targets that failed](targets.md#targets-that-failed)).
-- **Anything else**, such as a push that threw it off its path (Interrupted) or a movement lock (MovementLocked): the walk itself, whatever its target (see [When an action fails](#when-an-action-fails)). So after a push, an agent with two ways to its goal can take the dearer one for up to a minute.
+- **Anything else**, such as a movement lock (MovementLocked): the walk itself, whatever its target (see [When an action fails](#when-an-action-fails)).
+
+A walk that something else stops, such as another system that uses its AI Controller, has not failed (Interrupted): the agent plans again at once, and usually sets off for the same target.
 
 If it has nothing else to try, its goal is held back for a while.
 
@@ -261,10 +264,11 @@ Cost decides only between ways of the same rank. Say a tired rabbit can dig a bu
 
 ### When a plan can no longer be done
 
-Things change while an agent carries out its plan. The plan can no longer be done when:
+Things change while an agent carries out its plan. The plan stops when:
 
 - **a target no longer exists**: the one the current action works on, or one that an action still to come needs, if the plan has not taken another (see [When a target disappears](targets.md#when-a-target-disappears));
-- **a fact that an action still to come needs has changed**, and no action before it sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate. The only fact that changes on its own is a need's **Satisfied Fact**: it turns false when the need grows past its threshold.
+- **a fact that an action still to come needs has changed**, and no action before it sets it right. Say a rabbit must be fed to mate, and grows hungry again on its way to its mate. The only fact that changes on its own is a need's **Satisfied Fact**: it turns false when the need grows past its threshold;
+- **something outside stops a walk**, such as another system that uses the agent's AI Controller. The agent usually sets off again at once. If something stops it over and over, it keeps trying, with a message in the output log each time (see [Messages in the log](movement.md#messages-in-the-log)).
 
 If the target of the *current* action disappears, the food it is eating or walking to, the agent notices at once. If only an *action still to come* is affected, it depends on what the agent is doing:
 

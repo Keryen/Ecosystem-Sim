@@ -88,8 +88,8 @@ struct ECOSIM_API FEcoPlanFailure
 };
 
 /**
- * The last plan of an agent that was stopped because one of its actions could no longer be done.
- * Either LostTargetAction or UnmetFact says why.
+ * The last plan of an agent that was stopped, because one of its actions could no longer be done or was interrupted.
+ * One of LostTargetAction, UnmetFact and InterruptReason says why.
  */
 struct ECOSIM_API FEcoStoppedPlan
 {
@@ -104,6 +104,9 @@ struct ECOSIM_API FEcoStoppedPlan
 
 	/** The fact without the value an action needs, and which action needs it; unset if that is not the reason. */
 	TOptional<FEcoUnmetFact> UnmetFact;
+
+	/** Why the action was interrupted (FEcoActionResult::Interrupted); None if that is not the reason. */
+	FName InterruptReason;
 
 	/** Simulation time when the plan was stopped. */
 	double Time = 0.0;

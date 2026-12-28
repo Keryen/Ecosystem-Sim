@@ -195,9 +195,17 @@ namespace
 		return bAnyGoalScores ? TEXT("no goal above 0 has a plan") : TEXT("no goal scores above 0");
 	}
 
-	/** Describes why a plan was stopped: the action whose target is gone, or the fact that an action needs. */
+	/**
+	 * Describes why a plan was stopped: what interrupted its action,
+	 * the action whose target is gone, or the fact that an action needs.
+	 */
 	FString DescribeStop(const FEcoAgentState& State, const FEcoStoppedPlan& Stopped)
 	{
+		if (!Stopped.InterruptReason.IsNone())
+		{
+			return FString::Printf(TEXT("something outside the action ended it (%s)"), *Stopped.InterruptReason.ToString());
+		}
+
 		if (!Stopped.UnmetFact.IsSet())
 		{
 			return FString::Printf(TEXT("the target of %s no longer exists"), *GetActionName(State, Stopped.LostTargetAction));

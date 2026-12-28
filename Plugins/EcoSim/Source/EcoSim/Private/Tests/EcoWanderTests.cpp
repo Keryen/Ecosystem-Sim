@@ -260,7 +260,7 @@ bool FEcoWanderTest_OtherFailuresFailAtOnce::RunTest(const FString& Parameters)
 
 	Legs->Fail(Legs->Moves.Last(), EcoMoveFailure::Interrupted);
 	const FEcoActionResult Interrupted = Wander.Tick(Context, 0.1f);
-	TestTrue(TEXT("A move something else ended fails the action at once"), Interrupted.Status == EEcoActionStatus::Failed);
+	TestTrue(TEXT("A move something else ended interrupts the action at once"), Interrupted.Status == EEcoActionStatus::Interrupted);
 	TestEqual(TEXT("With the move's reason"), Interrupted.Reason, EcoMoveFailure::Interrupted);
 
 	// A reason of the locomotion's own, as for an agent that is set up wrong.

@@ -432,6 +432,8 @@ bool FEcoAgentDebugTest_DescribesLastStoppedPlan::RunTest(const FString& Paramet
 			FString(bNeededValue ? TEXT("Drink needs Fact.Test.AgentDebug.AtWater to be true") : TEXT("Drink needs Fact.Test.AgentDebug.AtWater to be false")));
 	}
 
+	Rabbit.GoalMemory.LastStoppedPlan = { .Goal = 0, .Action = 0, .InterruptReason = TEXT("Interrupted"), .Time = 2.0 };
+	TestEqual(TEXT("Stopped from outside, it says so with the reason"), EcoDebug::DescribeAgent(Rabbit, 5.25, FEcoTargetList()).StopReason, FString(TEXT("something outside the action ended it (Interrupted)")));
 	TestEqual(TEXT("The last failure stays, as it can still hold its goal back"), Info.FailureReason, FString(TEXT("NoPath")));
 	return true;
 }
