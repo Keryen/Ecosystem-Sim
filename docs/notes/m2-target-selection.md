@@ -25,9 +25,9 @@ Settled by Enrique on 2026-12-24: Option 1 on the three questions. Enrique decid
 ## Rules
 
 1. **The sets a goal can use** are worked out once, when the creature is added (`FEcoAgentPlanning::Build`): from the goal's facts back through every action that can bring one about, then through what those actions need, and so on. It can name a set the cheapest plan ends up not using, never miss one it needs.
-2. **Only a goal's own actions count for it.** Its search uses no other action, and the memory of a goal with no plan compares only its own actions and the facts it depends on (`FEcoGoalMeans`). So a plant that appears no longer makes the creature plan Drink again.
+2. **Only a goal's own actions count for it.** Only its own actions (`FEcoGoalMeans`) have their targets looked for and their extra cost asked.
 3. **A failure is judged by the failed goal's sets.** Today a goal is not held back while any set reads CannotTell, even one it does not use (open-questions.md, M2.7, review of M2.5.5.3); this settles it.
-4. **Extra Cost and Target Priority** are asked only for the goals whose turn comes, a goal remembered as having no plan included, since its costs are part of what is compared. Choosing asks each action once per re-score, and each target once. Two later steps ask again on purpose, about the targets the running plan holds: whether to change to a better target, and whether another way is cheaper.
+4. **Extra Cost and Target Priority** are asked only for the goals whose turn comes. Choosing asks each action once per re-score, and each target once. Two later steps ask again on purpose, about the targets the running plan holds: whether to change to a better target, and whether another way is cheaper.
 
 ## What the engine does
 
@@ -56,7 +56,7 @@ No new setting. The debug view says which sets were not looked for, and why (Que
 - M2.15.1 Benchmark: what looking for targets costs today (below).
 - M2.15.2 The actions and sets each goal can use: worked out in `Build` (`FEcoAgentPlanning::GoalMeans`). Nothing uses them yet. A set also counted when the goal, or an action it can use, needed its arrival fact; since M2.16.2 the actions' own sets are enough.
 - M2.15.3 Goal by goal, in two steps:
-  - M2.15.3.1 Each goal's own memory: a goal with no plan is searched again only when something it can use changes (rule 2).
+  - M2.15.3.1 Each goal's own memory: a goal with no plan is searched again only when something it can use changes. Removed on 2026-12-27 (decisions.md).
   - M2.15.3.2 The new order of the update, with rules 3 and 4. The benchmark again.
 - M2.15.4 Debug view (Question 3, "Settings and debug view"), checked on screen.
 - M2.15.5 Guides: Targets, the debug view and the C++ page.

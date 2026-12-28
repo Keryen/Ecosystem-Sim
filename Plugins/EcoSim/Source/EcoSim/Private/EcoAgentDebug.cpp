@@ -99,7 +99,6 @@ namespace
 	/** Describes how planning went for the goal at the last re-score; empty if planning did not get to it. */
 	FString DescribePlanning(const FEcoGoalScore& Score, const FEcoRunningPlan& Plan, const EEcoPlanComparisonOutcome Comparison)
 	{
-		const bool bNothingChanged = Score.Skip == EEcoGoalSkip::NothingChanged;
 		if (Score.PlanStatus == EEcoPlanSearchStatus::Found)
 		{
 			const FEcoTiedGoal* const Tied = Plan.TiedGoals.FindByPredicate([&Score](const FEcoTiedGoal& Goal) { return Goal.Goal == Score.Goal; });
@@ -120,17 +119,17 @@ namespace
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NoPlan)
 		{
-			return bNothingChanged ? TEXT("no plan; nothing changed, not searched again") : TEXT("no plan");
+			return TEXT("no plan");
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::NodeLimit)
 		{
-			return bNothingChanged ? TEXT("search hit its node limit; nothing changed, not searched again") : TEXT("search hit its node limit");
+			return TEXT("search hit its node limit");
 		}
 
 		if (Score.PlanStatus == EEcoPlanSearchStatus::DepthLimit)
 		{
-			return bNothingChanged ? TEXT("no plan short enough; nothing changed, not searched again") : TEXT("no plan short enough");
+			return TEXT("no plan short enough");
 		}
 
 		if (Score.Skip == EEcoGoalSkip::WaitingToRetry)

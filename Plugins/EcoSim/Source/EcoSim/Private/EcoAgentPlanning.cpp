@@ -177,12 +177,11 @@ namespace
 		// A fact can be in both, if one action needs it true and another needs it false.
 		FEcoWorldState NeededTrue;
 		FEcoWorldState NeededFalse;
-		const auto AddFacts = [&Means](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
+		const auto AddFacts = [](FEcoWorldState& Needed, const TArray<FEcoFactId>& Facts)
 		{
 			for (const FEcoFactId Fact : Facts)
 			{
 				Needed.Set(Fact, true);
-				Means.Facts.Set(Fact, true);
 			}
 		};
 		AddFacts(NeededTrue, Goal.RequiredTrue);

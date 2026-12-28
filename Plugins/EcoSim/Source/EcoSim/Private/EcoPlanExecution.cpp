@@ -724,22 +724,12 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		LeaveOutWithoutTarget(State, Means, Inputs);
 		AskExtraCosts(State, Means, Now, Simulation, Inputs);
 
-		// Nothing that the goal can use has changed since its last search without a plan, so it is not searched again.
-		const TOptional<EEcoPlanSearchStatus> NoPlan = State.GoalMemory.FindNoPlan(Score.Goal, Means, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs);
-		if (NoPlan.IsSet())
-		{
-			Score.PlanStatus = NoPlan;
-			Score.Skip = EEcoGoalSkip::NothingChanged;
-			continue;
-		}
-
 		FGoalSearch Search = SearchBestFirst(State, Score.Goal, State.Planning.Facts, Inputs, FailedActions, EFailedUse::Target, Scratch);
 		Score.PlanStatus = Search.Result.Status;
 
 		// Not a failure. The goal is not discouraged, and is planned again once the facts, targets or costs change.
 		if (Search.Result.Status != EEcoPlanSearchStatus::Found)
 		{
-			State.GoalMemory.RecordNoPlan(Score.Goal, State.Planning.Facts, Inputs.LeftOutActions, Inputs.Costs, Search.Result.Status);
 			continue;
 		}
 

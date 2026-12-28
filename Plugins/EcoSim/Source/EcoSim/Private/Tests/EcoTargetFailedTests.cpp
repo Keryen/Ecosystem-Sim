@@ -490,27 +490,6 @@ bool FEcoTargetFailedTest_AWalkToAFailedOneIsLeft::RunTest(const FString& Parame
 	return true;
 }
 
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_NoPlanIsNotSearchedAgain, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.NoPlanIsNotSearchedAgain", EcoSimTests::TestFlags)
-
-bool FEcoTargetFailedTest_NoPlanIsNotSearchedAgain::RunTest(const FString& Parameters)
-{
-	// The action needs a fact that nothing makes true, so its goal has no plan, with or without the failed target.
-	FEcoTargetList Targets;
-	const FEcoTargetHandle Plant = Targets.Add(MakePlantAt(FVector(100.0, 0.0, 0.0)));
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Calls;
-	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 1, true);
-	Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat }, { TAG_TargetTest_Fed });
-	Rabbit.RecordFailedTarget(Plant, 0, EcoMoveFailure::Stuck, 0.0);
-
-	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("The first re-score searches"), Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::None && Rabbit.LastEvaluation.Ranked[0].PlanStatus == EEcoPlanSearchStatus::NoPlan);
-	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("The next one does not while nothing changed"), Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::NothingChanged);
-	return true;
-}
-
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered, EcoSimTests::FTestBase, "EcoSim.Targets.Failed.OnlyABlamedTargetIsRemembered", EcoSimTests::TestFlags)
 
 bool FEcoTargetFailedTest_OnlyABlamedTargetIsRemembered::RunTest(const FString& Parameters)

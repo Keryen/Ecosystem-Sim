@@ -48,7 +48,6 @@ What and why:
 How (Claude's proposal):
 - `FEcoAgentPlanning` keeps each action's rate as `Build` read it (a negative one is 0, warned about) and `bHasDistanceCosts`, true when an action with Target Kinds has a rate above 0. One function gives an action's cost at a distance, for both the search and the debug view; a base cost of 0 or less is returned as it is, so a distance never makes the action usable.
 - `UpdatePlan` fills one cost per action only when `bHasDistanceCosts`; otherwise the request's costs stay empty and nothing changes. The costs sit in a local array with inline room for 32 actions, instead of the reused buffer planned above: no allocation for usual creatures and no state shared between them.
-- With `bHasDistanceCosts`, a search that ends as `NodeLimit` is not recorded, so the goal is searched again at the next re-score; every other ending is.
 - The running plan keeps the total cost and, beside each set's target, the distance it was planned with. Each step's cost follows from those, so it shows what the search used, not the distance now.
 
 Steps, each with tests first:
@@ -67,7 +66,7 @@ What and why (Enrique, after M2.5.2.3.1):
 How (Claude's proposal):
 - The function reads an `FEcoActionCostContext`: the creature (const), the chosen target, its distance in centimetres and the time. `UpdatePlan` asks each action once, before the search, so an extra cost can never depend on earlier steps of the plan (the pruning rule in decisions.md).
 - An action left out for lack of a target is not asked, so one with Target Kinds always has a target when asked. Neither is one whose `Cost` is 0 or less: an extra cost never makes it usable.
-- The no-plan memory keeps the costs of a search that hit the node limit, and that goal is searched again only when they differ; other endings do not depend on costs. Better than a flag: a creature that stands still does not repeat the search.
+- A goal whose search hit the node limit is searched again at the next re-score, like any goal without a plan (m2-executor.md, point 31).
 - The debug view (M2.5.2.3.3) shows the two parts, `GoToWater 1.63 (1.00 + 0.63)`, without the metres, as the extra part can be anything; the running plan keeps what each step cost in its search, and the extra part is the difference from its `Cost`. Its heading shows the total: `Plan for Goal.Drink  (cost 2.63 when made)`.
 
 Review of M2.5.2.3.1 (piece-reviewer, extra-high; no bugs; Enrique took Claude's leans, 2026-12-22), closed with this step: a target against an action with none is tested; a species benchmark with far targets (each walk 8 dearer) takes 211 of 256 nodes for three needs, 153 near; the planner's cost warning says "from the request" only when the request's cost differs from the action's own. The gap on empty target tags went away with the shared property.

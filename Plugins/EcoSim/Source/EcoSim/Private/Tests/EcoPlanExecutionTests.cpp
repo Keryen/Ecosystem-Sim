@@ -9,7 +9,6 @@
 #include "EcoSimSubsystem.h"
 #include "EcoSimTests.h"
 #include "EcoTestAction.h"
-#include "GameplayTagsManager.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
 #include "Tests/EnsureScope.h"
@@ -601,7 +600,6 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanDoesNotInterrupt::RunTest(const FStrin
 
 	TestTrue(TEXT("The Fed goal ranks first"), Rabbit.LastEvaluation.Ranked[0].Goal == 1);
 	TestTrue(TEXT("Its facts have not changed, so it still has no plan"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::NoPlan));
-	TestTrue(TEXT("Remembered, not searched again: the debugger can tell"), GetSkip(Rabbit, 1) == EEcoGoalSkip::NothingChanged);
 	TestTrue(TEXT("So the running Drink is neither ended nor restarted"), Drink.Starts == 1 && Drink.Ends == 0);
 	TestEqual(TEXT("And the Drink goal stays the one pursued"), Rabbit.GoalMemory.CurrentGoal, 0);
 	return true;
@@ -854,7 +852,6 @@ bool FEcoPlanExecutionTest_GoalWithoutPlanInterruptsOnceItsTargetIsChosen::RunTe
 
 	EcoGoals::UpdateIfDue(Rabbit, 1.0);
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
-	TestTrue(TEXT("With nothing changed, the Fed goal is not searched again"), GetSkip(Rabbit, 1) == EEcoGoalSkip::NothingChanged);
 
 	// Its facts are the same. Only the selection changed.
 	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::Chosen, .TargetHandle = TestClover } };
@@ -1149,102 +1146,6 @@ bool FEcoPlanExecutionTest_ExtraCostNeverMakesAnActionUsable::RunTest(const FStr
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
 	TestEqual(TEXT("A Cost of 0 or below stays unusable though the action adds 3 to it"), Rabbit.RunningPlan.Cursor.GetCurrentAction(), 2);
-	return true;
-}
-
-namespace
-{
-	/** The tag of a numbered fact, registered the first time it is needed. */
-	FGameplayTag GetNumberedFact(const int32 Number)
-	{
-		return UGameplayTagsManager::Get().AddNativeGameplayTag(FName(*FString::Printf(TEXT("Fact.Test.Execution.Numbered.%02d"), Number)));
-	}
-
-	/** How planning for a goal ended at an agent's first re-score, and whether the next one searched it again. */
-	struct FTwoRescores
-	{
-		TOptional<EEcoPlanSearchStatus> FirstStatus;
-		EEcoGoalSkip SecondSkip = EEcoGoalSkip::None;
-	};
-
-	/**
-	 * Re-scores an agent with Goal and Actions twice: first with its plant 500 cm away,
-	 * and then at SecondDistance. Nothing else changes. Every action works on that plant and has a travel cost.
-	 */
-	FTwoRescores RescoreTwice(const FEcoGoalDefinition& Goal, TArray<TInstancedStruct<FEcoAction>> Actions, const double SecondDistance)
-	{
-		for (TInstancedStruct<FEcoAction>& Action : Actions)
-		{
-			Action.GetMutable().TargetKinds = FGameplayTagContainer(TAG_ExecutionTest_Plant);
-			AddTravelCost(Action);
-		}
-
-		FEcoAgentState Rabbit = MakeCreatureChoosingGoal({ Goal }, MoveTemp(Actions));
-		Rabbit.TargetSelections = { MakeChosen(TestClover, 500.0) };
-		FEcoPlanScratch Scratch;
-		FTwoRescores Result;
-		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, nullptr);
-		Result.FirstStatus = GetPlanStatus(Rabbit, 0);
-
-		Rabbit.TargetSelections = { MakeChosen(TestClover, SecondDistance) };
-		EcoGoals::UpdateIfDue(Rabbit, 1.0);
-		EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
-		Result.SecondSkip = GetSkip(Rabbit, 0);
-		return Result;
-	}
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_NodeLimitIsSearchedAgainOnceCostsChange, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.NodeLimitIsSearchedAgainOnceCostsChange", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_NodeLimitIsSearchedAgainOnceCostsChange::RunTest(const FString& Parameters)
-{
-	// The goal needs ten facts, and nothing makes the last one. The other nine can be made in any order,
-	// which gives more states within the depth limit than the node limit allows.
-	FEcoTestActionCalls Calls;
-	FEcoGoalDefinition Goal = MakeGoal(GetNumberedFact(9), 1.f);
-	TArray<TInstancedStruct<FEcoAction>> Actions;
-	for (int32 Number = 0; Number < 9; ++Number)
-	{
-		Goal.RequiredFacts.AddTag(GetNumberedFact(Number));
-		Actions.Add(MakeActionMaking(Calls, GetNumberedFact(Number), 1));
-	}
-
-	const FTwoRescores StoodStill = RescoreTwice(Goal, Actions, 500.0);
-	TestTrue(TEXT("The search runs out of nodes"), StoodStill.FirstStatus == TOptional(EEcoPlanSearchStatus::NodeLimit));
-	TestTrue(TEXT("The same costs would end the same way, so it is remembered"), StoodStill.SecondSkip == EEcoGoalSkip::NothingChanged);
-
-	const FTwoRescores Moved = RescoreTwice(Goal, Actions, 400.0);
-	TestTrue(TEXT("Other costs might let it find a plan, so it is searched again"), Moved.SecondSkip == EEcoGoalSkip::None);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoPlanExecutionTest_OtherEndingsAreRememberedWhateverTheCosts, EcoSimTests::FTestBase, "EcoSim.Actions.Execution.OtherEndingsAreRememberedWhateverTheCosts", EcoSimTests::TestFlags)
-
-bool FEcoPlanExecutionTest_OtherEndingsAreRememberedWhateverTheCosts::RunTest(const FString& Parameters)
-{
-	FEcoTestActionCalls Calls;
-	const FEcoGoalDefinition Goal = MakeGoal(GetNumberedFact(0), 1.f);
-
-	const FTwoRescores NoPlan = RescoreTwice(Goal, { MakeActionMaking(Calls, GetNumberedFact(1), 1) }, 400.0);
-	TestTrue(TEXT("Nothing makes the wanted fact, so there is no plan"), NoPlan.FirstStatus == TOptional(EEcoPlanSearchStatus::NoPlan));
-	TestTrue(TEXT("No cost changes that, so it is remembered"), NoPlan.SecondSkip == EEcoGoalSkip::NothingChanged);
-
-	// Each action needs the fact that the next one makes, so the only plan has nine actions, one over the depth limit.
-	TArray<TInstancedStruct<FEcoAction>> Chain;
-	for (int32 Number = 0; Number < 9; ++Number)
-	{
-		TInstancedStruct<FEcoAction> Action = MakeActionMaking(Calls, GetNumberedFact(Number), 1);
-		if (Number < 8)
-		{
-			Action.GetMutable().PreconditionsTrue.AddTag(GetNumberedFact(Number + 1));
-		}
-
-		Chain.Add(Action);
-	}
-
-	const FTwoRescores DepthLimit = RescoreTwice(Goal, Chain, 400.0);
-	TestTrue(TEXT("The only plan is too long"), DepthLimit.FirstStatus == TOptional(EEcoPlanSearchStatus::DepthLimit));
-	TestTrue(TEXT("No cost makes it shorter, so it is remembered"), DepthLimit.SecondSkip == EEcoGoalSkip::NothingChanged);
 	return true;
 }
 

@@ -148,23 +148,6 @@ struct ECOSIM_API FEcoGoalMemory
 	 */
 	bool IsWaitingToRetry(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const;
 
-	/**
-	 * Records that a search for Goal found no plan and ended with Status, which cannot be Found.
-	 * The other parameters are what the search was given, as in FEcoPlanRequest.
-	 */
-	void RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
-		const EEcoPlanSearchStatus Status);
-
-	/**
-	 * Returns how Goal's last search without a plan ended,
-	 * if a new search could not find a plan either; unset otherwise.
-	 * That is so while the facts and the left-out actions are the same. After a search that ran out of nodes,
-	 * the costs must be the same too, as other costs might let it reach a plan.
-	 * Only the facts and actions in Means are compared, as a plan for Goal can use no others. The others can
-	 * still change how soon a search finds a plan, so one that ran out of nodes might have ended differently.
-	 */
-	TOptional<EEcoPlanSearchStatus> FindNoPlan(const int32 Goal, const FEcoGoalMeans& Means, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const;
-
 	/** The goal the agent is pursuing, which gets the inertia; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
 
@@ -195,25 +178,6 @@ private:
 
 	/** The last failure of each goal, by goal index. Only as long as the highest index that has failed. */
 	TArray<FGoalFailure> LastFailures;
-
-	/** The last search for a goal that found no plan: what it was given and how it ended. */
-	struct FNoPlanSearch
-	{
-		/** The facts the agent believed. */
-		FEcoWorldState Facts;
-
-		/** The actions left out of the search. */
-		TArray<bool> LeftOutActions;
-
-		/** The cost of each action, if the search ran out of nodes. Empty otherwise, as costs do not matter then. */
-		TArray<float> Costs;
-
-		/** Any status but Found. Unset if no search for the goal has ended without a plan. */
-		TOptional<EEcoPlanSearchStatus> Status;
-	};
-
-	/** The last search without a plan of each goal, by goal index. Only as long as the highest index that has one. */
-	TArray<FNoPlanSearch> NoPlanSearches;
 };
 
 /** Why a re-score did not search for a plan for a goal. */
@@ -226,9 +190,6 @@ enum class EEcoGoalSkip : uint8
 	 * it does not get either to one that does not tie with it, or that ranks below the goal of the running plan.
 	 */
 	None,
-
-	/** Nothing its last search without a plan depended on has changed (FindNoPlan). PlanStatus repeats that result. */
-	NothingChanged,
 
 	/** It failed less than one re-score interval ago (FEcoGoalMemory::IsWaitingToRetry). */
 	WaitingToRetry,
@@ -267,7 +228,7 @@ struct ECOSIM_API FEcoGoalScore
 	/** True if Urgency is the one the running plan holds, because the need's own is lower. */
 	bool bIsUrgencyHeld = false;
 
-	/** How the search for a plan ended at this re-score, or the last one if Skip is NothingChanged; unset otherwise. */
+	/** How the search for a plan ended at this re-score; unset if there was none. */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
 
 	/** Why no plan was searched for at this re-score. */

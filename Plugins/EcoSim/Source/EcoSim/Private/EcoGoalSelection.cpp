@@ -87,53 +87,6 @@ bool FEcoGoalMemory::IsWaitingToRetry(const int32 Goal, const double Now, const 
 	return LastFailures.IsValidIndex(Goal) && LastFailures[Goal].Time + Settings.EvaluationSeconds > Now;
 }
 
-void FEcoGoalMemory::RecordNoPlan(const int32 Goal, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs,
-	const EEcoPlanSearchStatus Status)
-{
-	if (Goal < 0)
-	{
-		return;
-	}
-
-	if (NoPlanSearches.Num() <= Goal)
-	{
-		NoPlanSearches.SetNum(Goal + 1);
-	}
-
-	// Costs only matter if the search ran out of nodes, so they are only kept then.
-	const bool bCostsMatter = Status == EEcoPlanSearchStatus::NodeLimit;
-	NoPlanSearches[Goal] = { .Facts = Facts, .LeftOutActions = LeftOutActions, .Costs = bCostsMatter ? TArray<float>(Costs) : TArray<float>(), .Status = Status };
-}
-
-TOptional<EEcoPlanSearchStatus> FEcoGoalMemory::FindNoPlan(const int32 Goal, const FEcoGoalMeans& Means, const FEcoWorldState& Facts, const TArray<bool>& LeftOutActions, const TConstArrayView<float> Costs) const
-{
-	if (!NoPlanSearches.IsValidIndex(Goal))
-	{
-		return {};
-	}
-
-	const FNoPlanSearch& Last = NoPlanSearches[Goal];
-	const uint64 ChangedFacts = Last.Facts.GetBits() ^ Facts.GetBits();
-	if ((ChangedFacts & Means.Facts.GetBits()) != 0)
-	{
-		return {};
-	}
-
-	// The flags can be empty if nothing was left out.
-	const auto IsLeftOut = [](const TArray<bool>& LeftOut, const FEcoActionIndex Action) { return LeftOut.IsValidIndex(Action) && LeftOut[Action]; };
-	const bool bCostsMatter = Last.Status == TOptional(EEcoPlanSearchStatus::NodeLimit);
-	for (FEcoActionIndex Action = 0; Action < Means.Actions.Num(); ++Action)
-	{
-		const bool bSameCost = !bCostsMatter || Last.Costs[Action] == Costs[Action];
-		if (Means.Actions[Action] && (IsLeftOut(Last.LeftOutActions, Action) != IsLeftOut(LeftOutActions, Action) || !bSameCost))
-		{
-			return {};
-		}
-	}
-
-	return Last.Status;
-}
-
 void EcoGoals::Evaluate(const FEcoAgentState& State, const double Now, FEcoGoalEvaluation& OutEvaluation)
 {
 	const TArray<FEcoGoalDefinition>& Goals = State.Definitions.Goals;

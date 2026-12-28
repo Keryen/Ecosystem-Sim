@@ -32,9 +32,6 @@ struct FEcoGoalMeans
 
 	/** The sets of target kinds of those actions, once each, as indices in FEcoAgentPlanning::TargetKinds. */
 	TArray<int32> TargetKinds;
-
-	/** True for each fact that the goal or one of those actions needs, whether it needs it true or false. */
-	FEcoWorldState Facts;
 };
 
 // TODO(Enrique) - build once per species instead of per agent when the species-as-data task
