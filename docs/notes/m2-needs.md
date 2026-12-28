@@ -11,7 +11,7 @@ Decisions chosen by Enrique on 2026-12-03. Sources: Graham, An Introduction to U
 - **Unreal curves.** `FRuntimeFloatCurve` (Engine, `Curves/CurveFloat.h`): drawn inline in the species asset or shared as a `UCurveFloat`, evaluated with `GetRichCurveConst()->Eval`. Mapping custom input and output ranges onto a curve, or our own curve types, wait until a need asks for them.
 - **Defined in the species asset.** `FEcoNeedDefinition`: a tag under `Need.*`, the urgency curve, seconds to desperate, the starting value. The rate is copied into each creature's state, so M4 traits and genes can change one creature's rate without touching the asset (Evans). Needs never become planner facts; they only decide which goal wins (next task).
 - **Satisfying a need takes an amount.** Per Evans 2011, the amount should come from the same data that scored the resource, so the debugger can compare predicted with actual; settled in the context-costs task.
-- **Done when:** plain automation tests in EcoSim, without a world, cover the need maths (value at a time, writes, urgency, time to a threshold); every need property has a designer tooltip; docs/guide/ has the Needs page; the minimal debug view task shows needs by tag name.
+- **Done when:** plain automation tests in EcoSim, without a world, cover the need maths (value at a time, writes, urgency); every need property has a designer tooltip; docs/guide/ has the Needs page; the minimal debug view task shows needs by tag name.
 
 ## Settled (2026-12-03, Enrique)
 

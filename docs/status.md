@@ -2,6 +2,20 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-28 (Audit before M3, second part)
+
+**Done**
+- The five questions of the audit, all built as Claude leaned: a failed plan is handled once, inside `UpdatePlan`; a walk that something else stops is planned again instead of failed; no memory of searches without a plan; the functions that run plans are private to the module; two warnings for goals that cannot work (7279ded, 71ad338, 8d45456, b6e62fb, 5257819).
+- 19 mutations of the new rules: 17 caught at once. One showed a check in `UpdatePlan` that nothing could reach, now removed; the other a missing case, a goal that fails again while held back, now in `FailedGoalWaitsOneIntervalBeforeRetry`.
+- Every reference applied so far checked against its source: nothing to change in M2's code; nine credits in REFERENCES.md and several records said more than the source and are corrected.
+- What the engine already offers: five suggestions, nothing changed (audits/m2-fresh-review.md).
+
+**Decisions**: five in decisions.md. **Open questions**: the five settled; six added for M3, M5, M6, M7 and M8.
+
+**Next task**: the planning chat's audit, the studies and quizzes still due and Enrique's review of all the code, then closing M2.
+
+**Numbers**: 458 tests passing, scenarios included (469 before). Lines without comments: 5,327 of code (5,460 before) and 13,004 of tests (13,268 before). Benchmarks not run; last results in the entry of 2026-12-25. Nothing was looked at on screen.
+
 ## 2026-12-27 (Audit before M3)
 
 **Done**

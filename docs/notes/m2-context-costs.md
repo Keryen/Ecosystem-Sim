@@ -6,7 +6,7 @@ Points 1-8 settled by Enrique on 2026-12-14 (1 from Claude's evaluation, 2-8 Cla
 
 - The planner chooses which kind of target to go for (a plant, water, a carcass); which plant is chosen outside the search, among the targets the creature knows of; while the plan runs, the creature may switch to a clearly better target of the same kind without replanning. A better target of another kind means replanning.
 - Why: the planner reasons over facts with no target values, so a search per target of the same kind finds the same chain with a different cost, at N times the work. Where a target needs a different plan (Conway's "the closest object might not be the best", a carcass against live prey), the difference is a different kind, which one action per kind already covers. Higley's planner-driving systems put target selection outside the planner for the same reason.
-- Distance costs come from a cheap estimate computed before the search (Kogelnig: a path query per candidate can flood the NavMesh); the search stays world-free.
+- Distance costs come from a cheap estimate computed before the search (a path query per candidate would cost far more); the search stays world-free.
 - Open-ended actions (keep grazing) report a remaining cost, so a running plan can be compared with a new one (Conway, slides 25-27).
 
 ## Settled (2026-12-14, Enrique)

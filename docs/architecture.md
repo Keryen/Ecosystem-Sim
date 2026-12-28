@@ -22,7 +22,7 @@ Each layer builds on the one below. The exception is an action, which can reach 
 ## Who extends what
 
 - **Designer**: creates a species asset, picks needs, goals and actions, tunes curves, traits and relations. No code.
-- **Gameplay programmer**: derives from `FEcoAction`, a need or a goal in C++, or writes an action's execution logic in Blueprint through a thin wrapper action. Either way the new action appears in every species asset.
+- **Gameplay programmer**: derives from `FEcoAction` in C++, or writes an action's execution logic in Blueprint through a thin wrapper action. Either way the new action appears in every species asset.
 - **Framework (me)**: planner, executor, needs, ecosystem, genetics, simulation tiers.
 
 ## Rules
