@@ -2,6 +2,19 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-29 (Second check before M3, benchmarks and on screen)
+
+**Done**
+- The five concerns again, by three fresh readers (code; tests; guide and comments), each finding checked against the code: no bug and no design change (audits/m2-fresh-review.md).
+- Code, with no change in what an agent does: one reason per action says why a search left it out (`EEcoLeftOutReason`) instead of three lists, and an agent is always updated with a target list.
+- Tests: seven that others cover are gone and two are new, one of them the guide's first agent. 18 mutations, each caught.
+- Texts: one false line in the guide (first-agent.md), two in architecture.md, about 20 comments, tooltips and test messages.
+- On screen, in a copy of the project: `Rabbit`, `RabbitBlockedPlant`, `CheaperPlan`, `DebugView`, `FailedTargets` and `RabbitsFalling`. A walk stopped from outside is replaced within 0.1 s; after a blocked plant the agent goes to the next one at once; the debug view says "target failed recently"; both warnings about goals that cannot work appear. Goals failing one after another were not looked at, only tested.
+
+**Open questions**: four added or extended. **Next task**: the studies and quizzes still due and Enrique's review of all the code, then closing M2.
+
+**Numbers**: 453 tests passing, scenarios included (458 before). `LivesForThirtyMinutes` failed in two runs, each time only because the editor's home screen logged a web request that timed out; with the home screen off, three runs passed. Benchmarks, 2026-12-29: 20 actions 1.18e+06 plans per second, 50 actions 7.50e+05, 100 actions 5.52e+05; species-like, three needs 4.99e+04, with far targets 3.72e+04. TargetSelection: 14.7 µs with 2 sets and 20 targets, 311 µs with 4 sets and 1000. CheaperPlan: the comparison adds 1.9 µs with 10 actions, 4.2 to 4.5 with 50, 14 in a wide search (1.6, 3.6 and 13.3 for ea55d6a on the same day).
+
 ## 2026-12-29 (The planning chat's audit before M3)
 
 **Done**

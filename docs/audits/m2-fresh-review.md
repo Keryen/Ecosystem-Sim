@@ -85,6 +85,15 @@ Of dfc2444..ea55d6a, on the same concerns and engine reuse. One bug, one gap, si
 - **Optional, done** (Enrique, 2026-12-29): three checks that nothing reaches are gone (`AskExtraCost`'s first one, `CurrentGoal` set again for a kept plan, the index check in `IsMet`), and `UpdatePlan` and `ChangeToCheaperPlan` are split into named steps.
 - **Optional, for M4**: `FEcoAgentPlanning::Build` split into building and reporting, as asset validation needs the second.
 
+## Second check (2026-12-29)
+
+The same five concerns on the code after the fixes above, by three fresh readers: the code, the tests, and the guide with every comment. A change was made only if it fixes something that can happen or makes the code clearly easier to read. No bug, and nothing in the design to change.
+- **Code, done**: three lists of why an action was left out became one reason per action; the target list is never null, as only tests passed none.
+- **Tests, done**: seven repeated others; two were missing (the guide's first agent, and a move that ends as it starts).
+- **Texts, done**: one false line in the guide, two in architecture.md, about 20 comments, tooltips and test messages.
+- **Left as it is**: the rule for changing target is stated twice (`SwitchTargets`), and EcoPlanExecutionTests.cpp could be split by subject; neither is worth the change now.
+- **Later milestones**: open-questions.md.
+
 ## Kept as strengths
 
 Every decision stored as plain data the debug view can explain, the contract of an action (End always runs), the store's hold, the exhaustive oracle test of the planner, scenarios that fail on any warning, comments that say what the engine does, and notes that keep the rejected options.

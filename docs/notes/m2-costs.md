@@ -108,7 +108,7 @@ Steps, each with tests first:
 
 M2.5.2.5.2 (Claude's proposal, 2026-12-22):
 - What: under the running plan, the view lists the creature's other actions with what each cost when the plan was made, or that it had no target. Why: the plan's total alone does not say why another way lost.
-- `FEcoRunningPlan::ActionCosts`, one per action of the creature, replaces `StepCosts`: a step's cost is read by its action, so nothing is kept twice. `LeftOutActions` beside it says which ones had no target, since their cost was not asked. Both are what the search used, not asked again by the view.
+- `FEcoRunningPlan::ActionCosts`, one per action of the creature, replaces `StepCosts`: a step's cost is read by its action, so nothing is kept twice. `LeftOutReasons` beside it says why the others were left out, such as having no target, since their cost was not asked. Both are what the search used, not asked again by the view.
 - As many actions per line as fit the screen's width, at the end of the view, as a species can have dozens; empty entries of the Actions list are not shown.
 - Other: the cheapest plan of each other goal, or the runner-up plan for the same goal, which needs more searches (M3's debugger may want them).
 
