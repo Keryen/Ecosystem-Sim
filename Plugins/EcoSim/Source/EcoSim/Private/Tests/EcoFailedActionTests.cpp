@@ -232,19 +232,39 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 	FEcoTestActionCalls Eats;
 	FEcoTestActionCalls Drinks;
 	FEcoTestActionCalls Fallback;
-	FEcoTestAction Eat = MakeBroken(Eats, TAG_TargetTest_Fed, 1.f);
-	Eat.TicksToFinish = 70;
-	FEcoTestAction Drink = MakeBroken(Drinks, TAG_TargetTest_Washed, 1.f);
-	Drink.TicksToFinish = 70;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, Drink, MakeWorking(Fallback, TAG_TargetTest_Rested, 1.f, 100000) },
-		{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_Rested });
-	Rabbit.Definitions.Goals[0].Weight = 10.f;
-	Rabbit.Definitions.Goals[1].Weight = 10.f;
-	Rabbit.Definitions.Goals[2].Weight = 0.2f;
 
-	// Each try takes 7 s, so when the second goal fails, the first one no longer waits to retry.
-	RunTargetFrames(Rabbit, FEcoTargetList(), 0, 200);
+	// Runs the agent until 6 s after both goals have failed, each after TicksPerTry.
+	const auto Run = [&Legs, &Eats, &Drinks, &Fallback](const int32 TicksPerTry, const float FailureDiscouragement, const float DiscouragementSeconds)
+	{
+		Eats = FEcoTestActionCalls();
+		Drinks = FEcoTestActionCalls();
+		Fallback = FEcoTestActionCalls();
+		FEcoTestAction Eat = MakeBroken(Eats, TAG_TargetTest_Fed, 1.f);
+		Eat.TicksToFinish = TicksPerTry;
+		FEcoTestAction Drink = MakeBroken(Drinks, TAG_TargetTest_Washed, 1.f);
+		Drink.TicksToFinish = TicksPerTry;
+		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, Drink, MakeWorking(Fallback, TAG_TargetTest_Rested, 1.f, 100000) },
+			{ TAG_TargetTest_Fed, TAG_TargetTest_Washed, TAG_TargetTest_Rested });
+		Rabbit.Definitions.Goals[0].Weight = 10.f;
+		Rabbit.Definitions.Goals[1].Weight = 10.f;
+		Rabbit.Definitions.Goals[2].Weight = 0.2f;
+		Rabbit.Definitions.GoalSelection.FailureDiscouragement = FailureDiscouragement;
+		Rabbit.Definitions.GoalSelection.DiscouragementSeconds = DiscouragementSeconds;
+		RunTargetFrames(Rabbit, FEcoTargetList(), 0, 2 * TicksPerTry + 60);
+	};
+
+	// When the second goal fails after 7 s, the first one no longer waits to retry.
+	Run(70, 0.1f, 30.f);
 	TestTrue(TEXT("Once both have failed, the fallback runs"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
+
+	// After 31 s, the first one has also passed its Discouragement Seconds.
+	Run(310, 0.1f, 30.f);
+	TestTrue(TEXT("However long each try takes"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
+
+	Run(70, 1.f, 30.f);
+	TestTrue(TEXT("If a failure does not lower the score, the first goal follows the second at once"), Eats.Starts == 2 && Drinks.Starts == 1 && Fallback.Starts == 0);
+	Run(70, 0.1f, 0.f);
+	TestTrue(TEXT("So does it if a failure lowers it for no time"), Eats.Starts == 2 && Drinks.Starts == 1 && Fallback.Starts == 0);
 	return true;
 }
 

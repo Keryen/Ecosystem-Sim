@@ -36,6 +36,22 @@ void FEcoGoalMemory::RecordFailure(const int32 Goal, const double Now)
 	LastFailures[Goal] = Now;
 }
 
+void FEcoGoalMemory::RenewFailures(const double Now, const FEcoGoalSelectionSettings& Settings)
+{
+	if (Settings.FailureDiscouragement >= 1.f || Settings.DiscouragementSeconds <= 0.f)
+	{
+		return;
+	}
+
+	for (double& LastFailure : LastFailures)
+	{
+		if (LastFailure >= LastChoiceTime)
+		{
+			LastFailure = Now;
+		}
+	}
+}
+
 float FEcoGoalMemory::GetDiscouragement(const int32 Goal, const double Now, const FEcoGoalSelectionSettings& Settings) const
 {
 	if (!LastFailures.IsValidIndex(Goal) || Settings.DiscouragementSeconds <= 0.f)

@@ -80,7 +80,7 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 | **Current Goal Inertia** | Multiplies the score of the goal the agent is pursuing. 1 means no favour; higher makes agents stick to what they are doing. The smallest value is 1. | 1.25 |
 | **Near Tie Margin** | How close to the best score another goal must come to count as tied, as a share of that score, from 0 to 1. Of tied goals, the agent follows the one whose plan costs least. Higher lets cost decide more often; 0 always takes the best score. See [Near ties](#near-ties). | 0.1 |
 | **Failure Discouragement** | Multiplies a goal's score right after an action of its plan failed, if the agent has nothing else to try for it. From 0 to 1: 0 blocks the goal at first; 1 does not hold it back. A goal the planner found no way to reach is not a failure and is not held back. | 0.1 |
-| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then, unless Failure Discouragement is 1, it cannot interrupt what the agent is doing, nor be the next one tried when another goal fails. 0 means failures are not held against a goal. | 30 |
+| **Discouragement Seconds** | Seconds of simulation time for a failed goal to recover fully. Until then, unless Failure Discouragement is 1, it cannot interrupt what the agent is doing, nor be the next one tried when another goal fails. When goals fail one after another, the time of all of them counts from the last failure. 0 means failures are not held against a goal. | 30 |
 | **Evaluation Seconds** | How often the agent re-scores its goals. Shorter reacts faster but costs more. The smallest value is 0.05 seconds. | 0.5 |
 
 ## Tuning tips

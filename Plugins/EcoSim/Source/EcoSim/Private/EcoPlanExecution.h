@@ -32,6 +32,7 @@ namespace EcoPlanExecution
 	 * After a failure, the plan's goal is planned again at once without what failed. If the failure blamed a target,
 	 * other actions that failed recently can be used too. If there is no such plan,
 	 * or Failure Memory Seconds is 0, the goal is discouraged (FEcoGoalMemory::RecordFailure).
+	 * Goals that failed just before it are discouraged again from now (FEcoGoalMemory::RenewFailures).
 	 * FEcoGoalScore::Skip says why a goal was not planned.
 	 * Simulation and the hold are as in Tick. Targets is where each goal's targets are looked for,
 	 * and can be null only in tests that set State.TargetSelections themselves.

@@ -594,6 +594,13 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	// A failed plan is still here only in the update of its failure, until this function replaces or drops it.
 	const bool bPlanJustFailed = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed;
 
+	// Goals that keep failing would otherwise take turns forever if their tries last longer than their wait,
+	// and leave no turn to the goals below them.
+	if (bPlanJustFailed)
+	{
+		State.GoalMemory.RenewFailures(Now, State.Definitions.GoalSelection);
+	}
+
 	// Shared by all the goals, so an action that several can use is asked its cost once.
 	FSearchInputs Inputs = MakeSearchInputs(State);
 	const TArray<FEcoActionIndex> FailedActions = GetFailedActions(State);
@@ -638,8 +645,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		}
 
 		// A goal that failed recently must not interrupt a plan, or a goal
-		// that keeps failing could restart another forever. Nor may it follow a plan that has just failed,
-		// or two goals that keep failing could take turns forever and leave no turn to the goals below them.
+		// that keeps failing could restart another forever. Nor may it follow a plan that has just failed (see above).
 		if (!bJustFailed && (bPlanRunning || bPlanJustFailed) && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
 		{
 			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
@@ -703,6 +709,7 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	FollowPlan(State, BestPlan->Goal, BestPlan->Search);
 	Plan.HeldUrgency = BestPlan->Urgency;
 	State.GoalMemory.CurrentGoal = BestPlan->Goal;
+	State.GoalMemory.LastChoiceTime = Now;
 
 	// Once a goal has a plan, only the goals that tie with it are planned, so every other plan found here lost a tie.
 	for (const FFoundPlan& Found : FoundPlans)

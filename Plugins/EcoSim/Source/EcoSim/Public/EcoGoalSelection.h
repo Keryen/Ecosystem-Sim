@@ -54,6 +54,7 @@ struct ECOSIM_API FEcoGoalSelectionSettings
 	 * How long a goal takes to recover fully after a failure, in seconds of simulation time.
 	 * Until then, it cannot interrupt what the agent is doing, nor be the next one tried
 	 * when another goal fails, unless Failure Discouragement is 1. 0 never holds a goal back.
+	 * When goals fail one after another, the time of all of them counts from the last failure.
 	 * A failure does not hold the goal back while the goal has another way to try,
 	 * or another target if the failure was because of one.
 	 */
@@ -119,6 +120,13 @@ struct ECOSIM_API FEcoGoalMemory
 	void RecordFailure(const int32 Goal, const double Now);
 
 	/**
+	 * Restarts at Now the wait of every goal that has failed since LastChoiceTime, that update included.
+	 * Called at each failure, it makes goals that fail one after another wait together from the last one,
+	 * however long each took to fail. Does nothing if Settings never hold a goal back.
+	 */
+	void RenewFailures(const double Now, const FEcoGoalSelectionSettings& Settings);
+
+	/**
 	 * Returns Goal's discouragement at Now, a factor of its score: Settings.FailureDiscouragement right
 	 * after a failure, then rising in a straight line to 1.
 	 */
@@ -138,6 +146,9 @@ struct ECOSIM_API FEcoGoalMemory
 
 	/** The goal the agent is pursuing, which gets the inertia; INDEX_NONE if none. */
 	int32 CurrentGoal = INDEX_NONE;
+
+	/** Simulation time when the agent last chose a goal to pursue with a new plan. Keeping a goal does not count. */
+	double LastChoiceTime = 0.0;
 
 	/** The agent's last failed plan. A goal for which no plan was found is not recorded here. */
 	FEcoPlanFailure LastPlanFailure;
@@ -232,7 +243,7 @@ namespace EcoGoals
 	/**
 	 * If the agent's re-score is due at Now, scores its goals, keeps the result
 	 * and schedules the next re-score one interval later. Returns true if it re-scored.
-	 * EcoPlanExecution::UpdatePlan then chooses the goal, as the best one may have no plan.
+	 * Planning then chooses the goal, as the best one may have no plan.
 	 */
 	ECOSIM_API bool UpdateIfDue(FEcoAgentState& State, const double Now);
 
