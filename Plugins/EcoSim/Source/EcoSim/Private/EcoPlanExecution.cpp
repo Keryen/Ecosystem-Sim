@@ -2,7 +2,6 @@
 
 #include "EcoPlanExecution.h"
 
-#include "Algo/Compare.h"
 #include "Algo/MinElement.h"
 #include "Containers/ArrayView.h"
 #include "EcoAction.h"
@@ -472,6 +471,83 @@ namespace
 		return Plan.Cursor.GetActions().RightChop(Plan.Cursor.GetStep());
 	}
 
+	/** What is left of the running plan, and what a search for another way to its goal starts from. */
+	struct FRestOfPlan
+	{
+		/** The actions that have not finished, in order. */
+		FEcoPlanActionIndices Steps;
+
+		/** What they cost now, with the targets that the plan holds. */
+		float Cost = 0.f;
+
+		/** The worst thing they use that failed recently. */
+		EFailedUse Uses = EFailedUse::Nothing;
+
+		/** The agent's facts, with its arrival facts about the targets that the plan holds, not those last chosen. */
+		FEcoWorldState Facts;
+
+		/** What the search is given. For a set that the plan does not use, its target is the one last chosen. */
+		FSearchInputs Inputs;
+	};
+
+	/**
+	 * Measures what is left of the running plan. The targets it holds must be in Targets.
+	 * Another target of the same kinds cannot win the search, as SwitchTargets decides about those, by priority.
+	 */
+	FRestOfPlan MeasureRestOfPlan(const FEcoAgentState& State, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
+	{
+		const FEcoRunningPlan& Plan = State.RunningPlan;
+		FRestOfPlan Rest;
+		Rest.Steps = FEcoPlanActionIndices(GetStepsLeft(Plan));
+		Rest.Facts = State.Planning.Facts;
+		Rest.Inputs = MakeSearchInputs(State);
+		Rest.Inputs.Targets = FindChosenTargets(State);
+
+		const TArray<FEcoActionIndex> FailedActions = GetFailedActions(State);
+		const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
+		const FEcoPlanAction& RunningAction = State.Planning.Actions[Plan.Cursor.GetCurrentAction()];
+		for (const FEcoActionIndex Action : Rest.Steps)
+		{
+			if (FailedActions.Contains(Action))
+			{
+				Rest.Uses = FMath::Max(Rest.Uses, EFailedUse::Action);
+			}
+
+			const int32 Set = State.Planning.ActionTargetKinds[Action];
+			if (Set == INDEX_NONE)
+			{
+				continue;
+			}
+
+			const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
+			Rest.Inputs.Targets[Set] = { .TargetHandle = HeldHandle, .Distance = *Targets.Measure(HeldHandle, *State.Location) };
+			if (State.HasFailedRecently(HeldHandle))
+			{
+				Rest.Uses = EFailedUse::Target;
+			}
+
+			for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
+			{
+				if (Arrival.TargetKinds == Set)
+				{
+					// The running action has not arrived until it finishes.
+					const bool bIsStillGoing = RunningAction.EffectsTrue.Contains(Arrival.Fact);
+					Rest.Facts.Set(Arrival.Fact, !bIsStillGoing && Locomotion && Locomotion->IsAt(Targets.Find(HeldHandle)->Location));
+				}
+			}
+		}
+
+		const FEcoGoalMeans& Means = State.Planning.GoalMeans[Plan.Goal];
+		LeaveOutWithoutTarget(State, Means, Rest.Inputs);
+		AskExtraCosts(State, Means, Now, Simulation, Rest.Inputs);
+		for (const FEcoActionIndex Action : Rest.Steps)
+		{
+			Rest.Cost += Rest.Inputs.Costs[Action];
+		}
+
+		return Rest;
+	}
+
 	/**
 	 * Returns why Steps can no longer all be done, or nothing if they can.
 	 * Steps are the plan's current action and any that follow it.
@@ -762,87 +838,33 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 		return;
 	}
 
-	FSetTargets SetTargets = FindChosenTargets(State);
-	const TArray<FEcoActionIndex> FailedActions = GetFailedActions(State);
-	EFailedUse RestUses = EFailedUse::Nothing;
-
-	// The search uses the targets that the plan holds, so another target of the same kinds cannot win here.
-	// SwitchTargets decides about those, by priority. For other kinds, the search uses the targets last chosen.
-	// The agent's arrival facts are about the targets last chosen,
-	// so the search gets its own copy, about the targets held.
-	FEcoWorldState Facts = State.Planning.Facts;
-	const IEcoLocomotion* const Locomotion = State.Locomotion.Get();
-	const FEcoPlanAction& RunningAction = State.Planning.Actions[Plan.Cursor.GetCurrentAction()];
-	const TConstArrayView<FEcoActionIndex> StepsLeft = GetStepsLeft(Plan);
-	for (const FEcoActionIndex Action : StepsLeft)
-	{
-		if (FailedActions.Contains(Action))
-		{
-			RestUses = FMath::Max(RestUses, EFailedUse::Action);
-		}
-
-		const int32 Set = State.Planning.ActionTargetKinds[Action];
-		if (Set == INDEX_NONE)
-		{
-			continue;
-		}
-
-		const FEcoTargetHandle& HeldHandle = Plan.TargetHandles[Set];
-		SetTargets[Set] = { .TargetHandle = HeldHandle, .Distance = *Targets.Measure(HeldHandle, *State.Location) };
-		if (State.HasFailedRecently(HeldHandle))
-		{
-			RestUses = EFailedUse::Target;
-		}
-
-		for (const FEcoArrivalFact& Arrival : State.Planning.ArrivalFacts)
-		{
-			if (Arrival.TargetKinds == Set)
-			{
-				// The running action has not arrived until it finishes.
-				const bool bIsStillGoing = RunningAction.EffectsTrue.Contains(Arrival.Fact);
-				Facts.Set(Arrival.Fact, !bIsStillGoing && Locomotion && Locomotion->IsAt(Targets.Find(HeldHandle)->Location));
-			}
-		}
-	}
-
-	const FEcoGoalMeans& Means = State.Planning.GoalMeans[Plan.Goal];
-	FSearchInputs Inputs = MakeSearchInputs(State);
-	Inputs.Targets = SetTargets;
-	LeaveOutWithoutTarget(State, Means, Inputs);
-	AskExtraCosts(State, Means, Now, Simulation, Inputs);
-	float CostLeft = 0.f;
-	for (const FEcoActionIndex Action : StepsLeft)
-	{
-		CostLeft += Inputs.Costs[Action];
-	}
-
 	// The search never allows anything worse than what is left of the plan uses.
-	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, Facts, Inputs, FailedActions, RestUses, Scratch);
+	const FRestOfPlan Rest = MeasureRestOfPlan(State, Now, Simulation, Targets);
+	const FGoalSearch Search = SearchBestFirst(State, Plan.Goal, Rest.Facts, Rest.Inputs, GetFailedActions(State), Rest.Uses, Scratch);
 	const FEcoPlanResult& Result = Search.Result;
-
-	// The margin also covers rounding: the search adds costs in another order, so equal steps can cost slightly less.
-	const float Margin = State.Definitions.Goals[Plan.Goal].CheaperPlanMargin * (1 + Plan.TargetChanges);
-	Comparison.StepsLeft = FEcoPlanActionIndices(StepsLeft);
-	Comparison.CostLeft = CostLeft;
+	Comparison.StepsLeft = Rest.Steps;
+	Comparison.CostLeft = Rest.Cost;
 	Comparison.SearchStatus = Result.Status;
 	Comparison.OtherSteps = Result.ActionIndices;
 	Comparison.OtherCost = Result.TotalCost;
-	Comparison.Margin = Margin;
+
+	// The margin also covers rounding: the search adds costs in another order, so equal steps can cost slightly less.
+	Comparison.Margin = State.Definitions.Goals[Plan.Goal].CheaperPlanMargin * (1 + Plan.TargetChanges);
 	if (Result.Status != EEcoPlanSearchStatus::Found)
 	{
 		Comparison.Outcome = EEcoPlanComparisonOutcome::NoOtherWay;
 		return;
 	}
 
-	if (Algo::Compare(Result.ActionIndices, StepsLeft))
+	if (Result.ActionIndices == Rest.Steps)
 	{
 		Comparison.Outcome = EEcoPlanComparisonOutcome::StillCheapest;
 		return;
 	}
 
 	// The cost only decides between plans that use the same kind of thing that failed.
-	const bool bUsesBetter = Search.Uses < RestUses;
-	if (!bUsesBetter && Result.TotalCost >= CostLeft - Margin)
+	const bool bUsesBetter = Search.Uses < Rest.Uses;
+	if (!bUsesBetter && Result.TotalCost >= Rest.Cost - Comparison.Margin)
 	{
 		Comparison.Outcome = EEcoPlanComparisonOutcome::NotClearlyCheaper;
 		return;
@@ -859,7 +881,7 @@ void EcoPlanExecution::ChangeToCheaperPlan(FEcoAgentState& State, FEcoPlanScratc
 	FollowPlan(State, Plan.Goal, Search);
 	Plan.TargetChanges = Changes;
 	Comparison.Outcome = !bUsesBetter ? EEcoPlanComparisonOutcome::ChangedForCheaper
-		: RestUses == EFailedUse::Target ? EEcoPlanComparisonOutcome::ChangedForFailedTarget : EEcoPlanComparisonOutcome::ChangedForFailedAction;
+		: Rest.Uses == EFailedUse::Target ? EEcoPlanComparisonOutcome::ChangedForFailedTarget : EEcoPlanComparisonOutcome::ChangedForFailedAction;
 	State.LastCheaperPlan = Comparison;
 }
 
