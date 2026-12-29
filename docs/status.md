@@ -6,6 +6,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Done**
 - Its one bug is fixed: goals that fail one after another are held back together, so a lower goal gets its turn however long each try takes (`FEcoGoalMemory::RenewFailures`). One test extended; five mutations, each caught.
+- Before Enrique's review of the code: three checks that nothing reaches are gone, and `UpdatePlan` is split into named steps (`FindWhySkipped`, `SearchForGoal`), with no change in what an agent does. 13 mutations of the moved code; one showed a case that no test checked, a goal that failed earlier than the ones failing now, which has its test.
 - Its six text fixes: Go Home returns `Interrupted` where the guide asks for it, and the public headers no longer name private functions.
 
 **Decisions**: one in decisions.md. **Open questions**: four added, among them a heavier failing goal that keeps a slow lighter one from finishing.
