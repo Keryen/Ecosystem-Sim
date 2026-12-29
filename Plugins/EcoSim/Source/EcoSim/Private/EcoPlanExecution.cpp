@@ -122,24 +122,15 @@ namespace
 	/**
 	 * Returns what the action at Index adds to its Cost now, with this target.
 	 * An action with no Target Kinds gets a default one.
-	 * A value below 0 is reported and counts as 0. An empty slot,
-	 * or an action with a Cost of 0 or less, is not asked, as the planner cannot use it.
+	 * A value below 0 is reported and counts as 0.
 	 */
 	float AskExtraCost(const FEcoAgentState& State, const FEcoActionIndex Index, const FSetTarget& Target, const double Now, const UEcoSimSubsystem* const Simulation)
 	{
-		const TArray<TInstancedStruct<FEcoAction>>& Actions = State.Definitions.Actions;
-		const FEcoAction* const Action = Actions.IsValidIndex(Index) ? Actions[Index].GetPtr() : nullptr;
-		const FEcoPlanAction& PlanAction = State.Planning.Actions[Index];
-		if (!Action || PlanAction.Cost <= 0.f)
-		{
-			return 0.f;
-		}
-
 		const FEcoActionCostContext Context{ State, Target.TargetHandle, Target.Distance, Simulation, Now };
-		const float ExtraCost = Action->GetExtraCost(Context);
+		const float ExtraCost = State.Definitions.Actions[Index].Get().GetExtraCost(Context);
 		if (ExtraCost < 0.f)
 		{
-			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %g, which counts as 0; an extra cost cannot be below 0."), *PlanAction.DebugName.ToString(), ExtraCost);
+			const FString Message = FString::Printf(TEXT("EcoSim: action %s returned an extra cost of %g, which counts as 0; an extra cost cannot be below 0."), *State.Planning.Actions[Index].DebugName.ToString(), ExtraCost);
 			UE_LOG(LogEcoSim, Warning, TEXT("%s"), *Message);
 			ensureMsgf(false, TEXT("%s"), *Message);
 			return 0.f;
@@ -632,7 +623,6 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 			// Score.Urgency is at least the held one, so this never lowers it.
 			Plan.HeldUrgency = Score.Urgency;
-			State.GoalMemory.CurrentGoal = Score.Goal;
 			return;
 		}
 

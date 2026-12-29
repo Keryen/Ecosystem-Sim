@@ -10,17 +10,9 @@
 
 namespace
 {
-	/**
-	 * True if the goal requires at least one fact and the agent believes all of them.
-	 * False for a goal that planning does not know.
-	 */
+	/** True if the goal requires at least one fact and the agent believes all of them. */
 	bool IsMet(const FEcoAgentPlanning& Planning, const int32 Goal)
 	{
-		if (!Planning.Goals.IsValidIndex(Goal))
-		{
-			return false;
-		}
-
 		const TArray<FEcoFactId>& Required = Planning.Goals[Goal].RequiredTrue;
 		return !Required.IsEmpty() && !Required.ContainsByPredicate([&Planning](const FEcoFactId Fact) { return !Planning.Facts.Get(Fact); });
 	}

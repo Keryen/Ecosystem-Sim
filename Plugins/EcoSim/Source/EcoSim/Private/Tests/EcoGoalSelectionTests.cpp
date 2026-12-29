@@ -39,6 +39,7 @@ bool FEcoGoalSelectionTest_RanksByUrgencyTimesWeight::RunTest(const FString& Par
 	Goals[2].Weight = 2.f;
 	Rabbit.Definitions.Needs = Needs;
 	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 
 	FEcoGoalEvaluation Evaluation;
 	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
@@ -79,6 +80,7 @@ bool FEcoGoalSelectionTest_InertiaKeepsCurrentGoal::RunTest(const FString& Param
 
 	Rabbit.Definitions.Needs = Needs;
 	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	Rabbit.Definitions.GoalSelection.CurrentGoalInertia = 1.5f;
 	Rabbit.GoalMemory.CurrentGoal = 0;
 
@@ -101,6 +103,7 @@ bool FEcoGoalSelectionTest_DiscouragementFadesBack::RunTest(const FString& Param
 {
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals.AddDefaulted_GetRef().Weight = 2.f;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	Rabbit.Definitions.GoalSelection.FailureDiscouragement = 0.1f;
 	Rabbit.Definitions.GoalSelection.DiscouragementSeconds = 30.f;
 	Rabbit.GoalMemory.RecordFailure(0, 100.0);
@@ -125,6 +128,7 @@ bool FEcoGoalSelectionTest_LatestFailureCounts::RunTest(const FString& Parameter
 {
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals.AddDefaulted(2);
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	Rabbit.Definitions.GoalSelection.FailureDiscouragement = 0.f;
 	Rabbit.Definitions.GoalSelection.DiscouragementSeconds = 40.f;
 	Rabbit.GoalMemory.RecordFailure(1, 0.0);
@@ -152,6 +156,7 @@ bool FEcoGoalSelectionTest_TiesGoToFirstListed::RunTest(const FString& Parameter
 
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	FEcoGoalEvaluation Evaluation;
 	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 
@@ -171,6 +176,7 @@ bool FEcoGoalSelectionTest_UpdateOnlyWhenDue::RunTest(const FString& Parameters)
 
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	Rabbit.Definitions.GoalSelection.EvaluationSeconds = 0.8f;
 	Rabbit.NextEvaluationTime = 10.0;
 
@@ -216,6 +222,7 @@ bool FEcoGoalSelectionTest_EvaluationReusesItsMemory::RunTest(const FString& Par
 
 	FEcoAgentState Rabbit;
 	Rabbit.Definitions.Goals = Goals;
+	Rabbit.Planning.Build(Rabbit.Definitions);
 	FEcoGoalEvaluation Evaluation;
 	EcoGoals::Evaluate(Rabbit, 0.0, Evaluation);
 	const FEcoGoalScore* const FirstBuffer = Evaluation.Ranked.GetData();

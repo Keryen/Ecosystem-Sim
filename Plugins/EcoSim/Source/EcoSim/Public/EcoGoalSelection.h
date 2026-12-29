@@ -233,6 +233,7 @@ namespace EcoGoals
 	/**
 	 * Scores every goal of an agent at Now and ranks them in OutEvaluation,
 	 * best first. The same input always gives the same ranking.
+	 * The agent's Planning must already be built from its goals.
 	 * Reuses OutEvaluation's memory, so scoring the same agent again allocates nothing.
 	 */
 	ECOSIM_API void Evaluate(const FEcoAgentState& State, const double Now, FEcoGoalEvaluation& OutEvaluation);
