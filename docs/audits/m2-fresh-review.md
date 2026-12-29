@@ -91,7 +91,8 @@ The same five concerns on the code after the fixes above, by three fresh readers
 - **Code, done**: three lists of why an action was left out became one reason per action; the target list is never null, as only tests passed none.
 - **Tests, done**: seven repeated others; two were missing (the guide's first agent, and a move that ends as it starts).
 - **Texts, done**: one false line in the guide, two in architecture.md, about 20 comments, tooltips and test messages.
-- **Left as it is**: the rule for changing target is stated twice (`SwitchTargets`), and EcoPlanExecutionTests.cpp could be split by subject; neither is worth the change now.
+- **Left as it is**: the rule for changing target is stated twice (`SwitchTargets`).
+- **Done after it** (Enrique): EcoPlanExecutionTests.cpp is split by subject, and the debug view's text has a shadow.
 - **Later milestones**: open-questions.md.
 
 ## Kept as strengths

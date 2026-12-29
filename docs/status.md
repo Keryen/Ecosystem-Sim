@@ -10,6 +10,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Tests: seven that others cover are gone and two are new, one of them the guide's first agent. 18 mutations, each caught.
 - Texts: one false line in the guide (first-agent.md), two in architecture.md, about 20 comments, tooltips and test messages.
 - On screen, in a copy of the project: `Rabbit`, `RabbitBlockedPlant`, `CheaperPlan`, `DebugView`, `FailedTargets` and `RabbitsFalling`. A walk stopped from outside is replaced within 0.1 s; after a blocked plant the agent goes to the next one at once; the debug view says "target failed recently"; both warnings about goals that cannot work appear. Goals failing one after another were not looked at, only tested.
+- After it (Enrique): the debug view's text has a shadow, as its grey could not be read over light ground (checked on screen in `CheaperPlan` and `RabbitBlockedPlant`); EcoPlanExecutionTests.cpp is split into running a plan, choosing a goal, and targets with their costs, with every test unchanged.
 
 **Open questions**: four added or extended. **Next task**: the studies and quizzes still due and Enrique's review of all the code, then closing M2.
 
