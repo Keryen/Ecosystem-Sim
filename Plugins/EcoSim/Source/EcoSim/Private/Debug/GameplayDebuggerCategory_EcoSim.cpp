@@ -74,6 +74,12 @@ void FGameplayDebuggerCategory_EcoSim::CollectData(APlayerController* OwnerPC, A
 
 void FGameplayDebuggerCategory_EcoSim::DrawData(APlayerController* OwnerPC, FGameplayDebuggerCanvasContext& CanvasContext)
 {
+	// The grey text cannot be read over light ground without a shadow.
+	// Only while this category draws, as the others draw with the same context after it.
+	FFontRenderInfo ShadowedText = CanvasContext.FontRenderInfo;
+	ShadowedText.bEnableShadow = true;
+	const TGuardValue<FFontRenderInfo> TextGuard(CanvasContext.FontRenderInfo, ShadowedText);
+
 	if (DataPack.ActorName.IsEmpty())
 	{
 		CanvasContext.Print(TEXT("{grey}Select an agent to see its needs, goals and plan."));
