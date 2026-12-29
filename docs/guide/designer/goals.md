@@ -86,14 +86,38 @@ Create goal tags in **Project Settings > Gameplay Tags**, under `Goal`.
 ## Tuning tips
 
 - **Use weight tiers.** Survival goals (drink, eat, flee) about ten times the weight of everyday ones (rest, socialise), and the fallback goal far below both. Then a desperate need always wins, and everyday goals fill the gaps.
-- **Agents switch goals too often?** Raise Current Goal Inertia a little (1.4, 1.5), or make the need curves less steep.
-- **Agents stay on a goal too long?** Lower Current Goal Inertia towards 1. At 1.11 or less, lower Near Tie Margin too (see [Near ties](#near-ties)).
-- **Agents set off for something far away when another need, almost as urgent, could be met nearby?** Raise Near Tie Margin a little (0.15), within the limits under [Near ties](#near-ties). If they go for the nearer thing when the other need is clearly more urgent, lower it.
-- **Agents turn to another plant too easily, or walk past a better one?** That is the goal's **Target Inertia**, not Current Goal Inertia: raise it to keep them on their way, lower it towards 1 to make them change sooner.
-- **Agents turn from one kind of food to another on the way, or walk past a cheaper one?** That is the goal's **Cheaper Plan Margin**, when each kind has a walk of its own. If you change your actions' Costs or Cost Per Distance a lot, change it in proportion.
 - **Require what the goal achieves, not where the agent stands.** Drink requires `Fact.Hydrated`; no fact says that the agent is at the water. To send an agent to a place, give it something to do there: see [Sending an agent to a place](actions.md#sending-an-agent-to-a-place).
 - **An agent never pursues a goal?** Check that its Need tag matches one of the agent's needs exactly; a goal driven by a need the agent does not have never scores above 0, and the log reports it (see [Messages in the log](#messages-in-the-log)).
-- **An agent keeps retrying a goal that cannot work whenever it is free?** A goal far heavier than the rest still ranks first while held back. Put it in a lower weight tier, or lower Failure Discouragement so that a failure holds it back harder.
+
+### Which setting to change
+
+Several settings keep an agent from changing its mind too easily, each for a different kind of change. Find what you see, check it in the [debug view](../debugging/debug-view.md), then change that setting a little at a time.
+
+**The agent changes its mind too easily:**
+
+| What you see | What the debug view shows | What to change |
+|---|---|---|
+| It turns back and forth between two goals. | **>** moves from one goal to the other, while **Last failure** and **Last stopped plan** stay as they were. | Raise **Current Goal Inertia** a little (1.4, 1.5), or make the needs' urgency curves less steep. |
+| It drops a goal soon after a near tie. | **Won a near tie with** was under the plan it dropped. | Lower **Near Tie Margin** (see [Near ties](#near-ties)). |
+| On its way, it turns to another target of the same kinds, such as another plant. | **Last switch** says **more than … times as good**. | Raise the goal's **Target Inertia**. |
+| On its way, it turns to another way to the same goal, such as a kind of food with a walk of its own. | **Last change of plan** says **cheaper by more than …**. | Raise the goal's **Cheaper Plan Margin**. |
+| It goes back to a target or an action that failed, with others left to try. | The same name returns under **Failed targets** or **Failed actions**. | Raise **Failure Memory Seconds** (see [How an agent chooses](targets.md#how-an-agent-chooses) in Targets). |
+| It keeps trying a goal that cannot work whenever it is free. | **Last failure** keeps naming that goal. | Fix the cause, which that line names. If it can fail in normal play, lower **Failure Discouragement**, raise **Discouragement Seconds**, or put the goal in a lower weight tier. |
+| It sets off, then turns back to a need it has just dealt with. | **Last stopped plan** says that an action **needs** a fact **to be true**. | None of these settings: the need grows back too soon (see [When a plan can no longer be done](actions.md#when-a-plan-can-no-longer-be-done)). |
+
+**The agent makes the wrong choice, or holds on to it too long:**
+
+| What you see | What the debug view shows | What to change |
+|---|---|---|
+| It stays on a goal while another need is more urgent. | The other goal's score is just below that of the goal marked **>**, whose third factor is the inertia. | Lower **Current Goal Inertia** towards 1. At 1.11 or less, lower **Near Tie Margin** too (see [Near ties](#near-ties)). |
+| It sets off for something far away when another need, almost as urgent, could be met nearby. | No **Won a near tie with** under the plan. | Raise **Near Tie Margin** a little (0.15), within the limits under [Near ties](#near-ties). |
+| It goes for the nearer thing when another need is clearly more urgent. | **Won a near tie with** names the other goal. | Lower **Near Tie Margin**. |
+| It walks past a better target of the same kinds. | **Last switch** does not change as it passes. | Lower the goal's **Target Inertia** towards 1. |
+| It walks past a cheaper way to the same goal. | Under the plan, **another way costs …, not cheaper by more than …**. | Lower the goal's **Cheaper Plan Margin**. |
+
+- **Where they are.** Target Inertia and Cheaper Plan Margin belong to one goal. The others apply to all of the agent's goals: Failure Memory Seconds is under **Eco Sim > Targets**, the rest under **Goal Selection**.
+- **When Last switch or Last change of plan says that something failed recently**, the agent left what had failed, and neither the inertia nor the margin counted. Find out why it failed instead.
+- **If you change your actions' Costs or Cost Per Distance a lot**, change Cheaper Plan Margin in proportion.
 
 ## Messages in the log
 
