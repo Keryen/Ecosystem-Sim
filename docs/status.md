@@ -13,7 +13,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 
 **Open questions**: four added or extended. **Next task**: the studies and quizzes still due and Enrique's review of all the code, then closing M2.
 
-**Numbers**: 453 tests passing, scenarios included (458 before). `LivesForThirtyMinutes` failed in two runs, each time only because the editor's home screen logged a web request that timed out; with the home screen off, three runs passed. Benchmarks, 2026-12-29: 20 actions 1.18e+06 plans per second, 50 actions 7.50e+05, 100 actions 5.52e+05; species-like, three needs 4.99e+04, with far targets 3.72e+04. TargetSelection: 14.7 µs with 2 sets and 20 targets, 311 µs with 4 sets and 1000. CheaperPlan: the comparison adds 1.9 µs with 10 actions, 4.2 to 4.5 with 50, 14 in a wide search (1.6, 3.6 and 13.3 for ea55d6a on the same day).
+**Numbers**: 453 tests passing, scenarios included (458 before). `LivesForThirtyMinutes` failed in two runs, each time only because the editor's home screen logged a web request that timed out; with the home screen off, three runs passed, so `RunTests.bat` now turns it off (Enrique). Benchmarks, 2026-12-29: 20 actions 1.18e+06 plans per second, 50 actions 7.50e+05, 100 actions 5.52e+05; species-like, three needs 4.99e+04, with far targets 3.72e+04. TargetSelection: 14.7 µs with 2 sets and 20 targets, 311 µs with 4 sets and 1000. CheaperPlan: the comparison adds 1.9 µs with 10 actions, 4.2 to 4.5 with 50, 14 in a wide search (1.6, 3.6 and 13.3 for ea55d6a on the same day).
 
 ## 2026-12-29 (The planning chat's audit before M3)
 

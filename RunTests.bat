@@ -29,7 +29,8 @@ if errorlevel 1 (
 )
 
 if exist "%LOG_FILE%" del "%LOG_FILE%"
-"%ENGINE_DIR%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%PROJECT%" -ExecCmds="Automation RunTests %FILTER%; Quit" -unattended -nopause -nullrhi -NoSplash -log -LOG=%LOG_NAME%
+rem The home screen is off because it makes a web request, and a warning about it in the log fails whichever test is running.
+"%ENGINE_DIR%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%PROJECT%" -ExecCmds="Automation RunTests %FILTER%; Quit" -unattended -nopause -nullrhi -NoSplash -dpcvars=HomeScreen.EnableHomeScreen=0 -log -LOG=%LOG_NAME%
 set EDITOR_EXIT=%ERRORLEVEL%
 
 if not exist "%LOG_FILE%" (
