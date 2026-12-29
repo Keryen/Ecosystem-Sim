@@ -2,6 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-29 (The planning chat's audit before M3)
+
+**Done**
+- Its one bug is fixed: goals that fail one after another are held back together, so a lower goal gets its turn however long each try takes (`FEcoGoalMemory::RenewFailures`). One test extended; five mutations, each caught.
+- Its six text fixes: Go Home returns `Interrupted` where the guide asks for it, and the public headers no longer name private functions.
+
+**Decisions**: one in decisions.md. **Open questions**: four added, among them a heavier failing goal that keeps a slow lighter one from finishing.
+
+**Next task**: the studies and quizzes still due and Enrique's review of all the code, then closing M2.
+
+**Numbers**: 458 tests passing, scenarios included. Benchmarks not run; last results in the entry of 2026-12-25. Nothing was looked at on screen.
+
 ## 2026-12-28 (Audit before M3, second part)
 
 **Done**

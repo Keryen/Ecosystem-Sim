@@ -77,6 +77,13 @@ Suggestions, asked for by Enrique; nothing was changed. The planner, facts, stor
 | 4 | `UPathFollowingComponent::AbortMove` with a request id | The body of `UEcoNavMeshLocomotionComponent::StopControllerMove`, about 2 lines; skips a game's own `StopMovement` | Suggested: leave |
 | 5 | `FActorTestSpawner` (CQTest) | Part of `FTestWorld` in the tests | Suggested: leave |
 
+## The planning chat's audit (2026-12-29)
+
+Of dfc2444..ea55d6a, on the same concerns and engine reuse. One bug, one gap, six texts; no removed guard or test is missed, and nothing in the code blocks M3 to M8.
+- **Bug 1**, goals that keep failing with slow tries shut out the lower ones: fixed (decisions.md, 2026-12-29).
+- **Gap 1** and two lines on later use: open-questions.md. **Texts 1 to 6**: fixed.
+- **Optional, not done**: three checks that nothing reaches (`AskExtraCost`'s first one, `CurrentGoal` set again for a kept plan, the index check in `IsMet`), a shorter `UpdatePlan` and `ChangeToCheaperPlan`, and `FEcoAgentPlanning::Build` split into building and reporting (M4).
+
 ## Kept as strengths
 
 Every decision stored as plain data the debug view can explain, the contract of an action (End always runs), the store's hold, the exhaustive oracle test of the planner, scenarios that fail on any warning, comments that say what the engine does, and notes that keep the rejected options.
