@@ -1,6 +1,6 @@
 # M2 fresh-eyes review (one creature lives)
 
-Run on 2026-12-27 at 36f3ed3 (its plugin code is that of 50ecd98) in two parts: Claude's own audit on five concerns raised by Enrique, and the fresh-eyes reviewer (`.claude/agents/fresh-eyes-reviewer.md`), given the plugin's modules, its tests, RunTests.bat and the .uplugin. Every finding was checked against the code by Claude; none of the reviewer's 15 was wrong, three were partly right. **Triage by Enrique, 2026-12-27: Claude's lean on the five questions, all built on 2026-12-27 and 2026-12-28 (decisions.md).** He has not answered the triages marked "Suggested". "Fixed" rows keep the behaviour.
+Run on 2026-12-27 at 36f3ed3 (its plugin code is that of 50ecd98) in two parts: Claude's own audit on five concerns raised by Enrique, and the fresh-eyes reviewer (`.claude/agents/fresh-eyes-reviewer.md`), given the plugin's modules, its tests, RunTests.bat and the .uplugin. Every finding was checked against the code by Claude; none of the reviewer's 15 was wrong, three were partly right. **Triage by Enrique, 2026-12-27: Claude's lean on the five questions, all built on 2026-12-27 and 2026-12-28 (decisions.md).** The other triages are from 2026-12-29. "Fixed" rows keep the behaviour.
 
 ## Questions for Enrique
 
@@ -40,18 +40,18 @@ With the five questions built, `UpdatePlan` is 131 lines, and 19 mutations of th
 | 1 | A walk stopped from outside counts as a failure: its action is remembered for 60 s and its goal held back for 30 s | Decided, but challenged | Fixed with Question 2 |
 | 2 | Tags that do not match are silent: a need's Satisfied Fact missing from its goal, or a required fact no action makes true | Decided, but challenged | Fixed with Question 5 |
 | 3 | An agent added during a hold never reuses a free slot | Explained | Stays open for M5's births; the header said otherwise, fixed 2026-12-27 |
-| 4 | Warnings do not name the agent | Explained | Suggested: M4, as decided (m2-executor.md, point 43) |
+| 4 | Warnings do not name the agent | Explained | M4, as decided (m2-executor.md, point 43) |
 | 5 | `EcoPlanExecution` and `EcoAgentUpdate` are public, but refuse every agent a user can reach | Still looks wrong | Fixed with Question 4 |
 | 6 | docs/architecture.md, README.md and the .uplugin describe what the code does not do | Partly right | The architecture page is fixed 2026-12-27; README and the .uplugin describe the finished plugin on purpose |
 | 7 | The order of the steps of a re-score is held only by comments, and one step indexes the selections unchecked | Partly right: one caller, in the right order | Fixed: the index with Question 1, the callers with Question 4 |
 | 8 | Scoring writes `CurrentGoal`, which planning overwrites, and takes the state's own data as arguments | Still looks wrong | Fixed 2026-12-27: `EcoGoals::Evaluate` takes the state, `ChooseGoal` is gone |
-| 9 | Goal settings given from code are checked unevenly | Still looks wrong | Suggested: drop, the editor clamps what designers set |
-| 10 | Target types live in headers of other things, so many headers include the target list | Still looks wrong | Suggested: M4, when the species asset moves these headers anyway |
-| 11 | The warning about a Move Effect that is not Infinite comes once per agent | Still looks wrong | Suggested: M4, as its other warnings become once per species |
+| 9 | Goal settings given from code are checked unevenly | Still looks wrong | Dropped 2026-12-29: the editor clamps what designers set |
+| 10 | Target types live in headers of other things, so many headers include the target list | Still looks wrong | M4's species asset, which moves these headers anyway |
+| 11 | The warning about a Move Effect that is not Infinite comes once per agent | Still looks wrong | M4's species asset, as its other warnings become once per species |
 | 12 | `GetSecondsUntil` has no caller | Still looks wrong | Fixed 2026-12-27: removed with its test |
-| 13 | The default test filter is written in three places | Still looks wrong | Suggested: drop |
+| 13 | The default test filter is written in three places | Still looks wrong | Dropped 2026-12-29: it rarely changes |
 | 14 | No test for an interrupted walk in a world, nor for two agents sharing the search memory | Partly right: planner tests reuse the memory | The first added with Question 2 (`GoesOnAfterItsWalkIsInterrupted`); the second dropped |
-| 15 | Many settings against dithering, hard to tell apart | Explained | Suggested: a table from symptom to setting in the guide, as later work |
+| 15 | Many settings against dithering, hard to tell apart | Explained | Fixed 2026-12-29: tables from symptom to setting (guide, goals.md) |
 
 ## Open questions from the review
 
