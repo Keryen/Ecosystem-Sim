@@ -10,7 +10,7 @@
 
 /**
  * Owns the simulation of one game world: every agent and every target, kept apart from the actors that show them.
- * It updates every agent once per frame (EcoAgentUpdate::Tick), so no actor ticks for the simulation.
+ * It updates every agent once per frame, so no actor ticks for the simulation.
  */
 UCLASS()
 class ECOSIM_API UEcoSimSubsystem : public UTickableWorldSubsystem

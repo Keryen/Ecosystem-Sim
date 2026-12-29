@@ -208,7 +208,7 @@ struct ECOSIM_API FEcoAgentDebugInfo
 	/** One line per set of target kinds, in the order of FEcoAgentPlanning::TargetKinds; empty if there are none. */
 	TArray<FEcoTargetDebugLine> Targets;
 
-	/** True while the agent chooses its targets again at every update (EcoAgentUpdate::IsRetryingSelection). */
+	/** True while the agent chooses its targets again at every update. */
 	bool bRetryingSelection = false;
 
 	/** How long the agent tries last what failed, in seconds of simulation time. */

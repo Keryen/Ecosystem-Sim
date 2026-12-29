@@ -143,7 +143,7 @@ struct ECOSIM_API FEcoRunningPlan
 	 * The target the plan holds for each set of the agent's target kinds, by set index;
 	 * a default handle for the sets it does not use. Empty with no plan.
 	 * It is the target chosen when the plan was made,
-	 * or a better one that EcoAgentUpdate::Tick has changed it to since.
+	 * or a better one that the agent has changed to since.
 	 */
 	TArray<FEcoTargetHandle> TargetHandles;
 

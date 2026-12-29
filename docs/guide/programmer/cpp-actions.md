@@ -220,7 +220,9 @@ FEcoActionResult FMyAction_GoHome::Tick(FEcoActionContext& Context, const float 
 	case EEcoMoveState::Arrived:
 		return FEcoActionResult::Succeeded();
 	default:
-		return FEcoActionResult::Failed(Status.FailureReason);
+		return Status.FailureReason == EcoMoveFailure::Interrupted
+			? FEcoActionResult::Interrupted(Status.FailureReason)
+			: FEcoActionResult::Failed(Status.FailureReason);
 	}
 }
 
@@ -233,7 +235,7 @@ void FMyAction_GoHome::End(FEcoActionContext& Context, const EEcoActionEnd How) 
 }
 ```
 
-- **Return `Interrupted` for a move that failed as `EcoMoveFailure::Interrupted`**, as Move To Target and Wander do: something else stopped the agent, so the action is not to blame.
+- **Return `Interrupted` for a move that failed as `EcoMoveFailure::Interrupted`**, as Go Home, Move To Target and Wander do: something else stopped the agent, so the action is not to blame.
 - **Fail with the move's reason in any other case.** The standard reasons are in `EcoMoveFailure` (`Locomotion/EcoMoveTypes.h`); a locomotion can add its own, such as `EcoNavMeshFailure::OffNavMesh`. Passing the reason on lets the debug view say why. An action that picks its own points, as Wander does, can try another one after a reason that a new point may fix (`NoPath`, `Stuck`, `NoReachablePoint`), and fails at once on any other, including reasons you don't know. One that walks to its target does not retry: it blames the target (see [Walking to the target](#walking-to-the-target)).
 - **Order once, then poll.** Every order replaces the running move and starts pathfinding again, so an action that orders a move every `Tick` keeps its agent from getting anywhere. The debug view's Move number climbs with every order, which shows it.
 - **Ids belong to one locomotion.** Ask the locomotion that issued an id. `GetStatus` refuses a default id (asked before any order) and an id past the locomotion's latest (see [Log messages](#log-messages)), but an id from another locomotion below that is not detected: it reads one of this locomotion's moves.
@@ -344,7 +346,7 @@ When the action succeeds, the agent counts as at the target of its Target Kinds,
 - **Follow a target that is moved.** Designers move targets with **Update Location**. Keep the `Location` you ordered in instance data, and order a new move only when the target's differs, as Move To Target does. Otherwise the agent arrives at the old place.
 - **Change to a better target on the way.** Override `AcceptsNewTarget` to return true, as Move To Target does, and read `Context.TargetHandle` at every `Tick` instead of keeping it: it can be another target at any `Tick`, and at `End`. If you order a new move whenever the target's `Location` differs, as above, there is nothing more to do. EcoSim decides when to change (see the designer guide's [Changing target on the way](../designer/targets.md#changing-target-on-the-way)). Without the override the action keeps the target its plan was made with, even if it starts much later. Only the first action of the plan that names the set decides, so leave it false for an action that uses its target: the agent must already stand there.
 - **It can also be left early.** While an action whose `AcceptsNewTarget` returns true runs, EcoSim compares what is left of its plan with other ways to the same goal, and may change plan (see the designer guide's [Changing to a cheaper way](../designer/actions.md#changing-to-a-cheaper-way)). It also ends the plan if a later action can no longer be done ([When a plan can no longer be done](../designer/actions.md#when-a-plan-can-no-longer-be-done)). Your action then gets `End(Aborted)`, as when a better goal takes over, so stop there what you started.
-- **Blame the target when the way to it fails.** Return `TargetFailed(Status.FailureReason)` for `NoPath` and `Stuck`, and `Failed` for every other reason, as Move To Target does. With `Failed` for all of them, as Go Home does because it has no target, the agent remembers the walk instead of the target: it tries any other way to its goal first, but without one it sets off for the same target again once the goal is tried again, even with others within reach.
+- **Blame the target when the way to it fails.** Return `TargetFailed(Status.FailureReason)` for `NoPath` and `Stuck`, `Interrupted` for `EcoMoveFailure::Interrupted`, and `Failed` for every other reason, as Move To Target does. With `Failed` for `NoPath` and `Stuck` too, as Go Home does because it has no target, the agent remembers the walk instead of the target: it tries any other way to its goal first, but without one it sets off for the same target again once the goal is tried again, even with others within reach.
 - **The distance is not in its cost** unless you override `GetExtraCost`, **nor in its choice of target** unless you override `GetTargetPriority` (both below). Without the second, every target is equally good to the walk: the agent still goes to the nearest, but does not change to a nearer one on the way.
 
 ## What an action costs

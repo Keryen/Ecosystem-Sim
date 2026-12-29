@@ -259,7 +259,7 @@ struct ECOSIM_API FEcoAction
 	/**
 	 * Called once when the action ends, however it ended. Release here anything the action took.
 	 * It may not be called when the world ends,
-	 * and is not called by a direct FEcoAgentStore::Remove. EcoAgentUpdate::Remove does call it.
+	 * and is not called by a direct FEcoAgentStore::Remove. UEcoSimSubsystem::RemoveAgent does call it.
 	 */
 	virtual void End(FEcoActionContext& Context, const EEcoActionEnd How) const;
 

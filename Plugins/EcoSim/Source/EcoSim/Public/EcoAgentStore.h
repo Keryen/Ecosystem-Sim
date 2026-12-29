@@ -12,12 +12,11 @@ class AActor;
 class FReferenceCollector;
 class UAbilitySystemComponent;
 
-
 /**
  * The state of every agent in a world, in slots. An agent added outside a hold reuses a free slot.
  * One added during a hold always takes a new slot.
  * The world subsystem owns it, but it works without a world.
- * Actions can add or remove agents while they run. During a hold (HoldChanges, ForEach or EcoAgentUpdate::Remove),
+ * Actions can add or remove agents while they run. During a hold (HoldChanges, ForEach or UEcoSimSubsystem::RemoveAgent),
  * those changes wait until the outermost hold ends, so no agent moves in memory under a running action.
  * An agent's actions must run only during a hold.
  * It cannot be copied or moved, as each agent has a handle that names it in one store.
@@ -41,7 +40,7 @@ struct ECOSIM_API FEcoAgentStore
 	 * Removes the agent. Returns true if this call removed it. Its slot is reused by a later Add outside a hold.
 	 * During a hold, the agent is no longer found, counted or visited, but its state stays in place until the outermost
 	 * hold ends, so an action still running on it is safe. If the agent was still waiting to be added, it never is.
-	 * This does not end the agent's running action. Use EcoAgentUpdate::Remove, which does.
+	 * This does not end the agent's running action. Use UEcoSimSubsystem::RemoveAgent, which does.
 	 */
 	bool Remove(const FEcoAgentHandle Handle);
 
