@@ -12,7 +12,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - On screen, in a copy of the project: `Rabbit`, `RabbitBlockedPlant`, `CheaperPlan`, `DebugView`, `FailedTargets` and `RabbitsFalling`. A walk stopped from outside is replaced within 0.1 s; after a blocked plant the agent goes to the next one at once; the debug view says "target failed recently"; both warnings about goals that cannot work appear. Goals failing one after another were not looked at, only tested.
 - After it (Enrique): the debug view's text has a shadow, as its grey could not be read over light ground (checked on screen in `CheaperPlan` and `RabbitBlockedPlant`); EcoPlanExecutionTests.cpp is split into running a plan, choosing a goal, and targets with their costs, with every test unchanged.
 
-**Open questions**: four added or extended. **Next task**: the studies and quizzes still due and Enrique's review of all the code, then closing M2.
+- Decided (Enrique): one rabbit in one world is enough proof for M2; Enrique's review of the code and the quizzes still due go together, part by part; M2.12 has no study or quiz (plan.md).
+
+**Open questions**: four added or extended. **Next task**: that review with its quizzes, the triage of findings 4, 9, 10, 11, 13 and 15 (audits/m2-fresh-review.md), then closing M2.
 
 **Numbers**: 453 tests passing, scenarios included (458 before). `LivesForThirtyMinutes` failed in two runs, each time only because the editor's home screen logged a web request that timed out; with the home screen off, three runs passed, so `RunTests.bat` now turns it off (Enrique). Benchmarks, 2026-12-29: 20 actions 1.18e+06 plans per second, 50 actions 7.50e+05, 100 actions 5.52e+05; species-like, three needs 4.99e+04, with far targets 3.72e+04. TargetSelection: 14.7 µs with 2 sets and 20 targets, 311 µs with 4 sets and 1000. CheaperPlan: the comparison adds 1.9 µs with 10 actions, 4.2 to 4.5 with 50, 14 in a wide search (1.6, 3.6 and 13.3 for ea55d6a on the same day).
 
