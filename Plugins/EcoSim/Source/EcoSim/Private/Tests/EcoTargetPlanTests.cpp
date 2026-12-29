@@ -110,7 +110,7 @@ bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameter
 	RunRescore(Rabbit, Targets);
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("The new plan is compared in its turn, with twice the margin"), Comparison.Outcome == EEcoPlanComparisonOutcome::StillCheapest && Comparison.Margin == 1.f);
-	TestTrue(TEXT("No target failed, so no way is marked as closed by one"), Rabbit.RunningPlan.FailedTargetActions.IsEmpty());
+	TestFalse(TEXT("No target failed, so no way is marked as closed by one"), Rabbit.RunningPlan.LeftOutReasons.Contains(EEcoLeftOutReason::TargetFailed));
 	TestTrue(TEXT("The last change stays"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForCheaper && Changed.Time == ChangeTime);
 
 	// The only pond left fails. The plant costs more, but any other way is better than one to a failed target.
@@ -119,7 +119,7 @@ bool FEcoCheaperPlanTest_RecordsEachComparison::RunTest(const FString& Parameter
 	RunRescore(Rabbit, Targets);
 	TestTrue(TEXT("Leaving a failed target is another reason"), Changed.Outcome == EEcoPlanComparisonOutcome::ChangedForFailedTarget && Changed.OtherSteps == FEcoPlanActionIndices({ 0 }));
 	TestTrue(TEXT("What was left counts the way to the failed target: 1 and 0.9"), FMath::IsNearlyEqual(Changed.CostLeft, 1.9f));
-	TestTrue(TEXT("The new plan keeps which way its target's failure closed"), Rabbit.RunningPlan.FailedTargetActions == TArray<bool>({ false, true }));
+	TestTrue(TEXT("The new plan keeps which way its target's failure closed"), Rabbit.RunningPlan.LeftOutReasons == TArray<EEcoLeftOutReason>({ EEcoLeftOutReason::None, EEcoLeftOutReason::TargetFailed }));
 	return true;
 }
 

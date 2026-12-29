@@ -315,7 +315,7 @@ bool FEcoFailedActionTest_SuccessOnTheWayClearsTheMark::RunTest(const FString& P
 	Targets.Add(MakePondAt(FVector(200.0, 0.0, 0.0)));
 	RunRescore(Rabbit, Targets);
 	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("After a change of plan, only the walk was left out for failing"), Plan.Cursor.GetCurrentAction() == 2 && Plan.LeftOutForFailing == TArray<bool>({ false, true, false }));
+	TestTrue(TEXT("After a change of plan, only the walk was left out for failing"), Plan.Cursor.GetCurrentAction() == 2 && Plan.LeftOutReasons == TArray<EEcoLeftOutReason>({ EEcoLeftOutReason::None, EEcoLeftOutReason::ActionFailed, EEcoLeftOutReason::None }));
 	return true;
 }
 
@@ -513,13 +513,12 @@ bool FEcoFailedActionTest_ThePlanKeepsWhyEachWasLeftOut::RunTest(const FString& 
 	RunTargetFrames(Rabbit, Targets, 0, 2);
 
 	const FEcoRunningPlan& Plan = Rabbit.RunningPlan;
-	TestTrue(TEXT("The plan is the way that did not fail, and the others were left out"), Plan.Cursor.GetCurrentAction() == 3 && Plan.LeftOutActions == TArray<bool>({ true, true, true, false }));
-	TestTrue(TEXT("Only the one that nothing else closed was left out for failing"), Plan.LeftOutForFailing == TArray<bool>({ true, false, false, false }));
-	TestTrue(TEXT("The one whose target failed too says that"), Plan.FailedTargetActions == TArray<bool>({ false, false, true, false }));
+	TestEqual(TEXT("The plan is the way that did not fail"), Plan.Cursor.GetCurrentAction(), 3);
+	TestTrue(TEXT("Each of the others keeps its reason, and its target's comes before its own"), Plan.LeftOutReasons == TArray<EEcoLeftOutReason>({ EEcoLeftOutReason::ActionFailed, EEcoLeftOutReason::NoTarget, EEcoLeftOutReason::TargetFailed, EEcoLeftOutReason::None }));
 
 	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Fed), true);
 	RunRescore(Rabbit, Targets);
-	TestTrue(TEXT("It goes with the plan"), Plan.LeftOutForFailing.IsEmpty());
+	TestTrue(TEXT("It goes with the plan"), Plan.LeftOutReasons.IsEmpty());
 	return true;
 }
 

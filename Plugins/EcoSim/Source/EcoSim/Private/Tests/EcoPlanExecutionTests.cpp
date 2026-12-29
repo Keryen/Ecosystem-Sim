@@ -673,7 +673,7 @@ bool FEcoPlanExecutionTest_TheChosenPlanKeepsItsOwnSearch::RunTest(const FString
 
 	const FEcoRunningPlan& Plan = Rabbit.RunningPlan;
 	TestTrue(TEXT("Both goals are planned, and the best one's plan costs less"), GetPlanStatus(Rabbit, 1) == TOptional(EEcoPlanSearchStatus::Found) && Plan.Goal == 0 && Plan.Cursor.GetCurrentAction() == 1);
-	TestTrue(TEXT("The debugger can still say that the failed plant was left out of it"), Plan.LeftOutActions == TArray<bool>{ true, false, false } && Plan.FailedTargetActions == TArray<bool>{ true, false, false });
+	TestTrue(TEXT("The debugger can still say that the failed plant was left out of it"), Plan.LeftOutReasons == TArray<EEcoLeftOutReason>({ EEcoLeftOutReason::TargetFailed, EEcoLeftOutReason::None, EEcoLeftOutReason::None }));
 	return true;
 }
 
@@ -917,8 +917,9 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 	// In the order of the list: the clover's meal, 1, and its walk, 1 + 1.5; the bush's meal, 2, and its walk, 1 + 1.
 	FEcoAgentState Rabbit = MakeCreatureWithTwoFoods(Calls, true, 1500.0, 1000.0);
 	const TArray<float> Expected = { 1.f, 2.5f, 2.f, 2.f };
+	const TArray<EEcoLeftOutReason> NoneLeftOut = { EEcoLeftOutReason::None, EEcoLeftOutReason::None, EEcoLeftOutReason::None, EEcoLeftOutReason::None };
 	TestTrue(TEXT("The plan holds what each action cost in the search, those it does not use included"), Rabbit.RunningPlan.ActionCosts == Expected);
-	TestTrue(TEXT("And that none was left out"), Rabbit.RunningPlan.LeftOutActions == TArray<bool>({ false, false, false, false }));
+	TestTrue(TEXT("And that none was left out"), Rabbit.RunningPlan.LeftOutReasons == NoneLeftOut);
 
 	// The clover is now nearer. The bush is no longer chosen, so its two actions have no target.
 	Rabbit.TargetSelections[0].Distance = 200.0;
@@ -927,7 +928,7 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 	FEcoPlanScratch Scratch;
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, nullptr);
 	TestTrue(TEXT("A later re-score that keeps the plan keeps them, though the walk would cost less now"), Rabbit.RunningPlan.ActionCosts == Expected);
-	TestTrue(TEXT("And which had a target then, not which have one now"), Rabbit.RunningPlan.LeftOutActions == TArray<bool>({ false, false, false, false }));
+	TestTrue(TEXT("And which had a target then, not which have one now"), Rabbit.RunningPlan.LeftOutReasons == NoneLeftOut);
 
 	// The first frame starts the walk. The second ends it and starts the meal. The third ends the meal and the plan.
 	for (int32 Frame = 0; Frame < 3; ++Frame)
@@ -940,10 +941,10 @@ bool FEcoPlanExecutionTest_PlanKeepsWhatEveryActionCost::RunTest(const FString& 
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 2.0, nullptr, nullptr);
 	const TArray<float> Nearer = { 1.f, 1.2f, 2.f, 1.f };
 	TestTrue(TEXT("Hungry again, its next plan holds its own costs, and none of the finished plan's"), Rabbit.RunningPlan.ActionCosts == Nearer);
-	TestTrue(TEXT("And which actions had no target"), Rabbit.RunningPlan.LeftOutActions == TArray<bool>({ false, false, true, true }));
+	TestTrue(TEXT("And which actions had no target"), Rabbit.RunningPlan.LeftOutReasons == TArray<EEcoLeftOutReason>({ EEcoLeftOutReason::None, EEcoLeftOutReason::None, EEcoLeftOutReason::NoTarget, EEcoLeftOutReason::NoTarget }));
 
 	EcoPlanExecution::Abort(Rabbit, 3.0, nullptr);
-	TestEqual(TEXT("They go with the plan"), Rabbit.RunningPlan.ActionCosts.Num() + Rabbit.RunningPlan.LeftOutActions.Num(), 0);
+	TestEqual(TEXT("They go with the plan"), Rabbit.RunningPlan.ActionCosts.Num() + Rabbit.RunningPlan.LeftOutReasons.Num(), 0);
 	return true;
 }
 

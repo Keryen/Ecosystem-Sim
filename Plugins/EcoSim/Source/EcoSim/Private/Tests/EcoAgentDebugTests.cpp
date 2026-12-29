@@ -149,7 +149,7 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 	// The plan is for the second goal, so its goal is not the first of the list either.
 	Rabbit.Definitions.Goals.Swap(0, 1);
 	Rabbit.Planning.GoalMeans = { { .Actions = { false, false, false, false, true } }, { .Actions = { true, true, true, true, false } } };
-	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutActions = { false, false, false, true, false } };
+	Rabbit.RunningPlan = { .Goal = 1, .Cursor = FEcoPlanCursor(Plan), .ActionCosts = { 2.f, 1.63f, 1.42f, 1.f, 1.f }, .LeftOutReasons = { EEcoLeftOutReason::None, EEcoLeftOutReason::None, EEcoLeftOutReason::None, EEcoLeftOutReason::NoTarget, EEcoLeftOutReason::None } };
 	Rabbit.RunningPlan.Cursor.Advance();
 	const auto DescribeLeftOutAction = [&Rabbit]
 	{
@@ -178,17 +178,14 @@ bool FEcoAgentDebugTest_DescribesRunningPlan::RunTest(const FString& Parameters)
 		TestEqual(TEXT("One left out says why instead"), Info.OtherActions[1].Cost, FString(TEXT("no target")));
 	}
 
-	Rabbit.RunningPlan.FailedTargetActions = { false, false, false, true, false };
+	Rabbit.RunningPlan.LeftOutReasons[3] = EEcoLeftOutReason::TargetFailed;
 	TestEqual(TEXT("One whose target exists but failed says that, not that it has none"), DescribeLeftOutAction(), FString(TEXT("target failed recently")));
-	Rabbit.RunningPlan.FailedTargetActions = { true, true, true, false, true };
-	TestEqual(TEXT("One with no target says so, though others' targets failed"), DescribeLeftOutAction(), FString(TEXT("no target")));
-	Rabbit.RunningPlan.LeftOutForFailing = { false, false, false, true, false };
+	Rabbit.RunningPlan.LeftOutReasons[3] = EEcoLeftOutReason::ActionFailed;
 	TestEqual(TEXT("One that failed itself says so"), DescribeLeftOutAction(), FString(TEXT("failed recently")));
 
 	TestTrue(TEXT("A creature with a plan gives no reason for having none"), Info.NoPlanReason.IsEmpty());
 
-	// As for an agent whose actions have no Target Kinds.
-	Rabbit.RunningPlan.LeftOutActions.Reset();
+	Rabbit.RunningPlan.LeftOutReasons[3] = EEcoLeftOutReason::None;
 	const FEcoAgentDebugInfo NoneLeftOut = EcoDebug::DescribeAgent(Rabbit, 0.0, FEcoTargetList());
 	if (TestEqual(TEXT("With none left out, the same actions are listed"), NoneLeftOut.OtherActions.Num(), 2))
 	{

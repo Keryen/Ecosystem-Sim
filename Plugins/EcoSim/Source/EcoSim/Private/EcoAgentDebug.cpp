@@ -43,6 +43,13 @@ namespace
 		return { GetActionName(State, Action), FString::Printf(TEXT("%.2f"), Cost) + Parts };
 	}
 
+	/** Describes why the search that made the running plan left an action out. */
+	const TCHAR* DescribeLeftOut(const EEcoLeftOutReason Reason)
+	{
+		return Reason == EEcoLeftOutReason::NoTarget ? TEXT("no target")
+			: Reason == EEcoLeftOutReason::TargetFailed ? TEXT("target failed recently") : TEXT("failed recently");
+	}
+
 	/** Returns what the whole running plan cost when it was made, finished actions included. */
 	float GetPlanCost(const FEcoRunningPlan& Plan)
 	{
@@ -389,11 +396,8 @@ FEcoAgentDebugInfo EcoDebug::DescribeAgent(const FEcoAgentState& State, const do
 				continue;
 			}
 
-			const bool bIsLeftOut = Plan.LeftOutActions.IsValidIndex(Action) && Plan.LeftOutActions[Action];
-			const bool bTargetFailed = Plan.FailedTargetActions.IsValidIndex(Action) && Plan.FailedTargetActions[Action];
-			const bool bFailed = Plan.LeftOutForFailing.IsValidIndex(Action) && Plan.LeftOutForFailing[Action];
-			const TCHAR* const Why = bTargetFailed ? TEXT("target failed recently") : bFailed ? TEXT("failed recently") : TEXT("no target");
-			Info.OtherActions.Add(bIsLeftOut ? FEcoActionCostDebugLine{ GetActionName(State, Action), Why } : DescribeActionCost(State, Action));
+			const EEcoLeftOutReason Reason = Plan.LeftOutReasons.IsValidIndex(Action) ? Plan.LeftOutReasons[Action] : EEcoLeftOutReason::None;
+			Info.OtherActions.Add(Reason == EEcoLeftOutReason::None ? DescribeActionCost(State, Action) : FEcoActionCostDebugLine{ GetActionName(State, Action), DescribeLeftOut(Reason) });
 		}
 	}
 	else

@@ -67,6 +67,22 @@ struct ECOSIM_API FEcoPlanComparison
 	double Time = 0.0;
 };
 
+/** Why a search for a plan left an action out. */
+enum class EEcoLeftOutReason : uint8
+{
+	/** It was not left out. */
+	None,
+
+	/** It needs a target, and none was chosen. */
+	NoTarget,
+
+	/** Its target failed recently. */
+	TargetFailed,
+
+	/** It failed recently itself, and has a target or needs none. */
+	ActionFailed,
+};
+
 /** Why the plan of a goal lost a near tie. */
 enum class EEcoTieLoss : uint8
 {
@@ -120,17 +136,10 @@ struct ECOSIM_API FEcoRunningPlan
 	TArray<float> ActionCosts;
 
 	/**
-	 * True for each action that the search left out, by action index: it had no target, its target failed recently,
-	 * or it failed recently itself. Only sure to be right for actions that the plan's goal can use.
-	 * Empty with no plan, and for an agent with no Target Kinds if nothing was left out.
+	 * Why the search that made the plan left out each action, by action index.
+	 * Only sure to be right for actions that the plan's goal can use. Empty with no plan.
 	 */
-	TArray<bool> LeftOutActions;
-
-	/** True for each of those left out because its target failed recently; empty if none was. */
-	TArray<bool> FailedTargetActions;
-
-	/** True for each of those left out only because the action itself failed recently; empty if none was. */
-	TArray<bool> LeftOutForFailing;
+	TArray<EEcoLeftOutReason> LeftOutReasons;
 
 	/**
 	 * The goals that tied with this plan's goal and lost when the plan was made,

@@ -72,9 +72,7 @@ namespace
 		Plan.HeldUrgency = 0.f;
 		Plan.Cursor = FEcoPlanCursor();
 		Plan.ActionCosts.Reset();
-		Plan.LeftOutActions.Reset();
-		Plan.FailedTargetActions.Reset();
-		Plan.LeftOutForFailing.Reset();
+		Plan.LeftOutReasons.Reset();
 		Plan.TiedGoals.Reset();
 		Plan.TargetHandles.Reset();
 		Plan.bAbortDeferred = false;
@@ -145,14 +143,8 @@ namespace
 		/** The target that the search uses for each set of target kinds. */
 		FSetTargets Targets;
 
-		/** True for each action left out of the search. Can be empty if none is. */
-		TArray<bool> LeftOutActions;
-
-		/** True for each of those left out because its target failed recently; empty if none was. */
-		TArray<bool> FailedTargetActions;
-
-		/** True for each of those left out only because the action itself failed recently; empty if none was. */
-		TArray<bool> LeftOutForFailing;
+		/** Why each action is left out of the search, if it is. */
+		TArray<EEcoLeftOutReason> LeftOutReasons;
 
 		/** What each action costs now: its Cost plus what it adds. Only its Cost if it has not been asked yet. */
 		TArray<float, TInlineAllocator<32>> Costs;
@@ -164,11 +156,10 @@ namespace
 	/** Returns the inputs before any goal: no targets, nothing left out, and only the Cost of each action. */
 	FSearchInputs MakeSearchInputs(const FEcoAgentState& State)
 	{
-		// An agent with no target kinds has no action to leave out for its target, so its flags stay empty.
 		const int32 NumActions = State.Planning.Actions.Num();
 		FSearchInputs Inputs;
 		Inputs.Targets.SetNum(State.Planning.TargetKinds.Num());
-		Inputs.LeftOutActions.SetNumZeroed(Inputs.Targets.IsEmpty() ? 0 : NumActions);
+		Inputs.LeftOutReasons.Init(EEcoLeftOutReason::None, NumActions);
 		Inputs.AskedActions.SetNumZeroed(NumActions);
 		Inputs.Costs.Reserve(NumActions);
 		for (const FEcoPlanAction& Action : State.Planning.Actions)
@@ -187,7 +178,7 @@ namespace
 			const int32 Set = State.Planning.ActionTargetKinds[Action];
 			if (Means.Actions[Action] && Set != INDEX_NONE)
 			{
-				Inputs.LeftOutActions[Action] = !Inputs.Targets[Set].TargetHandle.IsSet();
+				Inputs.LeftOutReasons[Action] = Inputs.Targets[Set].TargetHandle.IsSet() ? EEcoLeftOutReason::None : EEcoLeftOutReason::NoTarget;
 			}
 		}
 	}
@@ -197,7 +188,7 @@ namespace
 	{
 		for (FEcoActionIndex Action = 0; Action < Means.Actions.Num(); ++Action)
 		{
-			const bool bIsLeftOut = Inputs.LeftOutActions.IsValidIndex(Action) && Inputs.LeftOutActions[Action];
+			const bool bIsLeftOut = Inputs.LeftOutReasons[Action] != EEcoLeftOutReason::None;
 			if (!Means.Actions[Action] || bIsLeftOut || Inputs.AskedActions[Action])
 			{
 				continue;
@@ -223,11 +214,7 @@ namespace
 			const int32 Set = State.Planning.ActionTargetKinds[Action];
 			if (Means.Actions[Action] && Set != INDEX_NONE && State.HasFailedRecently(Inputs.Targets[Set].TargetHandle))
 			{
-				Inputs.LeftOutActions[Action] = true;
-
-				// Only sized when there is one, so that the usual case allocates nothing.
-				Inputs.FailedTargetActions.SetNumZeroed(State.Planning.Actions.Num());
-				Inputs.FailedTargetActions[Action] = true;
+				Inputs.LeftOutReasons[Action] = EEcoLeftOutReason::TargetFailed;
 			}
 		}
 	}
@@ -285,23 +272,28 @@ namespace
 				LeaveOutFailedTargets(State, Means, Search.Inputs);
 			}
 
-			if (Uses < EFailedUse::Action && bHasFailedAction)
+			if (Uses < EFailedUse::Action)
 			{
-				Search.Inputs.LeftOutActions.SetNumZeroed(State.Planning.Actions.Num());
-				Search.Inputs.LeftOutForFailing.SetNumZeroed(State.Planning.Actions.Num());
 				for (const FEcoActionIndex Action : FailedActions)
 				{
-					// One already left out because of its target would be left out even if it had not failed itself.
-					Search.Inputs.LeftOutForFailing[Action] = !Search.Inputs.LeftOutActions[Action];
-					Search.Inputs.LeftOutActions[Action] = true;
+					// One already left out because of its target keeps that reason,
+					// as it would be left out even if it had not failed itself.
+					EEcoLeftOutReason& Reason = Search.Inputs.LeftOutReasons[Action];
+					Reason = Reason == EEcoLeftOutReason::None ? EEcoLeftOutReason::ActionFailed : Reason;
 				}
+			}
+
+			TArray<bool, TInlineAllocator<32>> LeftOutActions;
+			for (const EEcoLeftOutReason Reason : Search.Inputs.LeftOutReasons)
+			{
+				LeftOutActions.Add(Reason != EEcoLeftOutReason::None);
 			}
 
 			FEcoPlanRequest Request;
 			Request.Current = Facts;
 			Request.Goal = State.Planning.Goals[Goal];
 			Request.Actions = State.Planning.Actions;
-			Request.LeftOutActions = Search.Inputs.LeftOutActions;
+			Request.LeftOutActions = LeftOutActions;
 			Request.Costs = Search.Inputs.Costs;
 			Search.Result = EcoPlanner::Plan(Request, Scratch);
 			if (Search.Result.Status == EEcoPlanSearchStatus::Found)
@@ -411,9 +403,7 @@ namespace
 
 		// What the search was given, kept to show later why this plan won.
 		Plan.ActionCosts = Inputs.Costs;
-		Plan.LeftOutActions = Inputs.LeftOutActions;
-		Plan.FailedTargetActions = Inputs.FailedTargetActions;
-		Plan.LeftOutForFailing = Inputs.LeftOutForFailing;
+		Plan.LeftOutReasons = Inputs.LeftOutReasons;
 		Plan.TiedGoals.Reset();
 
 		// The plan holds the target that the search used for each set its actions need.
