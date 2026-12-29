@@ -16,8 +16,8 @@ class UAbilitySystemComponent;
  * The state of every agent in a world, in slots. An agent added outside a hold reuses a free slot.
  * One added during a hold always takes a new slot.
  * The world subsystem owns it, but it works without a world.
- * Actions can add or remove agents while they run. During a hold (HoldChanges, ForEach or UEcoSimSubsystem::RemoveAgent),
- * those changes wait until the outermost hold ends, so no agent moves in memory under a running action.
+ * Actions can add or remove agents while they run.
+ * During a hold (HoldChanges, ForEach or UEcoSimSubsystem::RemoveAgent), those changes wait until the outermost hold ends, so no agent moves in memory under a running action.
  * An agent's actions must run only during a hold.
  * It cannot be copied or moved, as each agent has a handle that names it in one store.
  */
