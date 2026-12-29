@@ -343,7 +343,7 @@ namespace
 	 * bJustFailed is true if the agent's plan for it has just failed: only another way will do then.
 	 * Inputs is shared by all the goals of a re-score, so an action that several can use is asked its cost once.
 	 */
-	FGoalSearch SearchForGoal(FEcoAgentState& State, const int32 Goal, const bool bJustFailed, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets, FSearchInputs& Inputs, FEcoPlanScratch& Scratch)
+	FGoalSearch SearchForGoal(FEcoAgentState& State, const int32 Goal, const bool bJustFailed, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets, FSearchInputs& Inputs, FEcoPlanScratch& Scratch)
 	{
 		// An action that needs a target is left out unless one was chosen.
 		const FEcoGoalMeans& Means = State.Planning.GoalMeans[Goal];
@@ -541,19 +541,19 @@ namespace
 	/**
 	 * Returns why Steps can no longer all be done, or nothing if they can.
 	 * Steps are the plan's current action and any that follow it.
-	 * The target that the plan holds for each action must still exist, unless Targets is null. The preconditions
+	 * The target that the plan holds for each action must still exist. The preconditions
 	 * of each action must hold when its turn comes, except those of an action that has already started.
 	 * Arrival facts are not checked. They are about the targets last chosen,
 	 * not the ones the plan holds, and a walk can end slightly short of its target.
 	 */
-	TOptional<FEcoStoppedPlan> FindWhatStops(const FEcoAgentState& State, const TConstArrayView<FEcoActionIndex> Steps, const FEcoTargetList* const Targets, const double Now)
+	TOptional<FEcoStoppedPlan> FindWhatStops(const FEcoAgentState& State, const TConstArrayView<FEcoActionIndex> Steps, const FEcoTargetList& Targets, const double Now)
 	{
 		const FEcoRunningPlan& Plan = State.RunningPlan;
 		FEcoStoppedPlan Stopped{ .Goal = Plan.Goal, .Action = Plan.Cursor.GetCurrentAction(), .Time = Now };
 		for (const FEcoActionIndex Action : Steps)
 		{
 			const FEcoTargetHandle HeldHandle = FindHeldTarget(State, Action);
-			if (Targets && HeldHandle.IsSet() && !Targets->Find(HeldHandle))
+			if (HeldHandle.IsSet() && !Targets.Find(HeldHandle))
 			{
 				Stopped.LostTargetAction = Action;
 				return Stopped;
@@ -593,7 +593,7 @@ namespace
 	}
 }
 
-void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
+void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
 	FEcoRunningPlan& Plan = State.RunningPlan;
 
@@ -688,7 +688,7 @@ void EcoPlanExecution::Tick(FEcoAgentState& State, const double Now, const float
 	}
 }
 
-void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
+void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
 	// A plan whose goal is already met has nothing left to reach, so it does not hold back any goal.
 	FEcoRunningPlan& Plan = State.RunningPlan;
@@ -804,7 +804,7 @@ void EcoPlanExecution::StopPlanOnTheWay(FEcoAgentState& State, const double Now,
 		return;
 	}
 
-	if (const TOptional<FEcoStoppedPlan> Stopped = FindWhatStops(State, GetStepsLeft(Plan), &Targets, Now))
+	if (const TOptional<FEcoStoppedPlan> Stopped = FindWhatStops(State, GetStepsLeft(Plan), Targets, Now))
 	{
 		StopPlan(State, *Stopped, Now, Simulation);
 	}

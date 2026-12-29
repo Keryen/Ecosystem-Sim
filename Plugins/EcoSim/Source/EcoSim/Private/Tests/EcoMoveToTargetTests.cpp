@@ -173,10 +173,10 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 
 	FEcoActionContext Rooted{ Rabbit, Data, Simulation, 0.0, nullptr, Clover };
 	TestEqual(TEXT("With no locomotion it fails, saying so"), GoToFood.Start(Rooted).Reason, EcoMoveFailure::NoLocomotion);
+	TestFalse(TEXT("Having nothing to walk with is not the target's fault"), GoToFood.Start(Rooted).bTargetFailed);
 	GoToFood.End(Rooted, EEcoActionEnd::Failed);
 
 	FEcoActionContext Aimless{ Rabbit, Data, Simulation, 0.0, Legs.Get() };
-	TestFalse(TEXT("Having nothing to walk with is not the target's fault"), GoToFood.Start(Rooted).bTargetFailed);
 	TestEqual(TEXT("With no target it fails, saying so"), GoToFood.Start(Aimless).Reason, EcoMoveFailure::NoTarget);
 
 	FEcoActionContext TooLate{ Rabbit, Data, Simulation, 0.0, Legs.Get(), Eaten };
@@ -216,7 +216,7 @@ bool FEcoMoveToTargetTest_FailsWithTheReason::RunTest(const FString& Parameters)
 		Data.InitializeAs(GoToFood.GetInstanceDataType());
 		Legs->Refusal = Reason;
 		const FEcoActionResult OfTheAgent = GoToFood.Start(Context);
-		TestTrue(TEXT("So does a move refused because of the agent"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed && OfTheAgent.Reason == Reason);
+		TestTrue(TEXT("A move refused because of the agent fails the action, without blaming the target"), OfTheAgent.Status == EEcoActionStatus::Failed && !OfTheAgent.bTargetFailed && OfTheAgent.Reason == Reason);
 	}
 
 	return true;

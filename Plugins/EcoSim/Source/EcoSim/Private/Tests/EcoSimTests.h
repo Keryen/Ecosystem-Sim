@@ -12,7 +12,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 /**
- * Helpers shared by all the EcoSim tests. Test data does not go here: each test holds its own.
+ * Helpers shared by all the EcoSim tests. Test data does not go here: it stays in the tests that use it.
  * They are defined only here because unity builds merge the test files, where copies would collide.
  */
 namespace EcoSimTests

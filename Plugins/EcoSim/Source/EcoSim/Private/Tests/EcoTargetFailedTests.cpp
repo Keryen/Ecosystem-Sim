@@ -36,7 +36,7 @@ namespace
 	/** An action on a plant that fails at its first tick and blames the plant. Tried gets each plant it tried. */
 	FEcoTestAction MakeBlocked(FEcoTestActionCalls& Calls, TArray<FEcoTargetHandle>& Tried)
 	{
-		FEcoTestAction Blocked = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, true);
+		FEcoTestAction Blocked = MakeActionFor(Calls, TAG_TargetTest_Fed, 1, true);
 		Blocked.bFails = true;
 		Blocked.bBlamesTarget = true;
 		Blocked.OnStart = [&Tried](FEcoActionContext& Context) { Tried.Add(Context.TargetHandle); };
@@ -155,7 +155,7 @@ bool FEcoTargetFailedTest_IsForgottenAfterFailureMemorySeconds::RunTest(const FS
 	{
 		FEcoPlanScratch Scratch;
 		Rabbit.NextEvaluationTime = Now;
-		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, nullptr, Targets);
 		return Rabbit.TargetSelections[0].TargetHandle;
 	};
 
@@ -289,7 +289,7 @@ bool FEcoTargetFailedTest_AnotherWayComesFirst::RunTest(const FString& Parameter
 	FEcoTestActionCalls OtherCalls;
 	FEcoTestActionCalls Fallback;
 	TArray<FEcoTargetHandle> Tried;
-	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_KnowsFood, 1000, false);
+	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_Fed, 1000, false);
 	OtherWay.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
 	OtherWay.Cost = 50.f;
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), OtherWay }, Fallback);
@@ -324,7 +324,7 @@ bool FEcoTargetFailedTest_AWayWithoutATargetIsNoOtherWay::RunTest(const FString&
 	FEcoTestActionCalls OtherCalls;
 	FEcoTestActionCalls Fallback;
 	TArray<FEcoTargetHandle> Tried;
-	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_KnowsFood, 1000, false);
+	FEcoTestAction OtherWay = MakeActionFor(OtherCalls, TAG_TargetTest_Fed, 1000, false);
 	OtherWay.TargetKinds = FGameplayTagContainer(TAG_TargetTest_Water.GetTag());
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBlocked(Calls, Tried), OtherWay }, Fallback);
 
@@ -464,7 +464,7 @@ bool FEcoTargetFailedTest_OnlyTheGoalsOwnKindsAreLookedFor::RunTest(const FStrin
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Calls;
 	TArray<FEcoTargetHandle> Tried;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBlocked(Calls, Tried), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Washed });
+	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { MakeBlocked(Calls, Tried), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Washed) }, { TAG_TargetTest_Fed, TAG_TargetTest_Washed });
 	Rabbit.Definitions.Goals[0].Weight = 10.f;
 
 	// The plan is made, its action starts, and it fails at its first tick.

@@ -11,6 +11,7 @@
 #include "GameFramework/Character.h"
 #include "Misc/AutomationTest.h"
 #include "NativeGameplayTags.h"
+#include "Targets/EcoTargetList.h"
 #include "Tests/EnsureScope.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -32,7 +33,7 @@ namespace
 	{
 		for (int32 Frame = First; Frame < Last; ++Frame)
 		{
-			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, FEcoTargetList());
 		}
 	}
 }
@@ -200,7 +201,7 @@ namespace
 	/** Updates every agent in Store for this frame, as the subsystem does. */
 	void TickStore(FEcoAgentStore& Store, FEcoPlanScratch& Scratch, const int32 Frame)
 	{
-		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr); });
+		Store.ForEach([&Scratch, Frame](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, FEcoTargetList()); });
 	}
 }
 
@@ -264,18 +265,21 @@ bool FEcoAgentUpdateTest_ActionRemovingItsOwnCreature::RunTest(const FString& Pa
 		const FEcoAgentHandle Rabbit = AddCreatureRunningAction(Store, Calls, 1);
 		GetTestAction(Store, Rabbit).*Case.Callback = MakeRemoval(Store, Rabbit);
 
+		// The plan does the action twice, so that something is left to start after the removal.
+		Store.Find(Rabbit)->RunningPlan.Cursor = FEcoPlanCursor(FEcoPlanActionIndices{ 0, 0 });
+
 		// The agent's state is wiped when the loop ends, so its facts are read right after its own update.
 		bool bFedEver = false;
 		const auto TickAndWatchFed = [&Store, &Scratch, &bFedEver](const int32 Frame)
 		{
 			Store.ForEach([&Scratch, &bFedEver, Frame](FEcoAgentState& State)
 			{
-				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, nullptr);
+				EcoAgentUpdate::Tick(State, Scratch, Frame * FrameSeconds, FrameDelta, nullptr, FEcoTargetList());
 				bFedEver = bFedEver || State.Planning.Facts.Get(State.Planning.Registry.Find(TAG_UpdateTest_Fed));
 			});
 		};
 
-		// Frame 0 starts the action. Frame 1 ticks it, and it succeeds and ends. Frame 2 has nothing left to start.
+		// Frame 0 starts the action. Frame 1 ticks it, and it succeeds and ends. Frame 2 would tick it again.
 		TickAndWatchFed(0);
 		TickAndWatchFed(1);
 		TickAndWatchFed(2);
@@ -532,7 +536,7 @@ bool FEcoAgentUpdateTest_AddedFromNestedRemovalWaitsForLoop::RunTest(const FStri
 	Store.ForEach([&](FEcoAgentState& State)
 	{
 		Visited.Add(State.Handle);
-		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameDelta, nullptr, nullptr);
+		EcoAgentUpdate::Tick(State, Scratch, 1 * FrameSeconds, FrameDelta, nullptr, FEcoTargetList());
 	});
 
 	TestFalse(TEXT("The removal nested in the loop returns without creating the kit: holds nest, and the loop is the outermost"), bKitFoundAfterRemoval);
@@ -553,7 +557,7 @@ bool FEcoAgentLocationTest_FollowsItsActorAndOutlivesIt::RunTest(const FString& 
 	FEcoPlanScratch Scratch;
 	const auto LocationAfterUpdate = [&](const double Now)
 	{
-		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, FrameDelta, nullptr, nullptr);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, FrameDelta, nullptr, FEcoTargetList());
 		return Rabbit.Location.Get(FVector::ZeroVector);
 	};
 

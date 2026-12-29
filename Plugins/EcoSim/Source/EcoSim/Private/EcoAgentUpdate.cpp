@@ -113,7 +113,7 @@ namespace
 	}
 }
 
-void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets)
+void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets)
 {
 	if (State.UpdateSatisfiedFacts(Now))
 	{
@@ -127,11 +127,11 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 
 	// At a re-score, every target is looked for again by the goals that need it. Between re-scores,
 	// only while retrying: a changed outcome then makes the re-score due now, and it uses the selections just made.
-	if (Targets && EcoGoals::IsDue(State, Now))
+	if (EcoGoals::IsDue(State, Now))
 	{
 		EcoTargetLookup::StartRescore(State, Now);
 	}
-	else if (Targets && IsRetryingSelection(State) && EcoTargetLookup::LookAgain(State, *Targets, Now, Simulation))
+	else if (IsRetryingSelection(State) && EcoTargetLookup::LookAgain(State, Targets, Now, Simulation))
 	{
 		EcoGoals::RequestEvaluation(State, Now);
 	}
@@ -141,16 +141,13 @@ void EcoAgentUpdate::Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const
 		EcoPlanExecution::UpdatePlan(State, Scratch, Now, Simulation, Targets);
 
 		// After UpdatePlan: a new plan already holds the targets just selected, so only a kept plan can change here.
-		if (Targets)
-		{
-			SwitchTargets(State, *Targets, Now, Simulation);
+		SwitchTargets(State, Targets, Now, Simulation);
 
-			// After the change of targets, so that a target already replaced does not end the plan.
-			EcoPlanExecution::StopPlanOnTheWay(State, Now, Simulation, *Targets);
+		// After the change of targets, so that a target already replaced does not end the plan.
+		EcoPlanExecution::StopPlanOnTheWay(State, Now, Simulation, Targets);
 
-			// Last, so that only a plan that can still be done is compared, with the targets it keeps.
-			EcoPlanExecution::ChangeToCheaperPlan(State, Scratch, Now, Simulation, *Targets);
-		}
+		// Last, so that only a plan that can still be done is compared, with the targets it keeps.
+		EcoPlanExecution::ChangeToCheaperPlan(State, Scratch, Now, Simulation, Targets);
 	}
 }
 

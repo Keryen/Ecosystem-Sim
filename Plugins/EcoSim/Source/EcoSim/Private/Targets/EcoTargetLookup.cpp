@@ -67,18 +67,13 @@ void EcoTargetLookup::StartRescore(FEcoAgentState& State, const double Now)
 	State.UpdateArrivalFacts();
 }
 
-void EcoTargetLookup::LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList* const Targets, const double Now, const UEcoSimSubsystem* const Simulation)
+void EcoTargetLookup::LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation)
 {
-	if (!Targets)
-	{
-		return;
-	}
-
 	for (const int32 Set : Sets)
 	{
 		if (State.TargetSelections[Set].Outcome == EEcoTargetSelectionOutcome::NotLookedFor)
 		{
-			State.TargetSelections[Set] = SelectTarget(State, Set, *Targets, Now, Simulation);
+			State.TargetSelections[Set] = SelectTarget(State, Set, Targets, Now, Simulation);
 		}
 	}
 

@@ -66,8 +66,8 @@ namespace
 		 */
 		static constexpr float HighestNeed = 0.65f;
 
-		/** Builds the world and puts the rabbit at the centre of its ground, with these needs and no fatigue. */
-		FRabbitScenario(FAutomationTestBase& Test, const float Thirst, const float Hunger)
+		/** Builds the world and puts the rabbit at the centre of its ground, with these needs. */
+		FRabbitScenario(FAutomationTestBase& Test, const float Thirst, const float Hunger, const float Fatigue = 0.f)
 			: NavWorld(Test)
 		{
 			FMath::RandInit(RandomSeed);
@@ -78,7 +78,7 @@ namespace
 			AgentComponent = NewObject<UEcoAgentComponent>(EcoSimTests::SpawnWalker(World, FVector(0.0, 0.0, 100.0))->GetOwner());
 			AddNeed(TAG_ScenarioTest_Thirst, TAG_ScenarioTest_Hydrated, 120.f, Thirst);
 			AddNeed(TAG_ScenarioTest_Hunger, TAG_ScenarioTest_Fed, 240.f, Hunger);
-			AddNeed(TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, 480.f, 0.f);
+			AddNeed(TAG_ScenarioTest_Fatigue, TAG_ScenarioTest_Rested, 480.f, Fatigue);
 
 			AddGoal(TAG_ScenarioTest_GoalDrink, TAG_ScenarioTest_Hydrated, TAG_ScenarioTest_Thirst, 10.f);
 			AddGoal(TAG_ScenarioTest_GoalEat, TAG_ScenarioTest_Fed, TAG_ScenarioTest_Hunger, 10.f);
@@ -522,6 +522,30 @@ bool FEcoScenarioTest_GoesOnAfterItsWalkIsInterrupted::RunTest(const FString& Pa
 	TestTrue(TEXT("Stopped on the way, it sets off again at once"), Rabbit.RunUntilItStarts(FRabbitScenario::GoToWater, 0.2));
 	TestTrue(TEXT("Then it drinks and explores"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 15.0));
 	Rabbit.TestStory(*this, TEXT("Go To Water, Go To Water, Drink, Wander"));
+	return true;
+}
+
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoScenarioTest_TheGuidesFirstAgentDoesWhatItsPageSays, EcoSimTests::FTestBase, "EcoSim.Scenarios.TheGuidesFirstAgentDoesWhatItsPageSays", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoScenarioTest_TheGuidesFirstAgentDoesWhatItsPageSays::RunTest(const FString& Parameters)
+{
+	// The Starting Values and the layout of docs/guide/designer/first-agent.md. The page says that the rabbit
+	// drinks after about 12 s, eats after 24 s and rests after 48 s, or later if its exploring took it far away.
+	FRabbitScenario Rabbit(*this, 0.4f, 0.4f, 0.4f);
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Water, FVector(-1000.0, 0.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, 1000.0, 0.0));
+	Rabbit.AddTarget(TAG_ScenarioTest_Plant, FVector(0.0, -1000.0, 0.0));
+
+	TestTrue(TEXT("It explores at once"), Rabbit.RunUntilItStarts(FRabbitScenario::Wander, 1.0));
+	Rabbit.RunFor(9.0);
+	TestFalse(TEXT("It does not drink before about 12 s"), Rabbit.GetDiary().Contains(FRabbitScenario::Drink));
+	TestTrue(TEXT("Then it drinks"), Rabbit.RunUntilItStarts(FRabbitScenario::Drink, 15.0));
+	TestFalse(TEXT("Before it eats"), Rabbit.GetDiary().Contains(FRabbitScenario::Eat));
+	TestTrue(TEXT("Then it eats"), Rabbit.RunUntilItStarts(FRabbitScenario::Eat, 15.0));
+	TestFalse(TEXT("Before it rests"), Rabbit.GetDiary().Contains(FRabbitScenario::Rest));
+	TestTrue(TEXT("Then it rests, all within about a minute"), Rabbit.RunUntilItStarts(FRabbitScenario::Rest, 25.0));
+	Rabbit.TestNoPlanFailed(*this);
 	return true;
 }
 

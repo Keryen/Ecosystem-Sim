@@ -68,10 +68,9 @@ namespace
 	 * and follows a fallback. Returns the fastest repetition, in microseconds.
 	 * Each goal has a walk to its own set of target kinds and an action that uses that target.
 	 * The action needs a fact that is never true, so every re-score looks for the targets and no plan starts a walk.
-	 * NumTargets targets, shared between the sets, stand around the agent.
-	 * If bSelects is false, the agent gets no target list and selects nothing.
+	 * NumTargets targets, shared between the sets, stand around the agent. With 0, it looks for them and finds none.
 	 */
-	double MeasureLookingRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets, const bool bSelects)
+	double MeasureLookingRescore(FAutomationTestBase& Test, UEcoNavMeshLocomotionComponent& Legs, const int32 NumSets, const int32 NumTargets)
 	{
 		struct FSet
 		{
@@ -127,11 +126,11 @@ namespace
 		FEcoPlanScratch Scratch;
 		const double Microseconds = MeasureFastest([&]()
 		{
-			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, bSelects ? &Targets : nullptr);
+			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, Targets);
 		});
 		Test.TestTrue(TEXT("It pursued the fallback, the only goal with a plan"), Agent.GoalMemory.CurrentGoal == NumSets);
 		const int32 NumLookedFor = Agent.TargetSelections.FilterByPredicate([](const FEcoTargetSelection& Selection) { return Selection.Outcome != EEcoTargetSelectionOutcome::NotLookedFor; }).Num();
-		Test.TestEqual(TEXT("Each set was looked for, or none without the target list"), NumLookedFor, bSelects ? NumSets : 0);
+		Test.TestEqual(TEXT("Each set was looked for"), NumLookedFor, NumSets);
 		return Microseconds;
 	}
 
@@ -221,7 +220,7 @@ namespace
 		FEcoPlanScratch Scratch;
 		const auto Rescore = [&]()
 		{
-			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, &Targets);
+			EcoAgentUpdate::Tick(Agent, Scratch, Agent.NextEvaluationTime, FrameSeconds, nullptr, Targets);
 		};
 		Rescore();
 		Rescore();
@@ -286,9 +285,9 @@ bool FEcoAgentBenchmark_TargetSelection::RunTest(const FString& Parameters)
 	};
 	for (const FCase& Case : { FCase{ 2, 20 }, FCase{ 2, 200 }, FCase{ 4, 20 }, FCase{ 4, 200 }, FCase{ 4, 1000 } })
 	{
-		const double Without = MeasureLookingRescore(*this, *Legs, Case.NumSets, Case.NumTargets, false);
-		const double With = MeasureLookingRescore(*this, *Legs, Case.NumSets, Case.NumTargets, true);
-		AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: %d sets, %d targets: a re-score that looks for every set takes %.4g us, %.4g us without selecting targets"),
+		const double Without = MeasureLookingRescore(*this, *Legs, Case.NumSets, 0);
+		const double With = MeasureLookingRescore(*this, *Legs, Case.NumSets, Case.NumTargets);
+		AddInfo(FString::Printf(TEXT("EcoBenchmark TargetSelection: %d sets, %d targets: a re-score that looks for every set takes %.4g us, %.4g us with no targets"),
 			Case.NumSets, Case.NumTargets, With, Without));
 	}
 

@@ -16,11 +16,11 @@ namespace EcoPlanExecution
 	 * the plan is stopped, which is not a failure (FEcoGoalMemory::LastStoppedPlan).
 	 * A plan that completes, fails or is stopped asks for a goal re-score now.
 	 * Simulation is the subsystem running the agent, and is null in tests without a world.
-	 * Targets is the world's target list. If it is null, as in tests with no targets, no target is looked up.
+	 * Targets is the world's target list.
 	 * For an agent in a store, call it only during a hold (FEcoAgentStore::HoldChanges),
 	 * as its actions can add or remove agents.
 	 */
-	void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
+	void Tick(FEcoAgentState& State, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
 
 	/**
 	 * After a re-score, follows a plan for the best goal that scores above 0 and has one.
@@ -34,10 +34,9 @@ namespace EcoPlanExecution
 	 * or Failure Memory Seconds is 0, the goal is discouraged (FEcoGoalMemory::RecordFailure).
 	 * Goals that failed just before it are discouraged again from now (FEcoGoalMemory::RenewFailures).
 	 * FEcoGoalScore::Skip says why a goal was not planned.
-	 * Simulation and the hold are as in Tick. Targets is where each goal's targets are looked for,
-	 * and can be null only in tests that set State.TargetSelections themselves.
+	 * Simulation and the hold are as in Tick. Targets is where each goal's targets are looked for.
 	 */
-	void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
+	void UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
 
 	/**
 	 * At a re-score that kept the running plan, stops it if an action left can no longer be done,

@@ -138,7 +138,7 @@ namespace EcoSimTests
 		FEcoPlanScratch Scratch;
 		for (int32 Frame = First; Frame < Last; ++Frame)
 		{
-			EcoAgentUpdate::Tick(State, Scratch, Frame * 0.1, TargetTestFrame, nullptr, &Targets);
+			EcoAgentUpdate::Tick(State, Scratch, Frame * 0.1, TargetTestFrame, nullptr, Targets);
 		}
 	}
 
@@ -161,7 +161,7 @@ namespace EcoSimTests
 	inline void RunRescore(FEcoAgentState& State, const FEcoTargetList& Targets)
 	{
 		FEcoPlanScratch Scratch;
-		EcoAgentUpdate::Tick(State, Scratch, State.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(State, Scratch, State.NextEvaluationTime, TargetTestFrame, nullptr, Targets);
 	}
 
 	/** The target that the agent's plan holds for the target kinds at Set; a default handle if it holds none. */
@@ -170,12 +170,12 @@ namespace EcoSimTests
 		return State.RunningPlan.TargetHandles.IsValidIndex(Set) ? State.RunningPlan.TargetHandles[Set] : FEcoTargetHandle();
 	}
 
-	/** An agent with a heavy first goal that needs one of Ways, and a fallback goal with an action that never ends. */
+	/** An agent with a heavy goal, Fed, that needs one of Ways, and a light one, Rested, with an action that never ends. */
 	inline FEcoAgentState MakeAgentWithFallback(UEcoFakeLocomotion& Legs, const TArray<FEcoTestAction>& Ways, FEcoTestActionCalls& Fallback)
 	{
 		TArray<FEcoTestAction> Actions = Ways;
-		Actions.Add(MakeActionFor(Fallback, TAG_TargetTest_Fed, 1000000, false));
-		FEcoAgentState Agent = MakePlanningCreature(Legs, Actions, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed });
+		Actions.Add(MakeActionFor(Fallback, TAG_TargetTest_Rested, 1000000, false));
+		FEcoAgentState Agent = MakePlanningCreature(Legs, Actions, { TAG_TargetTest_Fed, TAG_TargetTest_Rested });
 		Agent.Definitions.Goals[0].Weight = 10.f;
 		Agent.Definitions.Goals[1].Weight = 0.2f;
 		return Agent;

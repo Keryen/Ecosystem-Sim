@@ -23,11 +23,11 @@ namespace EcoAgentUpdate
 	 * The first action of the new plan starts on the next one.
 	 * A re-score looks for targets only for the goals that planning gets to. While IsRetryingSelection is true,
 	 * the agent looks for them again at every update, and a changed outcome makes a re-score due now.
-	 * Scratch is the planner's working memory, which every agent can share. Simulation can be null in tests
-	 * without a world, and Targets, the world's target list, in tests that select no targets.
+	 * Scratch is the planner's working memory, which every agent can share. Targets is the world's target list.
+	 * Simulation can be null in tests without a world.
 	 * For an agent in a store, call it only during a hold (FEcoAgentStore::HoldChanges).
 	 */
-	void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets);
+	void Tick(FEcoAgentState& State, FEcoPlanScratch& Scratch, const double Now, const float DeltaSeconds, UEcoSimSubsystem* const Simulation, const FEcoTargetList& Targets);
 
 	/**
 	 * True while the agent chooses its targets again at every update,

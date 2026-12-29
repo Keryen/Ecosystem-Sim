@@ -74,7 +74,7 @@ void UEcoSimSubsystem::Tick(const float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	const double Now = GetTimeSeconds();
-	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime, this, &Targets); });
+	Agents.ForEach([this, Now, DeltaTime](FEcoAgentState& State) { EcoAgentUpdate::Tick(State, PlanScratch, Now, DeltaTime, this, Targets); });
 }
 
 void UEcoSimSubsystem::AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector)

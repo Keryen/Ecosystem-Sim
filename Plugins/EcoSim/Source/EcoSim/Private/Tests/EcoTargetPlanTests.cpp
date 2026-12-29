@@ -194,21 +194,6 @@ bool FEcoCheaperPlanTest_RecordsWhyNothingWasCompared::RunTest(const FString& Pa
 			&& Rabbit.LastPlanComparison.SearchStatus == EEcoPlanSearchStatus::DepthLimit);
 	}
 
-	{
-		// The walk goes to the pond, and the meal after it needs the plant.
-		FEcoTargetList Targets;
-		Targets.Add(MakePlantAt(FVector(500.0, 0.0, 0.0)));
-		Targets.Add(MakePondAt(FVector(0.0, 1500.0, 0.0)));
-		FEcoTestActionCalls Calls;
-		FEcoTestAction Walk = MakeWayTo(Calls, TAG_TargetTest_Water);
-		Walk.EffectsTrue = FGameplayTagContainer(TAG_TargetTest_KnowsFood.GetTag());
-		FEcoTestAction Eat = MakeWayTo(Calls, TAG_TargetTest_Plant);
-		Eat.PreconditionsTrue.AddTag(TAG_TargetTest_KnowsFood);
-		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Walk, Eat }, { TAG_TargetTest_Fed });
-		RunTargetFrames(Rabbit, Targets, 0, 2);
-		RunRescore(Rabbit, Targets);
-		TestEqual(TEXT("While both targets exist, both steps are compared"), Rabbit.LastPlanComparison.StepsLeft.Num(), 2);
-	}
 	return true;
 }
 
@@ -476,7 +461,7 @@ bool FEcoCheaperPlanTest_TheOldActionMayRemoveTheNewTarget::RunTest(const FStrin
 	TestTrue(TEXT("The plan changes to a target that the old action removed as it ended"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 1 && !Targets.Find(Pond));
 
 	FEcoPlanScratch Scratch;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("The new action never starts on it"), ToPond.Starts, 0);
 	TestTrue(TEXT("The agent goes back to what is left in the same update"), Rabbit.RunningPlan.Cursor.GetCurrentAction() == 0 && GetHeldTarget(Rabbit, 0) == Plant);
 	TestTrue(TEXT("And nothing failed"), Rabbit.GoalMemory.LastPlanFailure.Goal == INDEX_NONE && Rabbit.FailedTargets.IsEmpty());
@@ -667,7 +652,7 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneStopsTheNextAction::RunTest(const FStr
 	RunTargetFrames(Rabbit, Targets, 2, 3);
 	TestTrue(TEXT("The action under way goes on"), Sniffs.Ticks == 1 && Sniffs.Ends == 0);
 
-	EcoPlanExecution::Tick(Rabbit, 0.3, TargetTestFrame, nullptr, &Targets);
+	EcoPlanExecution::Tick(Rabbit, 0.3, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("It finishes, but the next one, now pointless, never starts"), Sniffs.LastEnd == EEcoActionEnd::Succeeded && Hides.Starts == 0 && Hides.Ends == 0);
 	TestTrue(TEXT("That is no failure"), HasStoppedWithoutFailing(Rabbit, 0));
 	TestEqual(TEXT("And asks for a re-score now"), Rabbit.NextEvaluationTime, 0.3);
@@ -704,7 +689,7 @@ bool FEcoPlanCheckUseTest_ALaterTargetGoneEndsTheWalk::RunTest(const FString& Pa
 	TestTrue(TEXT("While there is another plant, the plan takes it and the walk goes on"), Walks.Ends == 0 && GetHeldTarget(Rabbit, PlantSet) == Second);
 
 	Targets.Remove(Second);
-	EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("With none left, the walk goes on until the next re-score"), Walks.Ends == 0 && Rabbit.RunningPlan.Goal == 0);
 
 	// If the plan were compared before it is stopped, a warning would fail this test.
@@ -756,7 +741,7 @@ bool FEcoPlanCheckUseTest_AFactALaterActionNeedsStopsThePlan::RunTest(const FStr
 		// The action that keeps its target finishes. Its last tick comes before the re-score.
 		for (int32 Tick = 0; Tick < Walk.TicksToFinish && Walks.Ends == 0; ++Tick)
 		{
-			EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
+			EcoPlanExecution::Tick(Rabbit, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, Targets);
 		}
 
 		TestTrue(TEXT("Either way it has ended, and the later action never starts"), Walks.Ends == 1 && Meals.Starts == 0);

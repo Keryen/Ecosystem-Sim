@@ -72,4 +72,19 @@ public:
 	}
 };
 
+/** An AI controller whose moves end inside the call that starts them, as a path update can make them. */
+UCLASS(Hidden, NotBlueprintable)
+class AEcoTestEndingController : public AAIController
+{
+	GENERATED_BODY()
+
+public:
+	virtual FPathFollowingRequestResult MoveTo(const FAIMoveRequest& MoveRequest, FNavPathSharedPtr* OutPath = nullptr) override
+	{
+		const FPathFollowingRequestResult Result = Super::MoveTo(MoveRequest, OutPath);
+		StopMovement();
+		return Result;
+	}
+};
+
 #endif

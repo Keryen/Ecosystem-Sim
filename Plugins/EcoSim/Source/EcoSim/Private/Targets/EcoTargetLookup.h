@@ -23,11 +23,8 @@ namespace EcoTargetLookup
 	/** Starts a re-score: every set of target kinds reads NotLookedFor again, and every arrival fact is false. */
 	void StartRescore(FEcoAgentState& State, const double Now);
 
-	/**
-	 * Selects a target for each of Sets that still reads NotLookedFor,
-	 * and updates the arrival facts. Does nothing if Targets is null.
-	 */
-	void LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList* const Targets, const double Now, const UEcoSimSubsystem* const Simulation);
+	/** Selects a target for each of Sets that still reads NotLookedFor, and updates the arrival facts. */
+	void LookFor(FEcoAgentState& State, const TConstArrayView<int32> Sets, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation);
 
 	/** Selects again for every set looked for since the last re-score began. Returns true if any outcome changed. */
 	bool LookAgain(FEcoAgentState& State, const FEcoTargetList& Targets, const double Now, const UEcoSimSubsystem* const Simulation);

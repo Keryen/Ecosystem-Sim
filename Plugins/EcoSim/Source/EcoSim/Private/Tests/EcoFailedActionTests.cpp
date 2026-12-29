@@ -61,8 +61,8 @@ bool FEcoFailedActionTest_AnotherWayIsTriedAtOnce::RunTest(const FString& Parame
 	FEcoTestActionCalls Fallback;
 
 	// The broken way is second in the agent's list, and the cheaper one.
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeWorking(Works, TAG_TargetTest_KnowsFood, 50.f, 1), MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f) }, Fallback);
-	const FEcoFactId KnowsFood = Rabbit.Planning.Registry.Find(TAG_TargetTest_KnowsFood);
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeWorking(Works, TAG_TargetTest_Fed, 50.f, 1), MakeBroken(Fails, TAG_TargetTest_Fed, 1.f) }, Fallback);
+	const FEcoFactId Fed = Rabbit.Planning.Registry.Find(TAG_TargetTest_Fed);
 
 	RunTargetFrames(Rabbit, Targets, 0, 4);
 	TestTrue(TEXT("The cheap way fails once and the dear one starts, with no fallback in between"), Fails.Starts == 1 && Works.Starts == 1 && Fallback.Starts == 0);
@@ -71,10 +71,10 @@ bool FEcoFailedActionTest_AnotherWayIsTriedAtOnce::RunTest(const FString& Parame
 
 	// The goal is wanted again at 45 s, while the failure is remembered, and at 90 s, once it is forgotten.
 	RunTargetFrames(Rabbit, Targets, 4, 450);
-	Rabbit.Planning.Facts.Set(KnowsFood, false);
+	Rabbit.Planning.Facts.Set(Fed, false);
 	RunTargetFrames(Rabbit, Targets, 450, 900);
 	TestTrue(TEXT("While it is remembered, the way that works comes first"), Fails.Starts == 1 && Works.Starts == 2);
-	Rabbit.Planning.Facts.Set(KnowsFood, false);
+	Rabbit.Planning.Facts.Set(Fed, false);
 	RunTargetFrames(Rabbit, Targets, 900, 1000);
 	TestTrue(TEXT("Once forgotten, the cheap way is tried again, and then the other"), Fails.Starts == 2 && Works.Starts == 3);
 	return true;
@@ -93,7 +93,7 @@ bool FEcoFailedActionTest_EveryWayIsTriedBeforeTheHoldBack::RunTest(const FStrin
 		Cheap = FEcoTestActionCalls();
 		Dear = FEcoTestActionCalls();
 		Fallback = FEcoTestActionCalls();
-		FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Cheap, TAG_TargetTest_KnowsFood, 1.f), MakeBroken(Dear, TAG_TargetTest_KnowsFood, 2.f) }, Fallback);
+		FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Cheap, TAG_TargetTest_Fed, 1.f), MakeBroken(Dear, TAG_TargetTest_Fed, 2.f) }, Fallback);
 		Rabbit.Definitions.FailureMemorySeconds = FailureMemorySeconds;
 		RunTargetFrames(Rabbit, FEcoTargetList(), 0, Frames);
 		return Rabbit.FailedActions.Num();
@@ -209,7 +209,7 @@ bool FEcoFailedActionTest_ABlockedTargetStillSendsItToTheNext::RunTest(const FSt
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Calls;
 	FEcoTestActionCalls Fallback;
-	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_KnowsFood, 1, true);
+	FEcoTestAction Eat = MakeActionFor(Calls, TAG_TargetTest_Fed, 1, true);
 	Eat.bFails = true;
 	Eat.bBlamesTarget = true;
 	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { Eat }, Fallback);
@@ -262,6 +262,9 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 	Run(70, 0.1f, 30.f);
 	TestTrue(TEXT("Once both have failed, the fallback runs"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
 
+	Run(0, 0.1f, 30.f);
+	TestTrue(TEXT("So it does if each fails as it starts"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
+
 	// After 31 s, the first one has also passed its Discouragement Seconds.
 	Run(310, 0.1f, 30.f);
 	TestTrue(TEXT("However long each try takes"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
@@ -284,7 +287,7 @@ bool FEcoFailedActionTest_AnActionThatFailsAgainIsListedOnce::RunTest(const FStr
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Fails;
 	FEcoTestActionCalls Fallback;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Fails, TAG_TargetTest_KnowsFood, 1.f) }, Fallback);
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeBroken(Fails, TAG_TargetTest_Fed, 1.f) }, Fallback);
 	RunTargetFrames(Rabbit, FEcoTargetList(), 0, 330);
 	TestTrue(TEXT("Its second failure replaces the first"), Fails.Ends == 2 && Rabbit.FailedActions.Num() == 1 && Rabbit.FailedActions[0].Time > 30.0);
 	return true;

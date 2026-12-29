@@ -302,6 +302,21 @@ bool FEcoNavMeshWorldTest_ARefusedOrderStopsTheOldMove::RunTest(const FString& P
 	return true;
 }
 
+IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_AMoveThatEndsAsItStartsIsInterrupted, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.AMoveThatEndsAsItStartsIsInterrupted", EcoSimTests::NavMeshWorldTestFlags)
+
+bool FEcoNavMeshWorldTest_AMoveThatEndsAsItStartsIsInterrupted::RunTest(const FString& Parameters)
+{
+	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
+	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0), AEcoTestEndingController::StaticClass());
+
+	AddExpectedMessagePlain(TEXT("move ended as it started"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	const FEcoMoveStatus Status = Legs->GetStatus(MoveToPoint(*Legs, FVector(800.0, 0.0, 0.0)));
+
+	TestTrue(TEXT("The move does not read as going on, or the agent would wait for it forever"), Status.State == EEcoMoveState::Failed);
+	TestEqual(TEXT("It was interrupted, so the agent plans again"), Status.FailureReason, EcoMoveFailure::Interrupted);
+	return true;
+}
+
 IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_ANewControllerMovesTheAgent, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.ANewControllerMovesTheAgent", EcoSimTests::NavMeshWorldTestFlags)
 
 bool FEcoNavMeshWorldTest_ANewControllerMovesTheAgent::RunTest(const FString& Parameters)
@@ -339,21 +354,6 @@ bool FEcoNavMeshWorldTest_TargetLeavingFailsTheMove::RunTest(const FString& Para
 	const FVector StoppedAt = Where(*Legs->GetOwner());
 	NavWorld.TickFor(1.0);
 	TestTrue(TEXT("Instead of walking on to where the target was"), FVector::Dist2D(Where(*Legs->GetOwner()), StoppedAt) < StoppedDrift);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoNavMeshWorldTest_GoneTargetFailsAtOnce, EcoSimTests::FTestBase, "EcoSim.Locomotion.NavMeshWorld.GoneTargetFailsAtOnce", EcoSimTests::NavMeshWorldTestFlags)
-
-bool FEcoNavMeshWorldTest_GoneTargetFailsAtOnce::RunTest(const FString& Parameters)
-{
-	const EcoSimTests::FNavMeshTestWorld NavWorld(*this);
-	UEcoNavMeshLocomotionComponent* const Legs = SpawnWalker(*NavWorld.TestWorld.World, StandingAt(0.0, 0.0));
-	FEcoMoveRequest ToEatenCarrot;
-	ToEatenCarrot.SetTargetActor(nullptr);
-	const FEcoMoveStatus Status = Legs->GetStatus(Legs->MoveTo(ToEatenCarrot));
-
-	TestTrue(TEXT("A move to a target that is already gone fails at once"), Status.State == EEcoMoveState::Failed);
-	TestEqual(TEXT("Because the target is gone, not because of where Location points"), Status.FailureReason, EcoMoveFailure::TargetGone);
 	return true;
 }
 

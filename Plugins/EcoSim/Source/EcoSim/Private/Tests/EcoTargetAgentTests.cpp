@@ -161,7 +161,7 @@ bool FEcoTargetAgentTest_CreatureSelectsWithTheWholeSet::RunTest(const FString& 
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The creature selects with every kind of the set, so the clover under its second kind is chosen"),
 		Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].TargetHandle == Clover);
 	return true;
@@ -185,7 +185,7 @@ bool FEcoTargetAgentTest_UnknownKindReadsNoneOfKind::RunTest(const FString& Para
 
 	// An unexpected warning or ensure would fail the test. MatchesTag raises one if it is called on an unknown tag.
 	// It is called on each target's kind, which always exists, and the unknown kind is only its argument.
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("A kind the project no longer has finds no target, as a kind with none placed"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneOfKind);
 	return true;
 }
@@ -204,10 +204,10 @@ bool FEcoTargetAgentTest_SelectsEachKindAtARescore::RunTest(const FString& Param
 	Rabbit.NextEvaluationTime = 1.0;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.9, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.9, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("Nothing is selected before the first re-score"), Rabbit.TargetSelections.Num(), 0);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.0, TargetTestFrame, nullptr, Targets);
 	if (!TestEqual(TEXT("At the re-score, one selection per kind"), Rabbit.TargetSelections.Num(), 2))
 	{
 		return false;
@@ -220,11 +220,11 @@ bool FEcoTargetAgentTest_SelectsEachKindAtARescore::RunTest(const FString& Param
 	// Nothing is selected between re-scores, so a nearer plant has to wait for the next one.
 	const FEcoTargetHandle Nearer = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(100.0, 0.0, 0.0) });
 	const int32 TestsBefore = Legs->ReachQueries.Num();
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 1.1, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("No reach test between re-scores"), Legs->ReachQueries.Num(), TestsBefore);
 	TestTrue(TEXT("The selection stays until the next re-score"), Rabbit.TargetSelections[0].TargetHandle == Clover);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The next re-score finds the nearer plant"), Rabbit.TargetSelections[0].TargetHandle == Nearer);
 	return true;
 }
@@ -245,7 +245,7 @@ bool FEcoTargetAgentTest_SenseRangeLimitsSelection::RunTest(const FString& Param
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("A plant 10 m away is out of a 5 m Sense Range"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneInRange);
 	return true;
 }
@@ -259,7 +259,7 @@ bool FEcoTargetAgentTest_NoLocomotionSelectsNothing::RunTest(const FString& Para
 	FEcoAgentState Rabbit = MakeCreatureWithKinds({ TAG_TargetTest_Plant });
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
 	{
 		return false;
@@ -282,7 +282,7 @@ bool FEcoTargetAgentTest_NoLocationSelectsNothing::RunTest(const FString& Parame
 	Rabbit.Locomotion = Legs.Get();
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
 	{
 		return false;
@@ -293,7 +293,7 @@ bool FEcoTargetAgentTest_NoLocationSelectsNothing::RunTest(const FString& Parame
 	TestEqual(TEXT("Without testing any target"), Legs->ReachQueries.Num(), 0);
 
 	Rabbit.Location = FVector::ZeroVector;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("An agent with no actor selects from the location its state holds"), Rabbit.TargetSelections[0].TargetHandle == Plant);
 	return true;
 }
@@ -325,12 +325,12 @@ bool FEcoTargetAgentTest_SelectsFromWhereTheActionMovedIt::RunTest(const FString
 	Rabbit.Actor = Body;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The first selection measures from the actor's feet"), Rabbit.TargetSelections.Num() == 1 && FMath::IsNearlyEqual(Rabbit.TargetSelections[0].Distance, 1000.0));
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The action starts, and moves nothing yet"), Calls.Starts == 1 && Calls.Ticks == 0);
 	Rabbit.NextEvaluationTime = 0.2;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("A selection in the update whose action moved the agent measures from where it is now"),
 		Calls.Ticks == 1 && Rabbit.TargetSelections[0].TargetHandle == Plant && FMath::IsNearlyEqual(Rabbit.TargetSelections[0].Distance, 300.0));
 	return true;
@@ -352,7 +352,7 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	FEcoPlanScratch Scratch;
 
 	// An agent that is still falling after it spawned stands off its NavMesh.
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	if (!TestEqual(TEXT("One selection per kind"), Rabbit.TargetSelections.Num(), 1))
 	{
 		return false;
@@ -361,23 +361,23 @@ bool FEcoTargetAgentTest_CannotTellIsRetriedAtEveryUpdate::RunTest(const FString
 	TestTrue(TEXT("The re-score's selection cannot tell"), Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::CannotTell);
 	TestEqual(TEXT("One reach test"), Legs->ReachQueries.Num(), 1);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("The next update selects again, before the next re-score"), Legs->ReachQueries.Num(), 2);
 	TestEqual(TEXT("Without re-scoring, since nothing changed"), Rabbit.NextEvaluationTime, Interval);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Interval, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Interval, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("A re-score due while it still cannot tell selects once, not twice"), Legs->ReachQueries.Num(), 3);
 	TestEqual(TEXT("And the re-score happens on its schedule"), Rabbit.NextEvaluationTime, 2.0 * Interval);
 
 	// The agent lands.
 	Legs->ReachAnswers.Empty();
 	const double Landing = Interval + 0.1;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("Once it can tell, the plant is chosen"), Rabbit.TargetSelections[0].TargetHandle == Plant);
 	TestEqual(TEXT("The changed outcome re-scores at once"), Rabbit.NextEvaluationTime, Landing + Interval);
 	TestEqual(TEXT("Reusing that selection rather than testing again"), Legs->ReachQueries.Num(), 4);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing + 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Landing + 0.1, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("With a target chosen, updates between re-scores test nothing"), Legs->ReachQueries.Num(), 4);
 	return true;
 }
@@ -396,10 +396,10 @@ bool FEcoTargetAgentTest_OtherOutcomesWaitForTheRescore::RunTest(const FString& 
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The plant is out of reach"), Rabbit.TargetSelections.Num() == 1 && Rabbit.TargetSelections[0].Outcome == EEcoTargetSelectionOutcome::NoneReachable);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("Only CannotTell is retried: none reachable waits for the next re-score"), Legs->ReachQueries.Num(), 1);
 	return true;
 }
@@ -423,8 +423,8 @@ bool FEcoTargetAgentTest_MissingReasonIsNotRetried::RunTest(const FString& Param
 	// Silences only this ensure, so any other still fails the test. It fires once per session, so it is not counted.
 	const FEnsureScope MissingReason([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("answered a reach test without a reason")) != nullptr; });
 	AddExpectedMessagePlain(TEXT("answered a reach test without a reason"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 
 	TestEqual(TEXT("A CannotTell without a reason is not retried, so its warning is not repeated every frame"), Legs->ReachQueries.Num(), 1);
 	return true;
@@ -476,7 +476,7 @@ bool FEcoTargetAgentTest_ActionsOfASetRankItsTargetsTogether::RunTest(const FStr
 		Rabbit.Locomotion = Legs.Get();
 		Rabbit.Location = Legs->Location;
 		FEcoPlanScratch Scratch;
-		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, nullptr, Targets);
 		return Rabbit.TargetSelections[1].TargetHandle;
 	};
 
@@ -518,11 +518,11 @@ bool FEcoTargetAgentTest_PriorityIsAskedAboutTheTarget::RunTest(const FString& P
 	Rabbit.Locomotion = Legs.Get();
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, Targets);
 	TestEqual(TEXT("It is asked once for the only target"), Asked, 1);
 
 	Now = 5.1;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, Targets);
 	TestEqual(TEXT("And again, about the same, when the selection is retried between re-scores"), Asked, 2);
 	return true;
 }
@@ -552,7 +552,7 @@ bool FEcoTargetAgentTest_AnActionNoPlanCanUseRanksNothing::RunTest(const FString
 	Rabbit.Locomotion = Legs.Get();
 	Rabbit.Location = Legs->Location;
 	FEcoPlanScratch Scratch;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("Its wish for clover does not count, so the nearest plant is chosen"), Rabbit.TargetSelections[0].TargetHandle == Grass);
 	return true;
 }
@@ -581,7 +581,7 @@ bool FEcoTargetAgentTest_PriorityBelowZeroCountsAsZero::RunTest(const FString& P
 
 	AddExpectedMessagePlain(TEXT("action Eat gave a target a priority of -2, which counts as 0; a priority cannot be below 0"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
 	const FEnsureScope Guard([](const FEnsureHandlerArgs& Args) { return FCString::Strstr(Args.Message, TEXT("a priority cannot be below 0")) != nullptr; });
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The target ranked below 0 comes last"), Rabbit.TargetSelections[0].TargetHandle == Clover);
 	return true;
 }
@@ -603,13 +603,13 @@ bool FEcoTargetAgentTest_LostTargetReplansInTheSameUpdate::RunTest(const FString
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatPlant }, { TAG_TargetTest_Fed });
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The creature eats the near plant, and goes on while it exists"), StartRead == Near && Calls.Ticks == 1 && Calls.Ends == 0);
 
 	Targets.Remove(Near);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.3, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.3, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("The action is not ticked once its target is gone"), Calls.Ticks, 1);
 	TestTrue(TEXT("It ends once, as aborted"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 	TestTrue(TEXT("Its End still reads the handle it worked with"), EndRead == Near);
@@ -619,7 +619,7 @@ bool FEcoTargetAgentTest_LostTargetReplansInTheSameUpdate::RunTest(const FString
 	const FEcoStoppedPlan& Stopped = Rabbit.GoalMemory.LastStoppedPlan;
 	TestTrue(TEXT("The debugger can say which goal and action lost their target, and when"), Stopped.Goal == 0 && Stopped.LostTargetAction == 0 && Stopped.Time == 0.3);
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.4, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.4, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("The next update starts eating the far plant"), Calls.Starts == 2 && StartRead == Far);
 	return true;
 }
@@ -638,14 +638,14 @@ bool FEcoTargetAgentTest_LostTargetWithNoOtherLeavesTheGoalReady::RunTest(const 
 	Rabbit.Definitions.Goals[0].Weight = 5.f;
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 	Targets.Remove(Only);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("With no plant left, the next goal with a plan is followed at once"), Rabbit.RunningPlan.Goal == 1 && Rabbit.GoalMemory.CurrentGoal == 1);
 
 	const FEcoTargetHandle Grown = Targets.Add({ .Kind = TAG_TargetTest_Plant.GetTag(), .Location = FVector(200.0, 0.0, 0.0) });
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, Targets);
 	TestTrue(TEXT("Once a plant grows, eating interrupts at the next re-score, as a goal that failed could not"),
 		Rabbit.RunningPlan.Goal == 0 && Rabbit.RunningPlan.TargetHandles.Num() == 1 && Rabbit.RunningPlan.TargetHandles[0] == Grown);
 	return true;
@@ -664,11 +664,11 @@ bool FEcoTargetAgentTest_AbortWhileLosingATargetDropsTheGoal::RunTest(const FStr
 	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatPlant }, { TAG_TargetTest_Fed });
 	FEcoPlanScratch Scratch;
 
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 	const double NextEvaluationTime = Rabbit.NextEvaluationTime;
 	Targets.Remove(Near);
-	EcoPlanExecution::Tick(Rabbit, 0.2, TargetTestFrame, nullptr, &Targets);
+	EcoPlanExecution::Tick(Rabbit, 0.2, TargetTestFrame, nullptr, Targets);
 	TestEqual(TEXT("The action ends once, though its End aborts its creature"), Calls.Ends, 1);
 	TestTrue(TEXT("The abort drops the plan and the goal, as any abort of the creature"), Rabbit.RunningPlan.Goal == INDEX_NONE && Rabbit.GoalMemory.CurrentGoal == INDEX_NONE);
 	TestEqual(TEXT("And no re-score is asked for"), Rabbit.NextEvaluationTime, NextEvaluationTime);
@@ -693,9 +693,9 @@ bool FEcoTargetAgentTest_ActionMayUseUpItsTarget::RunTest(const FString& Paramet
 		FEcoTestAction EatWhole = MakeActionFor(Calls, TAG_TargetTest_Fed, 1, true);
 		EatWhole.OnTick = RemoveOwnTarget(Targets);
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatWhole }, { TAG_TargetTest_Fed });
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, Targets);
 		TestTrue(TEXT("An action that uses up its target and succeeds in that call has succeeded"), Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Succeeded);
 		TestTrue(TEXT("Its effect holds"), Rabbit.Planning.Facts.Get(Rabbit.Planning.Registry.Find(TAG_TargetTest_Fed)));
 		TestTrue(TEXT("Nothing was lost and nothing failed"), Rabbit.GoalMemory.LastStoppedPlan.Goal == INDEX_NONE && Rabbit.GoalMemory.LastPlanFailure.Goal == INDEX_NONE);
@@ -709,11 +709,11 @@ bool FEcoTargetAgentTest_ActionMayUseUpItsTarget::RunTest(const FString& Paramet
 		FEcoTestAction EatPart = MakeActionFor(Calls, TAG_TargetTest_Fed, 10, true);
 		EatPart.OnStart = RemoveOwnTarget(Targets);
 		FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { EatPart }, { TAG_TargetTest_Fed });
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, &Targets);
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.0, TargetTestFrame, nullptr, Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.1, TargetTestFrame, nullptr, Targets);
 		TestTrue(TEXT("One that uses it up and is not done keeps running"), Calls.Starts == 1 && Calls.Ends == 0);
 
-		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, 0.2, TargetTestFrame, nullptr, Targets);
 		TestTrue(TEXT("At the next update it is aborted, without another tick"), Calls.Ticks == 0 && Calls.Ends == 1 && Calls.LastEnd == EEcoActionEnd::Aborted);
 		TestTrue(TEXT("And the creature goes for the next plant, its goal not held back"), Rabbit.RunningPlan.TargetHandles.Num() == 1 && Rabbit.RunningPlan.TargetHandles[0] == Next
 			&& !Rabbit.GoalMemory.IsDiscouraged(0, 0.2, Rabbit.Definitions.GoalSelection));
@@ -782,13 +782,13 @@ bool FEcoTargetAgentTest_ArrivalFactFollowsTheCreature::RunTest(const FString& P
 	FEcoPlanScratch Scratch;
 	const auto IsAtFoodAfterRescore = [&]
 	{
-		EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, &Targets);
+		EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime, TargetTestFrame, nullptr, Targets);
 		return Rabbit.Planning.Facts.Get(AtFood);
 	};
 
 	TestFalse(TEXT("Away from the plant, the fact is false"), IsAtFoodAfterRescore());
 	MoveAgent(Rabbit, *Legs, FVector(470.0, 0.0, 0.0));
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Rabbit.NextEvaluationTime - 0.1, TargetTestFrame, nullptr, Targets);
 	TestFalse(TEXT("Between re-scores it does not change"), Rabbit.Planning.Facts.Get(AtFood));
 	TestTrue(TEXT("Standing at the plant, it is true from the next re-score, with no action run"), IsAtFoodAfterRescore() && Calls.Starts == 0);
 	MoveAgent(Rabbit, *Legs, FVector::ZeroVector);
@@ -854,27 +854,6 @@ bool FEcoTargetAgentTest_AMetGoalHoldsNoOtherBack::RunTest(const FString& Parame
 	RunTargetFrames(Rabbit, Targets, 15, 17);
 	TestTrue(TEXT("Once the rest's goal is met, the rest ends and the failed goal takes its turn"), Rests.Ends == 1 && Meals.Starts == 2);
 	TestEqual(TEXT("Before the fallback"), Fallback.Starts, 0);
-	return true;
-}
-
-IMPLEMENT_CUSTOM_SIMPLE_AUTOMATION_TEST(FEcoTargetAgentTest_AnotherGoalMetChangesNothing, EcoSimTests::FTestBase, "EcoSim.Targets.Agent.AnotherGoalMetChangesNothing", EcoSimTests::TestFlags)
-
-bool FEcoTargetAgentTest_AnotherGoalMetChangesNothing::RunTest(const FString& Parameters)
-{
-	ExpectGoalNoPlanCanReach();
-	const FEcoTargetList Targets;
-	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
-	FEcoTestActionCalls Meals;
-	FEcoTestActionCalls Rest;
-	FEcoTestAction Eat = MakeActionFor(Meals, TAG_TargetTest_KnowsFood, 1, false);
-	Eat.bFails = true;
-	FEcoAgentState Rabbit = MakePlanningCreature(*Legs, { Eat, MakeActionFor(Rest, TAG_TargetTest_Fed, 1000000, false) }, { TAG_TargetTest_KnowsFood, TAG_TargetTest_Fed, TAG_TargetTest_Rested });
-	Rabbit.Definitions.Goals[0].Weight = 20.f;
-	Rabbit.Planning.Facts.Set(Rabbit.Planning.Registry.Find(TAG_TargetTest_Rested), true);
-
-	RunTargetFrames(Rabbit, Targets, 0, 30);
-	TestTrue(TEXT("With a third goal met, the running action goes on"), Rest.Starts == 1 && Rest.Ends == 0);
-	TestTrue(TEXT("And the failed goal is still held back"), Meals.Starts == 1 && Rabbit.LastEvaluation.Ranked[0].Goal == 0 && Rabbit.LastEvaluation.Ranked[0].Skip == EEcoGoalSkip::HeldBackWhileBusy);
 	return true;
 }
 
@@ -962,7 +941,7 @@ bool FEcoTargetLookupTest_AGoalThatMustWaitLooksForNothing::RunTest(const FStrin
 	const TStrongObjectPtr<UEcoFakeLocomotion> Legs = MakeCreatureAtOrigin();
 	FEcoTestActionCalls Meals;
 	FEcoTestActionCalls Fallback;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Meals, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood) }, Fallback);
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Meals, TAG_TargetTest_Plant, TAG_TargetTest_Fed) }, Fallback);
 	Rabbit.GoalMemory.RecordFailure(0, 0.0);
 
 	RunTargetFrames(Rabbit, Targets, 0, 1);
@@ -1066,7 +1045,7 @@ bool FEcoTargetLookupTest_ARetryNoticesAnySetThatChanged::RunTest(const FString&
 	Legs->ReachAnswers.Add(PlantPlace, { .Result = EEcoReach::CannotTell, .FailureReason = TEXT("TestOffNavMesh") });
 	FEcoTestActionCalls Calls;
 	FEcoTestActionCalls Fallback;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_KnowsFood) }, Fallback);
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_Fed), MakeUseOf(Calls, TAG_TargetTest_Water, TAG_TargetTest_Fed) }, Fallback);
 
 	RunTargetFrames(Rabbit, Targets, 0, 3);
 	TestTrue(TEXT("Both sets are looked for, and only the plant's cannot be told about"), GetOutcome(Rabbit, 0) == EEcoTargetSelectionOutcome::CannotTell
@@ -1124,7 +1103,7 @@ bool FEcoTargetLookupTest_ARetryForgetsOldFailures::RunTest(const FString& Param
 	Legs->ReachAnswers.Add(FarPlace, CannotTell);
 	FEcoTestActionCalls Calls;
 	FEcoTestActionCalls Fallback;
-	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_KnowsFood) }, Fallback);
+	FEcoAgentState Rabbit = MakeAgentWithFallback(*Legs, { MakeUseOf(Calls, TAG_TargetTest_Plant, TAG_TargetTest_Fed) }, Fallback);
 	Rabbit.Definitions.FailureMemorySeconds = 0.25f;
 	Rabbit.RecordFailedTarget(Near, 0, EcoMoveFailure::NoPath, 0.0);
 

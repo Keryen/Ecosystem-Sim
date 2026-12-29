@@ -389,14 +389,14 @@ bool FEcoTargetSwitchTest_BothPrioritiesAreAskedTheSameWay::RunTest(const FStrin
 	};
 	Rabbit = MakePlanningCreature(*Legs, { Walk }, { TAG_TargetTest_KnowsFood });
 	FEcoPlanScratch Scratch;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, Targets);
 	Now = 0.1;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, Targets);
 	TestEqual(TEXT("The first selection asks once"), AskedAboutFirst, 1);
 
 	Targets.Add(MakePlantAt(FVector(900.0, 0.0, 0.0)));
 	Now = Rabbit.NextEvaluationTime;
-	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, &Targets);
+	EcoAgentUpdate::Tick(Rabbit, Scratch, Now, TargetTestFrame, Simulation, Targets);
 	TestEqual(TEXT("With another target selected, one more ask compares the one the plan holds"), AskedAboutFirst, 3);
 	return true;
 }
