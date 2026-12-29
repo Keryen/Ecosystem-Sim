@@ -82,8 +82,8 @@ Suggestions, asked for by Enrique; nothing was changed. The planner, facts, stor
 Of dfc2444..ea55d6a, on the same concerns and engine reuse. One bug, one gap, six texts; no removed guard or test is missed, and nothing in the code blocks M3 to M8.
 - **Bug 1**, goals that keep failing with slow tries shut out the lower ones: fixed (decisions.md, 2026-12-29).
 - **Gap 1** and two lines on later use: open-questions.md. **Texts 1 to 6**: fixed.
-- **Optional, done** (Enrique, 2026-12-29): three checks that nothing reaches are gone (`AskExtraCost`'s first one, `CurrentGoal` set again for a kept plan, the index check in `IsMet`), and `UpdatePlan` is split into named steps.
-- **Optional, not done**: a shorter `ChangeToCheaperPlan`, and `FEcoAgentPlanning::Build` split into building and reporting (M4).
+- **Optional, done** (Enrique, 2026-12-29): three checks that nothing reaches are gone (`AskExtraCost`'s first one, `CurrentGoal` set again for a kept plan, the index check in `IsMet`), and `UpdatePlan` and `ChangeToCheaperPlan` are split into named steps.
+- **Optional, for M4**: `FEcoAgentPlanning::Build` split into building and reporting, as asset validation needs the second.
 
 ## Kept as strengths
 
