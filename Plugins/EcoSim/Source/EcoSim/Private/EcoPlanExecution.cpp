@@ -3,6 +3,7 @@
 #include "EcoPlanExecution.h"
 
 #include "Algo/Compare.h"
+#include "Algo/MinElement.h"
 #include "Containers/ArrayView.h"
 #include "EcoAction.h"
 #include "EcoAgentState.h"
@@ -325,8 +326,50 @@ namespace
 		return Actions;
 	}
 
-	/** The best plan found so far, while the goals that tie with its own are still being planned. */
-	struct FBestPlan
+	/**
+	 * Returns why Goal must not be planned now, or None if it can be.
+	 * bPlanRunning and bPlanJustFailed say how the agent's plan stands, as in UpdatePlan.
+	 */
+	EEcoGoalSkip FindWhySkipped(const FEcoAgentState& State, const int32 Goal, const bool bPlanRunning, const bool bPlanJustFailed, const double Now)
+	{
+		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
+		if (State.GoalMemory.IsWaitingToRetry(Goal, Now, Settings))
+		{
+			return EEcoGoalSkip::WaitingToRetry;
+		}
+
+		// A goal that failed recently must not interrupt a plan,
+		// or a goal that keeps failing could restart another forever. Nor may it follow a plan that has just failed,
+		// or goals that keep failing could take turns forever and leave no turn to the goals below them.
+		// The goal whose plan has just failed can still try another way.
+		const bool bIsPlansGoal = Goal == State.RunningPlan.Goal;
+		const bool bWouldTakeOver = bPlanRunning || (bPlanJustFailed && !bIsPlansGoal);
+		return bWouldTakeOver && State.GoalMemory.IsDiscouraged(Goal, Now, Settings) ? EEcoGoalSkip::HeldBackWhileBusy : EEcoGoalSkip::None;
+	}
+
+	/**
+	 * Looks for the targets of Goal, asks its actions what they cost now and searches for its best plan.
+	 * bJustFailed is true if the agent's plan for it has just failed: only another way will do then.
+	 * Inputs is shared by all the goals of a re-score, so an action that several can use is asked its cost once.
+	 */
+	FGoalSearch SearchForGoal(FEcoAgentState& State, const int32 Goal, const bool bJustFailed, const double Now, const UEcoSimSubsystem* const Simulation, const FEcoTargetList* const Targets, FSearchInputs& Inputs, FEcoPlanScratch& Scratch)
+	{
+		// An action that needs a target is left out unless one was chosen.
+		const FEcoGoalMeans& Means = State.Planning.GoalMeans[Goal];
+		EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
+		Inputs.Targets = FindChosenTargets(State);
+		LeaveOutWithoutTarget(State, Means, Inputs);
+		AskExtraCosts(State, Means, Now, Simulation, Inputs);
+
+		// After a failure that blames a target, a plan with another target will do,
+		// even if it uses an action that failed.
+		// After any other failure, only a plan with nothing that failed is worth trying at once.
+		const EFailedUse WorstAfterFailure = State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet() ? EFailedUse::Action : EFailedUse::Nothing;
+		return SearchBestFirst(State, Goal, State.Planning.Facts, Inputs, GetFailedActions(State), bJustFailed ? WorstAfterFailure : EFailedUse::Target, Scratch);
+	}
+
+	/** A plan found at a re-score. */
+	struct FFoundPlan
 	{
 		/** Its goal, as an index in the agent's goals. */
 		int32 Goal = INDEX_NONE;
@@ -338,18 +381,22 @@ namespace
 		FGoalSearch Search;
 	};
 
-	/** A plan found for a goal that ties, with what decides which one wins. */
-	struct FFoundPlan
+	/** True if Plan is better than Other: what they use that failed recently decides first, and then their cost. */
+	bool IsBetter(const FFoundPlan& Plan, const FFoundPlan& Other)
 	{
-		/** Its goal, as an index in the agent's goals. */
-		int32 Goal = INDEX_NONE;
+		return Plan.Search.Uses != Other.Search.Uses ? Plan.Search.Uses < Other.Search.Uses : Plan.Search.Result.TotalCost < Other.Search.Result.TotalCost;
+	}
 
-		/** What its actions cost in all. */
-		float Cost = 0.f;
+	/** Returns why Loser lost a near tie to Winner. */
+	EEcoTieLoss FindWhyLost(const FFoundPlan& Loser, const FFoundPlan& Winner)
+	{
+		if (Loser.Search.Uses != Winner.Search.Uses)
+		{
+			return Loser.Search.Uses == EFailedUse::Target ? EEcoTieLoss::UsesFailedTarget : EEcoTieLoss::UsesFailedAction;
+		}
 
-		/** The worst thing it uses that failed recently. This counts before its cost. */
-		EFailedUse Uses = EFailedUse::Nothing;
-	};
+		return Loser.Search.Result.TotalCost > Winner.Search.Result.TotalCost ? EEcoTieLoss::CostsMore : EEcoTieLoss::RanksLower;
+	}
 
 	/** Makes the plan that Search found the agent's plan for Goal. The old plan's action must already have ended. */
 	void FollowPlan(FEcoAgentState& State, const int32 Goal, const FGoalSearch& Search)
@@ -585,20 +632,14 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 	// A failed plan is still here only in the update of its failure, until this function replaces or drops it.
 	const bool bPlanJustFailed = Plan.Cursor.GetProgress() == EEcoPlanProgress::Failed;
 
-	// Goals that keep failing would otherwise take turns forever if their tries last longer than their wait,
-	// and leave no turn to the goals below them.
+	// The goals that failed just before it wait again from now (see FindWhySkipped).
 	if (bPlanJustFailed)
 	{
 		State.GoalMemory.RenewFailures(Now, State.Definitions.GoalSelection);
 	}
 
-	// Shared by all the goals, so an action that several can use is asked its cost once.
-	FSearchInputs Inputs = MakeSearchInputs(State);
-	const TArray<FEcoActionIndex> FailedActions = GetFailedActions(State);
-
 	// Best goal first. Once a goal has a plan, only the goals that score at least TiedScore are still planned.
-	// Among their plans, what they use that failed recently decides first (EFailedUse), and then their cost.
-	TOptional<FBestPlan> BestPlan;
+	FSearchInputs Inputs = MakeSearchInputs(State);
 	TArray<FFoundPlan, TInlineAllocator<4>> FoundPlans;
 	float TiedScore = 0.f;
 	for (FEcoGoalScore& Score : State.LastEvaluation.Ranked)
@@ -610,49 +651,29 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 
 		// The goal of the plan that the agent already follows. If a better goal has a plan,
 		// that one is followed instead. If not, this plan stays as it is, with its action untouched.
-		// Its targets are still looked for, as the caller may change the plan to better ones.
-		const FEcoGoalMeans& Means = State.Planning.GoalMeans[Score.Goal];
 		if (bPlanRunning && Score.Goal == Plan.Goal)
 		{
-			if (BestPlan.IsSet())
+			if (!FoundPlans.IsEmpty())
 			{
 				break;
 			}
 
-			EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
+			// The caller may change the plan to better targets.
+			EcoTargetLookup::LookFor(State, State.Planning.GoalMeans[Score.Goal].TargetKinds, Targets, Now, Simulation);
 
 			// Score.Urgency is at least the held one, so this never lowers it.
 			Plan.HeldUrgency = Score.Urgency;
 			return;
 		}
 
-		const FEcoGoalSelectionSettings& Settings = State.Definitions.GoalSelection;
+		Score.Skip = FindWhySkipped(State, Score.Goal, bPlanRunning, bPlanJustFailed, Now);
+		if (Score.Skip != EEcoGoalSkip::None)
+		{
+			continue;
+		}
+
 		const bool bJustFailed = bPlanJustFailed && Score.Goal == Plan.Goal;
-		if (State.GoalMemory.IsWaitingToRetry(Score.Goal, Now, Settings))
-		{
-			Score.Skip = EEcoGoalSkip::WaitingToRetry;
-			continue;
-		}
-
-		// A goal that failed recently must not interrupt a plan, or a goal
-		// that keeps failing could restart another forever. Nor may it follow a plan that has just failed (see above).
-		if (!bJustFailed && (bPlanRunning || bPlanJustFailed) && State.GoalMemory.IsDiscouraged(Score.Goal, Now, Settings))
-		{
-			Score.Skip = EEcoGoalSkip::HeldBackWhileBusy;
-			continue;
-		}
-
-		// Targets are looked for only now, so that a goal that planning does not get to has none looked for.
-		// An action that needs a target is left out unless one was chosen.
-		EcoTargetLookup::LookFor(State, Means.TargetKinds, Targets, Now, Simulation);
-		Inputs.Targets = FindChosenTargets(State);
-		LeaveOutWithoutTarget(State, Means, Inputs);
-		AskExtraCosts(State, Means, Now, Simulation, Inputs);
-
-		// After a failure that blames a target, a plan with another target will do, even if it uses an action that failed.
-		// After any other failure, only a plan with nothing that failed is worth trying at once.
-		const EFailedUse WorstAfterFailure = State.GoalMemory.LastPlanFailure.BlamedTargetHandle.IsSet() ? EFailedUse::Action : EFailedUse::Nothing;
-		FGoalSearch Search = SearchBestFirst(State, Score.Goal, State.Planning.Facts, Inputs, FailedActions, bJustFailed ? WorstAfterFailure : EFailedUse::Target, Scratch);
+		FGoalSearch Search = SearchForGoal(State, Score.Goal, bJustFailed, Now, Simulation, Targets, Inputs, Scratch);
 		const bool bFound = Search.Result.Status == EEcoPlanSearchStatus::Found;
 
 		// With no other way, the failure holds the goal back.
@@ -672,43 +693,37 @@ void EcoPlanExecution::UpdatePlan(FEcoAgentState& State, FEcoPlanScratch& Scratc
 		}
 
 		// With a margin of 0 nothing ties, not even an equal score.
-		if (!BestPlan.IsSet())
+		if (FoundPlans.IsEmpty())
 		{
-			TiedScore = Settings.NearTieMargin > 0.f ? Score.Score * (1.f - Settings.NearTieMargin) : TNumericLimits<float>::Max();
+			const float Margin = State.Definitions.GoalSelection.NearTieMargin;
+			TiedScore = Margin > 0.f ? Score.Score * (1.f - Margin) : TNumericLimits<float>::Max();
 		}
 
-		const float Cost = Search.Result.TotalCost;
-		FoundPlans.Add({ .Goal = Score.Goal, .Cost = Cost, .Uses = Search.Uses });
-
-		// If two plans are equal, the one of the better goal stays.
-		if (!BestPlan.IsSet() || Search.Uses < BestPlan->Search.Uses || (Search.Uses == BestPlan->Search.Uses && Cost < BestPlan->Search.Result.TotalCost))
-		{
-			BestPlan = FBestPlan{ .Goal = Score.Goal, .Urgency = Score.Urgency, .Search = MoveTemp(Search) };
-		}
+		FoundPlans.Add({ .Goal = Score.Goal, .Urgency = Score.Urgency, .Search = MoveTemp(Search) });
 	}
 
 	// An action that aborts its agent while ending leaves it without a plan, even if there is a new one.
 	// If there is no new plan and one is still running, its goal is met:
 	// only then does it score 0, as the plan holds its urgency.
-	if (AbortRunningAction(State, Now, Simulation) || !BestPlan.IsSet())
+	if (AbortRunningAction(State, Now, Simulation) || FoundPlans.IsEmpty())
 	{
 		DropPlan(State);
 		return;
 	}
 
-	FollowPlan(State, BestPlan->Goal, BestPlan->Search);
-	Plan.HeldUrgency = BestPlan->Urgency;
-	State.GoalMemory.CurrentGoal = BestPlan->Goal;
+	// If two plans are equal, the one of the better goal wins, as it was found first.
+	const FFoundPlan& Best = *Algo::MinElement(FoundPlans, IsBetter);
+	FollowPlan(State, Best.Goal, Best.Search);
+	Plan.HeldUrgency = Best.Urgency;
+	State.GoalMemory.CurrentGoal = Best.Goal;
 	State.GoalMemory.LastChoiceTime = Now;
 
-	// Once a goal has a plan, only the goals that tie with it are planned, so every other plan found here lost a tie.
+	// Every other plan found here is of a goal that tied, so it lost the tie.
 	for (const FFoundPlan& Found : FoundPlans)
 	{
-		if (Found.Goal != BestPlan->Goal)
+		if (Found.Goal != Best.Goal)
 		{
-			const EEcoTieLoss Loss = Found.Uses != BestPlan->Search.Uses ? (Found.Uses == EFailedUse::Target ? EEcoTieLoss::UsesFailedTarget : EEcoTieLoss::UsesFailedAction)
-				: Found.Cost > BestPlan->Search.Result.TotalCost ? EEcoTieLoss::CostsMore : EEcoTieLoss::RanksLower;
-			Plan.TiedGoals.Add({ .Goal = Found.Goal, .Cost = Found.Cost, .Loss = Loss });
+			Plan.TiedGoals.Add({ .Goal = Found.Goal, .Cost = Found.Search.Result.TotalCost, .Loss = FindWhyLost(Found, Best) });
 		}
 	}
 }
