@@ -92,7 +92,7 @@ void FEcoAgentState::ForgetFailedAction(const FEcoActionIndex Action)
 
 void FEcoAgentState::ForgetOldFailures(const double Now)
 {
-	// The goal the agent is on its way to, if any: its plan is running, or has failed or stopped in this update.
+	// The goal the agent is on its way to, if any: its plan is running, or has just failed or stopped.
 	// A plan that stopped is dropped, and only the current goal is left. A plan that ended well still has its goal.
 	const bool bEndedWell = RunningPlan.Goal != INDEX_NONE && RunningPlan.Cursor.GetProgress() == EEcoPlanProgress::Completed;
 	const int32 Goal = bEndedWell ? INDEX_NONE : GoalMemory.CurrentGoal;

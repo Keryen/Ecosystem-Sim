@@ -71,7 +71,7 @@ What another **Failure Memory Seconds** changes:
 
 **While no target is chosen for a set, the actions naming it are left out of planning**, as if the agent did not have them. A goal that needs one of them reads **no plan** in the debug view, and is planned again at the re-score that chooses one: the agent looks for a goal's targets before it plans the goal.
 
-It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs.
+It looks for no targets for a goal that is met, scores 0, waits to be tried again after a failure, or is held back while another plan runs or has just failed.
 
 ### What makes a target better
 

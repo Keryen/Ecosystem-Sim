@@ -57,7 +57,7 @@ bool FEcoNavMeshLocomotionTest_NothingWorksWithoutAIController::RunTest(const FS
 	const FEcoReachTest Reach = FarStatue->CanReach(FVector::ZeroVector);
 	TestTrue(TEXT("It cannot tell whether any point is reachable"), Reach.Result == EEcoReach::CannotTell);
 	TestEqual(TEXT("Saying why"), Reach.FailureReason, EcoNavMeshFailure::NoController);
-	TestFalse(TEXT("No move of its would arrive, so it is at no place, not even where it stands"), FarStatue->IsAt(FarAway));
+	TestFalse(TEXT("No move of its would arrive, so it is at no place, not even where it stands"), FarStatue->IsAt(FVector::ZeroVector));
 
 	UEcoNavMeshLocomotionComponent* const AskedTwice = AddLegs(World.SpawnActor<APawn>());
 	AskedTwice->FindRandomReachablePoint(500.f);

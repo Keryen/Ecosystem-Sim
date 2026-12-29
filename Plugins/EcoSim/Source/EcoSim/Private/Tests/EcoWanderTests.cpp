@@ -268,7 +268,7 @@ bool FEcoWanderTest_OtherFailuresFailAtOnce::RunTest(const FString& Parameters)
 	Legs->Points.Add(FEcoReachablePoint{ .FailureReason = NoController });
 	Data.InitializeAs(Wander.GetInstanceDataType());
 	const FEcoActionResult SetUpWrong = Wander.Start(Context);
-	TestTrue(TEXT("So does a point query failing for a reason other than finding none"), SetUpWrong.Status == EEcoActionStatus::Failed);
+	TestTrue(TEXT("A point query that fails for a reason other than finding none fails it at once"), SetUpWrong.Status == EEcoActionStatus::Failed);
 	TestEqual(TEXT("With the locomotion's reason"), SetUpWrong.Reason, NoController);
 	return true;
 }

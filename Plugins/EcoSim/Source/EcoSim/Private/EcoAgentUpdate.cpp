@@ -40,7 +40,7 @@ namespace
 	 * Changes the targets of the running plan to the ones just selected.
 	 * It does so for each set of target kinds whose first action in the plan has not finished and accepts a new target.
 	 * Before that action starts, the target always changes. Once it runs, the target changes only
-	 * if the new one is better by more than the goal's Target Inertia, which grows with each change,
+	 * if the new one is better by more than the goal's Target Inertia, which grows with each such change,
 	 * or if the current one is out of reach. A target that failed recently is worse than any that did not.
 	 * The plan's actions stay the same. LastTargetSwitches keeps each change.
 	 */

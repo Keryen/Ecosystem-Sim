@@ -210,7 +210,7 @@ bool FEcoPlanBenchmark_Species::RunTest(const FString& Parameters)
 	constexpr FEcoFactId Groomed = 12;
 
 	// Similar to a real agent: places that exclude each other, a burrow to enter and leave,
-	// and one very cheap action, which makes the search's estimate less accurate.
+	// and two very cheap actions, which make the search's estimate less accurate.
 	const TArray<FEcoPlanAction> Actions = {
 		{ .PreconditionsTrue = { KnowsWater, Outside }, .EffectsTrue = { AtWater }, .EffectsFalse = { AtBurrow, AtFood, AtShade }, .Cost = 5.f },
 		{ .PreconditionsTrue = { KnowsFood, Outside }, .EffectsTrue = { AtFood }, .EffectsFalse = { AtBurrow, AtWater, AtShade }, .Cost = 4.f },

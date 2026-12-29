@@ -657,7 +657,7 @@ bool FEcoPlanExecutionTest_ActionWithoutTargetIsLeftOut::RunTest(const FString& 
 
 	FEcoAgentState NothingSelected = MakeRabbit();
 	EcoPlanExecution::UpdatePlan(NothingSelected, Scratch, 0.0, nullptr, GetTestTargets());
-	TestEqual(TEXT("Before any selection, the action that needs a plant is left out, so the costlier forage is planned"), NothingSelected.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
+	TestEqual(TEXT("With no locomotion no plant is chosen, so the action that needs one is left out, and the costlier forage is planned"), NothingSelected.RunningPlan.Cursor.GetCurrentAction(), ForageIndex);
 
 	for (const EEcoTargetSelectionOutcome Outcome : { EEcoTargetSelectionOutcome::NoLocomotion, EEcoTargetSelectionOutcome::NoLocation, EEcoTargetSelectionOutcome::NoneOfKind,
 		EEcoTargetSelectionOutcome::NoneInRange, EEcoTargetSelectionOutcome::NoneReachable, EEcoTargetSelectionOutcome::CannotTell })
@@ -1042,7 +1042,7 @@ bool FEcoPlanExecutionTest_LeftOutActionIsNotAskedItsExtraCost::RunTest(const FS
 	FEcoPlanScratch Scratch;
 
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 0.0, nullptr, GetTestTargets());
-	TestEqual(TEXT("Before any selection the action has no target, so it is not asked"), TimesAsked, 0);
+	TestEqual(TEXT("With no locomotion the action has no target, so it is not asked"), TimesAsked, 0);
 
 	Rabbit.TargetSelections = { { .Outcome = EEcoTargetSelectionOutcome::NoneInRange } };
 	EcoPlanExecution::UpdatePlan(Rabbit, Scratch, 1.0, nullptr, GetTestTargets());

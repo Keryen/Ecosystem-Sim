@@ -632,9 +632,8 @@ bool FEcoNavMeshWorldTest_TargetWithinRadiusOfAPartialPathNeedsANewOrder::RunTes
 	const FEcoMoveId Id = Legs->MoveTo(Watch);
 	NavWorld.TickFor(0.3);
 
-	// On the near edge of the island, which no path reaches. On this ground,
-	// the engine's partial path ends about 12 m away, which is within the radius,
-	// so the agent stops as soon as it is within the radius, before the end of that path.
+	// On the near edge of the island, which no path reaches. The engine's partial path ends within the radius,
+	// so the agent stops as soon as it is that near, before the end of that path.
 	Fox->SetActorLocation(StandingAt(EcoSimTests::FNavMeshTestWorld::IslandCentre().X - 250.0, 0.0));
 
 	TestTrue(TEXT("The move ends"), NavWorld.TickUntil(Ended(*Legs, Id), 10.0));

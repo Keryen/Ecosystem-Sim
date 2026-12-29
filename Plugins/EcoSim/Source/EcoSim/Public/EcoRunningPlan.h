@@ -151,8 +151,7 @@ struct ECOSIM_API FEcoRunningPlan
 	/**
 	 * The target the plan holds for each set of the agent's target kinds, by set index;
 	 * a default handle for the sets it does not use. Empty with no plan.
-	 * It is the target chosen when the plan was made,
-	 * or a better one that the agent has changed to since.
+	 * It is the target chosen when the plan was made, or another that the agent has changed to since.
 	 */
 	TArray<FEcoTargetHandle> TargetHandles;
 
@@ -160,7 +159,7 @@ struct ECOSIM_API FEcoRunningPlan
 	bool bActionStarted = false;
 
 	/**
-	 * How many times the agent has changed target or plan on this way.
+	 * How many times the agent has changed to a clearly better target or a cheaper plan on this way.
 	 * Each change makes the next one harder (FEcoGoalDefinition::TargetInertia and CheaperPlanMargin),
 	 * so the agent does not keep turning back and forth. 0 again once an action finishes.
 	 */

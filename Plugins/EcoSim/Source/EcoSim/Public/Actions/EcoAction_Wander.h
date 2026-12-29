@@ -37,6 +37,7 @@ struct ECOSIM_API FEcoWanderInstanceData
  * until a better goal takes over. Give it to a fallback goal, with a fact that the goal requires in its Effects True.
  * If it finds no point, or a move finds no path or gets stuck, it rests and tries another point.
  * Three of those in a row without an arrival make it fail. Any other failure does so at once.
+ * If something else stopped the move, the action is interrupted instead, which is not a failure.
  */
 USTRUCT(meta = (DisplayName = "Wander"))
 struct ECOSIM_API FEcoAction_Wander : public FEcoAction

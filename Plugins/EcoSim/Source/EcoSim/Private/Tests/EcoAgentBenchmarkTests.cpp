@@ -136,7 +136,7 @@ namespace
 
 	/**
 	 * Times the re-score of an agent that walks to a plant and has a more expensive way to the same goal.
-	 * Makes a warm-up call and then 5 repetitions of 1000, and returns the fastest one, in microseconds.
+	 * Makes two warm-up calls and then 5 repetitions of 1000, and returns the fastest one, in microseconds.
 	 * NumOthers more actions would reach the goal from a fact that is never true.
 	 * bWide adds seven cheap actions: one per part, and one that needs the six parts and that same fact.
 	 * The search then tries every set of parts before it finds the plan.

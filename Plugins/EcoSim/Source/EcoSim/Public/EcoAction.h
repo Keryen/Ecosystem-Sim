@@ -37,7 +37,10 @@ enum class EEcoActionEnd : uint8
 	/** It failed. */
 	Failed,
 
-	/** It was stopped before finishing: the agent changed plan or was removed, or the plan could no longer be done. */
+	/**
+	 * It was stopped before finishing: it was interrupted, the agent changed plan or was removed,
+	 * its goal was met another way, or the plan could no longer be done.
+	 */
 	Aborted,
 };
 
@@ -213,8 +216,8 @@ struct ECOSIM_API FEcoAction
 	/**
 	 * Returns what this action adds to its Cost in the current situation;
 	 * 0 by default. A value below 0 counts as 0 and raises an ensure.
-	 * Asked at goal re-scores, before planning a goal this action can serve, even if no search follows,
-	 * so keep it cheap. The answer serves every goal, so it cannot depend on the goal or on the plan's other actions.
+	 * Asked at goal re-scores, before planning a goal this action can serve, so keep it cheap.
+	 * The answer serves every goal, so it cannot depend on the goal or on the plan's other actions.
 	 * Also asked while the agent could leave its plan for a cheaper one.
 	 * An action of that plan gets the target the plan holds, so the answer must fall as the action gets nearer its end.
 	 * Not asked while the action lacks the target it needs,
@@ -246,7 +249,8 @@ struct ECOSIM_API FEcoAction
 	 * Only the first action of a plan with these Target Kinds is asked,
 	 * so the later ones keep the target the agent went to.
 	 * If true, a re-score can also abort the action early: when a later action of its plan can no longer be done,
-	 * or for a clearly cheaper plan for the same goal (the goal's Cheaper Plan Margin).
+	 * or for another plan for the same goal that is clearly cheaper (the goal's Cheaper Plan Margin)
+	 * or that uses nothing that failed recently.
 	 */
 	virtual bool AcceptsNewTarget() const;
 

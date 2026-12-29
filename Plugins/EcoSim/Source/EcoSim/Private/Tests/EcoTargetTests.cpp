@@ -394,7 +394,7 @@ bool FEcoTargetSelectionTest_CannotTellStopsTesting::RunTest(const FString& Para
 	const FEcoTargetSelection Selection = Targets.Select(FGameplayTagContainer(TAG_TargetTest_Plant.GetTag()), *Legs->Location, *Legs, TestRange);
 
 	TestFalse(TEXT("When the creature cannot test any target, none is chosen"), Selection.TargetHandle.IsSet());
-	TestTrue(TEXT("Ending with CannotTell, which a caller can tell from the reason alone"), Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell);
+	TestTrue(TEXT("Ending with CannotTell, unlike when none is reachable"), Selection.Outcome == EEcoTargetSelectionOutcome::CannotTell);
 	TestEqual(TEXT("With the locomotion's reason"), Selection.FailureReason, FName(TEXT("OffNavMesh")));
 	TestEqual(TEXT("After one test, not one per target"), Selection.ReachTests, 1);
 	return true;

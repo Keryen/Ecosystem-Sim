@@ -56,12 +56,12 @@ All of them are under **Eco Sim** in the component's details.
 
 A walk and the action done where it ends name the same **Target Kinds**: that is how the rabbit knows it must walk to the water before it drinks.
 
-Most mistakes are a tag that differs between two places that must match. No message reports these:
+Most mistakes are a tag that differs between two places that must match. The log reports some of them, but not all, so check these first:
 
 - A need's **Satisfied Fact** is the fact its goal has in **Required Facts**, and the one its Relieve Need has in **Effects True**.
 - The **Kind** of the actors in the level is one of the actions' **Target Kinds**, or sits under one.
 
-Many other mistakes, such as a **Need** that the agent does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see the messages about [actions](actions.md#messages-in-the-log) and [goals](goals.md#messages-in-the-log)).
+Other mistakes, such as a **Need** that the agent does not have or a walk whose **Target Kinds** are not those of any action done there, are named in the **Output Log**, in lines with `EcoSim:` (see the messages about [actions](actions.md#messages-in-the-log) and [goals](goals.md#messages-in-the-log)).
 
 ## 5. Play
 

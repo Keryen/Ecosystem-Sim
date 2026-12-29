@@ -32,6 +32,7 @@ struct ECOSIM_API FEcoMoveToTargetInstanceData
  * Walks to its target and succeeds when it arrives, at the locomotion's default arrival distance.
  * It goes to the target's stored location, not to its actor, and turns to the new place if that changes on the way.
  * It fails at once if the move fails, with the move's reason.
+ * If something else stopped the move, the action is interrupted instead, which is not a failure.
  * It finds its target through the subsystem, so without one it fails with TargetGone.
  */
 USTRUCT(meta = (DisplayName = "Move To Target"))

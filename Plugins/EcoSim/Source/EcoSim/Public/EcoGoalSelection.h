@@ -150,7 +150,10 @@ struct ECOSIM_API FEcoGoalMemory
 	/** Simulation time when the agent last chose a goal to pursue with a new plan. Keeping a goal does not count. */
 	double LastChoiceTime = 0.0;
 
-	/** The agent's last failed plan. A goal for which no plan was found is not recorded here. */
+	/**
+	 * The agent's last failed plan. A goal for which no plan was found is not recorded here.
+	 * Right after the failure, whether it blamed a target also decides which other ways are tried at once.
+	 */
 	FEcoPlanFailure LastPlanFailure;
 
 	/**
@@ -166,7 +169,7 @@ private:
 	TArray<double> LastFailures;
 };
 
-/** Why a re-score did not search for a plan for a goal. */
+/** Why a re-score passed over a goal, without a plan for it. */
 enum class EEcoGoalSkip : uint8
 {
 	/**
@@ -214,10 +217,13 @@ struct ECOSIM_API FEcoGoalScore
 	/** True if Urgency is the one the running plan holds, because the need's own is lower. */
 	bool bIsUrgencyHeld = false;
 
-	/** How the search for a plan ended at this re-score; unset if there was none. */
+	/**
+	 * How the search for a plan ended at this re-score. Unset if there was none,
+	 * or if the goal's plan had just failed and no other way was found.
+	 */
 	TOptional<EEcoPlanSearchStatus> PlanStatus;
 
-	/** Why no plan was searched for at this re-score. */
+	/** Why the goal was passed over at this re-score. */
 	EEcoGoalSkip Skip = EEcoGoalSkip::None;
 };
 
