@@ -234,7 +234,7 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 	FEcoTestActionCalls Fallback;
 
 	// Runs the agent until 6 s after both goals have failed, each after TicksPerTry.
-	const auto Run = [&Legs, &Eats, &Drinks, &Fallback](const int32 TicksPerTry, const float FailureDiscouragement, const float DiscouragementSeconds)
+	const auto Run = [&Legs, &Eats, &Drinks, &Fallback](const int32 TicksPerTry, const float FailureDiscouragement, const float DiscouragementSeconds, const bool bHasFailedBefore = false)
 	{
 		Eats = FEcoTestActionCalls();
 		Drinks = FEcoTestActionCalls();
@@ -250,6 +250,11 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 		Rabbit.Definitions.Goals[2].Weight = 0.2f;
 		Rabbit.Definitions.GoalSelection.FailureDiscouragement = FailureDiscouragement;
 		Rabbit.Definitions.GoalSelection.DiscouragementSeconds = DiscouragementSeconds;
+		if (bHasFailedBefore)
+		{
+			Rabbit.GoalMemory.RecordFailure(0, -5.0);
+		}
+
 		RunTargetFrames(Rabbit, FEcoTargetList(), 0, 2 * TicksPerTry + 60);
 	};
 
@@ -260,6 +265,10 @@ bool FEcoFailedActionTest_TwoFailingGoalsLeaveRoomForTheFallback::RunTest(const 
 	// After 31 s, the first one has also passed its Discouragement Seconds.
 	Run(310, 0.1f, 30.f);
 	TestTrue(TEXT("However long each try takes"), Eats.Starts == 1 && Drinks.Starts == 1 && Fallback.Starts == 1);
+
+	// The first goal failed 5 s before the second one was chosen, so it is still held back when that one fails.
+	Run(70, 0.1f, 30.f, true);
+	TestTrue(TEXT("Nor does a goal that failed earlier follow"), Eats.Starts == 0 && Drinks.Starts == 1 && Fallback.Starts == 1);
 
 	Run(70, 1.f, 30.f);
 	TestTrue(TEXT("If a failure does not lower the score, the first goal follows the second at once"), Eats.Starts == 2 && Drinks.Starts == 1 && Fallback.Starts == 0);
