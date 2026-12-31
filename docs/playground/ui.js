@@ -1020,7 +1020,7 @@ function mount(root, opts){
     PANELS = envShown() ? BASE_PANELS.concat([["env", "Plant growth (season × drought)", "muted", true]]) : BASE_PANELS;
     var ph = PANELS.length > 7 ? (narrow ? 60 : 66) : PANELS.length > 4 ? (narrow ? 72 : 82) : (narrow ? 92 : 104), gap = 10, top = 6, bottom = 22;
     var g = prep(tsC, top + PANELS.length*ph + (PANELS.length-1)*gap + bottom), ctx = g.ctx;
-    var h = sim.hist, n = h.t.length, L = narrow ? 34 : 44, R = narrow ? 54 : 60, W = g.w - L - R;
+    var h = sim.hist, n = h.t.length, L = 44, R = narrow ? 54 : 60, W = g.w - L - R;
     var tMax = Math.max(60, h.t[n-1] || 0);
     var X = function(t){ return L + (t / tMax) * W; };
     tsGeom = {L: L, W: W, tMax: tMax, top: top, ph: ph, gap: gap};
