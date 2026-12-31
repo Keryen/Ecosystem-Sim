@@ -180,7 +180,10 @@ enum class EEcoGoalSkip : uint8
 	 */
 	None,
 
-	/** It failed less than one re-score interval ago (FEcoGoalMemory::IsWaitingToRetry). */
+	/**
+	 * It failed less than one re-score interval ago (FEcoGoalMemory::IsWaitingToRetry),
+	 * or another goal failed after it and restarted its wait (FEcoGoalMemory::RenewFailures).
+	 */
 	WaitingToRetry,
 
 	/** It failed recently, so it cannot replace the plan the agent follows, or one that has just failed. */

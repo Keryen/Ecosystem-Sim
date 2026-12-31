@@ -2,6 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-31 (The planning chat's audit of the last changes of M2)
+
+**Done**
+- Audit of ea55d6a to 077611c: no bug and no gap. Each finding checked against the code; its runs and its figures were not repeated.
+- Its Texts 2 and 3 applied: what `FEcoRunningPlan::TargetChanges` counts, and that a goal which failed earlier waits again when the next one fails (`EEcoGoalSkip::WaitingToRetry`, debug-view.md).
+
+**Open questions**: its Question 1 waits for Enrique, with Text 1: a goal that keeps failing also shuts out the goals below a slower, lighter one, and two sentences of goals.md say otherwise.
+
+**Next task**: as in the entry below.
+
+**Numbers**: tests not run, as only comments and docs changed; last results in the entry below.
+
 ## 2026-12-29 (Second check before M3, benchmarks and on screen)
 
 **Done**

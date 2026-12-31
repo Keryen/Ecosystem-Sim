@@ -159,7 +159,8 @@ struct ECOSIM_API FEcoRunningPlan
 	bool bActionStarted = false;
 
 	/**
-	 * How many times the agent has changed to a clearly better target or a cheaper plan on this way.
+	 * How many times the agent has left its target or its plan for a better one on this way.
+	 * Leaving one because of a recent failure counts too. Leaving a target because it is out of reach does not.
 	 * Each change makes the next one harder (FEcoGoalDefinition::TargetInertia and CheaperPlanMargin),
 	 * so the agent does not keep turning back and forth. 0 again once an action finishes.
 	 */
