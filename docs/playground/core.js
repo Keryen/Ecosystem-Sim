@@ -454,7 +454,7 @@ function step(sim){
     // Time an adult ready to mate has gone without seeing a willing partner.
     if(canMate(sim, a) && a.urge >= s.actAt) a.lonely += DT; else a.lonely = 0;
     // Hungry animals breed less: the urge grows more slowly as hunger rises.
-    // Territorial species don't breed while a same-sex adult rival is inside their territory.
+    // In territorial species it stops growing while a same-sex adult rival is inside the territory.
     var rival = p.rules.territories && s.territory > 0 && canMate(sim, a) &&
       nearestAgent(sim, a, s.territory, [a.sp], function(o){ return o.female === a.female && o.age >= s.mature; });
     if(canMate(sim, a) && !rival) a.urge = Math.min(1, a.urge + DT / s.urge * (p.rules.hungryBreedSlower ? 1 - a.hunger : 1));

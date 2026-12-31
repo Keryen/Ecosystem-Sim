@@ -77,7 +77,7 @@ var SPECIES_FIELDS = [
   ["vision", "Sight (tiles)", 1, 12, 1, false, "How far it sees food, water and predators."],
   ["mateRange", "Mate search (tiles)", 1, 30, 1, false, "How far it notices a willing partner, by sight, smell or calls."],
   ["giveUp", "Gives up a chase after (s)", 1, 30, 1, false, "Predators: seconds of chasing before giving up on the prey."],
-  ["territory", "Territory (tiles)", 1, 30, 1, false, "Predators: an adult doesn't breed while a rival of the same sex is this close. Used only when territories are on."]
+  ["territory", "Territory (tiles)", 1, 30, 1, false, "Predators: an adult's mating urge stops growing while a rival of the same sex is this close. Used only when territories are on."]
 ];
 var RULES = [
   ["refuge", "Prey can hide", "Rabbits and mice hide in burrows, deer and boars in browse thickets; a predator can't see an animal in its shelter. Off: no hiding."],
@@ -86,7 +86,7 @@ var RULES = [
   ["pondsDry", "Ponds can run dry", "Each drink takes water from the pond, which refills over time, faster in summer and slower in a drought. Off: ponds never run out."],
   ["waterMemory", "Animals remember water", "A thirsty animal with no water in sight walks back to the last water it went to. Off: it only knows the water it can see, and wanders until some comes into sight."],
   ["plantsSpread", "Plants spread from neighbours", "A grazed tile regrows faster when ripe plants grow around it, so bare patches recover from their edges. Off: every tile regrows at the same rate."],
-  ["territories", "Predators keep territories", "Foxes and wolves don't breed while a same-sex rival is inside their territory, so predators can't outgrow their prey. Off: they breed wherever they are."],
+  ["territories", "Predators keep territories", "The mating urge of a fox or wolf stops growing while a same-sex rival is inside its territory, so crowded predators breed more slowly. Off: rivals make no difference."],
   ["seasons", "Seasons", "Plant growth and pond refill rise in summer and fall in winter, by the season swing under Environment. Off: growth is the same all year."],
   ["droughts", "Scheduled droughts", "Droughts start at the time set under Environment and repeat. Off: none, though the Start drought button still works."],
   ["preySwitching", "Predators ignore rare prey", "A fox hunts only prey species that make up a fair share of what it has been seeing lately, so a crashing prey is left alone to recover. A fixed rule here, not a choice the animal makes. Off: it hunts whatever is nearest."],
