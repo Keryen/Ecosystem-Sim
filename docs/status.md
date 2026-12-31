@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2026-12-31 (Review of the playground)
+
+**Done** (playground only, no plugin code)
+- Page: Restore my settings gives back the user's own settings after several experiments; settings from a link, a preset or pasted text stay within their sliders' ranges; a finished batch or sweep says when the settings have changed; axis labels are whole on phones; the event log's text can be selected.
+- Batches and sweeps show the likely range of each percentage, and the territories rule's text says what it does.
+- Simulation: a search only looks at the species it is after, about twice as fast. 13 worlds gave the same summaries before and after.
+
+**Decisions**: one in decisions.md. **Open questions**: one added, for M6 (which predators prey reacts to). **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
+
+**Numbers**: plugin tests and benchmarks not run, as no plugin code changed; last results in the entry of 2026-12-29.
+
 ## 2026-12-31 (The planning chat's audit of the last changes of M2)
 
 **Done**
