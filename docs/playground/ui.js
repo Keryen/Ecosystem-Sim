@@ -875,7 +875,7 @@ function mount(root, opts){
     }).join("");
   }
   // Event log: notable changes, newest first.
-  var events = [], lastState = {};
+  var events = [], lastState = {}, logHtml = null;
   function logEvent(text, bad){ events.unshift({t: sim.t, text: text, bad: bad}); events = events.slice(0, 8); if(bad) announce(text); }
   function watchEvents(){
     var d = sim.droughts.length ? sim.droughts[sim.droughts.length - 1] : null;
@@ -896,9 +896,11 @@ function mount(root, opts){
       lastState[sp] = st.label;
     });
     if(sim.capHits && sim.capHits !== lastState.cap){ if(!lastState.cap) logEvent("Population cap reached: births are being stopped.", true); lastState.cap = sim.capHits; }
-    $("pg-log").innerHTML = events.length ? events.map(function(e){
+    var html = events.length ? events.map(function(e){
       return '<li><time>' + fmtT(e.t) + '</time><span class="' + (e.bad ? 'bad' : '') + '">' + escH(e.text) + '</span></li>';
     }).join("") : '<li><time></time><span class="pg-small">Nothing yet.</span></li>';
+    // Redrawn only when it changes: this runs five times a second, and redrawing drops the reader's text selection.
+    if(html !== logHtml){ logHtml = html; $("pg-log").innerHTML = html; }
   }
   // Add animals card: only species that are in this world, since turning one on needs a new world.
   function renderAddOptions(){
