@@ -533,18 +533,24 @@ function mount(root, opts){
     renderParams();
     if(restart) newWorld(); else applyLive();
   }
-  // Actions that replace all the settings (experiments, defaults, presets, pasted setups, watching a seed) keep the
-  // previous settings, so the note above the controls can offer them back.
-  var undoParams = null;
-  function replaceParams(p, title, text, expId){
-    var before = clone(params);
+  // After a change made by hand: the settings are the user's own again, and are saved.
+  function settingsEdited(){
+    ownSettings = true;
+    lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+  }
+  // Actions that replace all the settings keep the user's own, so the note above the controls can offer them back.
+  // Settings that an experiment, the defaults or a watched seed put there are not the user's own, so several of those
+  // in a row still lead back to what the user had. A preset, a link or a pasted setup is the user's own choice.
+  var undoParams = null, ownSettings = true;
+  function replaceParams(p, title, text, expId, isOwn){
+    if(ownSettings) undoParams = clone(params);
     setParams(p, true);
-    undoParams = JSON.stringify(before) !== JSON.stringify(params) ? before : null;
+    ownSettings = !!isOwn;
     showNote(title, text, expId);
   }
   function showNote(title, text, expId){
     var note = $("pg-expnote"), btns = [];
-    if(undoParams) btns.push('<button class="btn sm" id="pg-restore">Restore my settings</button>');
+    if(undoParams && JSON.stringify(undoParams) !== JSON.stringify(params)) btns.push('<button class="btn sm" id="pg-restore">Restore my settings</button>');
     if(expId) btns.push('<button class="btn sm" id="pg-explink" data-link-exp="' + escH(expId) + '" title="Copy a link that opens this experiment">Copy link</button>');
     note.innerHTML = '<b>' + escH(title) + '</b>' + escH(text || "") +
       (btns.length ? '<div class="pg-notebtns">' + btns.join("") + '<span class="pg-small pg-linkmsg" role="status"></span></div>' : '');
@@ -571,7 +577,7 @@ function mount(root, opts){
     if(!h) return;
     if((m = /^exp=([a-z]+)$/.exec(h)) && EXPERIMENTS.some(function(x){ return x.id === m[1]; })) runExperiment(m[1]);
     else if((m = /^setup=(.+)$/.exec(h))){
-      try { replaceParams(parseSetup(m[1]), "Settings from the link you opened, in a new world", ""); }
+      try { replaceParams(parseSetup(m[1]), "Settings from the link you opened, in a new world", "", null, true); }
       catch(err){ showNote("The link's settings could not be read", err && err.message === "version" ? "They are from a different version of the playground." : "Check that the whole link was copied."); }
     }
     // The link has done its job; reloading the page shouldn't apply it again over later changes.
@@ -1439,7 +1445,7 @@ function mount(root, opts){
 
   function runExperiment(id){
     var x = EXPERIMENTS.filter(function(e){ return e.id === id; })[0];
-    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; undoParams = null; showNote(x.label, x.watch, id); }
+    if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; showNote(x.label, x.watch, id); }
     else {
       var p = mergeParams(DEFAULTS);
       if(x.change) x.change(p);
@@ -1472,14 +1478,14 @@ function mount(root, opts){
       $("pg-mapwrap").scrollIntoView({behavior: "smooth", block: "center"}); return;
     }
     if(b.id === "pg-restore" && undoParams){
-      var back = undoParams; undoParams = null; setParams(back, true); showNote("Your settings are back, in a new world.", ""); return;
+      var back = undoParams; undoParams = null; ownSettings = true; setParams(back, true); showNote("Your settings are back, in a new world.", ""); return;
     }
     if(b.id === "pg-add"){ addFromCard(); return; }
     if(b.id === "pg-pick"){ pickNext(); return; }
     if(b.id === "pg-unpick"){ selected = null; drawAll(); $("pg-pick").focus(); return; }
     if(b.dataset.use && sweep){
       var up = clone(params), uv = +b.dataset.use; up[sweep.g][sweep.f[0]] = uv;
-      setParams(up, sweep.f[5]); sweep.now = uv; renderSweep(); return;
+      setParams(up, sweep.f[5]); settingsEdited(); sweep.now = uv; renderSweep(); return;
     }
     if(b.id === "pg-reset"){ newWorld(); return; }
     if(b.id === "pg-save"){
@@ -1487,7 +1493,7 @@ function mount(root, opts){
       if(presets[name] && !window.confirm("Replace the saved preset “" + name + "” with the current settings?")) return;
       presets[name] = clone(params); lsSet(LS_PRESETS, presets); renderPresets(); $("pg-presel").value = name; $("pg-name").value = ""; return;
     }
-    if(b.id === "pg-load"){ var n = $("pg-presel").value; if(presets[n]) replaceParams(presets[n], "Preset “" + n + "” loaded in a new world", ""); return; }
+    if(b.id === "pg-load"){ var n = $("pg-presel").value; if(presets[n]) replaceParams(presets[n], "Preset “" + n + "” loaded in a new world", "", null, true); return; }
     if(b.id === "pg-del"){
       var n2 = $("pg-presel").value;
       if(presets[n2] && window.confirm("Delete the saved preset “" + n2 + "”?")){ delete presets[n2]; lsSet(LS_PRESETS, presets); renderPresets(); }
@@ -1510,7 +1516,7 @@ function mount(root, opts){
     }
     if(b.id === "pg-apply"){
       try {
-        replaceParams(parseSetup($("pg-json").value), "Pasted settings loaded in a new world", ""); $("pg-jsonmsg").textContent = "Loaded into a new world.";
+        replaceParams(parseSetup($("pg-json").value), "Pasted settings loaded in a new world", "", null, true); $("pg-jsonmsg").textContent = "Loaded into a new world.";
       } catch(err){ $("pg-jsonmsg").textContent = err && err.message === "version" ? "That setup code is from a different version of the playground." : "That isn’t valid JSON or a setup code."; }
       return;
     }
@@ -1527,8 +1533,7 @@ function mount(root, opts){
       var f = (g === "world" ? ALL_WORLD : SPECIES_FIELDS).filter(function(x){ return x[0] === k; })[0];
       $(el.id + "-o").textContent = fmtV(v, f[4]);
       el.parentNode.classList.toggle("changed", v !== DEFAULTS[g][k]);
-      lsSet(LS_PARAMS, params); applyLive();
-      $("pg-json").value = JSON.stringify(params, null, 2);
+      settingsEdited(); applyLive();
       updateChangedCounts(); updatePending();
     }
   });
@@ -1537,7 +1542,7 @@ function mount(root, opts){
       var rk = e.target.dataset.rule;
       params.rules[rk] = e.target.checked ? 1 : 0;
       e.target.parentNode.classList.toggle("changed", params.rules[rk] !== DEFAULTS.rules[rk]);
-      lsSet(LS_PARAMS, params); applyLive(); $("pg-json").value = JSON.stringify(params, null, 2);
+      settingsEdited(); applyLive();
       updateChangedCounts();
       return;
     }
@@ -1547,13 +1552,13 @@ function mount(root, opts){
     if(e.target.dataset && e.target.dataset.on){
       var osp = e.target.dataset.on; params[osp].on = e.target.checked ? 1 : 0;
       e.target.parentNode.classList.toggle("changed", params[osp].on !== DEFAULTS[osp].on);
-      lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+      settingsEdited();
       updateChangedCounts(); updatePending();
       return;
     }
     if(e.target.id === "pg-seed"){
       var v = Math.max(1, Math.min(99999, Math.round(+e.target.value) || 1));
-      e.target.value = v; params.world.seed = v; lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+      e.target.value = v; params.world.seed = v; settingsEdited();
       e.target.parentNode.classList.toggle("changed", v !== DEFAULTS.world.seed);
       updateChangedCounts(); updatePending();
     }
