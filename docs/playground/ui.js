@@ -1298,7 +1298,16 @@ function mount(root, opts){
     });
     $("pg-bprog").innerHTML = progressHtml(batchJob, t0, "Ran");
   }
-  function rate(rs){ return rs.length ? Math.round(rs.filter(function(r){ return r.survived; }).length / rs.length * 100) : 0; }
+  // The range the true share of surviving seeds likely lies in (Wilson's 95% interval), as [low, high] from 0 to 1.
+  // Few runs give a wide range: 12 of 12 can come from settings that fail on one seed in five.
+  function likelyRange(ok, n){
+    var z = 1.96, z2 = z*z, p = ok / n, mid = (p + z2 / (2*n)) / (1 + z2/n);
+    var half = z * Math.sqrt(p*(1-p)/n + z2 / (4*n*n)) / (1 + z2/n);
+    return [Math.max(0, mid - half), Math.min(1, mid + half)];
+  }
+  function rangeText(ok, n){ var r = likelyRange(ok, n); return Math.round(r[0] * 100) + "–" + Math.round(r[1] * 100) + "%"; }
+  function survivors(rs){ return rs.filter(function(r){ return r.survived; }).length; }
+  function rate(rs){ return rs.length ? Math.round(survivors(rs) / rs.length * 100) : 0; }
   function renderBatch(){
     if(!batch){ return; }
     var rs = batch.results.slice().sort(function(a, b){ return a.seed - b.seed; }), ok = rs.filter(function(r){ return r.survived; });
@@ -1310,7 +1319,10 @@ function mount(root, opts){
     var head = cmp
       ? '<p class="pg-head">Every species alive for ' + durLabel(batch.T) + ': <span class="big">' + rate(rs) + '%</span> with these settings, <span class="big">' + rate(batch.resultsB) + '%</span> with ' + escH(batch.otherName) + '</p>'
       : '<p class="pg-head"><span class="big">' + rate(rs) + '%</span> of seeds keep every species alive for ' + durLabel(batch.T) + (batch.params.rules.droughts && batch.params.world.droughtAt > 0 && batch.params.world.droughtAt < batch.T ? ', with droughts from ' + fmtT(batch.params.world.droughtAt) : '') + '</p>';
-    var html = staleNote("pg-bstale") + head +
+    var rsB = batch.resultsB, likely = !rs.length ? '' : cmp
+      ? '<p class="pg-small">On many more seeds, likely ' + rangeText(ok.length, rs.length) + ' with these settings' + (rsB.length ? ' and ' + rangeText(survivors(rsB), rsB.length) + ' with ' + escH(batch.otherName) : '') + '. If the ranges overlap a lot, the difference may be chance; more seeds narrow them.</p>'
+      : '<p class="pg-small">On many more seeds, likely ' + rangeText(ok.length, rs.length) + '. More seeds narrow the range.</p>';
+    var html = staleNote("pg-bstale") + head + likely +
       '<p class="pg-small">' + ok.length + ' of ' + rs.length + ' runs' + (rs.length < batch.n ? ' so far (' + batch.n + ' planned)' : '') +
       '. ' + (exText.length ? 'Died out: ' + exText.join(", ") + '.' : 'No species died out.') + (med ? ' Typical cycle where measurable: about ' + fmtMin(med) + '.' : '') +
       (cmp ? ' Both setups ran on the same seeds.' : ' Species columns give the lowest and highest count in the second half of each run.') + '</p>' +
@@ -1393,13 +1405,13 @@ function mount(root, opts){
     var best = done.slice().sort(function(a, b){ return b.rate - a.rate || Math.abs(a.v - sweep.now) - Math.abs(b.v - sweep.now); })[0];
     var fv = function(v){ return fmtV(v, sweep.f[4]); };
     var html = staleNote("pg-swstale") +
-      (best ? '<p class="pg-head">' + escH(sweep.label) + ': best at ' + fv(best.v) + ', <span class="big">' + Math.round(best.rate * 100) + '%</span> of seeds keep every species alive</p>' : '') +
-      '<p class="pg-small">Now set to ' + fv(sweep.now) + '. ' + sweep.S + ' seeds per value, ' + durLabel(sweep.T) + ' each.</p>' +
+      (best ? '<p class="pg-head">' + escH(sweep.label) + ': highest at ' + fv(best.v) + ', <span class="big">' + Math.round(best.rate * 100) + '%</span> of seeds keep every species alive</p>' : '') +
+      '<p class="pg-small">Now set to ' + fv(sweep.now) + '. ' + sweep.S + ' seeds per value, ' + durLabel(sweep.T) + ' each. The bars show the range each value likely has on many more seeds; if two overlap a lot, the difference may be chance.</p>' +
       '<div class="pg-swfig"><canvas id="pg-sw" aria-label="Share of seeds where every species survives, for each value"></canvas><div class="pg-tip" id="pg-swtip" hidden></div></div>' +
-      '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Value</th><th class="n">All survive</th><th>Died out</th>' + SPECIES.filter(function(sp){ return sweep.params[sp].on !== 0 && sweep.params[sp].start > 0; }).map(function(sp){ return '<th class="n">Mean ' + DEF[sp].name.toLowerCase() + '</th>'; }).join("") + '<th>Cycle</th><th></th></tr></thead><tbody>' +
+      '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Value</th><th class="n">All survive</th><th class="n">Likely range</th><th>Died out</th>' + SPECIES.filter(function(sp){ return sweep.params[sp].on !== 0 && sweep.params[sp].start > 0; }).map(function(sp){ return '<th class="n">Mean ' + DEF[sp].name.toLowerCase() + '</th>'; }).join("") + '<th>Cycle</th><th></th></tr></thead><tbody>' +
       rows.map(function(r){
         var died = SPECIES.filter(function(sp){ return r.ex[sp]; }).map(function(sp){ return DEF[sp].name.toLowerCase() + " " + r.ex[sp]; }).join(", ");
-        return '<tr><td class="n">' + fv(r.v) + (r.v === sweep.now ? ' (now)' : '') + '</td><td class="n">' + (r.n ? r.ok + ' of ' + r.n : '…') + '</td><td>' + (r.n ? (died || 'none') : '') + '</td>' +
+        return '<tr><td class="n">' + fv(r.v) + (r.v === sweep.now ? ' (now)' : '') + '</td><td class="n">' + (r.n ? r.ok + ' of ' + r.n : '…') + '</td><td class="n">' + (r.n ? rangeText(r.ok, r.n) : '') + '</td><td>' + (r.n ? (died || 'none') : '') + '</td>' +
           SPECIES.filter(function(sp){ return sweep.params[sp].on !== 0 && sweep.params[sp].start > 0; }).map(function(sp){ return '<td class="n">' + (r.mean[sp] == null ? '–' : r.mean[sp]) + '</td>'; }).join("") +
           '<td>' + (r.period ? 'about ' + fmtMin(r.period) : '–') + '</td>' +
           '<td>' + (r.v === sweep.now ? '' : '<button class="btn" data-use="' + r.v + '" title="Set this value in the settings">Use</button>') + '</td></tr>';
@@ -1432,6 +1444,10 @@ function mount(root, opts){
       ctx.textAlign = nx > L + W - 30 ? "right" : "left"; ctx.textBaseline = "top"; ctx.fillText("now", nx + (nx > L + W - 30 ? -4 : 4), T);
     }
     var pts = rows.filter(function(r){ return r.n; });
+    // The likely range of each value, behind the line.
+    ctx.strokeStyle = C.muted; ctx.globalAlpha = 0.45; ctx.lineWidth = 6;
+    pts.forEach(function(r){ var lr = likelyRange(r.ok, r.n); ctx.beginPath(); ctx.moveTo(X(r.v), Y(lr[0])); ctx.lineTo(X(r.v), Y(lr[1])); ctx.stroke(); });
+    ctx.globalAlpha = 1;
     ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
     pts.forEach(function(r, i){ var x = X(r.v), y = Y(r.rate); if(i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.stroke();
@@ -1447,7 +1463,7 @@ function mount(root, opts){
     rows.forEach(function(q){ var d = Math.abs(sweep.geom.X(q.v) - x); if(d < bd){ bd = d; best = q; } });
     var tip = $("pg-swtip");
     if(!best || bd > 40){ tip.hidden = true; if(swHover !== -1){ swHover = -1; drawSweep(); } return; }
-    tip.innerHTML = '<b>' + fmtV(best.v, sweep.f[4]) + '</b><br>All survive in ' + best.ok + ' of ' + best.n + ' seeds' + (best.period ? '<br>Cycle about ' + fmtMin(best.period) : '');
+    tip.innerHTML = '<b>' + fmtV(best.v, sweep.f[4]) + '</b><br>All survive in ' + best.ok + ' of ' + best.n + ' seeds<br>Likely range ' + rangeText(best.ok, best.n) + (best.period ? '<br>Cycle about ' + fmtMin(best.period) : '');
     tip.hidden = false;
     var px = sweep.geom.X(best.v) + 12; if(px + tip.offsetWidth > r.width) px = sweep.geom.X(best.v) - tip.offsetWidth - 12;
     tip.style.left = Math.max(0, px) + "px"; tip.style.top = Math.max(0, sweep.geom.Y(best.rate) - 50) + "px";
