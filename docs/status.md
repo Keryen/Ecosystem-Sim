@@ -7,8 +7,9 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 **Done**
 - Audit of ea55d6a to 077611c: no bug and no gap. Each finding checked against the code; its runs and its figures were not repeated.
 - Its Texts 2 and 3 applied: what `FEcoRunningPlan::TargetChanges` counts, and that a goal which failed earlier waits again when the next one fails (`EEcoGoalSkip::WaitingToRetry`, debug-view.md).
+- Its Question 1 (Enrique took Option 1, text only) and Text 1: a goal that keeps failing also shuts out the goals below a slower, lighter one. The Goals page gives the limit and has a row for it in its table of settings.
 
-**Open questions**: its Question 1 waits for Enrique, with Text 1: a goal that keeps failing also shuts out the goals below a slower, lighter one, and two sentences of goals.md say otherwise.
+**Open questions**: none added; two extended (first slow species, and the balance of Discouragement Seconds).
 
 **Next task**: as in the entry below.
 
