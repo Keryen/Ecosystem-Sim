@@ -511,7 +511,7 @@ function mount(root, opts){
     $("pg-params").innerHTML = html;
     root.querySelectorAll("#pg-params details").forEach(function(d, k){ if(k in openNow) d.open = openNow[k]; });
     $("pg-json").value = JSON.stringify(params, null, 2);
-    updateChangedCounts(); updatePending();
+    updateChangedCounts(); updatePending(); updateStale();
   }
   // Settings that differ from the defaults, as one line of base64 behind a versioned "eco1:" prefix. Bump the
   // version when parameters are renamed or change meaning, so old codes are refused instead of misread.
@@ -537,6 +537,7 @@ function mount(root, opts){
   function settingsEdited(){
     ownSettings = true;
     lsSet(LS_PARAMS, params); $("pg-json").value = JSON.stringify(params, null, 2);
+    updateStale();
   }
   // Actions that replace all the settings keep the user's own, so the note above the controls can offer them back.
   // Settings that an experiment, the defaults or a watched seed put there are not the user's own, so several of those
@@ -1252,10 +1253,17 @@ function mount(root, opts){
     return r.period.kind === "cycle" ? "about " + fmtMin(r.period.period) : r.period.kind === "steady" ? "steady" : "run longer to measure";
   }
   function range(st){ return Math.round(st.min) + "–" + Math.round(st.max); }
-  function staleNote(ranWith, ignore){
-    var cur = params;
-    if(ignore){ cur = clone(params); cur[ignore[0]][ignore[1]] = ranWith[ignore[0]][ignore[1]]; }
-    return JSON.stringify(ranWith) !== JSON.stringify(cur) ? '<p class="pg-stale">Settings have changed since this ran; the results below are for the settings at that time.</p>' : "";
+  function staleNote(id){ return '<p class="pg-stale" id="' + id + '" hidden>Settings have changed since this ran; the results below are for the settings at that time.</p>'; }
+  // Shows each result's note when the settings differ from those it ran with. The seed doesn't count, since these runs
+  // use seeds of their own, and neither does the setting a sweep changes.
+  function updateStale(){
+    var differs = function(ranWith, g, k){
+      var cur = clone(params); cur.world.seed = ranWith.world.seed;
+      if(g) cur[g][k] = ranWith[g][k];
+      return JSON.stringify(ranWith) !== JSON.stringify(cur);
+    };
+    if($("pg-bstale")) $("pg-bstale").hidden = !differs(batch.params);
+    if($("pg-swstale")) $("pg-swstale").hidden = !differs(sweep.params, sweep.g, sweep.f[0]);
   }
 
   // Batch, optionally against a second setup on the same seeds.
@@ -1300,7 +1308,7 @@ function mount(root, opts){
     var head = cmp
       ? '<p class="pg-head">Every species alive for ' + durLabel(batch.T) + ': <span class="big">' + rate(rs) + '%</span> with these settings, <span class="big">' + rate(batch.resultsB) + '%</span> with ' + escH(batch.otherName) + '</p>'
       : '<p class="pg-head"><span class="big">' + rate(rs) + '%</span> of seeds keep every species alive for ' + durLabel(batch.T) + (batch.params.rules.droughts && batch.params.world.droughtAt > 0 && batch.params.world.droughtAt < batch.T ? ', with droughts from ' + fmtT(batch.params.world.droughtAt) : '') + '</p>';
-    var html = staleNote(batch.params) + head +
+    var html = staleNote("pg-bstale") + head +
       '<p class="pg-small">' + ok.length + ' of ' + rs.length + ' runs' + (rs.length < batch.n ? ' so far (' + batch.n + ' planned)' : '') +
       '. ' + (exText.length ? 'Died out: ' + exText.join(", ") + '.' : 'No species died out.') + (med ? ' Typical cycle where measurable: about ' + fmtMin(med) + '.' : '') +
       (cmp ? ' Both setups ran on the same seeds.' : ' Species columns give the lowest and highest count in the second half of each run.') + '</p>' +
@@ -1314,6 +1322,7 @@ function mount(root, opts){
         return row;
       }).join("") + '</tbody></table></div>';
     $("pg-bout").innerHTML = html;
+    updateStale();
   }
 
   // Sweep
@@ -1381,7 +1390,7 @@ function mount(root, opts){
     var rows = sweepRows(), done = rows.filter(function(r){ return r.n; });
     var best = done.slice().sort(function(a, b){ return b.rate - a.rate || Math.abs(a.v - sweep.now) - Math.abs(b.v - sweep.now); })[0];
     var fv = function(v){ return fmtV(v, sweep.f[4]); };
-    var html = staleNote(sweep.params, [sweep.g, sweep.f[0]]) +
+    var html = staleNote("pg-swstale") +
       (best ? '<p class="pg-head">' + escH(sweep.label) + ': best at ' + fv(best.v) + ', <span class="big">' + Math.round(best.rate * 100) + '%</span> of seeds keep every species alive</p>' : '') +
       '<p class="pg-small">Now set to ' + fv(sweep.now) + '. ' + sweep.S + ' seeds per value, ' + durLabel(sweep.T) + ' each.</p>' +
       '<div class="pg-swfig"><canvas id="pg-sw" aria-label="Share of seeds where every species survives, for each value"></canvas><div class="pg-tip" id="pg-swtip" hidden></div></div>' +
@@ -1394,6 +1403,7 @@ function mount(root, opts){
           '<td>' + (r.v === sweep.now ? '' : '<button class="btn" data-use="' + r.v + '" title="Set this value in the settings">Use</button>') + '</td></tr>';
       }).join("") + '</tbody></table></div>';
     $("pg-swout").innerHTML = html;
+    updateStale();
     drawSweep();
   }
   function drawSweep(){
