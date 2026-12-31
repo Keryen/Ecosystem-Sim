@@ -214,13 +214,26 @@ function lineColor(col, bg){
 }
 var PLANT_DASH = {plant: [], shrub: [6, 3], browse: [2, 3]};
 function fmtV(v, step){ return step < 1 ? Number(v).toFixed(step < 0.1 ? 2 : 1) : String(Math.round(v)); }
+// The smallest, largest and step value of a setting: its slider's, or 0 or 1 for a rule or a species' switch.
+function limitsOf(g, k){
+  if(g === "rules" || k === "on") return [0, 1, 1];
+  if(k === "seed") return [1, 99999, 1];
+  var f = (g === "world" ? ALL_WORLD : SPECIES_FIELDS).filter(function(x){ return x[0] === k; })[0];
+  return [f[2], f[3], f[4]];
+}
+// Settings from outside (storage, a preset, a link, pasted text) on top of the defaults. Unknown settings are dropped
+// and values are kept within their slider's range, since one such as a map width of 0 would stop the page from starting.
 function mergeParams(src){
   var p = clone(DEFAULTS);
   if(src && typeof src === "object") Object.keys(DEFAULTS).forEach(function(g){
     if(src[g] && typeof src[g] === "object") Object.keys(p[g]).forEach(function(k){
-      var v = Number(src[g][k]); if(isFinite(v)) p[g][k] = v;
+      var raw = src[g][k], v = raw === null || raw === "" ? NaN : Number(raw), lim = limitsOf(g, k);
+      if(!isFinite(v)) return;
+      if(lim[2] >= 1) v = Math.round(v);
+      p[g][k] = Math.max(lim[0], Math.min(lim[1], v));
     });
   });
+  SPECIES.forEach(function(sp){ p[sp].litterMax = Math.max(p[sp].litterMin, p[sp].litterMax); });
   return p;
 }
 
