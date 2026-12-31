@@ -181,21 +181,23 @@ function canMate(sim, a){
   var s = sim.p[a.sp];
   return a.alive && a.age >= s.mature && !(a.female && a.preg >= 0);
 }
+// The living animals by species and by 8-tile square of the map, so a search only looks at the species it is after.
 function rebuildBuckets(sim){
-  var b = new Array(sim.bw*sim.bh);
-  for(var i = 0; i < b.length; i++) b[i] = [];
-  sim.agents.forEach(function(a){ if(a.alive) b[((a.y/BUCKET)|0)*sim.bw + ((a.x/BUCKET)|0)].push(a); });
+  var b = {};
+  SPECIES.forEach(function(sp){ b[sp] = []; for(var i = 0; i < sim.bw*sim.bh; i++) b[sp].push([]); });
+  sim.agents.forEach(function(a){ if(a.alive) b[a.sp][((a.y/BUCKET)|0)*sim.bw + ((a.x/BUCKET)|0)].push(a); });
   sim.buckets = b;
 }
-function nearestAgent(sim, a, r, pred){
+// The nearest living animal of the given species within r tiles that passes pred (any, when pred is left out).
+function nearestAgent(sim, a, r, species, pred){
   var best = null, bd = 1e9;
   var bx0 = Math.max(0, ((a.x-r)/BUCKET)|0), bx1 = Math.min(sim.bw-1, ((a.x+r)/BUCKET)|0);
   var by0 = Math.max(0, ((a.y-r)/BUCKET)|0), by1 = Math.min(sim.bh-1, ((a.y+r)/BUCKET)|0);
-  for(var by = by0; by <= by1; by++) for(var bx = bx0; bx <= bx1; bx++){
-    var list = sim.buckets[by*sim.bw+bx];
+  for(var k = 0; k < species.length; k++) for(var by = by0; by <= by1; by++) for(var bx = bx0; bx <= bx1; bx++){
+    var list = sim.buckets[species[k]][by*sim.bw+bx];
     for(var i = 0; i < list.length; i++){
       var o = list[i];
-      if(o === a || !o.alive || !pred(o)) continue;
+      if(o === a || !o.alive || (pred && !pred(o))) continue;
       var dx = o.x-a.x, dy = o.y-a.y, d = dx*dx + dy*dy;
       if(d <= r*r && (d < bd || (d === bd && o.id < best.id))){ bd = d; best = o; }
     }
@@ -223,8 +225,6 @@ function nearestTile(sim, a, r, pred){
   return -1;
 }
 function present(sim, sp){ return sim.p[sp].on !== 0 && sim.p[sp].start > 0; }
-// True when o is a predator of a (some species that eats a's species).
-function threatTo(a){ var preds = DEF[a.sp].predators; return function(o){ return preds.indexOf(o.sp) >= 0; }; }
 // A prey animal sheltering in a burrow can't be seen by predators.
 // True when tile i is shelter for species sp.
 function isShelter(sim, sp, i){
@@ -234,15 +234,15 @@ function isShelter(sim, sp, i){
 function hidden(sim, o){ return sim.p.rules.refuge && DEF[o.sp].shelter && isShelter(sim, o.sp, o.y*sim.W + o.x); }
 // Prey switching: how often each prey species has been in sight lately (decays by half in about a minute).
 function updateSightings(sim, a, s){
-  var def = DEF[a.sp], seen = a.seen;
-  def.diet.forEach(function(sp){ if(DEF[sp]) seen[sp] = (seen[sp] || 0) * 0.99; });
+  var seen = a.seen, prey = DEF[a.sp].diet.filter(function(sp){ return DEF[sp]; });
+  prey.forEach(function(sp){ seen[sp] = (seen[sp] || 0) * 0.99; });
   var r = s.vision, bx0 = Math.max(0, ((a.x-r)/BUCKET)|0), bx1 = Math.min(sim.bw-1, ((a.x+r)/BUCKET)|0);
   var by0 = Math.max(0, ((a.y-r)/BUCKET)|0), by1 = Math.min(sim.bh-1, ((a.y+r)/BUCKET)|0);
-  for(var by = by0; by <= by1; by++) for(var bx = bx0; bx <= bx1; bx++){
-    var list = sim.buckets[by*sim.bw+bx];
+  for(var k = 0; k < prey.length; k++) for(var by = by0; by <= by1; by++) for(var bx = bx0; bx <= bx1; bx++){
+    var list = sim.buckets[prey[k]][by*sim.bw+bx];
     for(var i = 0; i < list.length; i++){
       var o = list[i];
-      if(!o.alive || def.diet.indexOf(o.sp) < 0) continue;
+      if(!o.alive) continue;
       var dx = o.x - a.x, dy = o.y - a.y;
       if(dx*dx + dy*dy <= r*r) seen[o.sp] += 0.1;
     }
@@ -306,7 +306,7 @@ function decide(sim, a){
   if(def.predators.length){
     // A desperate animal (hunger or thirst at 0.8 or more) only reacts to a predator that is very close.
     var desperate = Math.max(a.hunger, a.thirst) >= 0.8;
-    var pr = nearestAgent(sim, a, desperate ? 2 : s.vision, threatTo(a));
+    var pr = nearestAgent(sim, a, desperate ? 2 : s.vision, def.predators);
     if(pr){
       var d = dist(a, pr.x, pr.y), who = DEF[pr.sp].one + " in sight at " + d + " tiles";
       var refuge = sim.p.rules.refuge && def.shelter, place = def.shelter === "burrows" ? "a burrow" : "the " + def.shelter;
@@ -351,10 +351,9 @@ function decide(sim, a){
       var prey = null, hunt = huntable(sim, a);
       if(def.prefers){
         for(var di = 0; di < hunt.length && !prey; di++){
-          var want = hunt[di];
-          prey = nearestAgent(sim, a, s.vision, function(o){ return o.sp === want && !hidden(sim, o); });
+          prey = nearestAgent(sim, a, s.vision, [hunt[di]], function(o){ return !hidden(sim, o); });
         }
-      } else prey = nearestAgent(sim, a, s.vision, function(o){ return hunt.indexOf(o.sp) >= 0 && !hidden(sim, o); });
+      } else prey = nearestAgent(sim, a, s.vision, hunt, function(o){ return !hidden(sim, o); });
       var cc = sim.p.rules.carcasses ? nearestCarcass(sim, a, s.vision) : null;
       if(cc && (!prey || cc.d2 <= (prey.x-a.x)*(prey.x-a.x) + (prey.y-a.y)*(prey.y-a.y))){
         a.act = "carrion"; a.tid = cc.c.id; a.tx = cc.c.x; a.ty = cc.c.y; a.why = "Hunger wins; a carcass is the nearest food"; return;
@@ -365,7 +364,7 @@ function decide(sim, a){
       if(prey){ if(a.act !== "food" || a.tid !== prey.id) a.chase = 0; a.act = "food"; a.tid = prey.id; a.tx = prey.x; a.ty = prey.y; return; }
     }
   } else {
-    var mate = nearestAgent(sim, a, mateRangeOf(sim, a), function(o){ return o.sp === a.sp && o.female !== a.female && canMate(sim, o) && o.urge >= s.actAt; });
+    var mate = nearestAgent(sim, a, mateRangeOf(sim, a), [a.sp], function(o){ return o.female !== a.female && canMate(sim, o) && o.urge >= s.actAt; });
     a.why = "Mating urge wins" + (mate ? "" : "; no willing partner within " + Math.round(mateRangeOf(sim, a)) + " tiles");
     if(mate){ a.act = "mate"; a.tid = mate.id; a.tx = mate.x; a.ty = mate.y; return; }
   }
@@ -457,7 +456,7 @@ function step(sim){
     // Hungry animals breed less: the urge grows more slowly as hunger rises.
     // Territorial species don't breed while a same-sex adult rival is inside their territory.
     var rival = p.rules.territories && s.territory > 0 && canMate(sim, a) &&
-      nearestAgent(sim, a, s.territory, function(o){ return o.sp === a.sp && o.female === a.female && o.age >= s.mature; });
+      nearestAgent(sim, a, s.territory, [a.sp], function(o){ return o.female === a.female && o.age >= s.mature; });
     if(canMate(sim, a) && !rival) a.urge = Math.min(1, a.urge + DT / s.urge * (p.rules.hungryBreedSlower ? 1 - a.hunger : 1));
     if(a.hunger >= 1){ kill(sim, a, "hunger"); continue; }
     if(a.thirst >= 1){ kill(sim, a, "thirst"); continue; }
@@ -491,7 +490,7 @@ function step(sim){
     var def = DEF[a.sp];
     if(a.think <= 0 && !def.plants && p.rules.preySwitching) updateSightings(sim, a, s);
     if(a.think <= 0 || (def.predators.length && a.act !== "flee" && a.act !== "burrow" && a.act !== "hide" &&
-        nearestAgent(sim, a, Math.max(a.hunger, a.thirst) >= 0.8 ? 2 : s.vision, threatTo(a)))){ decide(sim, a); a.think = 1; }
+        nearestAgent(sim, a, Math.max(a.hunger, a.thirst) >= 0.8 ? 2 : s.vision, def.predators))){ decide(sim, a); a.think = 1; }
     // Moving targets: refresh position, drop dead ones.
     if(a.act === "food" && !def.plants || a.act === "mate" || a.act === "flee"){
       var o = byId(sim, a.tid);
