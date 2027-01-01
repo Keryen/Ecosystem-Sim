@@ -245,6 +245,14 @@ var CSS = [
 ".pg-card.pg-mapcard{padding:0;overflow:hidden}.pg-map{position:relative;overflow:auto;max-height:78vh;background:#93bb5b;cursor:crosshair;touch-action:manipulation}.pg-map canvas{display:block;max-width:none}",
 ".pg-maptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px}.pg-maptools .pg-small{margin:0}.pg-maptools label{display:inline-flex;align-items:center;gap:6px}",
 ".pg-more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.pg-more .pg-web svg{max-width:420px;margin:0 auto}",
+".pg-kills{grid-column:1/-1}.pg-kills header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}.pg-kills header h2{font-size:1.05rem;margin:0}",
+".pg-killtotals{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:.9rem}.pg-killtotals div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.pg-killtotals b{font-variant-numeric:tabular-nums}.pg-killtotals span{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}",
+".pg-killbody{margin-top:8px}.pg-killlist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 12px}",
+".pg-killlist button{appearance:none;font:inherit;font-size:.88rem;text-align:left;color:inherit;width:100%;display:flex;align-items:center;gap:8px;min-height:36px;padding:2px 8px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer}",
+".pg-killlist button:hover{border-color:var(--line);background:var(--bg)}.pg-killlist button[aria-pressed=true]{background:color-mix(in srgb,#FFCF66 26%,var(--surface))}.pg-killlist button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}",
+".pg-killlist time{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}.pg-killlist .pg-ico{color:var(--muted);width:12px;height:12px}",
+".pg-stage{margin-bottom:8px}.pg-stage canvas{display:block;width:100%;border-radius:6px;background:#93bb5b}.pg-stage .pg-inspbar{margin:8px 0 0}.pg-stage .pg-inspbar span{flex:1 1 12em;font-size:.9rem}",
+"@media (min-width:700px){.pg-killbody.on{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.pg-killbody.on .pg-killlist{grid-template-columns:minmax(0,1fr)}}",
 ".pg-legend button{appearance:none;font:inherit;font-size:.82rem;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}",
 ".pg-legend button[aria-pressed=true]{border-color:var(--ink)}.pg-legend button.off{opacity:.45}",
 ".pg-pond{width:18px;height:14px;display:inline-block;background:linear-gradient(90deg,#5fbabb 50%,#b39a6b 50%)}",
@@ -360,6 +368,11 @@ function mount(root, opts){
       '<div class="pg-more" id="pg-more">' +
         '<div class="pg-card"><h2>What just happened</h2><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
         '<div class="pg-card pg-web"><h2>Who eats whom</h2><div id="pg-web"></div><p class="pg-env" id="pg-env"></p></div>' +
+        '<div class="pg-card pg-kills" id="pg-kills"><header><h2>Kill record</h2><button class="btn sm" id="pg-nextkill" title="Run this world ahead until a predator catches something, then pause and show it">Run to the next kill</button></header>' +
+          '<div class="pg-killtotals" id="pg-killtotals"></div><p class="pg-small" id="pg-killmsg"></p>' +
+          '<div class="pg-killbody"><div class="pg-stage" id="pg-stage" hidden><canvas id="pg-replay" role="img" aria-label="Slow-motion replay of the chosen kill"></canvas>' +
+            '<div class="pg-inspbar"><span id="pg-replaytext"></span><button class="btn sm" id="pg-again">Play again</button><button class="btn sm" id="pg-stageclose">Close</button></div></div>' +
+          '<ul class="pg-killlist" id="pg-killlist"></ul></div></div>' +
       '</div>' +
       '<div role="tabpanel" id="pg-view-charts" aria-labelledby="pg-tab-charts" hidden>' +
       '<h2 class="pg-sec">Populations over time</h2>' +
@@ -595,23 +608,44 @@ function mount(root, opts){
     RULES.forEach(function(r){ sim.p.rules[r[0]] = params.rules[r[0]]; });
   }
   function newWorld(){
-    cancelFF();
+    cancelFF(); stopSearch(""); closeReplay(); past = [];
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
     events = []; lastState = {}; tileCount = {}; renderPops(); renderLegend(); renderAddOptions(); updatePending();
     sizeMap(); drawAll();
+  }
+
+  // One step of the simulation. Before it, everyone's place is noted, and the last few seconds are kept: when a predator
+  // catches something, both their paths are read from there for the replay. Most catches are not long chases, so noting
+  // only the hunts under way would leave little to show.
+  var past = [], PAST = 16;
+  function advance(){
+    var now = new Int32Array(sim.agents.length * 3), n = 0;
+    sim.agents.forEach(function(a){ if(a.alive){ now[n++] = a.id; now[n++] = a.x; now[n++] = a.y; } });
+    past.push(now); if(past.length > PAST) past.shift();
+    var last = sim.killLog[sim.killLog.length - 1];
+    step(sim);
+    for(var i = sim.killLog.length - 1; i >= 0 && sim.killLog[i] !== last; i--){
+      var k = sim.killLog[i];
+      k.path = past.map(function(p){
+        var by = null, prey = null;
+        for(var j = 0; j < p.length; j += 3){ if(p[j] === k.byId) by = j; else if(p[j] === k.id) prey = j; }
+        return by !== null && prey !== null ? [p[by + 1], p[by + 2], p[prey + 1], p[prey + 2]] : null;
+      }).filter(Boolean).concat([[k.byX, k.byY, k.x, k.y]]);
+    }
   }
 
   /* ---- Fast-forward ---- */
   function cancelFF(){ if(ff){ ff = null; $("pg-ff").textContent = "Fast-forward"; } }
   function startFF(){
     if(ff){ cancelFF(); return; }
+    stopSearch("");
     var len = +$("pg-ffsel").value;
     ff = {from: sim.t, to: sim.t + len};
     $("pg-ff").textContent = "Stop";
   }
   function runFF(){
     var t0 = performance.now();
-    while(sim.t < ff.to && performance.now() - t0 < 14) step(sim);
+    while(sim.t < ff.to && performance.now() - t0 < 14) advance();
     var done = sim.t >= ff.to;
     var pct = Math.min(100, (sim.t - ff.from) / (ff.to - ff.from) * 100);
     $("pg-ff").textContent = "Stop at " + Math.round(pct) + "%";
@@ -955,6 +989,96 @@ function mount(root, opts){
     // Redrawn only when it changes: this runs five times a second, and redrawing drops the reader's text selection.
     if(html !== logHtml){ logHtml = html; $("pg-log").innerHTML = html; }
   }
+
+  /* ---- Kill record ---- */
+  var killKey = null, replay = null, search = null;
+  function killText(k){ return DEF[k.by].one + " caught a " + (k.young ? "young " : "") + DEF[k.sp].one.toLowerCase(); }
+  function renderKills(){
+    var hunters = SPECIES.filter(function(sp){ return !DEF[sp].plants && (present(sp) || Object.keys(sim.kills[sp]).length); });
+    var total = 0, totals = hunters.map(function(by){
+      var n = 0, parts = SPECIES.filter(function(sp){ return sim.kills[by][sp]; }).map(function(sp){
+        n += sim.kills[by][sp];
+        return '<span title="' + DEF[sp].name + ' caught by ' + DEF[by].name.toLowerCase() + '">' + dotHtml(sp) + sim.kills[by][sp] + '<span class="pg-vh"> ' + DEF[sp].name.toLowerCase() + '</span></span>';
+      }).join("");
+      total += n;
+      return '<div>' + dotHtml(by) + DEF[by].name + ' <b>' + n + '</b> ' + (n ? '<span class="pg-vh">: </span>' + parts : '') + '</div>';
+    }).join("");
+    var last = sim.killLog[sim.killLog.length - 1], key = [sim.p.world.seed, total, last ? last.t : "", hunters.join(), replay ? replay.kill.t + ":" + replay.kill.id : ""].join("|");
+    $("pg-nextkill").disabled = !hunters.length;
+    if(key === killKey) return; // redrawn only when it changes, so clicks and the keyboard focus survive
+    killKey = key;
+    $("pg-killtotals").innerHTML = totals || '<span class="pg-small">There are no predators in this world.</span>';
+    var list = $("pg-killlist"), had = list.contains(document.activeElement) ? document.activeElement.dataset.kill : null;
+    list.innerHTML = sim.killLog.slice().reverse().map(function(k){
+      return '<li><button data-kill="' + k.byId + ":" + k.id + '" aria-pressed="' + !!(replay && replay.kill === k) + '" title="Replay it in slow motion">' + icon("play") + dotHtml(k.by) + '<span>' + killText(k) + '</span><time>' + fmtT(k.t) + '</time></button></li>';
+    }).join("");
+    if(had){ var again = list.querySelector('[data-kill="' + had + '"]') || list.querySelector("button"); if(again) again.focus(); }
+  }
+  // The replay runs at half speed and then holds the last picture.
+  function startReplay(k){
+    replay = {kill: k, at: 0};
+    $("pg-stage").hidden = false; $("pg-stage").parentNode.classList.add("on");
+    $("pg-replaytext").textContent = killText(k) + " at " + fmtT(k.t) + ".";
+    killKey = null; renderKills(); drawReplay(0);
+  }
+  function closeReplay(){ replay = null; killKey = null; $("pg-stage").hidden = true; $("pg-stage").parentNode.classList.remove("on"); }
+  function drawReplay(dt){
+    var k = replay.kill, path = k.path, end = (path.length - 1) * DT, t;
+    if(stillMotion.matches) replay.at = end + 1; // reduced motion: only the last picture, with the whole path
+    replay.at = Math.min(end + 1, replay.at + dt * 0.5);
+    t = Math.min(end, replay.at);
+    // The view holds the whole chase, at least 12 tiles across.
+    var xs = [], ys = []; path.forEach(function(p){ xs.push(p[0], p[2]); ys.push(p[1], p[3]); });
+    var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+    var w = Math.min(sim.W, Math.max(12, x1 - x0 + 5, (y1 - y0 + 5) * 1.7)), h = w / 1.7;
+    var left = Math.max(0, Math.min(sim.W - w, (x0 + x1 + 1 - w) / 2)), top = Math.max(0, Math.min(sim.H - h, (y0 + y1 + 1 - h) / 2));
+    var c = $("pg-replay"), g = prep(c, (c.parentNode.clientWidth || 400) / 1.7), ctx = g.ctx, tl = g.w / w, C = colors();
+    paintGround();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(ground, left * 16, top * 16, w * 16, h * 16, 0, 0, g.w, g.h);
+    if(C.night){ ctx.fillStyle = "rgba(8,20,34," + C.night + ")"; ctx.fillRect(0, 0, g.w, g.h); }
+    ctx.translate(-left * tl, -top * tl);
+    var i = Math.min(path.length - 1, Math.floor(t / DT)), n = Math.min(path.length - 1, i + 1), f = t / DT - i;
+    var at = function(q){ return path[i][q] + (path[n][q] - path[i][q]) * f; };
+    // The way each of them ran, up to this moment.
+    [[2, "#fff9ec"], [0, "#a3202e"]].forEach(function(p){
+      ctx.strokeStyle = p[1]; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.globalAlpha = 0.85; ctx.beginPath();
+      for(var m = 0; m <= i; m++) ctx.lineTo((path[m][p[0]] + 0.5) * tl, (path[m][p[0] + 1] + 0.5) * tl);
+      ctx.lineTo((at(p[0]) + 0.5) * tl, (at(p[0] + 1) + 0.5) * tl); ctx.stroke();
+    });
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    var done = t >= end, walk = !done && !stillMotion.matches, by = {x: at(0), y: at(1)}, prey = {x: at(2), y: at(3)};
+    var facing = function(q){ for(var m = n; m > 0; m--) if(path[m][q] !== path[m-1][q]) return path[m][q] < path[m-1][q]; return path[0][2 - q] < path[0][q]; };
+    var figure = function(sp, id, young, s, q, busy){
+      s.left = facing(q); s.walk = walk;
+      drawAnimal(ctx, {sp: sp, id: id, age: young ? 0 : Infinity, busy: busy ? 1 : 0}, s, tl, C, 1);
+    };
+    if(!done) figure(k.sp, k.id, k.young, prey, 2, false);
+    else {
+      // Where it was caught: a red burst.
+      var cx = (prey.x + 0.5) * tl, cy = (prey.y + 0.5) * tl;
+      ctx.strokeStyle = "#a3202e"; ctx.lineWidth = Math.max(3, tl * 0.14); ctx.lineCap = "round"; ctx.beginPath();
+      for(var m = 0; m < 8; m++){
+        var dx = Math.cos(m * Math.PI / 4 + 0.3) * tl, dy = Math.sin(m * Math.PI / 4 + 0.3) * tl;
+        ctx.moveTo(cx + dx * 0.5, cy + dy * 0.5); ctx.lineTo(cx + dx * 0.9, cy + dy * 0.9);
+      }
+      ctx.stroke();
+    }
+    figure(k.by, k.byId, k.byYoung, by, 0, done);
+  }
+  // Running to the next kill: as fast as the page can, for a simulated minute at most.
+  function stopSearch(text){ search = null; $("pg-nextkill").textContent = "Run to the next kill"; $("pg-killmsg").textContent = text; }
+  function runSearch(){
+    var t0 = performance.now(), last = sim.killLog[sim.killLog.length - 1];
+    while(sim.t < search && performance.now() - t0 < 14){
+      advance();
+      var k = sim.killLog[sim.killLog.length - 1];
+      if(k !== last){ stopSearch(""); setPlaying(false); startReplay(k); announce(killText(k) + " at " + fmtT(k.t) + ". The world is paused."); break; }
+    }
+    dirtyCharts = true;
+    if(search !== null && sim.t >= search){ stopSearch("No hunt succeeded in the next simulated minute. The world is paused."); setPlaying(false); announce($("pg-killmsg").textContent); }
+  }
+
   // Add animals card: only species that are in this world, since turning one on needs a new world.
   function renderAddOptions(){
     var sel = $("pg-addsp"), keep = sel.value, list = SPECIES.filter(present);
@@ -1003,7 +1127,7 @@ function mount(root, opts){
     if(sim.p.rules.carcasses) env.push(sim.carcasses.length + " carcasses");
     if(sim.capHits) env.push("cap stopped " + sim.capHits + " births");
     $("pg-env").textContent = env.join(" · ");
-    renderGlance(); renderWeb(c); watchEvents();
+    renderGlance(); renderWeb(c); watchEvents(); renderKills();
     renderInspector();
   }
   function needRow(label, v){
@@ -1210,7 +1334,7 @@ function mount(root, opts){
   function drawAll(){
     var C = colors();
     settle(0); renderSide();
-    if(tab === "map") drawMap(C);
+    if(tab === "map"){ drawMap(C); if(replay) drawReplay(0); }
     if(tab === "charts") drawCharts(C);
   }
 
@@ -1222,12 +1346,14 @@ function mount(root, opts){
     if(!visible()) return;
     var C = null;
     if(ff){ runFF(); }
+    else if(search !== null) runSearch();
     else if(playing){
       acc += dt * speed;
       var t0 = performance.now();
-      while(acc >= DT && performance.now() - t0 < 14){ step(sim); acc -= DT; dirtyCharts = true; }
+      while(acc >= DT && performance.now() - t0 < 14){ advance(); acc -= DT; dirtyCharts = true; }
       if(acc > DT * 8) acc = 0; // can't keep up: drop time rather than spiral
     }
+    if(tab === "map" && replay && replay.at < (replay.kill.path.length - 1) * DT + 1) drawReplay(dt);
     if(tab === "map" && (playing || ff || moving)){ C = colors(); settle(dt); drawMap(C); }
     if(now - lastSide > 200){ lastSide = now; renderSide(); }
     if(tab === "charts" && dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
@@ -1557,9 +1683,16 @@ function mount(root, opts){
   root.addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b || !root.contains(b)) return;
     if(b.id === "pg-play"){ setPlaying(!playing); return; }
-    if(b.id === "pg-step"){ for(var i = 0; i < 1 / DT; i++) step(sim); dirtyCharts = true; drawAll(); return; }
+    if(b.id === "pg-step"){ for(var i = 0; i < 1 / DT; i++) advance(); dirtyCharts = true; drawAll(); return; }
     if(b.dataset.speed){ speed = +b.dataset.speed; root.querySelectorAll("[data-speed]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); }); return; }
     if(b.id === "pg-ff"){ startFF(); return; }
+    if(b.id === "pg-nextkill"){
+      if(search !== null){ stopSearch(""); return; }
+      cancelFF(); search = sim.t + 60; b.textContent = "Stop"; $("pg-killmsg").textContent = ""; return;
+    }
+    if(b.dataset.kill){ var kl = sim.killLog.filter(function(k){ return k.byId + ":" + k.id === b.dataset.kill; })[0]; if(kl) startReplay(kl); return; }
+    if(b.id === "pg-again"){ startReplay(replay.kill); return; }
+    if(b.id === "pg-stageclose"){ closeReplay(); renderKills(); $("pg-nextkill").focus(); return; }
     if(b.dataset.tab){ showTab(b.dataset.tab); return; }
     if(b.id === "pg-expopen"){ openExperiments($("pg-exps").hidden); return; }
     if(b.id === "pg-noteclose"){ $("pg-expnote").hidden = true; $("pg-expopen").focus(); return; }

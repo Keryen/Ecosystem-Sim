@@ -76,12 +76,15 @@ function createSim(params){
   var sim = {p: p, rnd: rnd, W: W, H: H, t: 0, nextId: 1, agents: [], byId: new Map(),
     water: new Uint8Array(W*H), burrow: new Uint8Array(W*H), shore: new Uint8Array(W*H), fertile: new Uint8Array(W*H), plant: new Float32Array(W*H),
     bw: Math.ceil(W/BUCKET), bh: Math.ceil(H/BUCKET), buckets: null,
-    hist: {t: [], plants: [], shrubs: [], browse: [], env: []}, every: 1, nextSample: 0,
+    hist: {t: [], plants: [], shrubs: [], browse: [], env: [], water: []}, every: 1, nextSample: 0,
     pondOf: new Int16Array(W*H).fill(-1), shorePond: new Int16Array(W*H).fill(-1), ponds: [],
     carcasses: [], carrionEaten: 0, carrionBy: {}, manualDrought: null, droughts: [], env: 1,
     deaths: {},
-    births: {}, capHits: 0, extinct: {}, deathLog: [], birthLog: []};
-  SPECIES.forEach(function(sp){ sim.deaths[sp] = {hunger: 0, thirst: 0, eaten: 0, age: 0}; sim.births[sp] = 0; sim.extinct[sp] = null; sim.hist[sp] = []; });
+    births: {}, capHits: 0, extinct: {}, deathLog: [], birthLog: [],
+    // Kills: totals per predator and prey, the first one, and the last 12 with where each animal stood.
+    kills: {}, firstKill: null, killLog: []};
+  SPECIES.forEach(function(sp){ sim.deaths[sp] = {hunger: 0, thirst: 0, eaten: 0, age: 0}; sim.births[sp] = 0; sim.extinct[sp] = null; sim.hist[sp] = []; sim.kills[sp] = {}; });
+  CAUSES.forEach(function(c){ sim.hist["died:" + c] = []; });
   // Ponds: overlapping discs.
   for(var k = 0; k < p.world.ponds; k++){
     var cx = 4 + rnd()*(W-8), cy = 4 + rnd()*(H-8), r = 1.6 + rnd()*2.6;
@@ -403,6 +406,14 @@ function kill(sim, a, cause){
   if(sim.deathLog.length > 6000) sim.deathLog.splice(0, 1000);
   if(sim.p.rules.carcasses && cause !== "eaten") sim.carcasses.push({id: a.id, sp: a.sp, x: a.x, y: a.y, meat: sim.p[a.sp].meat, until: sim.t + sim.p.world.carcassTime});
 }
+// Notes a kill for the page to show. Nothing in the simulation reads these, so they can't change a run.
+function noteKill(sim, a, prey){
+  var n = sim.kills[a.sp], k = {t: sim.t, by: a.sp, byId: a.id, byYoung: a.age < sim.p[a.sp].mature, byX: a.x, byY: a.y,
+    sp: prey.sp, id: prey.id, young: prey.age < sim.p[prey.sp].mature, x: prey.x, y: prey.y};
+  n[prey.sp] = (n[prey.sp] || 0) + 1;
+  if(!sim.firstKill) sim.firstKill = k;
+  sim.killLog.push(k); if(sim.killLog.length > 12) sim.killLog.shift();
+}
 
 function step(sim){
   var p = sim.p, W = sim.W, H = sim.H, rnd = sim.rnd, env = envFactor(sim);
@@ -516,7 +527,7 @@ function step(sim){
     }
     if(a.act === "food" && !def.plants && dist(a, a.tx, a.ty) <= 1){
       var prey = byId(sim, a.tid);
-      kill(sim, prey, "eaten"); a.busy = 2; a.busyKind = "eat"; a.busyMeal = p[prey.sp].meat; a.why = "Eating a " + DEF[prey.sp].one.toLowerCase(); continue;
+      kill(sim, prey, "eaten"); noteKill(sim, a, prey); a.busy = 2; a.busyKind = "eat"; a.busyMeal = p[prey.sp].meat; a.why = "Eating a " + DEF[prey.sp].one.toLowerCase(); continue;
     }
     if(a.act === "water" && sim.shore[a.y*W + a.x]){
       var wi2 = a.y*W + a.x;
@@ -566,12 +577,15 @@ function counts(sim){
 function sample(sim){
   var c = counts(sim), h = sim.hist;
   h.t.push(sim.t); h.plants.push(c.plants); h.shrubs.push(c.shrubs); h.browse.push(c.browse); h.env.push(+sim.env.toFixed(3));
+  h.water.push(Math.round((sim.p.rules.pondsDry ? waterShare(sim) : 1) * 100));
+  // Deaths so far by cause, all species together.
+  CAUSES.forEach(function(c){ h["died:" + c].push(SPECIES.reduce(function(n, sp){ return n + sim.deaths[sp][c]; }, 0)); });
   SPECIES.forEach(function(sp){
     h[sp].push(c[sp]);
     if(c[sp] === 0 && sim.extinct[sp] === null && present(sim, sp)) sim.extinct[sp] = sim.t;
   });
   if(h.t.length > 3000){
-    ["t", "plants", "shrubs", "browse", "env"].concat(SPECIES).forEach(function(k){ h[k] = h[k].filter(function(_, i){ return i % 2 === 0; }); });
+    Object.keys(h).forEach(function(k){ h[k] = h[k].filter(function(_, i){ return i % 2 === 0; }); });
     sim.every *= 2;
   }
   sim.nextSample = sim.t + sim.every;
