@@ -936,7 +936,10 @@ function mount(root, opts){
     if(focusSp) items.push('<button data-focus="" aria-pressed="false">Show all</button>');
     items.push('<span><span class="ring"></span>Burrow</span>', '<span>× Carcass</span>', '<span><span class="pg-dot sq" style="background:var(--water)"></span>Water, paler when low</span>',
       '<span>Smaller face: young</span>', '<span>Faded face: hiding</span>');
-    $("pg-legend").innerHTML = items.join("");
+    // Replacing the buttons drops the keyboard focus, so it goes back to the same one, or to the first if that one is gone.
+    var key = $("pg-legend"), had = key.contains(document.activeElement) ? document.activeElement.dataset : null;
+    key.innerHTML = items.join("");
+    if(had) (key.querySelector(had.plants ? "[data-plants]" : '[data-focus="' + had.focus + '"]') || key.querySelector("button")).focus();
   }
   function renderSide(){
     var c = counts(sim);
