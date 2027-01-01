@@ -574,8 +574,10 @@ function mount(root, opts){
     catch(err){ window.prompt("Copy this link:", text); }
   }
   function openFromLink(){
-    var h = decodeURIComponent((location.hash || "").slice(1)), m;
+    var h = (location.hash || "").slice(1), m;
     if(!h) return;
+    // A link cut in the middle of a %3D can't be decoded. It stays as it is, and is reported below as unreadable.
+    try { h = decodeURIComponent(h); } catch(err){}
     if((m = /^exp=([a-z]+)$/.exec(h)) && EXPERIMENTS.some(function(x){ return x.id === m[1]; })) runExperiment(m[1]);
     else if((m = /^setup=(.+)$/.exec(h))){
       try { replaceParams(parseSetup(m[1]), "Settings from the link you opened, in a new world", "", null, true); }
