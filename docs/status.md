@@ -20,6 +20,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - Page: the map first with the populations beside it; Charts, Settings and Seed tests in tabs; the experiments behind one button. Every setting, preset, link, batch and sweep works as before. The title bar is now drawn by `ui.js`.
 - Map: pixel-art animals that walk, turn and eat, and plants drawn by how ripe they are. The art is text in `art.js`. Chart colours follow the animals' colours and can be told apart with colour blindness, which two neighbouring ones could not before.
 - A banner with the season's landscape above the map, and under the map one large graph with deaths by cause and key moments; both are also in Charts, above the small graphs. Below them on the Map page: a kill record with totals and slow-motion replays. The map follows a picked animal, and marks over the animals show what each is doing. Two more experiments.
+- The banner's drought landscape is redrawn: bare trees, a cracked lake bed and a pale sky without clouds. Before, it had nearly autumn's colours.
 - `core.js` notes kills, deaths by cause and pond water for the page. 8 seeds of 20 minutes gave identical results before and after. README pictures and the link preview retaken.
 
 **Decisions**: three in decisions.md. **Open questions**: none added. **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
