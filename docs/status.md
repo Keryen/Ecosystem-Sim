@@ -2,6 +2,18 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2027-01-01 (README: what works today)
+
+**Done**
+- The README says that EcoSim is a C++ plugin, lists what works today and what is planned, and has the benchmark and test figures of 2026-12-29 (Enrique, for outside readers).
+- The hardware of that benchmark, which no record had: Intel Core i9-9900K, Windows 10, Development build of the UE 5.9 editor.
+
+**Next for the README**: the clip of one creature, which Enrique records.
+
+**Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
+
+**Numbers**: tests and benchmarks not run, as no code changed; last results in the entry of 2026-12-29.
+
 ## 2027-01-01 (Redesign of the playground)
 
 **Done** (playground only, no plugin code)
