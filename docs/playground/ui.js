@@ -116,10 +116,15 @@ var SPEEDS = [1, 4, 16, 64];
 var ACT_LABEL = {disperse: "Leaving home", carrion: "Going to a carcass", explore: "Wandering", food: "Going for food", water: "Going for water", mate: "Going to a mate",
   flee: "Fleeing", burrow: "Running to shelter", hide: "Hiding in shelter"};
 
+// The marks over the animals, and what each means.
+var MARK_TEXT = [["plants", "Eating plants"], ["meat", "Hunting"], ["water", "Drinking"], ["mate", "Finding a mate"], ["alert", "Running from a predator"], ["born", "Born"], ["caught", "Caught"], ["died", "Died"]];
+
 /* ---- Pixel art ----
    The pictures come from art.js as text. Each becomes a small canvas once, and is stamped onto the map from there. */
 var ART = window.EcoArt;
 // How wide each species is drawn, in tiles; its picture is 26 pixels wide. Young animals are drawn smaller.
+// How wide a mark's bubble is, in tiles.
+var MARK_SIZE = 1.3;
 var WIDTH = {rabbit: 2.2, mouse: 1.9, deer: 2.9, boar: 2.6, fox: 2.7, wolf: 3.1}, YOUNG = 0.72;
 // Turns a picture's text rows into canvases, one for each of the pictures that stand side by side.
 function picture(def){
@@ -137,6 +142,17 @@ function mirrored(c){
   m.width = c.width; m.height = c.height; g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0);
   return m;
 }
+// The marks, each in its bubble: 13 by 16 pixels, with the tail at the bottom.
+var MARK_ART = {}, MARK_URL = {};
+Object.keys(ART.marks).forEach(function(k){
+  var c = document.createElement("canvas"), g = c.getContext("2d"), fill = ART.marks[k].bubble || "#fffdf2";
+  c.width = 13; c.height = 16;
+  var box = function(col, x, y, w, h){ g.fillStyle = col; g.fillRect(x, y, w, h); };
+  box("#25202e", 1, 0, 11, 13); box("#25202e", 0, 1, 13, 11); box("#25202e", 5, 13, 3, 1); box("#25202e", 6, 14, 1, 1);
+  box(fill, 1, 1, 11, 11); box(fill, 6, 12, 1, 2);
+  g.drawImage(picture(ART.marks[k])[0], 2, 2);
+  MARK_ART[k] = c; MARK_URL[k] = c.toDataURL();
+});
 var TILE_ART = {}, TILE_URL = {}, ICON_URL = {}, SPRITES = {}, FACE_URL = {};
 Object.keys(ART.tiles).forEach(function(k){ TILE_ART[k] = picture(ART.tiles[k]); TILE_URL[k] = TILE_ART[k][0].toDataURL(); });
 Object.keys(ART.icons).forEach(function(k){ ICON_URL[k] = picture(ART.icons[k])[0].toDataURL(); });
@@ -263,7 +279,7 @@ var CSS = [
 ".pg-stage{margin-bottom:8px}.pg-stage canvas{display:block;width:100%;border-radius:6px;background:#93bb5b}.pg-stage .pg-inspbar{margin:8px 0 0}.pg-stage .pg-inspbar span{flex:1 1 12em;font-size:.9rem}",
 "@media (min-width:700px){.pg-killbody.on{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.pg-killbody.on .pg-killlist{grid-template-columns:minmax(0,1fr)}}",
 ".pg-legend button{appearance:none;font:inherit;font-size:.82rem;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}",
-".pg-legend button[aria-pressed=true]{border-color:var(--ink)}.pg-legend button.off{opacity:.45}",
+".pg-legend button[aria-pressed=true]{border-color:var(--ink)}.pg-legend button.off{opacity:.45}#pg-marks{flex-wrap:wrap;gap:2px 12px;padding:3px 12px;border-radius:16px;text-align:left}",
 ".pg-pond{width:18px;height:14px;display:inline-block;background:linear-gradient(90deg,#5fbabb 50%,#b39a6b 50%)}",
 ".pg-px{display:inline-block;vertical-align:middle;flex:none;image-rendering:pixelated}",
 ".pg-side{display:grid;gap:12px}.pg-main.wide{grid-template-columns:minmax(0,1fr)}",
@@ -382,7 +398,7 @@ function mount(root, opts){
           [1, 2, 3].map(function(z){ return '<button data-zoom="' + z + '" aria-pressed="' + (z === 1) + '" aria-label="Zoom ' + z + '×">' + z + '×</button>'; }).join("") + '</span>' +
           '<label class="pg-small">Deaths, last 10 min <select id="pg-overlay"><option value="">Hidden</option><option value="all">All</option>' +
           '<option value="eaten">By predators</option><option value="starve">By hunger or thirst</option></select></label>' +
-          '<div class="pg-legend" id="pg-legend"></div></div>' +
+          '<div class="pg-legend" id="pg-legend"></div><div class="pg-legend"><button id="pg-marks" aria-pressed="true" title="Show or hide the marks over the animals. They show at 1× and 4× speed; faster than that they would only flicker.">' + MARK_TEXT.map(function(m){ return '<span>' + pixelImg(MARK_URL[m[0]], 20, 24) + m[1] + '</span>'; }).join("") + '</button></div></div>' +
       '</div>' +
       '<div class="pg-more" id="pg-more">' +
         '<div class="pg-card"><h2>What just happened</h2><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
@@ -806,7 +822,7 @@ function mount(root, opts){
     sim.agents.forEach(function(a){
       if(!a.alive){ shown.delete(a.id); return; }
       var s = shown.get(a.id);
-      if(!s){ shown.set(a.id, {x: a.x, y: a.y, left: a.id % 2 === 1, walk: false}); return; }
+      if(!s){ shown.set(a.id, {x: a.x, y: a.y, left: a.id % 2 === 1, walk: false}); if(a.age > 0 && a.age < 2 && marksOn()) addMoment("born", a.x, a.y); return; }
       var dx = a.x - s.x, dy = a.y - s.y, far = Math.abs(dx) + Math.abs(dy);
       if(Math.abs(dx) > 0.3) s.left = dx < 0;
       s.walk = far > 0.08 && k < 1;
@@ -822,6 +838,71 @@ function mount(root, opts){
     ctx.fillStyle = "rgba(25,46,48,.35)";
     ctx.fillRect(Math.round(cx - w * 0.32), Math.round(foot - w * 0.04), Math.round(w * 0.64), Math.max(1, Math.round(w * 0.07)));
     ctx.drawImage(art[s.left ? "left" : "right"][pose(a, s)], Math.round(cx - w / 2), Math.round(foot - h * 20 / 22), Math.round(w), Math.round(h));
+  }
+
+  // Marks over the animals say what each is doing, for someone who sees the map for the first time. Births and deaths get a
+  // mark too, which rises and fades. At more than 4× they would only flicker, so they are left out.
+  var showMarks = true, marks = new Map(), moments = [], momentsAt = 0, marksSim = null, markBoxes = [];
+  function marksOn(){ return showMarks && !ff && search === null && (!playing || speed <= 4); }
+  function markOf(a){
+    var hunter = !DEF[a.sp].plants;
+    if(a.busy > 0) return a.busyKind === "drink" ? "water" : hunter ? "meat" : "plants";
+    return a.act === "flee" || a.act === "burrow" ? "alert" : a.act === "water" ? "water" : a.act === "mate" ? "mate" : a.act === "carrion" ? "meat" : a.act === "food" ? (hunter ? "meat" : "plants") : null;
+  }
+  function addMoment(kind, x, y){ moments.push({kind: kind, x: x, y: y, at: performance.now()}); }
+  // Deaths since the last picture. Births are noted where the map first draws an animal (see settle).
+  function watchDeaths(){
+    if(marksSim !== sim){ marksSim = sim; momentsAt = sim.t; moments = []; marks.clear(); }
+    if(marksOn()) for(var i = sim.deathLog.length - 1; i >= 0 && sim.deathLog[i].t >= momentsAt; i--) addMoment(sim.deathLog[i].cause === "eaten" ? "caught" : "died", sim.deathLog[i].x, sim.deathLog[i].y);
+    momentsAt = sim.t;
+  }
+  function drawMarks(ctx, t, scale, herd, sel){
+    watchDeaths();
+    if(!marksOn()){ marks.clear(); moments = []; return; }
+    var now = performance.now(), dpr = window.devicePixelRatio || 1, wrap = $("pg-mapwrap"), list = [];
+    // Whole screen pixels for every pixel of the mark, so that it stays sharp.
+    var k = Math.max(1, Math.round(t * MARK_SIZE * dpr / 13)) / dpr, w = 13 * k, h = 16 * k;
+    var x0 = wrap.scrollLeft - w, x1 = wrap.scrollLeft + wrap.clientWidth, y0 = wrap.scrollTop - h, y1 = wrap.scrollTop + wrap.clientHeight + h;
+    moments = moments.filter(function(m){ return now - m.at < 1400; });
+    moments.forEach(function(m){ var age = (now - m.at) / 1400; list.push({kind: m.kind, mix: 0, x: (m.x + 0.5) * t, y: (m.y + 0.2 - (stillMotion.matches ? 0 : age)) * t, rank: 3, fade: age > 0.6 ? (1 - age) / 0.4 : 1}); });
+    var hunted = new Set();
+    herd.forEach(function(a){ if(!DEF[a.sp].plants && a.act === "food" && a.busy <= 0) hunted.add(a.tid); });
+    herd.forEach(function(a){
+      var kind = markOf(a), m = marks.get(a.id);
+      if(kind && a !== sel && focusSp && a.sp !== focusSp) kind = null;
+      // A mark stays for at least half a second, or a short drink at 4× couldn't be seen.
+      if(kind && (!m || m.kind !== kind)) marks.set(a.id, m = {kind: kind, since: now, drawn: false});
+      else if(!kind && m && now - m.since > 500){ marks.delete(a.id); m = null; }
+      if(!m) return;
+      var s = shown.get(a.id), size = (WIDTH[a.sp] || 1.6) * t * scale * (a.age < sim.p[a.sp].mature ? YOUNG : 1);
+      list.push({kind: m.kind, mark: m, mix: a.id * 7919 % 997, x: (s.x + 0.5) * t, y: (s.y + 0.5) * t - size * 0.34, fade: 1,
+        rank: a === sel ? 9 : hunted.has(a.id) ? 6 : (m.kind === "meat" ? 5 : m.kind === "mate" || (m.kind === "water" ? a.thirst : a.hunger) > 0.75 ? 2 : 1) + (m.drawn ? 1.5 : 0)});
+    });
+    // The most important marks are drawn first: the picked animal, hunts, births and deaths, then mates and animals close to
+    // dying. One that would cover another is left out, and so is everything past the first 60, so a crowd stays readable.
+    // A mark that was there keeps its place, so they don't flicker. Equals go in a fixed mixed order, spread over the map.
+    list.sort(function(a, b){ return b.rank - a.rank || a.mix - b.mix; });
+    markBoxes = [];
+    ctx.imageSmoothingEnabled = false;
+    list.forEach(function(l){
+      var x = Math.round((l.x - w / 2) * dpr) / dpr, y = Math.round((l.y - h) * dpr) / dpr;
+      var free = markBoxes.length < 60 && x > x0 && x < x1 && y > y0 && y < y1 && !markBoxes.some(function(b){ return Math.abs(b[0] - x) < w * 0.85 && Math.abs(b[1] - y) < h * 0.8; });
+      if(l.mark) l.mark.drawn = free;
+      if(!free) return;
+      markBoxes.push([x, y]); ctx.globalAlpha = l.fade; ctx.drawImage(MARK_ART[l.kind], x, y, w, h);
+    });
+    ctx.globalAlpha = 1;
+  }
+  // A dashed line from each hunter to the animal it is after.
+  function drawHunts(ctx, t, herd){
+    if(!marksOn()) return;
+    ctx.strokeStyle = "#a3202e"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.globalAlpha = 0.9; ctx.beginPath();
+    herd.forEach(function(a){
+      if(DEF[a.sp].plants || a.act !== "food" || a.busy > 0 || (focusSp && a.sp !== focusSp)) return;
+      var p = shown.get(a.tid), s = shown.get(a.id); if(!p) return;
+      ctx.moveTo((s.x + 0.5) * t, (s.y + 0.6) * t); ctx.lineTo((p.x + 0.5) * t, (p.y + 0.6) * t);
+    });
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
 
   // A small credit in the map's corner, drawn into the canvas so screenshots and recordings keep it.
@@ -881,6 +962,7 @@ function mount(root, opts){
     var rank = function(a){ return shown.get(a.id).y + (a.sp === focusSp ? H : 0) + (a === sel ? 2 * H : 0); };
     var scale = Math.max(0.75, Math.min(1, Math.sqrt(300 / Math.max(1, herd.length))));
     herd.sort(function(a, b){ return rank(a) - rank(b); });
+    drawHunts(ctx, t, herd);
     herd.forEach(function(a){
       var s = shown.get(a.id);
       if(a === sel){
@@ -893,6 +975,7 @@ function mount(root, opts){
       drawAnimal(ctx, a, s, t, C, scale);
     });
     ctx.globalAlpha = 1;
+    drawMarks(ctx, t, scale, herd, sel);
     drawCredit(ctx, C, W*t, H*t);
   }
   function creatureAt(e, reach){
@@ -1942,6 +2025,7 @@ function mount(root, opts){
     if(b.dataset.focus !== undefined){ if(tab !== "charts") showTab("map"); setFocusSp(b.dataset.focus); return; }
     if(b.dataset.moment){ goToMoment(b.dataset.moment); return; }
     if(b.dataset.graph){ graph = b.dataset.graph; root.querySelectorAll("[data-graph]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); }); drawBig(colors()); return; }
+    if(b.id === "pg-marks"){ showMarks = !showMarks; b.setAttribute("aria-pressed", showMarks); b.className = showMarks ? "" : "off"; drawMap(colors()); return; }
     if(b.dataset.plants){ showPlants = !showPlants; renderLegend(); drawMap(colors()); return; }
     if(b.id === "pg-drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; renderSide(); return; }
     if(b.id === "pg-brun"){ runBatch(); return; }

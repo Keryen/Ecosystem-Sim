@@ -393,5 +393,97 @@ var ICONS = {
     "......................"
   ]}
 };
-window.EcoArt = {animals: ANIMALS, tiles: TILES, icons: ICONS};
+// Marks over the animals: what each one is doing. 9 by 9 pixels; the page puts them in a small speech bubble. "bubble" is
+// the bubble's colour, and a mark without one is drawn in a cream bubble.
+var MARKS = {
+  plants: {colors: {g: "#2f6b34", l: "#6fbf4a", d: "#7a5a3a"}, rows: [
+    "......ggg",
+    "...gggllg",
+    "..ggllllg",
+    ".ggllllg.",
+    ".gllllgg.",
+    ".glllgg..",
+    ".gggg....",
+    ".d.......",
+    "d........"
+  ]},
+  meat: {colors: {r: "#7a2f22", a: "#d9683f", b: "#f3a06b", w: "#8b8171"}, rows: [
+    "...rrrr..",
+    "..raaaar.",
+    ".raabbaar",
+    ".raabaaar",
+    ".raaaaar.",
+    "..raaar..",
+    ".wwrrr...",
+    "www......",
+    ".w......."
+  ]},
+  water: {colors: {b: "#22607f", a: "#49a9d6", w: "#d8f3ff"}, rows: [
+    "....b....",
+    "...bab...",
+    "...bab...",
+    "..baaab..",
+    ".bawaaab.",
+    ".bwaaaab.",
+    ".baaaaab.",
+    "..baaab..",
+    "...bbb..."
+  ]},
+  mate: {colors: {h: "#9c2550", a: "#f0628f", w: "#ffd9e6"}, rows: [
+    ".........",
+    ".hh...hh.",
+    "haah.haah",
+    "hawahaaah",
+    "haaaaaaah",
+    ".haaaaah.",
+    "..haaah..",
+    "...hah...",
+    "....h...."
+  ]},
+  alert: {colors: {r: "#8a1420"}, bubble: "#ffcf3f", rows: [
+    "...rrr...",
+    "...rrr...",
+    "...rrr...",
+    "...rrr...",
+    "...rrr...",
+    "....r....",
+    ".........",
+    "...rrr...",
+    "...rrr..."
+  ]},
+  born: {colors: {g: "#2f8a3a"}, rows: [
+    ".........",
+    "...ggg...",
+    "...ggg...",
+    ".ggggggg.",
+    ".ggggggg.",
+    ".ggggggg.",
+    "...ggg...",
+    "...ggg...",
+    "........."
+  ]},
+  died: {colors: {w: "#f4efe2", k: "#25202e"}, bubble: "#25202e", rows: [
+    "..wwwww..",
+    ".wwwwwww.",
+    ".wkkwkkw.",
+    ".wkkwkkw.",
+    ".wwwkwww.",
+    "..wwwww..",
+    "..wkwkw..",
+    "..wkwkw..",
+    "........."
+  ]},
+  caught: {colors: {r: "#b3202c"}, rows: [
+    "...r..r.r",
+    "..rr.rr.r",
+    "..r..r.rr",
+    ".rr.rr.r.",
+    ".r..r..r.",
+    ".r..r.rr.",
+    "rr.rr.r..",
+    "r..r..r..",
+    "r..r.r..."
+  ]}
+};
+window.EcoArt = {animals: ANIMALS, tiles: TILES, icons: ICONS, marks: MARKS};
 })();
