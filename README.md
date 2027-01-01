@@ -8,7 +8,7 @@ EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose
 
 <p>
   <img src="docs/media/playground-map.png" width="49%" alt="The playground's world map in pixel art: rabbits, mice, deer, boars, foxes and wolves among grass, shrubs, browse and ponds, with each population beside it">
-  <img src="docs/media/playground-populations.png" width="49%" alt="Population graphs over one run: ripe plants fall, a drought is shaded, and rabbits and mice peak then crash while deer and boars keep rising">
+  <img src="docs/media/playground-populations.png" width="49%" alt="The playground's charts: a pixel-art landscape for the season above one large graph of the six populations, with a drought shaded and the key moments listed below">
 </p>
 
 ## Features
