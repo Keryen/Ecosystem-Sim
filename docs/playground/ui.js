@@ -578,7 +578,7 @@ function mount(root, opts){
     if(!h) return;
     // A link cut in the middle of a %3D can't be decoded. It stays as it is, and is reported below as unreadable.
     try { h = decodeURIComponent(h); } catch(err){}
-    if((m = /^exp=([a-z]+)$/.exec(h)) && EXPERIMENTS.some(function(x){ return x.id === m[1]; })) runExperiment(m[1]);
+    if((m = /^exp=([a-z]+)$/.exec(h)) && EXPERIMENTS.some(function(x){ return x.id === m[1]; })) runExperiment(m[1], true);
     else if((m = /^setup=(.+)$/.exec(h))){
       try { replaceParams(parseSetup(m[1]), "Settings from the link you opened, in a new world", "", null, true); }
       catch(err){ showNote("The link's settings could not be read", err && err.message === "version" ? "They are from a different version of the playground." : "Check that the whole link was copied."); }
@@ -1486,7 +1486,9 @@ function mount(root, opts){
   });
   root.addEventListener("pointerout", function(e){ if(e.target && e.target.id === "pg-sw"){ $("pg-swtip").hidden = true; if(swHover !== -1){ swHover = -1; drawSweep(); } } });
 
-  function runExperiment(id){
+  // Clicking an experiment starts the world. One opened from a link leaves it as it is: paused for visitors who ask for
+  // reduced motion, running for the rest.
+  function runExperiment(id, fromLink){
     var x = EXPERIMENTS.filter(function(e){ return e.id === id; })[0];
     if(id === "drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; showNote(x.label, x.watch, id); }
     else {
@@ -1494,7 +1496,7 @@ function mount(root, opts){
       if(x.change) x.change(p);
       replaceParams(p, x.label + ": new world from the default settings", x.watch, id);
     }
-    if(!playing){ playing = true; $("pg-play").textContent = "Pause"; }
+    if(!playing && !fromLink){ playing = true; $("pg-play").textContent = "Pause"; }
     renderSide();
   }
 
