@@ -457,7 +457,7 @@ function mount(root, opts){
           '<section><h3>Ripe plants</h3><div id="pg-plants"></div></section>' +
           '<details><summary>Add animals</summary><div class="pg-inspbar pg-add"><select id="pg-addsp" aria-label="Species to add"></select><input type="number" id="pg-addn" aria-label="How many to add" min="1" max="20" step="1" value="5"><button class="btn sm" id="pg-add">Add</button></div><p class="pg-small">Puts animals into this world on random land, set up like the ones it started with (any age, partly hungry and thirsty). The population cap still applies, and a species that died out comes back.</p></details>' +
         '</div>' +
-        '<div class="pg-card pg-insp" id="pg-inspcard"><h2>Inspector</h2><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (of the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
+        '<div class="pg-card pg-insp" id="pg-inspcard"><h2>Inspector</h2><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (of the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-follow" aria-pressed="false" title="Keep this animal in the middle of the map" hidden>Follow</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map, or press Pick a creature: the map zooms in and follows it, and its needs and reasons appear here.</p></div></div>' +
       '</div></div></div>' + // the side column, the two columns, the page width
     '</div>';
 
@@ -632,6 +632,7 @@ function mount(root, opts){
   function newWorld(){
     cancelFF(); stopSearch(""); closeReplay(); past = [];
     bigHover = -1; pin = null;
+    following = false; if(zoomBefore !== null){ setZoom(zoomBefore); zoomBefore = null; }
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
     events = []; lastState = {}; tileCount = {}; renderPops(); renderLegend(); renderAddOptions(); updatePending();
     sizeMap(); drawAll();
@@ -681,14 +682,57 @@ function mount(root, opts){
   var zoom = 1, focusSp = null, showPlants = true;
   function sizeMap(){
     var wrap = $("pg-mapwrap");
-    wrap.style.maxHeight = zoom > 1 ? "" : "none"; // the whole map at 1×; a window onto it when zoomed in
+    // The whole map at 1×. Zoomed in, a window onto it as tall as that, so the page below doesn't jump (taller on a phone).
+    wrap.style.maxHeight = zoom > 1 ? "min(78vh, " + Math.max(420, Math.round((wrap.clientWidth || 600) / sim.W * sim.H)) + "px)" : "none";
     tile = Math.max(3, (wrap.clientWidth || 600) / sim.W) * zoom;
     mapC.style.width = (sim.W * tile) + "px";
     var dpr = window.devicePixelRatio || 1;
     mapC.width = Math.round(sim.W * tile * dpr); mapC.height = Math.round(sim.H * tile * dpr);
     mapC.style.height = (sim.H * tile) + "px";
     mapC.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+    moveCamera(0);
   }
+
+  // The camera: picking an animal zooms in and keeps it in the middle. Scrolling the map by hand stops the following, and
+  // Clear goes back to the zoom from before.
+  var following = false, zoomBefore = null, cam = null, camSet = null;
+  function setZoom(z){
+    if(z === zoom) return;
+    // The middle of the view stays the middle.
+    var wrap = $("pg-mapwrap"), mx = (wrap.scrollLeft + wrap.clientWidth / 2) / tile, my = (wrap.scrollTop + wrap.clientHeight / 2) / tile;
+    zoom = z; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", +x.dataset.zoom === z); });
+    sizeMap();
+    cam = {x: mx, y: my}; scrollMap(cam.x, cam.y);
+  }
+  function scrollMap(x, y){
+    var wrap = $("pg-mapwrap");
+    wrap.scrollLeft = x * tile - wrap.clientWidth / 2; wrap.scrollTop = y * tile - wrap.clientHeight / 2;
+    camSet = [wrap.scrollLeft, wrap.scrollTop];
+  }
+  function moveCamera(dt){
+    if(!following || !selected || !selected.alive || !cam) return;
+    var s = shown.get(selected.id) || selected, k = stillMotion.matches || !dt ? 1 : 1 - Math.exp(-dt * 5);
+    cam.x += (s.x + 0.5 - cam.x) * k; cam.y += (s.y + 0.5 - cam.y) * k;
+    scrollMap(cam.x, cam.y);
+  }
+  function follow(on){
+    following = on && !!selected;
+    if(!following) return;
+    if(zoom < 2){ zoomBefore = zoom; setZoom(2); }
+    var wrap = $("pg-mapwrap");
+    cam = {x: (wrap.scrollLeft + wrap.clientWidth / 2) / tile, y: (wrap.scrollTop + wrap.clientHeight / 2) / tile};
+    if(!playing) moveCamera(0); // a paused map isn't redrawn, so the camera goes there at once
+  }
+  function select(a){
+    selected = a;
+    if(a) follow(true);
+    else { following = false; if(zoomBefore !== null){ setZoom(zoomBefore); zoomBefore = null; } }
+    drawAll();
+  }
+  $("pg-mapwrap").addEventListener("scroll", function(){
+    var wrap = $("pg-mapwrap");
+    if(following && camSet && Math.abs(wrap.scrollLeft - camSet[0]) + Math.abs(wrap.scrollTop - camSet[1]) > 3){ following = false; renderInspector(); }
+  });
   function colors(){
     var cs = getComputedStyle(root.firstChild);
     var g = function(n){ return cs.getPropertyValue(n).trim(); };
@@ -872,16 +916,13 @@ function mount(root, opts){
   });
   mapC.addEventListener("pointerleave", function(){ $("pg-maptip").hidden = true; });
   // Click picks the same creature hover describes, with a little more reach for small or moving targets.
-  mapC.addEventListener("click", function(e){ selected = creatureAt(e, 1.5); drawAll(); });
+  mapC.addEventListener("click", function(e){ select(creatureAt(e, 1.5)); });
   // Keyboard route to the inspector: steps through living creatures (of the picked-out species, if any) by id.
   function pickNext(){
     var pool = sim.agents.filter(function(a){ return a.alive && (!focusSp || a.sp === focusSp); }).sort(function(p, q){ return p.id - q.id; });
     if(!pool.length){ announce("No creatures to pick."); return; }
     var cur = selected && selected.alive ? selected.id : -1;
-    selected = pool.filter(function(a){ return a.id > cur; })[0] || pool[0];
-    drawAll();
-    var wrap = $("pg-mapwrap");
-    if(zoom > 1) wrap.scrollTo({left: selected.x * tile - wrap.clientWidth / 2, top: selected.y * tile - wrap.clientHeight / 2});
+    select(pool.filter(function(a){ return a.id > cur; })[0] || pool[0]);
     announce(DEF[selected.sp].one + " #" + selected.id + " selected.");
   }
 
@@ -1164,8 +1205,9 @@ function mount(root, opts){
   function renderInspector(){
     var a = selected, el = $("pg-insp"), pickLabel = a ? "Next creature" : "Pick a creature";
     if($("pg-pick").textContent !== pickLabel) $("pg-pick").textContent = pickLabel;
-    $("pg-unpick").hidden = !a;
-    if(!a){ if(el.dataset.empty !== "1"){ el.dataset.empty = "1"; el.innerHTML = '<p class="pg-small">Click a creature on the map, or press Pick a creature, to see its needs and why it does what it does.</p>'; } return; }
+    $("pg-unpick").hidden = !a; $("pg-follow").hidden = !a || !a.alive;
+    $("pg-follow").setAttribute("aria-pressed", following); if($("pg-follow").textContent !== (following ? "Stop following" : "Follow")) $("pg-follow").textContent = following ? "Stop following" : "Follow";
+    if(!a){ if(el.dataset.empty !== "1"){ el.dataset.empty = "1"; el.innerHTML = '<p class="pg-small">Click a creature on the map, or press Pick a creature: the map zooms in and follows it, and its needs and reasons appear here.</p>'; } return; }
     el.dataset.empty = "";
     var s = sim.p[a.sp], name = DEF[a.sp].one + " #" + a.id;
     if(!a.alive){ el.innerHTML = '<p><b>' + name + '</b></p><p class="pg-small">Died of ' + ({hunger: "hunger", thirst: "thirst", eaten: "a predator", age: "old age"}[a.cause] || "something") + ' at ' + Math.round(a.age) + ' s old.</p>'; return; }
@@ -1545,7 +1587,7 @@ function mount(root, opts){
       if(acc > DT * 8) acc = 0; // can't keep up: drop time rather than spiral
     }
     if(tab === "map" && replay && replay.at < (replay.kill.path.length - 1) * DT + 1) drawReplay(dt);
-    if(tab === "map" && (playing || ff || moving)){ C = colors(); settle(dt); drawMap(C); }
+    if(tab === "map" && (playing || ff || moving)){ C = colors(); settle(dt); moveCamera(dt); drawMap(C); }
     if(now - lastSide > 200){ lastSide = now; renderSide(); }
     if(tab === "charts" && dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
       lastCharts = now; drawCharts(C || colors());
@@ -1889,8 +1931,9 @@ function mount(root, opts){
     if(b.id === "pg-noteclose"){ $("pg-expnote").hidden = true; $("pg-expopen").focus(); return; }
     if(b.dataset.exp){ runExperiment(b.dataset.exp); $("pg-expopen").focus(); return; }
     if(b.dataset.zoom){
-      zoom = +b.dataset.zoom; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
-      sizeMap(); drawAll(); return;
+      // At 1× the whole map is in view, so there is nothing left to follow.
+      if(b.dataset.zoom === "1"){ following = false; zoomBefore = null; }
+      setZoom(+b.dataset.zoom); drawAll(); return;
     }
     if(b.dataset.focus !== undefined){ if(tab !== "charts") showTab("map"); setFocusSp(b.dataset.focus); return; }
     if(b.dataset.moment){ goToMoment(b.dataset.moment); return; }
@@ -1909,7 +1952,8 @@ function mount(root, opts){
     }
     if(b.id === "pg-add"){ addFromCard(); return; }
     if(b.id === "pg-pick"){ pickNext(); return; }
-    if(b.id === "pg-unpick"){ selected = null; drawAll(); $("pg-pick").focus(); return; }
+    if(b.id === "pg-unpick"){ select(null); $("pg-pick").focus(); return; }
+    if(b.id === "pg-follow"){ follow(!following); drawAll(); return; }
     if(b.dataset.use && sweep){
       var up = clone(params), uv = +b.dataset.use; up[sweep.g][sweep.f[0]] = uv; fitLitter(up[sweep.g], sweep.f[0]);
       setParams(up, sweep.f[5]); settingsEdited(); sweep.now = uv; renderSweep(); return;
