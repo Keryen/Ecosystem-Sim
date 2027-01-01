@@ -2,9 +2,9 @@
    Part of EcoSim by Enrique Gonzalez Rodriguez, https://github.com/Keryen/Ecosystem-Sim
    License: not chosen yet; until one is added, all rights are reserved.
 
-   Needs core.js loaded first. Call EcoPlayground.mount(element, {autoplay: true}) to build the playground inside an
+   Needs core.js and art.js loaded first. Call EcoPlayground.mount(element, {autoplay: true}) to build the playground inside an
    element. Colours come from CSS custom properties (--bg, --ink, --muted, --surface, --sunk, --line, --water,
-   --warn, --dusk) that the host page defines for light and dark themes. */
+   --warn, --accent, --accent-ink, --band, --band-ink) that the host page defines for light and dark themes. */
 (function(){
 "use strict";
 var CORE = ecoCore();
@@ -95,18 +95,17 @@ var RULES = [
   ["dispersal", "Young animals disperse", "On becoming adult, an animal walks away from where it was born for a while before settling. Off: young stay where they were born."],
   ["carcasses", "Dead animals leave carcasses", "An animal that dies of hunger, thirst or age leaves a carcass. Predators that eat that species, and boars, eat it if it is the nearest food. Off: no carrion."]
 ];
-var NOTE = "The animals' decision-making is deliberately simple: flee a predator in sight, otherwise act on the most urgent need. " +
-  "This is a balancing sandbox, not EcoSim's AI, which plans each creature's actions with a goal-oriented planner inside Unreal Engine.";
 // One-click experiments. Each starts a new world from the default settings with one change (drought acts on the current world).
 var EXPERIMENTS = [
-  {id: "drought", label: "Start a drought", watch: "Plant growth falls to 40% and the ponds start to pale. Watch which animal falls first, and how fat reserves carry the rest through. The drought ends by itself."},
-  {id: "territories", label: "Switch off territories", change: function(p){ p.rules.territories = 0; },
+  {id: "drought", label: "Start a drought", short: "In this world: plants grow slowly and ponds shrink.", watch: "Plant growth falls to 40% and the ponds start to pale. Watch which animal falls first, and how fat reserves carry the rest through. The drought ends by itself."},
+  {id: "territories", label: "Switch off territories", short: "New world: foxes and wolves breed side by side.", change: function(p){ p.rules.territories = 0; },
    watch: "Foxes and wolves now breed wherever they are. Watch their numbers climb until they have eaten too much of their prey, then fall."},
-  {id: "nowolves", label: "Remove the wolves", change: function(p){ p.wolf.on = 0; },
+  {id: "nowolves", label: "Remove the wolves", short: "New world: nothing hunts deer or boars.", change: function(p){ p.wolf.on = 0; },
    watch: "Nothing hunts deer or boars any more. Watch them multiply until browse runs short."},
-  {id: "nohiding", label: "No hiding places", change: function(p){ p.rules.refuge = 0; },
+  {id: "nohiding", label: "No hiding places", short: "New world: prey can't shelter from predators.", change: function(p){ p.rules.refuge = 0; },
    watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."}
 ];
+var TABS = [["map", "Map"], ["charts", "Charts"], ["settings", "Settings"], ["tests", "Seed tests"]];
 var DURATIONS = [[900, "15 min"], [1800, "30 min"], [3600, "1 hour"], [7200, "2 hours"]];
 var SPEEDS = [1, 4, 16, 64];
 var ACT_LABEL = {disperse: "Leaving home", carrion: "Going to a carcass", explore: "Wandering", food: "Going for food", water: "Going for water", mate: "Going to a mate",
@@ -143,6 +142,11 @@ SPECIES.forEach(function(sp){
   FACE_URL[sp] = right[0].toDataURL();
 });
 function pixelImg(url, w, h){ return '<img class="pg-px" src="' + url + '" width="' + w + '" height="' + h + '" alt="">'; }
+var ICONS = {play: "M4 2.5v11l9-5.5z", pause: "M4 2.5h3v11H4zM9 2.5h3v11H9z", step: "M3 2.5v11l7-5.5zM11 2.5h2v11h-2z",
+  flask: "M6 1.5h4v1.4h-.7v3.3l3.9 6.3c.5.9 0 2-1.1 2H3.9c-1.1 0-1.6-1.1-1.1-2l3.9-6.3V2.9H6zM7 9.4l-1.3 2.1h4.6L9 9.4z"};
+function icon(k){ return '<svg class="pg-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + ICONS[k] + '"/></svg>'; }
+var LOGO = '<svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f3b95b" d="M7 6h2v9H7z"/>' +
+  '<path fill="#82c572" d="M6 1h4v2h2v2h2v4h-2v2H4V9H2V5h2V3h2z"/><path fill="#418758" d="M10 3h2v2h2v4h-2v2H4V9h5V7h2V5h-1z"/><path fill="#daed8b" d="M6 2h3v2H6v2H4V4h2z"/></svg>';
 function dotHtml(sp){ return FACE_URL[sp] ? pixelImg(FACE_URL[sp], 26, 22) : '<span class="pg-dot" style="background:var(--pg-' + sp + ')"></span>'; }
 
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } }
@@ -193,56 +197,67 @@ var CSS = [
 ".pg{--pg-plant:#008a17;--pg-shrub:#ec4647;--pg-browse:#86701c;--pg-rabbit:#ee7fac;--pg-mouse:#6a4ce2;--pg-deer:#f2a600;--pg-boar:#9a3b33;--pg-fox:#f47230;--pg-wolf:#257de0;--pg-night:0}",
 "@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-night:.42}}",
 ":root[data-theme=dark] .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-night:.42}",
-".pg{padding:24px 0 8px}",
-".pg-try{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.pg-try .pg-small{margin:0}",
-".pg-expnote{border:1px solid color-mix(in srgb,var(--water) 45%,var(--line));border-radius:6px;background:color-mix(in srgb,var(--water) 9%,var(--surface));padding:10px 14px;margin:0 0 12px;font-size:.95rem;max-width:90ch}.pg-expnote b{display:block;margin-bottom:2px}",
-".pg p{max-width:62ch;text-wrap:pretty}.pg .pg-tile p,.pg .pg-card p{max-width:none}",
+".pg-wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,12px)}",
+// The bar at the top: title, tabs, experiments.
+".pg-top{background:var(--band);color:var(--band-ink);position:relative;z-index:5}.pg-top .pg-wrap{display:flex;align-items:center;gap:8px 20px;min-height:64px;flex-wrap:wrap}",
+".pg-top h1{font-size:1.45rem;margin:0;display:flex;align-items:center;gap:10px;white-space:nowrap}",
+".pg-tabs{display:flex;gap:4px}.pg-tabs button{appearance:none;font:inherit;font-weight:500;min-height:40px;padding:0 14px;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer;white-space:nowrap}",
+".pg-tabs button:hover{background:rgba(255,255,255,.08)}.pg-tabs button[aria-selected=true]{background:rgba(255,255,255,.17);font-weight:600}",
+".pg-top button:focus-visible,.pg-top a:focus-visible{outline:2px solid #FFCF66;outline-offset:2px}",
+".pg-links{margin-left:auto;display:flex;gap:16px;font-size:.9rem}.pg-links a{text-underline-offset:3px;white-space:nowrap}",
+".pg .btn.gold{background:#FFCF66;border-color:#FFCF66;color:#2A2410;font-weight:600;display:inline-flex;align-items:center;gap:8px}.pg .btn.gold:hover{background:#FFDB8A}",
+".pg-exps{position:absolute;top:100%;left:0;right:0;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.18)}",
+".pg-exps .pg-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;padding-top:14px;padding-bottom:14px}",
+".pg-exp{appearance:none;font:inherit;text-align:left;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}",
+".pg-exp:hover{border-color:var(--accent)}.pg-exp img{grid-row:1/3}.pg-exp b{font-weight:600;align-self:end}.pg-exp small{color:var(--muted);font-size:.84rem;line-height:1.35;align-self:start}",
+".pg-expnote{border:1px solid color-mix(in srgb,#E0A52E 55%,var(--line));border-radius:8px;background:color-mix(in srgb,#FFCF66 18%,var(--surface));padding:10px 14px;margin:0 0 12px;font-size:.95rem}.pg-expnote b{display:block;margin-bottom:2px}",
+".pg p{max-width:62ch;text-wrap:pretty}.pg .pg-card p{max-width:none}",
 ".pg input::placeholder{color:var(--muted);opacity:1}",
 ".pg-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}",
-".pg-intro{display:grid;gap:6px;margin-bottom:16px}.pg-intro h2{margin:0}.pg-intro p{color:var(--muted);margin:0}",
-".pg-note{font-size:.88rem;color:var(--muted);border-left:3px solid var(--dusk);padding:2px 0 2px 10px;max-width:72ch}",
-".pg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}",
+".pg-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0}.pg-run,.pg-ahead{display:flex;gap:8px;align-items:center}",
 ".pg .btn{appearance:none;font:inherit;font-weight:500;min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}",
-".pg .btn:hover{border-color:var(--muted)}.pg .btn.primary{background:var(--water);border-color:var(--water);color:#fff}",
-":root[data-theme=dark] .pg .btn.primary{color:#0F1513}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg .btn.primary{color:#0F1513}}",
+".pg .btn:hover{border-color:var(--muted)}.pg .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.pg .btn:focus-visible,.pg select:focus-visible,.pg input:focus-visible,.pg summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}",
+"#pg-play{display:inline-flex;align-items:center;gap:8px;min-width:96px}#pg-step{display:inline-flex;align-items:center;gap:8px}.pg-ico{flex:none}",
 ".pg select,.pg input[type=number],.pg input[type=text]{font:inherit;font-size:16px;min-height:40px;padding:0 8px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}",
 ".pg-seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.pg-seg button{appearance:none;font:inherit;font-size:.9rem;min-height:38px;min-width:44px;border:0;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}.pg-seg button:last-child{border-right:0}.pg-seg button[aria-pressed=true]{background:var(--sunk);color:var(--ink);font-weight:600}",
-".pg-clock{font-variant-numeric:tabular-nums;font-weight:600;margin-left:auto;white-space:nowrap}",
-".pg-main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}",
-".pg-glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 12px}",
-".pg-tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px 6px;display:grid;gap:2px;min-width:0}",
-".pg-tile.bad{border-color:var(--warn)}",
-".pg-tile-h{display:flex;align-items:center;gap:6px;font-size:.86rem;color:var(--muted)}",
-".pg-tile-n{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}.pg-tile-n b{font-size:1.45rem;line-height:1.1}",
-".pg-tr{font-size:.8rem;color:var(--muted);white-space:nowrap}",
-".pg-chip{justify-self:start;font-size:.75rem;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--sunk);color:var(--ink)}",
-".pg-chip.bad{background:var(--warn);color:#fff}.pg-chip.up{background:var(--water);color:#fff}",
-":root[data-theme=dark] .pg-chip.bad,:root[data-theme=dark] .pg-chip.up{color:#0F1513}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg-chip.bad,:root:not([data-theme=light]) .pg-chip.up{color:#0F1513}}",
-".pg-tile svg{width:100%;height:24px;display:block}",
+".pg-clock{font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}.pg-clock b{font-size:1.15rem;margin-left:4px}",
+".pg-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}.pg-left{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}",
+"[hidden]{display:none!important}",
+".pg-card.pg-pops{padding:0;overflow:hidden}.pg-pops header{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px}.pg-pops header h2{font-size:1.2rem;margin:0}",
+".pg-pop{appearance:none;font:inherit;color:inherit;text-align:left;width:100%;display:grid;grid-template-columns:42px minmax(0,1fr) 62px 52px;gap:0 8px;align-items:center;min-height:50px;padding:4px 14px 4px 10px;border:0;border-top:1px solid var(--line);background:none;cursor:pointer}",
+".pg-pop:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}.pg-pop[aria-pressed=true]{background:color-mix(in srgb,#FFCF66 26%,var(--surface));box-shadow:inset 4px 0 0 #E0A52E}.pg-pop:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}",
+".pg-pop .name{display:grid;justify-items:start;gap:1px;font-weight:500;line-height:1.3}.pg-pop .num{text-align:right;line-height:1.2;font-variant-numeric:tabular-nums}.pg-pop .num b{display:block;font-size:1.2rem}",
+".pg-pop svg{width:100%;height:24px;display:block}.pg-pops section{border-top:1px solid var(--line);padding:10px 14px}.pg-pops section h3{font-size:.95rem;margin:0 0 6px}",
+".pg-pops details{border-top:1px solid var(--line);padding:4px 14px}.pg-pops details[open]{padding-bottom:12px}.pg-pops summary{min-height:36px;display:flex;align-items:center;justify-content:space-between}.pg-pops summary::after{content:'+';color:var(--muted);font-size:1.2rem}.pg-pops details[open] summary::after{content:'–'}",
+".pg-tr{font-size:.78rem;color:var(--muted);white-space:nowrap}",
+".pg-chip{justify-self:start;font-size:.72rem;font-weight:600;border-radius:999px;padding:0 7px;background:var(--sunk);color:var(--ink)}",
+".pg-chip.bad{background:var(--warn);color:#fff}.pg-chip.up{background:var(--accent);color:var(--accent-ink)}",
+":root[data-theme=dark] .pg-chip.bad{color:#0F1513}@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg-chip.bad{color:#0F1513}}",
 ".pg-plantbar{display:grid;grid-template-columns:5.5em 1fr 2.6em;gap:6px;align-items:center;font-size:.82rem;margin:2px 0}.pg-plantbar .m{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}.pg-plantbar .m span{display:block;height:100%;border-radius:4px}.pg-plantbar b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}",
-".pg-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 2px 0;font-size:.82rem;color:var(--muted)}.pg-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}",
+".pg-legend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:.82rem;color:var(--muted)}.pg-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}",
 ".pg-web svg{width:100%;display:block}",
 ".pg-env{font-size:.85rem;color:var(--muted);margin:6px 0 0}",
 ".pg-log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:.86rem}.pg-log li{display:grid;grid-template-columns:3.6em 1fr;gap:6px}.pg-log time{color:var(--muted);font-variant-numeric:tabular-nums}.pg-log .bad{color:var(--warn)}",
 "details.pg-card>summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;cursor:pointer;min-height:32px}details.pg-card>summary::-webkit-details-marker{display:none}",
 "details.pg-card>summary h3{margin:0;flex:1 0 auto;white-space:nowrap}details.pg-card>summary::after{content:'+';color:var(--muted);font-size:1.2rem}details.pg-card[open]>summary::after{content:'–'}",
 "details.pg-card>summary small{color:var(--muted);font-size:.8rem}",
-"@media (max-width:820px){.pg-main{grid-template-columns:minmax(0,1fr)}}",
-".pg-map{position:relative;border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:72vh;background:#93bb5b;cursor:crosshair;touch-action:manipulation}.pg-map canvas{display:block;max-width:none}",
-".pg-maptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pg-maptools .pg-small{margin:0}",
+
+".pg-card.pg-mapcard{padding:0;overflow:hidden}.pg-map{position:relative;overflow:auto;max-height:78vh;background:#93bb5b;cursor:crosshair;touch-action:manipulation}.pg-map canvas{display:block;max-width:none}",
+".pg-maptools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 12px}.pg-maptools .pg-small{margin:0}.pg-maptools label{display:inline-flex;align-items:center;gap:6px}",
+".pg-more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.pg-more .pg-web svg{max-width:420px;margin:0 auto}",
 ".pg-legend button{appearance:none;font:inherit;font-size:.82rem;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}",
-".pg-legend button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.pg-legend button.off{opacity:.45}",
+".pg-legend button[aria-pressed=true]{border-color:var(--ink)}.pg-legend button.off{opacity:.45}",
 ".pg-pond{width:18px;height:14px;display:inline-block;background:linear-gradient(90deg,#5fbabb 50%,#b39a6b 50%)}",
 ".pg-px{display:inline-block;vertical-align:middle;flex:none;image-rendering:pixelated}",
-".pg-side{display:grid;gap:12px}",
-".pg-card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px}",
-".pg-card h3{font-size:1.05rem;margin:0 0 8px}",
+".pg-side{display:grid;gap:12px}.pg-main.wide{grid-template-columns:minmax(0,1fr)}",
+".pg-card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px 14px}",
+".pg-card h3,.pg-card>h2{font-size:1.05rem;margin:0 0 8px}",
 ".pg-dot{width:10px;height:10px;border-radius:50%;display:inline-block}",
 ".pg-small{font-size:.85rem;color:var(--muted);margin:6px 0 0}.pg-warn{color:var(--warn)}",
 ".pg-need{display:grid;grid-template-columns:4.5em 1fr 2.6em;gap:8px;align-items:center;font-size:.88rem;margin:3px 0}.pg-need .m{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}.pg-need .m span{display:block;height:100%;background:var(--muted);border-radius:4px}.pg-need .m span.hot{background:var(--warn)}.pg-need b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}",
 ".pg-why{font-size:.9rem;margin:6px 0 0}",
-".pg-progress{display:flex;gap:10px;align-items:center;font-size:.9rem}.pg-progress .m{width:160px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}.pg-progress .m span{display:block;height:100%;background:var(--water)}",
-".pg .pg-sec{font-size:1.25rem;margin:28px 0 4px}",
+".pg-progress{display:flex;gap:10px;align-items:center;font-size:.9rem}.pg-progress .m{width:160px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}.pg-progress .m span{display:block;height:100%;background:var(--accent)}",
+".pg .pg-sec{font-size:1.35rem;margin:4px 0}.pg .pg-sec:not(:first-child){margin-top:20px}",
 ".pg-charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}",
 "@media (max-width:820px){.pg-charts{grid-template-columns:minmax(0,1fr)}}",
 ".pg-fig{position:relative}.pg-fig canvas{display:block;width:100%}",
@@ -253,13 +268,13 @@ var CSS = [
 ".pg-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;align-items:start}",
 ".pg-field{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;gap:0 8px;align-items:center;margin:6px 0}",
 ".pg-field label{font-size:.88rem}.pg-field label small{color:var(--muted)}.pg-field output{text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}",
-".pg-field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--water);height:24px;margin:0}",
+".pg-field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);height:24px;margin:0}",
 ".pg-field.changed label{font-weight:600}",
 ".pg-presets{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px}",
 ".pg textarea{width:100%;min-height:120px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:8px}",
 ".pg details summary{cursor:pointer;font-weight:500;min-height:32px}",
 ".pg-rule{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 10px;margin:10px 0;align-items:start;align-content:start}",
-".pg-rule input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--water)}.pg-rule label{font-size:.92rem;font-weight:500}.pg-rule small{grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}",
+".pg-rule input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}.pg-rule label{font-size:.92rem;font-weight:500}.pg-rule small{grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}",
 ".pg-rule.changed label{font-weight:700}",
 ".pg-tests{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}",".pg-tests .pg-card{min-width:0}",
 ".pg-tests .pg-card{padding:16px}",
@@ -278,10 +293,16 @@ var CSS = [
 ".pg-table tr.pg-story td{white-space:normal;font-size:.84rem;color:var(--muted);padding-top:0;max-width:60ch}",
 ".pg-table tr.bad:has(+ tr.pg-story) td{border-bottom:0}",
 ".pg-swfig{position:relative;margin-top:8px}.pg-swfig canvas{display:block;width:100%}",
-// The population tiles stay in view while scrolling through charts and settings, so a change shows its effect.
-"@media (min-width:821px) and (min-height:700px){.pg-glance{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0;margin:-8px 0 4px}}",
+// While reading charts or changing settings, the populations stay in view beside them.
+"@media (min-width:861px) and (min-height:640px){.pg-main:not(.onmap) .pg-side{position:sticky;top:12px}}",
+// On narrow screens everything is one column, in this order: map, inspector, populations, the rest.
+"@media (max-width:860px){.pg-main{display:flex;flex-direction:column;align-items:stretch}.pg-main.onmap .pg-left,.pg-main.onmap .pg-side{display:contents}.pg-insp{order:1}.pg-pops{order:2}.pg-more{order:3}}",
+"@media (max-width:1100px){.pg-links{display:none}#pg-expopen{margin-left:auto}}",
+"@media (max-width:880px){.pg-top .pg-wrap{padding-top:8px;padding-bottom:6px;justify-content:space-between}.pg-top h1{font-size:1.15rem;flex:1 1 0;white-space:normal;line-height:1.05}.pg-top h1 svg{width:26px;height:26px;flex:none}.pg-tabs{order:3;width:100%}.pg-tabs button{flex:1;padding:0 4px;font-size:.92rem}}",
+"@media (max-width:760px){.pg-more{grid-template-columns:minmax(0,1fr)}}",
+"@media (max-width:520px){.pg-bar{padding:8px 0}.pg-clock{margin-left:0;font-size:.9rem}.pg-clock b{font-size:1rem}#pg-step span{display:none}#pg-play{min-width:0}.pg-run{width:100%}.pg-run .pg-seg{flex:1}.pg-run .pg-seg button{flex:1;min-width:38px}}",
 ".pg-desc{display:none;grid-column:1/-1;font-size:.8rem;color:var(--muted);line-height:1.4;margin:2px 0 0}.pg-params.explain .pg-desc{display:block}",
-".pg-explain{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;min-height:32px;cursor:pointer}.pg-explain input{width:18px;height:18px;margin:0;accent-color:var(--water)}",
+".pg-explain{display:inline-flex;align-items:center;gap:8px;font-size:.9rem;min-height:32px;cursor:pointer}.pg-explain input{width:18px;height:18px;margin:0;accent-color:var(--accent)}",
 ".pg-params details.pg-rules{grid-column:1/-1}.pg-rulelist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 28px}",
 "details.pg-card>summary small.pg-chg{color:var(--warn);font-weight:600}",
 ".pg-pending{font-size:.85rem;font-weight:600;color:var(--warn)}",
@@ -293,8 +314,8 @@ var CSS = [
 ".pg-seg button:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}.pg-legend button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
 ].join("\n");
 
-// Builds the playground inside root. opts.autoplay starts it running; opts.intro: false leaves out the heading and
-// introduction when the host page has its own.
+// Builds the whole playground inside root, its title bar included. opts.autoplay starts it running; opts.links are
+// [text, address] pairs shown in the bar.
 function mount(root, opts){
   opts = opts || {};
   if(root.__pg) return root.__pg;
@@ -308,39 +329,39 @@ function mount(root, opts){
 
   root.innerHTML =
     '<div class="pg">' +
-      (opts.intro === false ? '' : '<div class="pg-intro"><h2>Ecosystem playground</h2>' +
-        '<p>A small woodland food web (grass, shrubs and browse; rabbits, mice, deer and boars; foxes and wolves) where every animal gets hungry, thirsty and ready to breed, and populations rise and fall from what the animals do. Use it to see which rules keep a food web alive and which make it collapse.</p>' +
-        '<p class="pg-note">' + escH(NOTE) + '</p></div>') +
-      '<div class="pg-try"><span class="pg-small">Try an experiment:</span>' + EXPERIMENTS.map(function(x){ return '<button class="btn" data-exp="' + x.id + '">' + escH(x.label) + '</button>'; }).join("") + '</div>' +
-      '<div class="pg-expnote" id="pg-expnote" hidden></div>' +
+      '<header class="pg-top"><div class="pg-wrap"><h1>' + LOGO + 'Ecosystem playground</h1>' +
+        '<div class="pg-tabs" role="tablist" aria-label="Views">' + TABS.map(function(t, k){ return '<button role="tab" id="pg-tab-' + t[0] + '" data-tab="' + t[0] + '" aria-controls="pg-view-' + t[0] + '" aria-selected="' + !k + '" tabindex="' + (k ? -1 : 0) + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+        '<nav class="pg-links">' + (opts.links || []).map(function(l){ return '<a href="' + escH(l[1]) + '">' + escH(l[0]) + '</a>'; }).join("") + '</nav>' +
+        '<button class="btn gold" id="pg-expopen" aria-expanded="false" aria-controls="pg-exps">' + icon("flask") + 'Experiments</button></div>' +
+        '<div class="pg-exps" id="pg-exps" hidden><div class="pg-wrap">' + EXPERIMENTS.map(function(x){ return '<button class="pg-exp" data-exp="' + x.id + '">' + pixelImg(ICON_URL[x.id], 44, 44) + '<b>' + escH(x.label) + '</b><small>' + escH(x.short) + '</small></button>'; }).join("") + '</div></div>' +
+      '</header>' +
+      '<div class="pg-wrap">' +
       '<div class="pg-bar">' +
-        '<button class="btn primary" id="pg-play">' + (playing ? "Pause" : "Play") + '</button>' +
-        '<button class="btn" id="pg-step" title="Advance one second">Step</button>' +
-        '<span class="pg-seg" role="group" aria-label="Speed">' + SPEEDS.map(function(s){ return '<button data-speed="' + s + '" aria-pressed="' + (s === speed) + '">' + s + '×</button>'; }).join("") + '</span>' +
-        '<button class="btn" id="pg-ff" title="Run ahead without drawing the map">Fast-forward</button>' +
+        '<div class="pg-run"><button class="btn primary" id="pg-play"></button>' +
+        '<button class="btn" id="pg-step" title="Advance one second" aria-label="Step">' + icon("step") + '<span>Step</span></button>' +
+        '<span class="pg-seg" role="group" aria-label="Speed">' + SPEEDS.map(function(s){ return '<button data-speed="' + s + '" aria-pressed="' + (s === speed) + '">' + s + '×</button>'; }).join("") + '</span></div>' +
+        '<div class="pg-ahead"><button class="btn" id="pg-ff" title="Run ahead without drawing every step">Fast-forward</button>' +
         '<select id="pg-ffsel" aria-label="Fast-forward length"><option value="600">10 min</option><option value="1800" selected>30 min</option><option value="3600">1 hour</option><option value="7200">2 hours</option></select>' +
-        '<button class="btn" id="pg-reset" title="Start a new world with the current settings">New world</button>' +
+        '<button class="btn" id="pg-reset" title="Start a new world with the current settings">New world</button></div>' +
         '<span class="pg-pending" id="pg-pending" hidden></span>' +
-        '<span class="pg-clock" id="pg-clock"></span>' +
+        '<span class="pg-clock" id="pg-clock" title="Simulated time"></span>' +
       '</div>' +
+      '<div class="pg-expnote" id="pg-expnote" hidden></div>' +
       '<div class="pg-vh" id="pg-announce" role="status" aria-live="polite"></div>' +
-      '<h2 class="pg-vh">The world right now</h2>' +
-      '<div class="pg-glance" id="pg-glance" aria-label="Each species at a glance"></div>' +
-      '<div class="pg-main">' +
-        '<div><div class="pg-maptools"><span class="pg-small" aria-hidden="true">Zoom</span><span class="pg-seg" role="group" aria-label="Map zoom">' +
-          [1, 2, 3].map(function(z){ return '<button data-zoom="' + z + '" aria-pressed="' + (z === 1) + '">' + z + '×</button>'; }).join("") + '</span>' +
-          '<label class="pg-small">Overlay <select id="pg-overlay"><option value="">None</option><option value="all">Deaths, last 10 min</option>' +
-          '<option value="eaten">Killed by predators, last 10 min</option><option value="starve">Starved or thirsty, last 10 min</option></select></label>' +
-          '<p class="pg-small">Pick out an animal in the key; hover a creature for a quick look, click or tap it to inspect. Scroll the map when zoomed in.</p></div>' +
-          '<div class="pg-map" id="pg-mapwrap"><canvas id="pg-map" role="img" aria-label="Map of the simulated world. Click a creature to inspect it, or use Pick a creature in the Inspector."></canvas><div class="pg-tip" id="pg-maptip" hidden></div></div>' +
-          '<div class="pg-legend" id="pg-legend"></div><div id="pg-ffbox"></div></div>' +
-        '<div class="pg-side">' +
-          '<div class="pg-card pg-web"><h3>Who eats whom</h3><div id="pg-web"></div><div id="pg-plants"></div><p class="pg-env" id="pg-env"></p></div>' +
-          '<div class="pg-card"><h3>What just happened</h3><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
-          '<div class="pg-card"><h3>Add animals</h3><div class="pg-inspbar pg-add"><select id="pg-addsp" aria-label="Species to add"></select><input type="number" id="pg-addn" aria-label="How many to add" min="1" max="20" step="1" value="5"><button class="btn sm" id="pg-add">Add</button></div><p class="pg-small">Puts animals into this world on random land, set up like the ones it started with (any age, partly hungry and thirsty). The population cap still applies, and a species that died out comes back.</p></div>' +
-          '<div class="pg-card"><h3>Inspector</h3><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
-        '</div>' +
+      '<div class="pg-main onmap" id="pg-main"><div class="pg-left">' +
+      '<div role="tabpanel" id="pg-view-map" aria-labelledby="pg-tab-map" class="pg-card pg-mapcard">' +
+        '<div class="pg-map" id="pg-mapwrap"><canvas id="pg-map" role="img" aria-label="Map of the simulated world. Click a creature to inspect it, or use Pick a creature in the Inspector."></canvas><div class="pg-tip" id="pg-maptip" hidden></div></div>' +
+        '<div class="pg-maptools"><span class="pg-seg" role="group" aria-label="Map zoom">' +
+          [1, 2, 3].map(function(z){ return '<button data-zoom="' + z + '" aria-pressed="' + (z === 1) + '" aria-label="Zoom ' + z + '×">' + z + '×</button>'; }).join("") + '</span>' +
+          '<label class="pg-small">Deaths, last 10 min <select id="pg-overlay"><option value="">Hidden</option><option value="all">All</option>' +
+          '<option value="eaten">By predators</option><option value="starve">By hunger or thirst</option></select></label>' +
+          '<div class="pg-legend" id="pg-legend"></div></div>' +
       '</div>' +
+      '<div class="pg-more" id="pg-more">' +
+        '<div class="pg-card"><h2>What just happened</h2><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
+        '<div class="pg-card pg-web"><h2>Who eats whom</h2><div id="pg-web"></div><p class="pg-env" id="pg-env"></p></div>' +
+      '</div>' +
+      '<div role="tabpanel" id="pg-view-charts" aria-labelledby="pg-tab-charts" hidden>' +
       '<h2 class="pg-sec">Populations over time</h2>' +
       '<p class="pg-small">The plant panel shows each plant kind as the share of its tiles that are ripe; each animal panel has its own scale; shaded spans are droughts. The phase plot traces predators against their prey: a loop is a cycle, a spiral inwards is settling, and touching an axis is an extinction.</p>' +
       '<div class="pg-charts">' +
@@ -349,6 +370,7 @@ function mount(root, opts){
       '</div>' +
       '<h2 class="pg-sec">Causes of death</h2>' +
       '<div class="pg-deaths" id="pg-deaths"></div>' +
+      '</div><div role="tabpanel" id="pg-view-settings" aria-labelledby="pg-tab-settings" hidden>' +
       '<h2 class="pg-sec">Settings</h2>' +
       '<p class="pg-small">Most settings apply at once. Those marked <em>new world</em> apply when you press New world. Settings and presets are kept in this browser only.</p>' +
       '<p class="pg-presets" style="margin-bottom:4px"><label class="pg-explain"><input type="checkbox" id="pg-explain"> Show what each setting means</label><span class="pg-pending" id="pg-pending2" hidden></span></p>' +
@@ -367,8 +389,9 @@ function mount(root, opts){
         '<div class="pg-presets"><button class="btn" id="pg-copy">Copy JSON</button><button class="btn" id="pg-code">Copy setup code</button><button class="btn" id="pg-apply">Load pasted JSON or code</button><span class="pg-small" id="pg-jsonmsg" role="status"></span></div>' +
         '<p class="pg-small">A setup code is the settings that differ from the defaults, packed into one line. Paste it here to load it. Copy link to these settings, above, puts the same code in a link.</p>' +
       '</details>' +
+      '</div><div role="tabpanel" id="pg-view-tests" aria-labelledby="pg-tab-tests" hidden>' +
       '<h2 class="pg-sec">Test across seeds</h2>' +
-      '<p class="pg-small">One run says little: the same settings can cycle on one seed and collapse on another. These run the settings above on many seeds in the background, without drawing, and stop a run early once a species dies out.</p>' +
+      '<p class="pg-small">One run says little: the same settings can cycle on one seed and collapse on another. These run the current settings on many seeds in the background, without drawing, and stop a run early once a species dies out.</p>' +
       '<div class="pg-tests">' +
         '<div class="pg-card"><h3>Batch run</h3>' +
           '<div class="pg-ctl">' +
@@ -392,10 +415,39 @@ function mount(root, opts){
           '<div id="pg-swprog"></div><div id="pg-swout"><p class="pg-small">Changes one setting across a range, keeps everything else as it is, and runs every value on the same seeds so the values are compared fairly.</p></div>' +
         '</div>' +
       '</div>' +
+      '</div></div>' + // the tab's content, then the left column
+      '<div class="pg-side" id="pg-side">' +
+        '<div class="pg-card pg-pops"><header><h2>Populations</h2><button class="btn sm" id="pg-showall" data-focus="" hidden>Show all</button></header>' +
+          '<div id="pg-pops"></div>' +
+          '<section><h3>Ripe plants</h3><div id="pg-plants"></div></section>' +
+          '<details><summary>Add animals</summary><div class="pg-inspbar pg-add"><select id="pg-addsp" aria-label="Species to add"></select><input type="number" id="pg-addn" aria-label="How many to add" min="1" max="20" step="1" value="5"><button class="btn sm" id="pg-add">Add</button></div><p class="pg-small">Puts animals into this world on random land, set up like the ones it started with (any age, partly hungry and thirsty). The population cap still applies, and a species that died out comes back.</p></details>' +
+        '</div>' +
+        '<div class="pg-card pg-insp" id="pg-inspcard"><h2>Inspector</h2><div class="pg-inspbar"><button class="btn sm" id="pg-pick" title="Select a creature (of the picked-out species if there is one); press again for the next">Pick a creature</button><button class="btn sm" id="pg-unpick" hidden>Clear</button></div><div id="pg-insp"><p class="pg-small">Click a creature on the map to see its needs and why it does what it does.</p></div></div>' +
+      '</div></div></div>' + // the side column, the two columns, the page width
     '</div>';
 
   var $ = function(id){ return root.querySelector("#" + id); };
   var mapC = $("pg-map"), tsC = $("pg-ts"), phC = $("pg-ph");
+
+  function setPlaying(on){ playing = on; $("pg-play").innerHTML = icon(on ? "pause" : "play") + (on ? "Pause" : "Play"); }
+
+  /* ---- Tabs ---- */
+  var tab = "map";
+  function showTab(id){
+    if(tab === id) return;
+    tab = id;
+    TABS.forEach(function(t){
+      var b = $("pg-tab-" + t[0]), on = t[0] === id;
+      b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("pg-view-" + t[0]).hidden = !on;
+    });
+    $("pg-more").hidden = $("pg-inspcard").hidden = id !== "map";
+    $("pg-side").hidden = id === "tests";
+    $("pg-main").className = "pg-main" + (id === "map" ? " onmap" : id === "tests" ? " wide" : "");
+    // Drawings take their size from the page, so the ones in this tab are made now that they have one.
+    if(id === "map") sizeMap();
+    drawAll(); drawSweep();
+  }
+  function openExperiments(on){ $("pg-exps").hidden = !on; $("pg-expopen").setAttribute("aria-expanded", on); }
 
   /* ---- Settings form ---- */
   function fieldHtml(group, f, sp){
@@ -501,8 +553,8 @@ function mount(root, opts){
     var note = $("pg-expnote"), btns = [];
     if(undoParams && JSON.stringify(undoParams) !== JSON.stringify(params)) btns.push('<button class="btn sm" id="pg-restore">Restore my settings</button>');
     if(expId) btns.push('<button class="btn sm" id="pg-explink" data-link-exp="' + escH(expId) + '" title="Copy a link that opens this experiment">Copy link</button>');
-    note.innerHTML = '<b>' + escH(title) + '</b>' + escH(text || "") +
-      (btns.length ? '<div class="pg-notebtns">' + btns.join("") + '<span class="pg-small pg-linkmsg" role="status"></span></div>' : '');
+    btns.push('<button class="btn sm" id="pg-noteclose">Close</button>');
+    note.innerHTML = '<b>' + escH(title) + '</b>' + escH(text || "") + '<div class="pg-notebtns">' + btns.join("") + '<span class="pg-small pg-linkmsg" role="status"></span></div>';
     note.hidden = false;
     announce(title + (text ? " " + text : ""));
   }
@@ -545,12 +597,12 @@ function mount(root, opts){
   function newWorld(){
     cancelFF();
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
-    events = []; lastState = {}; tileCount = {}; renderLegend(); renderAddOptions(); updatePending();
+    events = []; lastState = {}; tileCount = {}; renderPops(); renderLegend(); renderAddOptions(); updatePending();
     sizeMap(); drawAll();
   }
 
   /* ---- Fast-forward ---- */
-  function cancelFF(){ if(ff){ ff = null; $("pg-ffbox").innerHTML = ""; $("pg-ff").textContent = "Fast-forward"; } }
+  function cancelFF(){ if(ff){ ff = null; $("pg-ff").textContent = "Fast-forward"; } }
   function startFF(){
     if(ff){ cancelFF(); return; }
     var len = +$("pg-ffsel").value;
@@ -562,7 +614,7 @@ function mount(root, opts){
     while(sim.t < ff.to && performance.now() - t0 < 14) step(sim);
     var done = sim.t >= ff.to;
     var pct = Math.min(100, (sim.t - ff.from) / (ff.to - ff.from) * 100);
-    $("pg-ffbox").innerHTML = done ? "" : '<div class="pg-progress" style="margin-top:8px"><span class="m"><span style="width:' + pct.toFixed(1) + '%"></span></span><span>' + Math.round(pct) + '%</span></div>';
+    $("pg-ff").textContent = "Stop at " + Math.round(pct) + "%";
     dirtyCharts = true;
     if(done) cancelFF();
   }
@@ -571,8 +623,9 @@ function mount(root, opts){
   var tile = 8;
   var zoom = 1, focusSp = null, showPlants = true;
   function sizeMap(){
-    var w = ($("pg-mapwrap").clientWidth || 600) - 2;
-    tile = Math.max(3, w / sim.W) * zoom;
+    var wrap = $("pg-mapwrap");
+    wrap.style.maxHeight = zoom > 1 ? "" : "none"; // the whole map at 1×; a window onto it when zoomed in
+    tile = Math.max(3, (wrap.clientWidth || 600) / sim.W) * zoom;
     mapC.style.width = (sim.W * tile) + "px";
     var dpr = window.devicePixelRatio || 1;
     mapC.width = Math.round(sim.W * tile * dpr); mapC.height = Math.round(sim.H * tile * dpr);
@@ -656,8 +709,8 @@ function mount(root, opts){
   }
   // Standing, one of two steps while walking, or head down while eating or drinking.
   function pose(a, s){ return a.busy > 0 ? 3 : s.walk ? 1 + ((performance.now() / 160 + a.id) & 1) : 0; }
-  function drawAnimal(ctx, a, s, t, C){
-    var w = (WIDTH[a.sp] || 1.6) * t * (a.age < sim.p[a.sp].mature ? YOUNG : 1), h = w * 22 / 26;
+  function drawAnimal(ctx, a, s, t, C, scale){
+    var w = (WIDTH[a.sp] || 1.6) * t * scale * (a.age < sim.p[a.sp].mature ? YOUNG : 1), h = w * 22 / 26;
     var cx = (s.x + 0.5) * t, foot = (s.y + 0.5) * t + h * 0.4, art = SPRITES[a.sp];
     if(!art){ ctx.fillStyle = C[a.sp]; ctx.beginPath(); ctx.arc(cx, foot - w / 2, w / 3, 0, Math.PI*2); ctx.fill(); return; }
     ctx.fillStyle = "rgba(25,46,48,.35)";
@@ -716,20 +769,22 @@ function mount(root, opts){
       }
       ctx.globalAlpha = 1;
     }
-    // The animals further down the map stand in front; a picked-out species goes on top of the rest.
+    // The animals further down the map stand in front; a picked-out species goes on top of the rest, and the followed
+    // animal on top of all. Past about 300 animals they are drawn smaller, so a boom doesn't hide the ground.
     var herd = sim.agents.filter(function(a){ return a.alive && shown.has(a.id); });
-    var rank = function(a){ return shown.get(a.id).y + (a.sp === focusSp ? H : 0); };
+    var rank = function(a){ return shown.get(a.id).y + (a.sp === focusSp ? H : 0) + (a === sel ? 2 * H : 0); };
+    var scale = Math.max(0.75, Math.min(1, Math.sqrt(300 / Math.max(1, herd.length))));
     herd.sort(function(a, b){ return rank(a) - rank(b); });
     herd.forEach(function(a){
       var s = shown.get(a.id);
       if(a === sel){
         // A gold ring on the ground under the followed animal.
-        var rx = (WIDTH[a.sp] || 1.6) * t * 0.55, cy = (s.y + 0.5) * t + rx * 0.5;
+        var rx = (WIDTH[a.sp] || 1.6) * t * scale * 0.55, cy = (s.y + 0.5) * t + rx * 0.5;
         ctx.globalAlpha = 1;
         [["#25202e", 5], ["#FFCF66", 2.5]].forEach(function(p){ ctx.strokeStyle = p[0]; ctx.lineWidth = p[1]; ctx.beginPath(); ctx.ellipse((s.x + 0.5) * t, cy, rx, rx * 0.45, 0, 0, Math.PI*2); ctx.stroke(); });
       }
-      ctx.globalAlpha = focusSp !== null && a.sp !== focusSp && a !== sel ? 0.16 : a.act === "hide" ? 0.6 : 1;
-      drawAnimal(ctx, a, s, t, C);
+      ctx.globalAlpha = focusSp !== null && a.sp !== focusSp && a !== sel ? 0.16 : ov && a !== sel ? 0.45 : a.act === "hide" ? 0.6 : 1; // the deaths show through the animals
+      drawAnimal(ctx, a, s, t, C, scale);
     });
     ctx.globalAlpha = 1;
     drawCredit(ctx, C, W*t, H*t);
@@ -801,16 +856,38 @@ function mount(root, opts){
   var PLANT_INFO = [["plants", "Grass", "plant", 1], ["shrubs", "Shrubs", "shrub", 2], ["browse", "Browse", "browse", 3]];
   function plantTiles(kind){ var n = 0; for(var i = 0; i < sim.fertile.length; i++) if(sim.fertile[i] === kind) n++; return n || 1; }
   var tileCount = {};
+  // The rows are built once per world and then only their contents change: replacing a button five times a second would
+  // lose clicks and the keyboard focus.
+  function renderPops(){
+    if(focusSp && !present(focusSp)) focusSp = null;
+    $("pg-pops").innerHTML = SPECIES.filter(present).map(function(sp){
+      return '<button class="pg-pop" data-focus="' + sp + '" title="Pick out the ' + DEF[sp].name.toLowerCase() + ' on the map">' + (FACE_URL[sp] ? pixelImg(FACE_URL[sp], 39, 33) : dotHtml(sp)) +
+        '<span class="name">' + DEF[sp].name + '<span class="pg-chip"></span></span><span class="line"></span><span class="num"><b></b><span class="pg-tr" title="Change over the last 2 simulated minutes; steady means within 15%"></span></span></button>';
+    }).join("");
+    markFocus();
+  }
+  function markFocus(){
+    root.querySelectorAll(".pg-pop").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.focus === focusSp); });
+    $("pg-showall").hidden = !focusSp;
+  }
+  function setFocusSp(sp){
+    var before = focusSp;
+    focusSp = sp && focusSp !== sp ? sp : null;
+    var hadAll = document.activeElement === $("pg-showall");
+    markFocus(); drawMap(colors());
+    // Show all hides itself, so the keyboard focus goes back to the species it released.
+    if(hadAll && before) root.querySelector('.pg-pop[data-focus="' + before + '"]').focus();
+  }
   function renderGlance(){
-    $("pg-glance").innerHTML = SPECIES.filter(present).map(function(sp){
-      var st = statusOf(sp), tr = st.trend;
+    root.querySelectorAll(".pg-pop").forEach(function(b){
+      var sp = b.dataset.focus, st = statusOf(sp), tr = st.trend, chip = b.querySelector(".pg-chip");
       // Arrows only where the status says rising or falling (15% or more); smaller changes are shown as a plain number.
       var pc = tr === null ? 0 : Math.round(tr * 100);
-      var arrow = tr === null || sim.hist.t.length < 2 ? "" : tr >= 0.15 ? "▲ " + pc + "%" : tr <= -0.15 ? "▼ " + -pc + "%" : (pc > 0 ? "+" : pc < 0 ? "−" : "±") + Math.abs(pc) + "%";
-      return '<div class="pg-tile ' + st.cls + '"><div class="pg-tile-h">' + dotHtml(sp) + DEF[sp].name + '</div>' +
-        '<div class="pg-tile-n"><b>' + st.now + '</b><span class="pg-tr" title="Change over the last 2 simulated minutes; steady means within 15%">' + arrow + '</span></div>' +
-        spark(sp) + '<span class="pg-chip ' + st.cls + '">' + escH(st.label) + '</span></div>';
-    }).join("");
+      b.querySelector("b").textContent = st.now;
+      b.querySelector(".pg-tr").textContent = tr === null || sim.hist.t.length < 2 ? "" : tr >= 0.15 ? "▲ " + pc + "%" : tr <= -0.15 ? "▼ " + -pc + "%" : (pc > 0 ? "+" : pc < 0 ? "−" : "±") + Math.abs(pc) + "%";
+      chip.textContent = st.label; chip.className = "pg-chip " + st.cls;
+      b.querySelector(".line").innerHTML = spark(sp);
+    });
   }
   // Food web: predators on top, plant eaters in the middle, plants at the bottom; arrows point from eater to food.
   function renderWeb(c){
@@ -839,7 +916,7 @@ function mount(root, opts){
     });
     PLANT_INFO.forEach(function(pi){
       var p = pos[pi[0]];
-      nodes += '<rect x="' + (p[0] - 13).toFixed(1) + '" y="' + (p[1] - 11) + '" width="26" height="22" rx="4" fill="var(--pg-' + pi[2] + ')"/>' +
+      nodes += '<image href="' + TILE_URL[{plants: "grass", shrubs: "shrub", browse: "browse"}[pi[0]]] + '" x="' + (p[0] - 14).toFixed(1) + '" y="' + (p[1] - 16) + '" width="28" height="28" style="image-rendering:pixelated"/>' +
         '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 24) + '" text-anchor="middle" font-size="11" fill="var(--muted)">' + pi[1] + '</text>';
     });
     var defs = '<defs><marker id="pg-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>';
@@ -902,19 +979,13 @@ function mount(root, opts){
     dirtyCharts = true; renderSide(); drawAll();
   }
   function renderLegend(){
-    var items = SPECIES.filter(present).map(function(sp){
-      return '<button data-focus="' + sp + '" aria-pressed="' + (focusSp === sp) + '" title="Pick out ' + DEF[sp].name.toLowerCase() + '">' + dotHtml(sp) + DEF[sp].name + '</button>';
-    });
     var tileImg = function(k){ return pixelImg(TILE_URL[k], 20, 20); };
-    items.push('<button data-plants="1" class="' + (showPlants ? '' : 'off') + '" aria-pressed="' + showPlants + '" title="Show or hide the plants">' +
-      tileImg("grass") + tileImg("shrub") + tileImg("browse") + 'Plants: grass, shrubs, browse</button>');
-    if(focusSp) items.push('<button data-focus="" aria-pressed="false">Show all</button>');
-    items.push('<span>' + tileImg("burrow") + 'Burrow</span>', '<span>' + tileImg("carcass") + 'Carcass</span>', '<span><span class="pg-pond"></span>Water, browner when low</span>',
-      '<span>Smaller: young</span>', '<span>Faded: hiding</span>');
-    // Replacing the buttons drops the keyboard focus, so it goes back to the same one, or to the first if that one is gone.
-    var key = $("pg-legend"), had = key.contains(document.activeElement) ? document.activeElement.dataset : null;
-    key.innerHTML = items.join("");
-    if(had) (key.querySelector(had.plants ? "[data-plants]" : '[data-focus="' + had.focus + '"]') || key.querySelector("button")).focus();
+    // Replacing the button drops the keyboard focus, so it is put back.
+    var key = $("pg-legend"), had = key.contains(document.activeElement);
+    key.innerHTML = '<button data-plants="1" class="' + (showPlants ? '' : 'off') + '" aria-pressed="' + showPlants + '" title="Show or hide the plants">' +
+      tileImg("grass") + 'Grass ' + tileImg("shrub") + 'Shrubs ' + tileImg("browse") + 'Browse</button>' +
+      '<span>' + tileImg("burrow") + 'Burrow</span><span>' + tileImg("carcass") + 'Carcass</span><span><span class="pg-pond"></span>Water, browner when low</span><span>Small: young</span><span>Faded: hiding</span>';
+    if(had) key.querySelector("button").focus();
   }
   function renderSide(){
     var c = counts(sim);
@@ -926,7 +997,7 @@ function mount(root, opts){
     }
     var curD = sim.droughts.length && sim.droughts[sim.droughts.length - 1].to === null;
     if(curD) envBits.push("drought, " + fmtT(Math.max(0, droughtEnd(sim) - sim.t)) + " left");
-    $("pg-clock").textContent = "Simulated time " + fmtT(sim.t) + (envBits.length ? " · " + envBits.join(", ") : "");
+    $("pg-clock").innerHTML = '<span class="pg-vh">Simulated time </span>' + escH(envBits.join(", ")) + ' <b>' + fmtT(sim.t) + '</b>';
     var env = ["Plant growth ×" + sim.env.toFixed(2)];
     if(sim.p.rules.pondsDry) env.push("water " + Math.round(waterShare(sim) * 100) + "%");
     if(sim.p.rules.carcasses) env.push(sim.carcasses.length + " carcasses");
@@ -1135,10 +1206,12 @@ function mount(root, opts){
   }
 
   var lastSide = 0, lastCharts = 0;
+  function drawCharts(C){ drawSeries(C); drawPhase(C); renderDeaths(); dirtyCharts = false; }
   function drawAll(){
     var C = colors();
-    settle(0); drawMap(C); renderSide(); drawSeries(C); drawPhase(C); renderDeaths();
-    dirtyCharts = false;
+    settle(0); renderSide();
+    if(tab === "map") drawMap(C);
+    if(tab === "charts") drawCharts(C);
   }
 
   /* ---- Loop ---- */
@@ -1155,10 +1228,10 @@ function mount(root, opts){
       while(acc >= DT && performance.now() - t0 < 14){ step(sim); acc -= DT; dirtyCharts = true; }
       if(acc > DT * 8) acc = 0; // can't keep up: drop time rather than spiral
     }
-    if(playing || ff || moving){ C = colors(); settle(dt); drawMap(C); }
+    if(tab === "map" && (playing || ff || moving)){ C = colors(); settle(dt); drawMap(C); }
     if(now - lastSide > 200){ lastSide = now; renderSide(); }
-    if(dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
-      lastCharts = now; C = C || colors(); drawSeries(C); drawPhase(C); renderDeaths(); dirtyCharts = false;
+    if(tab === "charts" && dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
+      lastCharts = now; drawCharts(C || colors());
     }
   }
 
@@ -1416,7 +1489,7 @@ function mount(root, opts){
     drawSweep();
   }
   function drawSweep(){
-    var c = $("pg-sw"); if(!c || !sweep) return;
+    var c = $("pg-sw"); if(!c || !sweep || tab !== "tests") return;
     var C = colors(), g = prep(c, 220), ctx = g.ctx, rows = sweepRows();
     var narrow = g.w < 520, L = 44, R = 16, T = 12, B = 30, W = g.w - L - R, H = g.h - T - B;
     var lo = sweep.values[0], hi = sweep.values[sweep.values.length - 1];
@@ -1476,23 +1549,26 @@ function mount(root, opts){
       if(x.change) x.change(p);
       replaceParams(p, x.label + ": new world from the default settings", x.watch, id);
     }
-    if(!playing && !fromLink){ playing = true; $("pg-play").textContent = "Pause"; }
-    renderSide();
+    if(!playing && !fromLink) setPlaying(true);
+    openExperiments(false); showTab("map"); renderSide();
   }
 
   /* ---- Events ---- */
   root.addEventListener("click", function(e){
     var b = e.target.closest("button"); if(!b || !root.contains(b)) return;
-    if(b.id === "pg-play"){ playing = !playing; b.textContent = playing ? "Pause" : "Play"; return; }
+    if(b.id === "pg-play"){ setPlaying(!playing); return; }
     if(b.id === "pg-step"){ for(var i = 0; i < 1 / DT; i++) step(sim); dirtyCharts = true; drawAll(); return; }
     if(b.dataset.speed){ speed = +b.dataset.speed; root.querySelectorAll("[data-speed]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); }); return; }
     if(b.id === "pg-ff"){ startFF(); return; }
-    if(b.dataset.exp){ runExperiment(b.dataset.exp); return; }
+    if(b.dataset.tab){ showTab(b.dataset.tab); return; }
+    if(b.id === "pg-expopen"){ openExperiments($("pg-exps").hidden); return; }
+    if(b.id === "pg-noteclose"){ $("pg-expnote").hidden = true; $("pg-expopen").focus(); return; }
+    if(b.dataset.exp){ runExperiment(b.dataset.exp); $("pg-expopen").focus(); return; }
     if(b.dataset.zoom){
       zoom = +b.dataset.zoom; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
       sizeMap(); drawAll(); return;
     }
-    if(b.dataset.focus !== undefined){ focusSp = b.dataset.focus && focusSp !== b.dataset.focus ? b.dataset.focus : null; renderLegend(); drawMap(colors()); return; }
+    if(b.dataset.focus !== undefined){ showTab("map"); setFocusSp(b.dataset.focus); return; }
     if(b.dataset.plants){ showPlants = !showPlants; renderLegend(); drawMap(colors()); return; }
     if(b.id === "pg-drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; renderSide(); return; }
     if(b.id === "pg-brun"){ runBatch(); return; }
@@ -1500,7 +1576,7 @@ function mount(root, opts){
     if(b.dataset.watch && batch){
       var wp = clone(batch.params); wp.world.seed = +b.dataset.watch;
       replaceParams(wp, "Watching seed " + b.dataset.watch + " with the settings the batch ran", "");
-      $("pg-mapwrap").scrollIntoView({behavior: "smooth", block: "center"}); return;
+      showTab("map"); root.scrollIntoView(); $("pg-play").focus(); return;
     }
     if(b.id === "pg-restore" && undoParams){
       var back = undoParams; undoParams = null; ownSettings = true; setParams(back, true); showNote("Your settings are back, in a new world.", ""); return;
@@ -1548,6 +1624,16 @@ function mount(root, opts){
     if(b.id === "pg-link"){ copyText(linkFor("setup=" + encodeURIComponent(setupCode(params))), "Link copied: it opens these settings."); return; }
     if(b.id === "pg-explink"){ copyText(linkFor("exp=" + b.dataset.linkExp), "Link copied: it opens this experiment."); return; }
   });
+  // Arrow keys move between tabs, as in any tab list; Escape or a click elsewhere closes the experiments.
+  root.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && !$("pg-exps").hidden){ openExperiments(false); $("pg-expopen").focus(); return; }
+    if(!e.target.dataset.tab) return;
+    var k = TABS.findIndex(function(t){ return t[0] === tab; }), n = TABS.length;
+    var to = e.key === "ArrowRight" ? (k + 1) % n : e.key === "ArrowLeft" ? (k + n - 1) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    if(to < 0) return;
+    e.preventDefault(); showTab(TABS[to][0]); $("pg-tab-" + TABS[to][0]).focus();
+  });
+  document.addEventListener("pointerdown", function(e){ if(!$("pg-exps").hidden && !$("pg-exps").contains(e.target) && !$("pg-expopen").contains(e.target)) openExperiments(false); });
   root.addEventListener("input", function(e){
     var el = e.target;
     if(el.type === "range" && el.dataset.g){
@@ -1589,11 +1675,12 @@ function mount(root, opts){
     }
   });
   var ro = new ResizeObserver(function(){ sizeMap(); drawAll(); drawSweep(); });
-  ro.observe($("pg-mapwrap"));
+  ro.observe($("pg-main"));
 
   // On a phone-width screen the whole map at 1× leaves faces too small to tell apart, so it starts at 2×.
   if(root.clientWidth < 520){ zoom = 2; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.zoom === "2"); }); }
-  renderParams(); renderPresets(); renderSweepOptions(); renderLegend(); renderAddOptions(); sizeMap(); drawAll();
+  setPlaying(playing);
+  renderParams(); renderPresets(); renderSweepOptions(); renderPops(); renderLegend(); renderAddOptions(); sizeMap(); drawAll();
   openFromLink(); window.addEventListener("hashchange", openFromLink);
   requestAnimationFrame(frame);
   root.__pg = {sim: function(){ return sim; }};

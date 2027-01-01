@@ -13,50 +13,41 @@
 <meta property="og:image" content="https://keryen.github.io/Ecosystem-Sim/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The playground: a short introduction above the experiment buttons, the run controls and population tiles for six species.">
+<meta property="og:image:alt" content="The playground: pixel-art rabbits, mice, deer, boars, foxes and wolves on a woodland map, with the population of each species beside it.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
 /* EcoSim ecosystem playground page. Part of EcoSim by Enrique Gonzalez Rodriguez,
    https://github.com/Keryen/Ecosystem-Sim. License: not chosen yet; until one is added, all rights are reserved.
-   The page defines the colours the playground reads (light and dark), then mounts it from core.js and ui.js. */
+   The page defines the colours the playground reads (light and dark), then mounts it from core.js, art.js and ui.js. */
 :root{color-scheme:light dark;
-  --bg:#E8EDE6;--ink:#1E2B26;--muted:#56665E;--surface:#F6F8F3;--sunk:#DDE4DA;--line:#C3CEC5;
-  --water:#2B6A88;--warn:#9A4B1C;--dusk:#6D4265;--band:#1F3A2E;--band-ink:#EAF2EA}
+  --bg:#F3F4E9;--ink:#16352B;--muted:#53675C;--surface:#FFFEF8;--sunk:#E4E8DA;--line:#D2DAC8;--accent:#1A5440;--accent-ink:#fff;
+  --water:#2B6A88;--warn:#9A4B1C;--band:#12392F;--band-ink:#F4F4E9}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#131A17;--ink:#E2E8E1;--muted:#9AA89F;--surface:#1A231F;--sunk:#0F1513;--line:#2D3A34;
-  --water:#6DA8C5;--warn:#E39A6B;--dusk:#B98AAD;--band:#0E1714;--band-ink:#E2E8E1}}
+  --bg:#101915;--ink:#E4EAE1;--muted:#9DAEA3;--surface:#17231D;--sunk:#0C1411;--line:#2C3C34;--accent:#86C79B;--accent-ink:#0C1411;
+  --water:#6DA8C5;--warn:#E39A6B;--band:#0B2A22;--band-ink:#E9F0E6}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;font-weight:600;line-height:1.15}
 a{color:inherit}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
-header{background:var(--band);color:var(--band-ink);padding:clamp(20px,3vw,34px) 0 clamp(18px,2.4vw,26px)}
-header h1{font-size:clamp(30px,3.8vw,42px);margin:0 0 8px;text-wrap:balance}
-header p{margin:0;max-width:62ch;font-size:17px;opacity:.92;text-wrap:pretty}
-#how p{max-width:62ch;text-wrap:pretty}
-header nav{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
-header nav a{text-underline-offset:3px}
-main{padding:8px 0 40px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,12px)}
+#how{padding-top:24px;padding-bottom:40px}
+#how p{max-width:72ch;text-wrap:pretty}
 footer{border-top:1px solid var(--line);padding:18px 0 28px;font-size:14px;color:var(--muted)}
 noscript p{padding:24px 0}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>Ecosystem playground</h1>
-    <p>Rabbits, mice, deer, boars, foxes and wolves share a small woodland. Each one gets hungry, thirsty and ready to breed, and the populations rise and fall from what the animals do. Change the rules and see which ones keep the food web alive and which make it collapse.</p>
-    <nav><a href="https://github.com/Keryen/Ecosystem-Sim">EcoSim on GitHub</a><a href="#how">How to use it</a></nav>
-  </div>
-</header>
 <main>
-  <div class="wrap" id="app"><noscript><p>The playground needs JavaScript.</p></noscript></div>
+  <div id="app"><noscript><div class="wrap"><h1>Ecosystem playground</h1><p>The playground needs JavaScript.</p></div></noscript></div>
   <div class="wrap" id="how">
     <h2>How to use it</h2>
+    <p>Rabbits, mice, deer, boars, foxes and wolves share a small woodland. Each one gets hungry, thirsty and ready to breed, and the populations rise and fall from what the animals do. Change the rules and see which ones keep the food web alive and which make it collapse.</p>
     <p>The animals' decision-making here is deliberately simple: flee a predator in sight, otherwise act on the most urgent need. This is a balancing sandbox for EcoSim, not its AI: in the plugin, each creature plans its actions with a goal-oriented planner inside Unreal Engine.</p>
-    <p>The world starts running straight away (paused if your system asks for reduced motion; press Play). The tiles along the top show each animal's population and whether it is rising or falling; on a wide screen they stay in view while you scroll, so you can watch the effect of a setting as you change it. The diagram beside the map shows who eats whom. Hover over a creature to see what it is doing, or click it (or press Pick a creature) to follow its needs and its reason in the inspector.</p>
-    <p>The experiment buttons each start a new world from the default settings with one change and tell you what to watch; Restore my settings brings your own settings back. Under Settings every rule can be switched off on its own, and every number can be changed; tick Show what each setting means to read what each number does. To test a change properly, use Test across seeds: one run says little, because the same settings can survive on one random world and collapse on another.</p>
+    <p><strong>Map.</strong> The world starts running straight away (paused if your system asks for reduced motion; press Play). Hover over a creature to see what it is doing, or click it (or press Pick a creature) to follow its needs and its reason in the inspector. Populations shows how many of each animal there are and whether they are rising or falling; click a row to pick out that species on the map. The diagram under the map shows who eats whom.</p>
+    <p><strong>Experiments.</strong> The gold button at the top offers four changes to try. Each one tells you what to watch. Three start a new world from the default settings, and Restore my settings brings your own settings back; the drought starts in the world that is running.</p>
+    <p><strong>Charts and settings.</strong> Charts shows every population since the world began, and what the animals died of. Under Settings every rule can be switched off on its own, and every number can be changed; tick Show what each setting means to read what each number does. On a wide screen the populations stay beside the settings, so you can watch the effect of a change.</p>
+    <p><strong>Seed tests.</strong> One run says little, because the same settings can survive on one random world and collapse on another. To test a change properly, run it here on many worlds at once.</p>
     <p>Settings and presets are kept in this browser only. To share a setup, press Copy link to these settings under Settings, or Copy link in an experiment's note, and send the link: it opens the playground with that setup or experiment.</p>
   </div>
 </main>
@@ -71,7 +62,7 @@ noscript p{padding:24px 0}
   const app = document.getElementById("app");
   // Visitors who ask for reduced motion get the world paused; Play starts it.
   const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  try { window.EcoPlayground.mount(app, {autoplay: !still, intro: false}); }
+  try { window.EcoPlayground.mount(app, {autoplay: !still, links: [["EcoSim on GitHub", "https://github.com/Keryen/Ecosystem-Sim"], ["How to use it", "#how"]]}); }
   catch(e){ app.textContent = "The playground could not start: " + (e && e.message); }
 }
 </script>
