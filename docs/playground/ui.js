@@ -300,7 +300,7 @@ var CSS = [
 ".pg-hero .pg-fig{padding:0 14px}.pg-hero canvas{cursor:crosshair;touch-action:pan-y}.pg-hero canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}",
 ".pg-moments{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 14px}.pg-moments button{appearance:none;font:inherit;font-size:.88rem;color:inherit;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}.pg-moments button:hover{border-color:var(--muted)}.pg-moments button[aria-pressed=true]{background:color-mix(in srgb,#FFCF66 26%,var(--surface));border-color:#E0A52E}.pg-moments button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}",
 ".pg-moments b{font-weight:600;display:block;line-height:1.25}.pg-moments small{color:var(--muted);font-variant-numeric:tabular-nums}",
-"@media (max-width:520px){.pg-land{min-height:120px}.pg-landtext{padding-right:50px}.pg-landtext b{font-size:1.5rem}.pg-herd{flex-wrap:wrap-reverse;justify-content:flex-end;padding-right:10px;gap:2px}.pg-herd img{zoom:.6}}",
+"@media (max-width:520px){.pg-land{min-height:120px}.pg-landtext{padding-right:30px}.pg-landtext b{font-size:1.5rem}.pg-herd{padding-right:10px;gap:3px}.pg-herd img{zoom:.45}}",
 ".pg-charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}",
 "@media (max-width:820px){.pg-charts{grid-template-columns:minmax(0,1fr)}}",
 ".pg-fig{position:relative}.pg-fig canvas{display:block;width:100%}",
@@ -1511,7 +1511,7 @@ function mount(root, opts){
     var narrow = (bigC.parentNode.clientWidth || 400) < 560, boxW = (bigC.parentNode.clientWidth || 400) - 28, dpr = window.devicePixelRatio || 1, H = narrow ? 260 : 340;
     bigC.width = Math.round(boxW * dpr); bigC.height = Math.round(H * dpr); bigC.style.height = H + "px";
     var ctx = bigC.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var h = sim.hist, n = h.t.length, L = 42, R = narrow ? 64 : 124, T = 26, B = 24, W = boxW - L - R, ht = H - T - B;
+    var h = sim.hist, n = h.t.length, L = 42, R = narrow ? 80 : 124, T = 26, B = 24, W = boxW - L - R, ht = H - T - B;
     var lines = graphLines(C), pct = graph === "food" || (graph === "population" && $("pg-share").checked);
     var t1 = Math.max(60, h.t[n-1] || 0), len = +$("pg-range").value, t0 = len ? Math.max(0, t1 - len) : 0;
     var from = 0; while(from < n - 1 && h.t[from + 1] < t0) from++;
