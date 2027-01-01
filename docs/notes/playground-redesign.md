@@ -13,7 +13,7 @@ Asked by Enrique on 2027-01-01, from the redesign that came with the outside aud
 
 Added the same day (Enrique):
 
-- **Main graph** at the top of Charts: a landscape for the season, one large graph (population, food and water, deaths) and the key moments. The small graphs stay below it, because foxes and wolves are almost flat on a scale shared with mice.
+- **Main graph** on Map and Charts: a banner with a landscape for the season, one large graph (population, food and water, deaths) and the key moments. The banner sits above the map and the graph right under it, so that the map and its effect on the numbers are on one page; at first both were only in Charts. The banner is slim, and slimmer on phones and low windows, to leave the map its room, and it replaces the clock beside the buttons. The small graphs stay in Charts, because foxes and wolves are almost flat on a scale shared with mice.
 - **Kill record** with totals and replays. `core.js` notes each kill and, for the graph, deaths by cause and pond water over time; nothing in the simulation reads them. The page keeps everyone's place for the last four seconds, since in a crowd most catches start next to the prey, and a replay of the hunt alone would show nothing.
 - **Camera** that zooms in on a picked animal and follows it.
 - **Marks over the animals**, so that someone who knows nothing about the project can see what is happening without an explanation. Tried with a mark on every busy animal: clear with a few hundred animals, unreadable at 1,500, when most marks were prey running from a predator. So at most 60 are drawn, hunts, births and deaths first, and none covers another.

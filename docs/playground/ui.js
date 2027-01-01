@@ -105,7 +105,7 @@ var EXPERIMENTS = [
   {id: "nohiding", label: "No hiding places", short: "New world: prey can't shelter from predators.", change: function(p){ p.rules.refuge = 0; },
    watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."},
   {id: "fastgrass", label: "Fast-growing grass", short: "New world: eaten grass is back in 20 s, not 55.", change: function(p){ p.world.plantRegrow = 20; },
-   watch: "Grass comes back almost three times as fast, so more rabbits live through each crash. Watch the ponds too: more animals drink from them, and more die of thirst. Deaths, in Charts, shows it."},
+   watch: "Grass comes back almost three times as fast, so more rabbits live through each crash. Watch the ponds too: more animals drink from them, and more die of thirst. Deaths, on the large graph, shows it."},
   {id: "slowponds", label: "Slow-filling ponds", short: "New world: ponds take 10 min to fill, not 2.", change: function(p){ p.world.pondRefill = 600; },
    watch: "The ponds lose water faster than it comes back. Watch them turn brown in the first ten minutes, and which animals can’t cope: boars, foxes and wolves usually dwindle first."}
 ];
@@ -215,7 +215,7 @@ function mergeParams(src){
   return p;
 }
 
-// The landscapes at the top of Charts are image files, next to the page.
+// The banner's landscapes are image files, next to the page.
 var ART_DIR = "media/";
 
 var CSS = [
@@ -291,16 +291,18 @@ var CSS = [
 ".pg-why{font-size:.9rem;margin:6px 0 0}",
 ".pg-progress{display:flex;gap:10px;align-items:center;font-size:.9rem}.pg-progress .m{width:160px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}.pg-progress .m span{display:block;height:100%;background:var(--accent)}",
 ".pg .pg-sec{font-size:1.35rem;margin:4px 0}.pg .pg-sec:not(:first-child){margin-top:20px}",
-".pg-card.pg-hero{padding:0;overflow:hidden}.pg-land{position:relative;min-height:150px;display:flex;justify-content:space-between;align-items:flex-end;background:#7fb069 center bottom/cover no-repeat;image-rendering:pixelated}",
+".pg-card.pg-hero{padding:0;overflow:hidden}.pg-land{min-height:96px;border-radius:8px;overflow:hidden;display:flex;justify-content:space-between;align-items:flex-end;background:#7fb069 center bottom/cover no-repeat;image-rendering:pixelated}",
 // The season's picture; without the files the strip stays plain green.
 ["spring", "summer", "autumn", "winter", "drought"].map(function(k){ return ".pg-land[data-scene=" + k + "]{background-image:url(" + ART_DIR + "landscape-" + k + ".png)}"; }).join(""),
-".pg-landtext{align-self:stretch;display:grid;align-content:center;gap:2px;padding:12px 90px 12px 18px;color:#F4F4E9;background:linear-gradient(90deg,rgba(11,42,34,.9),rgba(11,42,34,.78) 60%,rgba(11,42,34,0))}.pg-landtext b{font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}.pg-landtext small{font-size:.85rem;font-variant-numeric:tabular-nums}.pg-landtext span{font-weight:500}",
+".pg-landtext{align-self:stretch;white-space:nowrap;display:grid;align-content:center;gap:0;padding:6px 90px 6px 18px;color:#F4F4E9;background:linear-gradient(90deg,rgba(11,42,34,.9),rgba(11,42,34,.78) 60%,rgba(11,42,34,0))}.pg-landtext b{font-size:1.5rem;line-height:1.2;font-variant-numeric:tabular-nums}.pg-landtext small{font-size:.85rem;font-variant-numeric:tabular-nums}.pg-landtext span{font-weight:500;font-variant-numeric:tabular-nums}",
 ".pg-herd{display:flex;align-items:flex-end;gap:6px;padding:0 20px 10px 0}.pg-herd img{image-rendering:pixelated}",
 ".pg-graphbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 14px 4px}.pg-graphbar .pg-small{margin:0}.pg-graphbar label{display:inline-flex;align-items:center;gap:6px;min-height:40px}.pg-graphbar input{width:18px;height:18px;margin:0;accent-color:var(--accent)}.pg-graphbar .pg-seg button{padding:0 12px}",
 ".pg-hero .pg-fig{padding:0 14px}.pg-hero canvas{cursor:crosshair;touch-action:pan-y}.pg-hero canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}",
 ".pg-moments{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 14px}.pg-moments button{appearance:none;font:inherit;font-size:.88rem;color:inherit;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}.pg-moments button:hover{border-color:var(--muted)}.pg-moments button[aria-pressed=true]{background:color-mix(in srgb,#FFCF66 26%,var(--surface));border-color:#E0A52E}.pg-moments button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}",
 ".pg-moments b{font-weight:600;display:block;line-height:1.25}.pg-moments small{color:var(--muted);font-variant-numeric:tabular-nums}",
-"@media (max-width:520px){.pg-land{min-height:120px}.pg-landtext{padding-right:30px}.pg-landtext b{font-size:1.5rem}.pg-herd{padding-right:10px;gap:3px}.pg-herd img{zoom:.45}}",
+// On a phone or a low window the banner is slimmer, so that the map keeps its room.
+"@media (max-width:700px),(max-height:760px){.pg-land{min-height:60px;background-position:center 70%}.pg-landtext{padding:4px 60px 4px 14px}.pg-landtext span{font-size:.9rem}.pg-landtext b{font-size:1.2rem}.pg-landtext small{display:none}.pg-herd{padding:0 12px 6px 0}}",
+"@media (max-width:520px){.pg-land{position:relative}.pg-landtext{flex:1;padding-right:14px;background:linear-gradient(90deg,rgba(11,42,34,.9),rgba(11,42,34,.78) 70%,rgba(11,42,34,.35))}.pg-herd{position:absolute;right:0;bottom:0;gap:3px}.pg-herd img{zoom:.45}}",
 ".pg-charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}",
 "@media (max-width:820px){.pg-charts{grid-template-columns:minmax(0,1fr)}}",
 ".pg-fig{position:relative}.pg-fig canvas{display:block;width:100%}",
@@ -338,8 +340,8 @@ var CSS = [
 ".pg-swfig{position:relative;margin-top:8px}.pg-swfig canvas{display:block;width:100%}",
 // While reading charts or changing settings, the populations stay in view beside them.
 "@media (min-width:861px) and (min-height:640px){.pg-main:not(.onmap) .pg-side{position:sticky;top:12px}}",
-// On narrow screens everything is one column, in this order: map, inspector, populations, the rest.
-"@media (max-width:860px){.pg-main{display:flex;flex-direction:column;align-items:stretch}.pg-main.onmap .pg-left,.pg-main.onmap .pg-side{display:contents}.pg-insp{order:1}.pg-pops{order:2}.pg-more{order:3}}",
+// On narrow screens everything is one column, in this order: banner, map, inspector, populations, large graph, the rest.
+"@media (max-width:860px){.pg-main{display:flex;flex-direction:column;align-items:stretch}.pg-main.onmap .pg-left,.pg-main.onmap .pg-side{display:contents}.pg-insp{order:1}.pg-pops{order:2}.pg-main.onmap .pg-hero,.pg-more{order:3}}",
 "@media (max-width:1100px){.pg-links{display:none}#pg-expopen{margin-left:auto}}",
 "@media (max-width:880px){.pg-top .pg-wrap{padding-top:8px;padding-bottom:6px;justify-content:space-between}.pg-top h1{font-size:1.15rem;flex:1 1 0;white-space:normal;line-height:1.05}.pg-top h1 svg{width:26px;height:26px;flex:none}.pg-tabs{order:3;width:100%}.pg-tabs button{flex:1;padding:0 4px;font-size:.92rem}}",
 "@media (max-width:760px){.pg-more{grid-template-columns:minmax(0,1fr)}}",
@@ -387,11 +389,13 @@ function mount(root, opts){
         '<select id="pg-ffsel" aria-label="Fast-forward length"><option value="600">10 min</option><option value="1800" selected>30 min</option><option value="3600">1 hour</option><option value="7200">2 hours</option></select>' +
         '<button class="btn" id="pg-reset" title="Start a new world with the current settings">New world</button></div>' +
         '<span class="pg-pending" id="pg-pending" hidden></span>' +
-        '<span class="pg-clock" id="pg-clock" title="Simulated time"></span>' +
+        '<span class="pg-clock" id="pg-clock" title="Simulated time" hidden></span>' +
       '</div>' +
       '<div class="pg-expnote" id="pg-expnote" hidden></div>' +
       '<div class="pg-vh" id="pg-announce" role="status" aria-live="polite"></div>' +
       '<div class="pg-main onmap" id="pg-main"><div class="pg-left">' +
+      // The banner and the large graph belong to both Map and Charts: each tab hides what it doesn't use.
+      '<div class="pg-land" id="pg-land"><div class="pg-landtext"><span id="pg-landwhen"></span><b id="pg-landcount"></b><small id="pg-landmore"></small></div><div class="pg-herd" id="pg-herd"></div></div>' +
       '<div role="tabpanel" id="pg-view-map" aria-labelledby="pg-tab-map" class="pg-card pg-mapcard">' +
         '<div class="pg-map" id="pg-mapwrap"><canvas id="pg-map" role="img" aria-label="Map of the simulated world. Click a creature to inspect it, or use Pick a creature in the Inspector."></canvas><div class="pg-tip" id="pg-maptip" hidden></div></div>' +
         '<div class="pg-maptools"><span class="pg-seg" role="group" aria-label="Map zoom">' +
@@ -399,6 +403,13 @@ function mount(root, opts){
           '<label class="pg-small">Deaths, last 10 min <select id="pg-overlay"><option value="">Hidden</option><option value="all">All</option>' +
           '<option value="eaten">By predators</option><option value="starve">By hunger or thirst</option></select></label>' +
           '<div class="pg-legend" id="pg-legend"></div><div class="pg-legend"><button id="pg-marks" aria-pressed="true" title="Show or hide the marks over the animals. They show at 1× and 4× speed; faster than that they would only flicker.">' + MARK_TEXT.map(function(m){ return '<span>' + pixelImg(MARK_URL[m[0]], 20, 24) + m[1] + '</span>'; }).join("") + '</button></div></div>' +
+      '</div>' +
+      '<div class="pg-card pg-hero" id="pg-hero">' +
+        '<div class="pg-graphbar"><span class="pg-seg" role="group" aria-label="What the graph shows">' + GRAPHS.map(function(g, k){ return '<button data-graph="' + g[0] + '" aria-pressed="' + !k + '">' + g[1] + '</button>'; }).join("") + '</span>' +
+          '<label class="pg-small">Time <select id="pg-range"><option value="0">Whole run</option><option value="900">Last 15 min</option><option value="300">Last 5 min</option><option value="120">Last 2 min</option></select></label>' +
+          '<label class="pg-small" id="pg-sharelab" title="Draws every species from 0 to its own highest number, so that foxes and wolves can be compared with rabbits and mice"><input type="checkbox" id="pg-share"> As % of each species’ own peak</label></div>' +
+        '<div class="pg-fig"><canvas id="pg-big" tabindex="0" role="img"></canvas><div class="pg-tip" id="pg-bigtip" hidden></div></div>' +
+        '<div class="pg-moments" id="pg-moments" role="group" aria-label="Key moments"></div>' +
       '</div>' +
       '<div class="pg-more" id="pg-more">' +
         '<div class="pg-card"><h2>What just happened</h2><ul class="pg-log" id="pg-log"><li><time></time><span class="pg-small">Nothing yet.</span></li></ul></div>' +
@@ -410,13 +421,6 @@ function mount(root, opts){
           '<ul class="pg-killlist" id="pg-killlist"></ul></div></div>' +
       '</div>' +
       '<div role="tabpanel" id="pg-view-charts" aria-labelledby="pg-tab-charts" hidden>' +
-      '<div class="pg-card pg-hero"><div class="pg-land" id="pg-land"><div class="pg-landtext"><span id="pg-landwhen"></span><b id="pg-landcount"></b><small id="pg-landmore"></small></div><div class="pg-herd" id="pg-herd"></div></div>' +
-        '<div class="pg-graphbar"><span class="pg-seg" role="group" aria-label="What the graph shows">' + GRAPHS.map(function(g, k){ return '<button data-graph="' + g[0] + '" aria-pressed="' + !k + '">' + g[1] + '</button>'; }).join("") + '</span>' +
-          '<label class="pg-small">Time <select id="pg-range"><option value="0">Whole run</option><option value="900">Last 15 min</option><option value="300">Last 5 min</option><option value="120">Last 2 min</option></select></label>' +
-          '<label class="pg-small" id="pg-sharelab" title="Draws every species from 0 to its own highest number, so that foxes and wolves can be compared with rabbits and mice"><input type="checkbox" id="pg-share"> As % of each species’ own peak</label></div>' +
-        '<div class="pg-fig"><canvas id="pg-big" tabindex="0" role="img"></canvas><div class="pg-tip" id="pg-bigtip" hidden></div></div>' +
-        '<div class="pg-moments" id="pg-moments" role="group" aria-label="Key moments"></div>' +
-      '</div>' +
       '<h2 class="pg-sec">Each species on its own scale</h2>' +
       '<p class="pg-small">The plant panel shows each plant kind as the share of its tiles that are ripe; each animal panel has its own scale; shaded spans are droughts. The phase plot traces predators against their prey: a loop is a cycle, a spiral inwards is settling, and touching an axis is an extinction.</p>' +
       '<div class="pg-charts">' +
@@ -488,6 +492,7 @@ function mount(root, opts){
 
   /* ---- Tabs ---- */
   var tab = "map";
+  function showsGraph(){ return tab === "map" || tab === "charts"; }
   function showTab(id){
     if(tab === id) return;
     tab = id;
@@ -496,6 +501,9 @@ function mount(root, opts){
       b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; $("pg-view-" + t[0]).hidden = !on;
     });
     $("pg-more").hidden = $("pg-inspcard").hidden = id !== "map";
+    // The banner says the season and the time, so the clock beside the buttons shows only without it.
+    $("pg-land").hidden = $("pg-hero").hidden = !showsGraph();
+    $("pg-clock").hidden = showsGraph();
     $("pg-side").hidden = id === "tests";
     $("pg-main").className = "pg-main" + (id === "map" ? " onmap" : id === "tests" ? " wide" : "");
     // Drawings take their size from the page, so the ones in this tab are made now that they have one.
@@ -1277,6 +1285,8 @@ function mount(root, opts){
     var curD = sim.droughts.length && sim.droughts[sim.droughts.length - 1].to === null;
     if(curD) envBits.push("drought, " + fmtT(Math.max(0, droughtEnd(sim) - sim.t)) + " left");
     $("pg-clock").innerHTML = '<span class="pg-vh">Simulated time </span>' + escH(envBits.join(", ")) + ' <b>' + fmtT(sim.t) + '</b>';
+    var when = envBits.join(", ") || "No seasons";
+    $("pg-landwhen").textContent = when.charAt(0).toUpperCase() + when.slice(1) + " · " + fmtT(sim.t);
     var env = ["Plant growth ×" + sim.env.toFixed(2)];
     if(sim.p.rules.pondsDry) env.push("water " + Math.round(waterShare(sim) * 100) + "%");
     if(sim.p.rules.carcasses) env.push(sim.carcasses.length + " carcasses");
@@ -1476,7 +1486,6 @@ function mount(root, opts){
     var h = sim.hist, dry = inDrought(sim), c = counts(sim), alive = SPECIES.filter(function(sp){ return c[sp] > 0; }), here = SPECIES.filter(present);
     var sum = function(f){ return SPECIES.reduce(function(n, sp){ return n + f(sp); }, 0).toLocaleString("en"); };
     $("pg-land").dataset.scene = dry ? "drought" : (season() || "Summer").toLowerCase();
-    $("pg-landwhen").textContent = (season() ? season() + (dry ? ", drought" : "") : dry ? "Drought" : "No seasons") + " · " + fmtT(sim.t);
     $("pg-landcount").textContent = sum(function(sp){ return c[sp]; }) + " animals";
     $("pg-landmore").textContent = alive.length + " of " + Math.max(here.length, alive.length) + " species · " + sum(function(sp){ return sim.births[sp]; }) + " births · " +
       sum(function(sp){ return CAUSES.reduce(function(n, k){ return n + sim.deaths[sp][k]; }, 0); }) + " deaths";
@@ -1650,12 +1659,17 @@ function mount(root, opts){
   }
 
   var lastSide = 0, lastCharts = 0;
-  function drawCharts(C){ renderScene(C); renderMoments(); drawBig(C); drawSeries(C); drawPhase(C); renderDeaths(); dirtyCharts = false; }
+  // The banner and the large graph are on both tabs, the detailed charts only under Charts.
+  function drawCharts(C){
+    renderScene(C); renderMoments(); drawBig(C);
+    if(tab === "charts"){ drawSeries(C); drawPhase(C); renderDeaths(); }
+    dirtyCharts = false;
+  }
   function drawAll(){
     var C = colors();
     settle(0); renderSide();
     if(tab === "map"){ drawMap(C); if(replay) drawReplay(0); }
-    if(tab === "charts") drawCharts(C);
+    if(showsGraph()) drawCharts(C);
   }
 
   /* ---- Loop ---- */
@@ -1676,7 +1690,7 @@ function mount(root, opts){
     if(tab === "map" && replay && replay.at < (replay.kill.path.length - 1) * DT + 1) drawReplay(dt);
     if(tab === "map" && (playing || ff || moving)){ C = colors(); settle(dt); moveCamera(dt); drawMap(C); }
     if(now - lastSide > 200){ lastSide = now; renderSide(); }
-    if(tab === "charts" && dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
+    if(showsGraph() && dirtyCharts && now - lastCharts > (ff ? 120 : 400)){
       lastCharts = now; drawCharts(C || colors());
     }
   }
