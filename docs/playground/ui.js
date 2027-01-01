@@ -1420,11 +1420,13 @@ function mount(root, opts){
   }
   function renderSweep(){
     if(!sweep) return;
-    var rows = sweepRows(), done = rows.filter(function(r){ return r.n; });
-    var best = done.slice().sort(function(a, b){ return b.rate - a.rate || Math.abs(a.v - sweep.now) - Math.abs(b.v - sweep.now); })[0];
+    var rows = sweepRows(), ran = rows.reduce(function(sum, r){ return sum + r.n; }, 0), planned = rows.length * sweep.S;
+    // The values run one after another, so the highest is only known once every value has run all its seeds.
+    var best = ran < planned ? null : rows.slice().sort(function(a, b){ return b.rate - a.rate || Math.abs(a.v - sweep.now) - Math.abs(b.v - sweep.now); })[0];
     var fv = function(v){ return fmtV(v, sweep.f[4]); };
     var html = staleNote("pg-swstale") +
       (best ? '<p class="pg-head">' + escH(sweep.label) + ': highest at ' + fv(best.v) + ', <span class="big">' + Math.round(best.rate * 100) + '%</span> of seeds keep every species alive</p>' : '') +
+      (!best && !sweepJob ? '<p class="pg-small">Stopped after ' + ran + ' of ' + planned + ' runs, so the highest value is not known.</p>' : '') +
       '<p class="pg-small">Now set to ' + fv(sweep.now) + '. ' + sweep.S + ' seeds per value, ' + durLabel(sweep.T) + ' each. The bars show the range each value likely has on many more seeds; if two overlap a lot, the difference may be chance.</p>' +
       '<div class="pg-swfig"><canvas id="pg-sw" aria-label="Share of seeds where every species survives, for each value"></canvas><div class="pg-tip" id="pg-swtip" hidden></div></div>' +
       '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Value</th><th class="n">All survive</th><th class="n">Likely range</th><th>Died out</th>' + SPECIES.filter(function(sp){ return sweep.params[sp].on !== 0 && sweep.params[sp].start > 0; }).map(function(sp){ return '<th class="n">Mean ' + DEF[sp].name.toLowerCase() + '</th>'; }).join("") + '<th>Cycle</th><th></th></tr></thead><tbody>' +
