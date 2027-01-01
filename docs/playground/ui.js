@@ -97,13 +97,17 @@ var RULES = [
 ];
 // One-click experiments. Each starts a new world from the default settings with one change (drought acts on the current world).
 var EXPERIMENTS = [
-  {id: "drought", label: "Start a drought", short: "In this world: plants grow slowly and ponds shrink.", watch: "Plant growth falls to 40% and the ponds start to pale. Watch which animal falls first, and how fat reserves carry the rest through. The drought ends by itself."},
+  {id: "drought", label: "Start a drought", short: "This world: slow plants, shrinking ponds.", watch: "Plant growth falls to 40% and the ponds start to pale. Watch which animal falls first, and how fat reserves carry the rest through. The drought ends by itself."},
   {id: "territories", label: "Switch off territories", short: "New world: foxes and wolves breed side by side.", change: function(p){ p.rules.territories = 0; },
    watch: "Foxes and wolves now breed wherever they are. Watch their numbers climb until they have eaten too much of their prey, then fall."},
   {id: "nowolves", label: "Remove the wolves", short: "New world: nothing hunts deer or boars.", change: function(p){ p.wolf.on = 0; },
    watch: "Nothing hunts deer or boars any more. Watch them multiply until browse runs short."},
   {id: "nohiding", label: "No hiding places", short: "New world: prey can't shelter from predators.", change: function(p){ p.rules.refuge = 0; },
-   watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."}
+   watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."},
+  {id: "fastgrass", label: "Fast-growing grass", short: "New world: eaten grass is back in 20 s, not 55.", change: function(p){ p.world.plantRegrow = 20; },
+   watch: "Grass comes back almost three times as fast, so more rabbits live through each crash. Watch the ponds too: more animals drink from them, and more die of thirst. Deaths, in Charts, shows it."},
+  {id: "slowponds", label: "Slow-filling ponds", short: "New world: ponds take 10 min to fill, not 2.", change: function(p){ p.world.pondRefill = 600; },
+   watch: "The ponds lose water faster than it comes back. Watch them turn brown in the first ten minutes, and which animals can’t cope: boars, foxes and wolves usually dwindle first."}
 ];
 var TABS = [["map", "Map"], ["charts", "Charts"], ["settings", "Settings"], ["tests", "Seed tests"]];
 var GRAPHS = [["population", "Population"], ["food", "Food and water"], ["deaths", "Deaths"]];
@@ -212,7 +216,7 @@ var CSS = [
 ".pg-links{margin-left:auto;display:flex;gap:16px;font-size:.9rem}.pg-links a{text-underline-offset:3px;white-space:nowrap}",
 ".pg .btn.gold{background:#FFCF66;border-color:#FFCF66;color:#2A2410;font-weight:600;display:inline-flex;align-items:center;gap:8px}.pg .btn.gold:hover{background:#FFDB8A}",
 ".pg-exps{position:absolute;top:100%;left:0;right:0;background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(0,0,0,.18)}",
-".pg-exps .pg-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;padding-top:14px;padding-bottom:14px}",
+".pg-exps .pg-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));align-items:stretch;gap:10px;padding-top:14px;padding-bottom:14px}",
 ".pg-exp{appearance:none;font:inherit;text-align:left;display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}",
 ".pg-exp:hover{border-color:var(--accent)}.pg-exp img{grid-row:1/3}.pg-exp b{font-weight:600;align-self:end}.pg-exp small{color:var(--muted);font-size:.84rem;line-height:1.35;align-self:start}",
 ".pg-expnote{border:1px solid color-mix(in srgb,#E0A52E 55%,var(--line));border-radius:8px;background:color-mix(in srgb,#FFCF66 18%,var(--surface));padding:10px 14px;margin:0 0 12px;font-size:.95rem}.pg-expnote b{display:block;margin-bottom:2px}",
