@@ -65,7 +65,7 @@ var SPECIES_FIELDS = [
   ["thirst", "Dies of thirst after (s)", 10, 300, 5, false, "Seconds from drinking to dead of thirst."],
   ["meal", "Plant meal relieves", 0.05, 1, 0.05, false, "Plant eaters: how much hunger one meal removes. 1 is a full meal."],
   ["bite", "Share of a plant per meal", 0.05, 1, 0.05, false, "Plant eaters: how much of the plant one meal eats. 1 strips it; less leaves it to regrow sooner."],
-  ["meat", "Food value as prey", 0.05, 1, 0.05, false, "How much hunger this animal removes for a predator that eats it, hunted or as a carcass."],
+  ["meat", "Food value as prey", 0.05, 1, 0.01, false, "How much hunger this animal removes for a predator that eats it, hunted or as a carcass."],
   ["actAt", "Acts on a need at", 0.05, 0.9, 0.05, false, "Below this level no need is urgent and the creature wanders."],
   ["urge", "Ready to mate after (s)", 10, 300, 5, false, "Seconds for an adult's mating urge to fill. It grows more slowly when the creature is hungry."],
   ["gestation", "Gestation (s)", 5, 120, 5, false, "Seconds from mating to birth."],
