@@ -640,3 +640,15 @@ To consider in EcoSim:
 - M2 locomotion and animation: drive the animation Blueprint from state (tags or parameters) rather than playing montages from actions, so animators keep the state machine (matches Anguelov).
 - M6 selection revisit: their per-selector choice between highest score and weighted random, plus ranks, is Dill's dual utility in an Unreal production; a "minimum commitment" (their run time) and a cooldown after success are alternatives to our inertia and discouragement if creatures still flicker.
 - Not adopted: the Gameplay Ability System as the execution layer. Its main draw is multiplayer replication, which EcoSim does not target in version 1, and it would add a dependency and a second action model next to the planner's. Revisit only if multiplayer becomes a goal.
+
+## Pixel art plant in 3D (brians.studio, Instagram reel; seen 2027-01-01)
+
+Reel: https://www.instagram.com/reel/DhoNwJpunTM/
+
+The look Enrique would like for the showcase world. A visual reference, not applied yet.
+
+- A pixel art plant in a 3D view that can be seen from any side, with big square pixels, few colours and a soft shadow on the ground.
+- It is not a 3D model: it is a 2D sprite with 32 directions, made with spritestar.app, and the picture changes as the camera turns. Its timeline has 16 frames, so 512 pictures for one plant.
+
+To consider in EcoSim:
+- Gate and M9: take the look, not the method, for the animals (docs/open-questions.md, the showcase's art style).

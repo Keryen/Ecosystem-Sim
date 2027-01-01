@@ -271,7 +271,7 @@ Decide with evidence: Fab product, portfolio piece, or pause.
 
 - [ ] Review your session log: hours actually spent vs plan, and whether you still enjoy it
 - [ ] Competitor teardown: Wildlife, Animal Behavior Kit Pro, Ecosystem AI, KMGoap
-- [ ] Show the slice to your tech designer and agree on his involvement
+- [ ] Show the slice to your tech designer and agree on his involvement and on the showcase's art style (docs/open-questions.md)
 - [ ] Decide and record it in the decision log; switch on the Fab milestone if the answer is yes
 
 **Done when:** A written decision with reasons. Either answer is a good outcome.
@@ -319,7 +319,7 @@ The world keeps evolving off-screen at a fraction of the cost.
 
 ### M9 Showcase with your tech designer
 
-Your tech designer builds the showcase world (a savanna, or something fantastic) on the framework.
+Your tech designer builds the showcase world (a savanna, or something fantastic) on the framework. Its art style, possibly pixel art, is chosen at the decision gate.
 
 - [ ] Designer guide completed for the showcase, and two sample species built only from it
 - [ ] Onboarding session: he creates a new species while you note every friction point
