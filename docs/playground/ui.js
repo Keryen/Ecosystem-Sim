@@ -106,6 +106,7 @@ var EXPERIMENTS = [
    watch: "Rabbits, mice, deer and boars can no longer shelter from predators. Watch how fast the prey goes, and what happens to the predators after."}
 ];
 var TABS = [["map", "Map"], ["charts", "Charts"], ["settings", "Settings"], ["tests", "Seed tests"]];
+var GRAPHS = [["population", "Population"], ["food", "Food and water"], ["deaths", "Deaths"]];
 var DURATIONS = [[900, "15 min"], [1800, "30 min"], [3600, "1 hour"], [7200, "2 hours"]];
 var SPEEDS = [1, 4, 16, 64];
 var ACT_LABEL = {disperse: "Leaving home", carrion: "Going to a carcass", explore: "Wandering", food: "Going for food", water: "Going for water", mate: "Going to a mate",
@@ -168,6 +169,7 @@ function lineColor(col, bg){
   for(var k = 0; k < 20 && contrastOf(c, b) < 3; k++) c = c.map(function(v){ return Math.round(darkBg ? v + (255 - v) * 0.12 : v * 0.88); });
   return "rgb(" + c.join(",") + ")";
 }
+var CAUSE_NAME = {hunger: "Hunger", thirst: "Thirst", eaten: "Eaten", age: "Old age"}, CAUSE_DASH = {eaten: [], hunger: [6, 3], thirst: [2, 3], age: [9, 3, 2, 3]};
 var PLANT_DASH = {plant: [], shrub: [6, 3], browse: [2, 3]};
 function fmtV(v, step){ return step < 1 ? Number(v).toFixed(step < 0.1 ? 2 : 1) : String(Math.round(v)); }
 // The smallest, largest and step value of a setting: its slider's, or 0 or 1 for a rule or a species' switch.
@@ -193,10 +195,13 @@ function mergeParams(src){
   return p;
 }
 
+// The landscapes at the top of Charts are image files, next to the page.
+var ART_DIR = "media/";
+
 var CSS = [
-".pg{--pg-plant:#008a17;--pg-shrub:#ec4647;--pg-browse:#86701c;--pg-rabbit:#ee7fac;--pg-mouse:#6a4ce2;--pg-deer:#f2a600;--pg-boar:#9a3b33;--pg-fox:#f47230;--pg-wolf:#257de0;--pg-night:0}",
-"@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-night:.42}}",
-":root[data-theme=dark] .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-night:.42}",
+".pg{--pg-plant:#008a17;--pg-shrub:#ec4647;--pg-browse:#86701c;--pg-rabbit:#ee7fac;--pg-mouse:#6a4ce2;--pg-deer:#f2a600;--pg-boar:#9a3b33;--pg-fox:#f47230;--pg-wolf:#257de0;--pg-eaten:#a3202e;--pg-hunger:#b8860b;--pg-thirst:#1f6fc0;--pg-age:#2f9a7a;--pg-night:0}",
+"@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-eaten:#e0574f;--pg-hunger:#bb9800;--pg-thirst:#3b82d9;--pg-age:#2fa39a;--pg-night:.42}}",
+":root[data-theme=dark] .pg{--pg-plant:#0aac23;--pg-shrub:#eb6263;--pg-browse:#c2a64e;--pg-rabbit:#e0709f;--pg-mouse:#9887ef;--pg-deer:#d28e05;--pg-boar:#a8505a;--pg-fox:#ea6a28;--pg-wolf:#338ced;--pg-eaten:#e0574f;--pg-hunger:#bb9800;--pg-thirst:#3b82d9;--pg-age:#2fa39a;--pg-night:.42}",
 ".pg-wrap{max-width:1320px;margin:0 auto;padding:0 max(3vw,12px)}",
 // The bar at the top: title, tabs, experiments.
 ".pg-top{background:var(--band);color:var(--band-ink);position:relative;z-index:5}.pg-top .pg-wrap{display:flex;align-items:center;gap:8px 20px;min-height:64px;flex-wrap:wrap}",
@@ -266,6 +271,16 @@ var CSS = [
 ".pg-why{font-size:.9rem;margin:6px 0 0}",
 ".pg-progress{display:flex;gap:10px;align-items:center;font-size:.9rem}.pg-progress .m{width:160px;height:6px;background:var(--sunk);border-radius:3px;overflow:hidden}.pg-progress .m span{display:block;height:100%;background:var(--accent)}",
 ".pg .pg-sec{font-size:1.35rem;margin:4px 0}.pg .pg-sec:not(:first-child){margin-top:20px}",
+".pg-card.pg-hero{padding:0;overflow:hidden}.pg-land{position:relative;min-height:150px;display:flex;justify-content:space-between;align-items:flex-end;background:#7fb069 center bottom/cover no-repeat;image-rendering:pixelated}",
+// The season's picture; without the files the strip stays plain green.
+["spring", "summer", "autumn", "winter", "drought"].map(function(k){ return ".pg-land[data-scene=" + k + "]{background-image:url(" + ART_DIR + "landscape-" + k + ".png)}"; }).join(""),
+".pg-landtext{align-self:stretch;display:grid;align-content:center;gap:2px;padding:12px 90px 12px 18px;color:#F4F4E9;background:linear-gradient(90deg,rgba(11,42,34,.9),rgba(11,42,34,.78) 60%,rgba(11,42,34,0))}.pg-landtext b{font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}.pg-landtext small{font-size:.85rem;font-variant-numeric:tabular-nums}.pg-landtext span{font-weight:500}",
+".pg-herd{display:flex;align-items:flex-end;gap:6px;padding:0 20px 10px 0}.pg-herd img{image-rendering:pixelated}",
+".pg-graphbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 14px 4px}.pg-graphbar .pg-small{margin:0}.pg-graphbar label{display:inline-flex;align-items:center;gap:6px;min-height:40px}.pg-graphbar input{width:18px;height:18px;margin:0;accent-color:var(--accent)}.pg-graphbar .pg-seg button{padding:0 12px}",
+".pg-hero .pg-fig{padding:0 14px}.pg-hero canvas{cursor:crosshair;touch-action:pan-y}.pg-hero canvas:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}",
+".pg-moments{display:flex;flex-wrap:wrap;gap:8px;padding:8px 14px 14px}.pg-moments button{appearance:none;font:inherit;font-size:.88rem;color:inherit;text-align:left;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}.pg-moments button:hover{border-color:var(--muted)}.pg-moments button[aria-pressed=true]{background:color-mix(in srgb,#FFCF66 26%,var(--surface));border-color:#E0A52E}.pg-moments button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}",
+".pg-moments b{font-weight:600;display:block;line-height:1.25}.pg-moments small{color:var(--muted);font-variant-numeric:tabular-nums}",
+"@media (max-width:520px){.pg-land{min-height:120px}.pg-landtext{padding-right:50px}.pg-landtext b{font-size:1.5rem}.pg-herd{flex-wrap:wrap-reverse;justify-content:flex-end;padding-right:10px;gap:2px}.pg-herd img{zoom:.6}}",
 ".pg-charts{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}",
 "@media (max-width:820px){.pg-charts{grid-template-columns:minmax(0,1fr)}}",
 ".pg-fig{position:relative}.pg-fig canvas{display:block;width:100%}",
@@ -375,7 +390,14 @@ function mount(root, opts){
           '<ul class="pg-killlist" id="pg-killlist"></ul></div></div>' +
       '</div>' +
       '<div role="tabpanel" id="pg-view-charts" aria-labelledby="pg-tab-charts" hidden>' +
-      '<h2 class="pg-sec">Populations over time</h2>' +
+      '<div class="pg-card pg-hero"><div class="pg-land" id="pg-land"><div class="pg-landtext"><span id="pg-landwhen"></span><b id="pg-landcount"></b><small id="pg-landmore"></small></div><div class="pg-herd" id="pg-herd"></div></div>' +
+        '<div class="pg-graphbar"><span class="pg-seg" role="group" aria-label="What the graph shows">' + GRAPHS.map(function(g, k){ return '<button data-graph="' + g[0] + '" aria-pressed="' + !k + '">' + g[1] + '</button>'; }).join("") + '</span>' +
+          '<label class="pg-small">Time <select id="pg-range"><option value="0">Whole run</option><option value="900">Last 15 min</option><option value="300">Last 5 min</option><option value="120">Last 2 min</option></select></label>' +
+          '<label class="pg-small" id="pg-sharelab" title="Draws every species from 0 to its own highest number, so that foxes and wolves can be compared with rabbits and mice"><input type="checkbox" id="pg-share"> As % of each species’ own peak</label></div>' +
+        '<div class="pg-fig"><canvas id="pg-big" tabindex="0" role="img"></canvas><div class="pg-tip" id="pg-bigtip" hidden></div></div>' +
+        '<div class="pg-moments" id="pg-moments" role="group" aria-label="Key moments"></div>' +
+      '</div>' +
+      '<h2 class="pg-sec">Each species on its own scale</h2>' +
       '<p class="pg-small">The plant panel shows each plant kind as the share of its tiles that are ripe; each animal panel has its own scale; shaded spans are droughts. The phase plot traces predators against their prey: a loop is a cycle, a spiral inwards is settling, and touching an axis is an extinction.</p>' +
       '<div class="pg-charts">' +
         '<div class="pg-fig" id="pg-tsfig"><canvas id="pg-ts" role="img" aria-label="Populations over time: ripe plants, then one panel per species, each with its own scale"></canvas><div class="pg-tip" id="pg-tip" hidden></div></div>' +
@@ -609,6 +631,7 @@ function mount(root, opts){
   }
   function newWorld(){
     cancelFF(); stopSearch(""); closeReplay(); past = [];
+    bigHover = -1; pin = null;
     sim = createSim(params); selected = null; acc = 0; dirtyCharts = true;
     events = []; lastState = {}; tileCount = {}; renderPops(); renderLegend(); renderAddOptions(); updatePending();
     sizeMap(); drawAll();
@@ -673,6 +696,7 @@ function mount(root, opts){
       water: g("--water"), ink: g("--ink"), muted: g("--muted"), line: g("--line"), surface: g("--surface"), sunk: g("--sunk"), warn: g("--warn")};
     SPECIES.forEach(function(sp){ out[sp] = g("--pg-" + sp) || g("--muted"); });
     var bg = g("--bg"); out.lines = {};
+    CAUSES.forEach(function(c){ out[c] = g("--pg-" + c); });
     SPECIES.concat(["plant", "shrub", "browse"]).forEach(function(k){ out.lines[k] = lineColor(out[k], bg); });
     return out;
   }
@@ -895,7 +919,7 @@ function mount(root, opts){
   function renderPops(){
     if(focusSp && !present(focusSp)) focusSp = null;
     $("pg-pops").innerHTML = SPECIES.filter(present).map(function(sp){
-      return '<button class="pg-pop" data-focus="' + sp + '" title="Pick out the ' + DEF[sp].name.toLowerCase() + ' on the map">' + (FACE_URL[sp] ? pixelImg(FACE_URL[sp], 39, 33) : dotHtml(sp)) +
+      return '<button class="pg-pop" data-focus="' + sp + '" title="Pick out the ' + DEF[sp].name.toLowerCase() + ' on the map and the graph">' + (FACE_URL[sp] ? pixelImg(FACE_URL[sp], 39, 33) : dotHtml(sp)) +
         '<span class="name">' + DEF[sp].name + '<span class="pg-chip"></span></span><span class="line"></span><span class="num"><b></b><span class="pg-tr" title="Change over the last 2 simulated minutes; steady means within 15%"></span></span></button>';
     }).join("");
     markFocus();
@@ -908,7 +932,7 @@ function mount(root, opts){
     var before = focusSp;
     focusSp = sp && focusSp !== sp ? sp : null;
     var hadAll = document.activeElement === $("pg-showall");
-    markFocus(); drawMap(colors());
+    markFocus(); dirtyCharts = true; drawMap(colors());
     // Show all hides itself, so the keyboard focus goes back to the species it released.
     if(hadAll && before) root.querySelector('.pg-pop[data-focus="' + before + '"]').focus();
   }
@@ -1111,14 +1135,17 @@ function mount(root, opts){
       '<span>' + tileImg("burrow") + 'Burrow</span><span>' + tileImg("carcass") + 'Carcass</span><span><span class="pg-pond"></span>Water, browner when low</span><span>Small: young</span><span>Faded: hiding</span>';
     if(had) key.querySelector("button").focus();
   }
+  // The season's name, or nothing in a world without seasons.
+  function season(){
+    var w = sim.p.world;
+    if(!sim.p.rules.seasons || !(w.seasonSwing > 0)) return "";
+    var ph = (sim.t % w.yearLength) / w.yearLength;
+    return ph >= 0.125 && ph < 0.375 ? "Summer" : ph >= 0.375 && ph < 0.625 ? "Autumn" : ph >= 0.625 && ph < 0.875 ? "Winter" : "Spring";
+  }
   function renderSide(){
     var c = counts(sim);
     var envBits = [];
-    var w = sim.p.world;
-    if(sim.p.rules.seasons && w.seasonSwing > 0){
-      var ph = (sim.t % w.yearLength) / w.yearLength;
-      envBits.push(ph >= 0.125 && ph < 0.375 ? "Summer" : ph >= 0.375 && ph < 0.625 ? "Autumn" : ph >= 0.625 && ph < 0.875 ? "Winter" : "Spring");
-    }
+    if(season()) envBits.push(season());
     var curD = sim.droughts.length && sim.droughts[sim.droughts.length - 1].to === null;
     if(curD) envBits.push("drought, " + fmtT(Math.max(0, droughtEnd(sim) - sim.t)) + " left");
     $("pg-clock").innerHTML = '<span class="pg-vh">Simulated time </span>' + escH(envBits.join(", ")) + ' <b>' + fmtT(sim.t) + '</b>';
@@ -1314,8 +1341,172 @@ function mount(root, opts){
   function hideTip(){ $("pg-tip").hidden = true; if(hoverIdx !== -1){ hoverIdx = -1; dirtyCharts = true; } }
   tsC.addEventListener("pointerleave", hideTip);
 
+  /* ---- Main graph: the landscape, one large graph, and the key moments ---- */
+  var bigC = $("pg-big"), graph = "population", bigHover = -1, pin = null, bigGeom = null, momentsHtml = "";
+  function renderScene(C){
+    var h = sim.hist, dry = inDrought(sim), c = counts(sim), alive = SPECIES.filter(function(sp){ return c[sp] > 0; }), here = SPECIES.filter(present);
+    var sum = function(f){ return SPECIES.reduce(function(n, sp){ return n + f(sp); }, 0).toLocaleString("en"); };
+    $("pg-land").dataset.scene = dry ? "drought" : (season() || "Summer").toLowerCase();
+    $("pg-landwhen").textContent = (season() ? season() + (dry ? ", drought" : "") : dry ? "Drought" : "No seasons") + " · " + fmtT(sim.t);
+    $("pg-landcount").textContent = sum(function(sp){ return c[sp]; }) + " animals";
+    $("pg-landmore").textContent = alive.length + " of " + Math.max(here.length, alive.length) + " species · " + sum(function(sp){ return sim.births[sp]; }) + " births · " +
+      sum(function(sp){ return CAUSES.reduce(function(n, k){ return n + sim.deaths[sp][k]; }, 0); }) + " deaths";
+    var key = alive.join();
+    if($("pg-herd").dataset.key !== key){
+      $("pg-herd").dataset.key = key;
+      $("pg-herd").innerHTML = alive.filter(function(sp){ return FACE_URL[sp]; }).map(function(sp){
+        var w = Math.round(26 * WIDTH[sp] / 1.3);
+        return '<img src="' + FACE_URL[sp] + '" width="' + w + '" height="' + Math.round(w * 22 / 26) + '" alt="" title="' + DEF[sp].name + '">';
+      }).join("");
+    }
+  }
+  // What the graph draws: one entry per line, with its values, colour, dash, name and picture.
+  function graphLines(C){
+    var h = sim.hist;
+    if(graph === "food") return PLANT_INFO.map(function(pi){
+      if(!tileCount[pi[3]]) tileCount[pi[3]] = plantTiles(pi[3]);
+      return {id: pi[0], name: pi[1], color: C.lines[pi[2]], dash: PLANT_DASH[pi[2]], v: h[pi[0]].map(function(v){ return v / tileCount[pi[3]] * 100; }), img: TILE_ART[{plants: "grass", shrubs: "shrub", browse: "browse"}[pi[0]]][0]};
+    }).concat([{id: "water", name: "Water", color: C.water, dash: [9, 3, 2, 3], v: h.water}]);
+    if(graph === "deaths") return ["eaten", "hunger", "thirst", "age"].map(function(c){
+      // Deaths in the minute before each moment, from the running totals.
+      var d = h["died:" + c], k = 0;
+      return {id: c, name: CAUSE_NAME[c], color: C[c], dash: CAUSE_DASH[c], v: d.map(function(v, i){ while(h.t[k] < h.t[i] - 60) k++; return (v - d[k]) * 60 / Math.max(60, h.t[i] - h.t[k]); })};
+    });
+    return SPECIES.filter(function(sp){ return present(sp) || Math.max.apply(null, h[sp].concat([0])) > 0; }).map(function(sp){
+      var peak = Math.max.apply(null, h[sp].concat([1]));
+      return {id: sp, name: DEF[sp].name, color: C.lines[sp], dash: [], raw: h[sp], v: $("pg-share").checked ? h[sp].map(function(v){ return v / peak * 100; }) : h[sp],
+        img: SPRITES[sp] ? SPRITES[sp].right[0] : null, faded: !!focusSp && sp !== focusSp, gone: sim.extinct[sp]};
+    });
+  }
+  function drawBig(C){
+    var narrow = (bigC.parentNode.clientWidth || 400) < 560, boxW = (bigC.parentNode.clientWidth || 400) - 28, dpr = window.devicePixelRatio || 1, H = narrow ? 260 : 340;
+    bigC.width = Math.round(boxW * dpr); bigC.height = Math.round(H * dpr); bigC.style.height = H + "px";
+    var ctx = bigC.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var h = sim.hist, n = h.t.length, L = 42, R = narrow ? 64 : 124, T = 26, B = 24, W = boxW - L - R, ht = H - T - B;
+    var lines = graphLines(C), pct = graph === "food" || (graph === "population" && $("pg-share").checked);
+    var t1 = Math.max(60, h.t[n-1] || 0), len = +$("pg-range").value, t0 = len ? Math.max(0, t1 - len) : 0;
+    var from = 0; while(from < n - 1 && h.t[from + 1] < t0) from++;
+    var peak = 1; lines.forEach(function(l){ for(var i = from; i < n; i++) if(l.v[i] > peak) peak = l.v[i]; });
+    var p10 = Math.pow(10, Math.floor(Math.log10(peak))), max = pct ? 100 : Math.max(4, [1, 1.5, 2, 3, 4, 5, 6, 8, 10].filter(function(m){ return m * p10 >= peak; })[0] * p10);
+    var X = function(t){ return L + (t - t0) / (t1 - t0) * W; }, Y = function(v){ return T + ht - v / max * ht; };
+    bigGeom = {L: L, W: W, t0: t0, t1: t1, from: from};
+    var font = getComputedStyle(root).fontFamily; ctx.font = "12px " + font;
+    ctx.fillStyle = C.muted; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText(graph === "food" ? "Ripe plants, % of their tiles, and water in the ponds, % of full" : graph === "deaths" ? "Deaths per minute, all species together" : pct ? "Animals, % of each species’ highest number" : "Number of animals", L, 2);
+    // Droughts are shaded and named.
+    sim.droughts.forEach(function(d){
+      var a = Math.max(L, X(d.from)), b = Math.min(L + W, X(d.to === null ? sim.t : d.to)); if(b <= a) return;
+      ctx.fillStyle = C.warn; ctx.globalAlpha = 0.12; ctx.fillRect(a, T, b - a, ht); ctx.globalAlpha = 1;
+      if(b - a > 54){ ctx.textAlign = "center"; ctx.fillText("Drought", (a + b) / 2, T + 4); }
+    });
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.fillStyle = C.muted;
+    [0, 0.5, 1].forEach(function(f){
+      var y = Math.round(Y(max * f)) + 0.5; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + W, y); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(+(max * f).toFixed(1) + (pct ? "%" : ""), L - 6, y);
+    });
+    var ticks = narrow ? 2 : 5; ctx.textBaseline = "top";
+    for(var k = 0; k <= ticks; k++){ var tt = t0 + (t1 - t0) * k / ticks; ctx.textAlign = k === 0 ? "left" : k === ticks ? "right" : "center"; ctx.fillText(fmtT(tt), X(tt), T + ht + 7); }
+    // The lines, a picked-out species last so that it is on top.
+    ctx.save(); ctx.beginPath(); ctx.rect(L - 1, T - 4, W + 2, ht + 8); ctx.clip(); ctx.lineJoin = "round";
+    lines.slice().sort(function(a, b){ return !!b.faded - !!a.faded; }).forEach(function(l){
+      ctx.globalAlpha = l.faded ? 0.22 : 1; ctx.strokeStyle = l.color; ctx.lineWidth = focusSp && graph === "population" && !l.faded ? 3 : 2; ctx.setLineDash(l.dash); ctx.beginPath();
+      for(var i = from; i < n; i++) ctx.lineTo(X(h.t[i]), Y(l.v[i]));
+      ctx.stroke(); ctx.setLineDash([]);
+      if(l.gone !== undefined && l.gone !== null){ ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(X(l.gone), Y(0), 4, 0, Math.PI * 2); ctx.fill(); }
+    });
+    ctx.restore(); ctx.globalAlpha = 1;
+    // Each line is named at its end, pushed apart where they would overlap.
+    if(n){
+      var gap = 21, labs = lines.map(function(l){ return {l: l, y: Y(l.v[n-1])}; }).sort(function(a, b){ return a.y - b.y; });
+      labs.forEach(function(a, i){ if(i && a.y < labs[i-1].y + gap) a.y = labs[i-1].y + gap; });
+      for(var q = labs.length - 1, low = T + ht + 6; q >= 0; q--, low -= gap) if(labs[q].y > low) labs[q].y = low;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.imageSmoothingEnabled = false;
+      labs.forEach(function(a){
+        var l = a.l, x = L + W + 6, v = l.raw ? l.raw[n-1] : Math.round(l.v[n-1]);
+        ctx.globalAlpha = l.faded ? 0.4 : 1; ctx.strokeStyle = l.color; ctx.lineWidth = 3; ctx.setLineDash(l.dash.map(function(d){ return d * 0.6; }));
+        ctx.beginPath(); ctx.moveTo(x, a.y); ctx.lineTo(x + 10, a.y); ctx.stroke(); ctx.setLineDash([]); x += 13;
+        if(l.img && !(narrow && graph === "food")){ var iw = l.img.width > 22 ? 22 : 18, ih = Math.round(iw * l.img.height / l.img.width); ctx.drawImage(l.img, x, Math.round(a.y - ih / 2), iw, ih); x += iw + 3; }
+        ctx.fillStyle = C.ink; ctx.fillText(narrow ? (l.img && graph === "population" ? String(v) : l.name) : l.name + " " + v + (graph === "food" ? "%" : ""), x, a.y);
+      });
+      ctx.globalAlpha = 1;
+    }
+    // The moment under the pointer, or the key moment that was clicked.
+    var at = bigHover >= 0 ? Math.min(bigHover, n - 1) : pin && pin.t >= t0 ? nearest(pin.t) : -1;
+    if(at >= 0){
+      var hx = Math.round(X(h.t[at])) + 0.5;
+      ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ht); ctx.stroke();
+      lines.forEach(function(l){ if(l.faded) return; ctx.fillStyle = l.color; ctx.strokeStyle = C.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(hx, Y(l.v[at]), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+    var tip = $("pg-bigtip"); tip.hidden = at < 0;
+    if(at >= 0){
+      tip.innerHTML = '<b>' + fmtT(h.t[at]) + '</b>' + (bigHover < 0 && pin ? ' ' + escH(pin.name) : '') + lines.slice().sort(function(a, b){ return b.v[at] - a.v[at]; }).map(function(l){
+        return '<br><i style="background:' + l.color + '"></i>' + l.name + ' ' + (l.raw ? l.raw[at] + (pct ? ' <span style="color:var(--muted)">(' + Math.round(l.v[at]) + '%)</span>' : '') : Math.round(l.v[at]) + (graph === "food" ? "%" : ""));
+      }).join("");
+      var left = 14 + X(h.t[at]) + 12; if(left + tip.offsetWidth > boxW - 4) left = 14 + X(h.t[at]) - tip.offsetWidth - 12;
+      tip.style.left = Math.max(0, left) + "px"; tip.style.top = (T + 8) + "px";
+    }
+    $("pg-sharelab").hidden = graph !== "population";
+    bigC.setAttribute("aria-label", GRAPHS.filter(function(g){ return g[0] === graph; })[0][1] + " over time. Now: " + lines.map(function(l){ return l.name + " " + Math.round(l.raw ? l.raw[n-1] : l.v[n-1]); }).join(", ") + ". Left and right arrow keys move through time.");
+  }
+  function nearest(t){
+    var h = sim.hist.t, lo = 0, hi = h.length - 1;
+    while(hi - lo > 1){ var mid = (lo + hi) >> 1; if(h[mid] < t) lo = mid; else hi = mid; }
+    return hi >= 0 && Math.abs(h[hi] - t) < Math.abs(h[lo] - t) ? hi : lo;
+  }
+  // Key moments of this run, oldest first. Each is found from the history, so they also cover time that was fast-forwarded.
+  function findMoments(){
+    var h = sim.hist, n = h.t.length, out = [], total = h.t.map(function(_, i){ return SPECIES.reduce(function(s, sp){ return s + h[sp][i]; }, 0); });
+    var k1 = sim.firstKill, top = 0, drop = 0, dropAt = 0, j = 0;
+    if(k1) out.push({id: "kill", t: k1.t, name: "First kill", text: DEF[k1.by].one + " caught a " + DEF[k1.sp].one.toLowerCase(), face: k1.by});
+    for(var i = 1; i < n; i++){
+      if(total[i] > total[top]) top = i;
+      while(h.t[j] < h.t[i] - 30) j++;
+      if(total[j] - total[i] > drop){ drop = total[j] - total[i]; dropAt = j; }
+    }
+    // The highest number counts once it has passed; while the animals are still growing it would move all the time.
+    if(n && total[n-1] < total[top] * 0.95) out.push({id: "top", t: h.t[top], name: "Most animals", text: total[top].toLocaleString("en") + " alive"});
+    if(drop >= 10) out.push({id: "drop", t: h.t[dropAt], name: "Biggest drop", text: drop + " fewer in 30 s"});
+    sim.droughts.slice(-2).forEach(function(d){ out.push({id: "dry" + d.from, t: d.from, name: "Drought starts", text: d.to === null ? "still going" : "lasts " + fmtT(d.to - d.from)}); });
+    SPECIES.forEach(function(sp){ if(sim.extinct[sp] !== null) out.push({id: "gone" + sp, t: sim.extinct[sp], name: DEF[sp].name + " die out", text: "none left", face: sp}); });
+    return out.sort(function(a, b){ return a.t - b.t; });
+  }
+  function renderMoments(){
+    var ms = findMoments(), box = $("pg-moments");
+    if(pin && !ms.some(function(m){ return m.id === pin.id; })) pin = null;
+    var html = ms.length ? ms.map(function(m){
+      return '<button data-moment="' + m.id + '" aria-pressed="' + !!(pin && pin.id === m.id) + '" title="Show this moment on the graph">' + (m.face ? dotHtml(m.face) : '') + '<span><b>' + escH(m.name) + '</b><small>' + fmtT(m.t) + ' · ' + escH(m.text) + '</small></span></button>';
+    }).join("") : '<span class="pg-small">Key moments, such as the first kill, appear here as they happen.</span>';
+    if(html === momentsHtml) return;
+    var had = box.contains(document.activeElement) ? document.activeElement.dataset.moment : null;
+    momentsHtml = html; box.innerHTML = html;
+    if(had){ var b = box.querySelector('[data-moment="' + had + '"]'); if(b) b.focus(); }
+  }
+  function goToMoment(id){
+    pin = pin && pin.id === id ? null : findMoments().filter(function(m){ return m.id === id; })[0] || null;
+    bigHover = -1;
+    // A moment before the time shown widens it to the whole run.
+    if(pin && bigGeom && pin.t < bigGeom.t0) $("pg-range").value = "0";
+    if(pin) announce(pin.name + ", " + fmtT(pin.t) + ", " + pin.text);
+    drawCharts(colors());
+  }
+  bigC.addEventListener("pointermove", function(e){
+    if(!bigGeom || !sim.hist.t.length) return;
+    var x = e.clientX - bigC.getBoundingClientRect().left, t = bigGeom.t0 + (x - bigGeom.L) / bigGeom.W * (bigGeom.t1 - bigGeom.t0), at = x < bigGeom.L - 4 || x > bigGeom.L + bigGeom.W + 4 ? -1 : Math.max(bigGeom.from, nearest(t));
+    if(at !== bigHover){ bigHover = at; drawBig(colors()); }
+  });
+  function leaveBig(){ if(bigHover !== -1){ bigHover = -1; drawBig(colors()); } }
+  bigC.addEventListener("pointerleave", leaveBig); bigC.addEventListener("blur", leaveBig);
+  bigC.addEventListener("keydown", function(e){
+    var n = sim.hist.t.length, d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if(e.key === "Escape"){ pin = null; bigHover = -1; drawCharts(colors()); return; }
+    if(!d || !n || !bigGeom) return;
+    e.preventDefault();
+    var span = n - bigGeom.from, at = bigHover >= 0 ? bigHover : pin ? nearest(pin.t) : n - 1;
+    bigHover = Math.max(bigGeom.from, Math.min(n - 1, at + d * Math.max(1, Math.round(span / 60)))); drawBig(colors());
+    announce($("pg-bigtip").textContent.replace(/([0-9%)])([A-Z])/g, "$1, $2"));
+  });
+
   function renderDeaths(){
-    var labels = {hunger: "Hunger", thirst: "Thirst", eaten: "Eaten", age: "Old age"};
     $("pg-deaths").innerHTML = SPECIES.map(function(sp){
       var d = sim.deaths[sp], tot = CAUSES.reduce(function(s, c){ return s + d[c]; }, 0);
       var ate = sim.carrionBy[sp] || 0;
@@ -1324,13 +1515,13 @@ function mount(root, opts){
         (!tot ? '<p class="pg-small">No deaths yet.</p>' : '') +
         CAUSES.filter(function(c){ return tot && (DEF[sp].predators.length || c !== "eaten"); }).map(function(c){
           var pct = tot ? d[c] / tot * 100 : 0;
-          return '<div class="pg-drow"><span>' + labels[c] + '</span><span class="m"><span style="width:' + pct.toFixed(1) + '%;background:var(--pg-' + sp + ')"></span></span><b>' + Math.round(pct) + '%</b></div>';
+          return '<div class="pg-drow"><span>' + CAUSE_NAME[c] + '</span><span class="m"><span style="width:' + pct.toFixed(1) + '%;background:var(--pg-' + sp + ')"></span></span><b>' + Math.round(pct) + '%</b></div>';
         }).join("") + '</div>';
     }).join("");
   }
 
   var lastSide = 0, lastCharts = 0;
-  function drawCharts(C){ drawSeries(C); drawPhase(C); renderDeaths(); dirtyCharts = false; }
+  function drawCharts(C){ renderScene(C); renderMoments(); drawBig(C); drawSeries(C); drawPhase(C); renderDeaths(); dirtyCharts = false; }
   function drawAll(){
     var C = colors();
     settle(0); renderSide();
@@ -1701,7 +1892,9 @@ function mount(root, opts){
       zoom = +b.dataset.zoom; root.querySelectorAll("[data-zoom]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); });
       sizeMap(); drawAll(); return;
     }
-    if(b.dataset.focus !== undefined){ showTab("map"); setFocusSp(b.dataset.focus); return; }
+    if(b.dataset.focus !== undefined){ if(tab !== "charts") showTab("map"); setFocusSp(b.dataset.focus); return; }
+    if(b.dataset.moment){ goToMoment(b.dataset.moment); return; }
+    if(b.dataset.graph){ graph = b.dataset.graph; root.querySelectorAll("[data-graph]").forEach(function(x){ x.setAttribute("aria-pressed", x === b); }); drawBig(colors()); return; }
     if(b.dataset.plants){ showPlants = !showPlants; renderLegend(); drawMap(colors()); return; }
     if(b.id === "pg-drought"){ sim.manualDrought = sim.t + params.world.droughtLength; dirtyCharts = true; renderSide(); return; }
     if(b.id === "pg-brun"){ runBatch(); return; }
@@ -1792,6 +1985,7 @@ function mount(root, opts){
     }
     if(e.target.id === "pg-explain"){ $("pg-params").classList.toggle("explain", e.target.checked); return; }
     if(e.target.id === "pg-swparam"){ sweepDefaults(); return; }
+    if(e.target.id === "pg-range" || e.target.id === "pg-share"){ drawBig(colors()); return; }
     if(e.target.id === "pg-overlay"){ drawMap(colors()); return; }
     if(e.target.dataset && e.target.dataset.on){
       var osp = e.target.dataset.on; params[osp].on = e.target.checked ? 1 : 0;
