@@ -1305,6 +1305,7 @@ function mount(root, opts){
       announce("Batch finished: every species alive in " + rate(batch.results) + "% of seeds.");
     });
     $("pg-bprog").innerHTML = progressHtml(batchJob, t0, "Ran");
+    renderBatch();
   }
   // The range the true share of surviving seeds likely lies in (Wilson's 95% interval), as [low, high] from 0 to 1.
   // Few runs give a wide range: 12 of 12 can come from settings that fail on one seed in five.
