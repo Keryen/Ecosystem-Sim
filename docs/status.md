@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2027-01-01 (Outside audit of the playground and the repo)
+
+**Done** (playground only, no plugin code)
+- An outside audit of f223c89, each finding checked by running the page or reading the code. Its points about the plugin were already tested, planned or deliberate.
+- Page: a link that was cut short no longer stops it; a batch only reports runs that finished, and a comparison only the seeds both setups finished; Use on a swept litter size gives the setup that was tested; an experiment link respects reduced motion; the map key keeps the keyboard focus; the Food value slider moves in steps of 0.01.
+- This log is back to its last entries; older ones are summarised at the bottom.
+
+**Decisions**: none. **Open questions**: one added (a batch whose worker fails late). **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
+
+**Numbers**: plugin tests and benchmarks not run, as no plugin code changed; last results in the entry of 2026-12-29.
+
 ## 2026-12-31 (Review of the playground)
 
 **Done** (playground only, no plugin code)
