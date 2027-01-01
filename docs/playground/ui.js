@@ -1369,6 +1369,11 @@ function mount(root, opts){
     }).join("");
     $("pg-swparam").value = "fox.hunger"; sweepDefaults();
   }
+  // After setting one litter size of a species, moves the other one if needed, so the smallest is never above the largest.
+  function fitLitter(s, changed){
+    if(changed === "litterMin") s.litterMax = Math.max(s.litterMax, s.litterMin);
+    if(changed === "litterMax") s.litterMin = Math.min(s.litterMin, s.litterMax);
+  }
   var sweep = null, sweepJob = null, swHover = -1;
   function runSweep(){
     if(sweepJob){ sweepJob.cancelled = true; sweepJob.workers.forEach(function(w){ w.terminate(); }); sweepJob = null; $("pg-swrun").textContent = "Run sweep"; $("pg-swprog").innerHTML = ""; renderSweep(); return; }
@@ -1383,8 +1388,7 @@ function mount(root, opts){
     sweep = {params: base, g: sf[0], f: f, label: sf[2] + ": " + f[1], values: values, S: S, T: T, results: {}, now: base[sf[0]][f[0]]};
     values.forEach(function(v){
       var p = clone(base); p[sf[0]][f[0]] = v;
-      if(f[0] === "litterMin" && p[sf[0]].litterMax < v) p[sf[0]].litterMax = v;
-      if(f[0] === "litterMax" && p[sf[0]].litterMin > v) p[sf[0]].litterMin = v;
+      fitLitter(p[sf[0]], f[0]);
       sweep.results[v] = [];
       for(var s = 1; s <= S; s++) jobs.push({params: p, seed: s, T: T, value: v});
     });
@@ -1523,7 +1527,7 @@ function mount(root, opts){
     if(b.id === "pg-pick"){ pickNext(); return; }
     if(b.id === "pg-unpick"){ selected = null; drawAll(); $("pg-pick").focus(); return; }
     if(b.dataset.use && sweep){
-      var up = clone(params), uv = +b.dataset.use; up[sweep.g][sweep.f[0]] = uv;
+      var up = clone(params), uv = +b.dataset.use; up[sweep.g][sweep.f[0]] = uv; fitLitter(up[sweep.g], sweep.f[0]);
       setParams(up, sweep.f[5]); settingsEdited(); sweep.now = uv; renderSweep(); return;
     }
     if(b.id === "pg-reset"){ newWorld(); return; }
