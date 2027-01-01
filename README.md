@@ -1,8 +1,8 @@
 # EcoSim
 
-> **In development.** The action planner and the creature runtime work, so one creature keeps itself alive; the features below describe the finished plugin.
+> **In development.** One creature works today: it chooses goals from its needs, plans its actions, walks to food and water, and shows its reasoning in Unreal's Gameplay Debugger. The ecosystem is planned, and so are species data assets, Blueprint actions, Visual Logger recording, the editor tools, off-screen simulation and the example world. The features below describe the finished plugin.
 
-EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
+EcoSim is a C++ plugin for Unreal Engine 5.9 that simulates ecosystems. Creatures choose their own behaviour from what they need, a goal-oriented action planner works out how to get it, and populations rise and fall from those choices rather than from spawn scripts. The included example world has plants, rabbits and foxes.
 
 **Try it in your browser:** the [ecosystem playground](https://keryen.github.io/Ecosystem-Sim/) is a sandbox for balancing a woodland food web. Small marks on the map show what the animals are doing; pick one to follow it, replay the latest kills in slow motion, and see in the charts how populations, food and causes of death change. Then change the rules and numbers, or run one of the six experiments, and watch what keeps predators and prey alive. Its animals use a deliberately simple decision rule, not EcoSim's planner.
 
@@ -54,6 +54,23 @@ Nobody wrote that sequence; it falls out of the actions available. These two cas
 
 Press the apostrophe key during Play In Editor to open the Gameplay Debugger, then select a creature. The EcoSim category shows its needs, the winning goal and the scores of the others, the current plan with the action being executed, the targets it chose, and why its last plan failed or was stopped. The Visual Logger records the same information over time, so a decision can be replayed after the fact.
 
+## Performance and tests
+
+The planner's benchmark, measured on 2026-12-29:
+
+| Case | What it measures | Time per plan | Plans per second |
+|---|---|---|---|
+| 20 actions | An easy search: a plan of at most three actions, among random ones | 0.85 µs | 1,180,000 |
+| 100 actions | The same kind of search, with 100 actions to choose from | 1.8 µs | 552,000 |
+| Species-like, three needs | A plan of six actions that covers thirst, hunger and rest together, from 14 actions like an animal's | 20 µs | 49,900 |
+| Species-like, far targets | The same goal when walking costs more, which makes the search try more steps | 27 µs | 37,200 |
+
+The first two show how the search grows with the number of actions. The last two are deliberately hard, since a goal usually covers one need. The times are for the search alone, without scoring goals or choosing targets.
+
+Measured on one thread of an Intel Core i9-9900K (3.6 GHz) under Windows 10, in a Development build of the Unreal Engine 5.9 editor. Each time is the best of five rounds of 1,000 searches.
+
+On the same date all 453 automated tests passed. 444 are fast tests of the planner, needs, goals, actions, targets and movement; some compare the planner with an exhaustive search on 200 random problems. The other nine are scenarios with one rabbit in a test world, the longest for 30 simulated minutes. [Running the tests](#running-the-tests) has the commands for the tests and the benchmark.
+
 ## Documentation
 
 The [user guide](docs/guide/README.md) is where to start:
@@ -76,7 +93,7 @@ The [user guide](docs/guide/README.md) is where to start:
 
 The batch files read the engine folder from the `UE_ROOT` environment variable: set it to the UE 5.9 folder that contains `Engine` (for example `C:\Program Files\Epic Games\UE_5.9`).
 
-## Tests
+## Running the tests
 
 ```
 RunTests.bat                    the fast tests (EcoSim.Planner, EcoSim.Needs, EcoSim.Agents, EcoSim.Goals, EcoSim.Actions, EcoSim.Targets, EcoSim.Locomotion)
