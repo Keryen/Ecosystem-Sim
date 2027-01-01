@@ -2,6 +2,15 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2027-01-01 (A second reference for the showcase's art style)
+
+**Done** (docs only)
+- references.md has the reels of shanef3d ("Pixel art scenes in 3D"), next to the pixel art plant: dark scenes in big pixels with a few glowing things. Inspiration only, not applied yet.
+
+**Decisions**: none; the art style stays open until the decision gate. **Open questions**: none added; the art style one extended (does the look hold in daylight as well as at dusk or night). **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
+
+**Numbers**: tests and benchmarks not run, as no code changed; last results in the entry of 2026-12-29.
+
 ## 2027-01-01 (README: what works today)
 
 **Done**

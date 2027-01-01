@@ -652,3 +652,21 @@ The look Enrique would like for the showcase world. A visual reference, not appl
 
 To consider in EcoSim:
 - Gate and M9: take the look, not the method, for the animals (docs/open-questions.md, the showcase's art style).
+
+## Pixel art scenes in 3D (shanef3d, Instagram reels of December 2026; seen 2027-01-01)
+
+Reels: https://www.instagram.com/shanef3d/reels/ (the style is that of the latest ones, 3 to 24 December 2026; the older ones are smooth 3D, not pixel art)
+- Mushroom forest with a boat: https://www.instagram.com/shanef3d/reel/DgihuBrONOc/
+- Glowing waterfall: https://www.instagram.com/shanef3d/reel/Dg0b7vPOhi2/
+- Frog on a skull: https://www.instagram.com/shanef3d/reel/Dg_MBh6OI5w/
+- Tree and bell over water: https://www.instagram.com/shanef3d/reel/Dgp-Wi6OY8k/
+
+With the plant above, the look Enrique would like for the showcase world. Inspiration only, not applied yet: none of its scenes or characters are copied.
+
+- Dark scenes in big pixels with few colours per surface. Most of the picture is almost black, and a few glowing things (mushrooms, water, a plant, a doorway) draw the eye. Small, simple, light-coloured characters stand out against it.
+- Reflections in the water and small drifting lights are drawn in the same big pixels as the rest.
+- The captions of four of them say "made with threejs and real-time gaussian splat": a real 3D scene drawn as pixel art in real time, not sprites. In the three checked at several moments, the camera barely moves.
+
+To consider in EcoSim:
+- Gate and M9: it supports Option 1 (docs/open-questions.md, the showcase's art style). Take the big pixels, the few colours and the strong light against dark, from ordinary low-poly models; Gaussian splats are not needed.
+- Gate and M9: a savanna in daylight has none of that darkness, so try dusk or night next to daylight in the first test. Many glowing lights also cost performance.
