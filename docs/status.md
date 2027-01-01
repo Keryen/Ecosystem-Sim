@@ -8,7 +8,7 @@ Newest first. Keep the last ~10 entries, each short: what was done (with commits
 - The README says that EcoSim is a C++ plugin, lists what works today and what is planned, and has the benchmark and test figures of 2026-12-29 (Enrique, for outside readers).
 - The hardware of that benchmark, which no record had: Intel Core i9-9900K, Windows 10, Development build of the UE 5.9 editor.
 
-**Next for the README**: the clip of one creature, which Enrique records.
+**README clip**: postponed until there is a proper demo (Enrique, 2027-01-01). A test recording of the graybox level did not show the project well enough.
 
 **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
 
