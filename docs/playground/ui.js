@@ -1279,10 +1279,13 @@ function mount(root, opts){
       Object.keys(presets).sort().map(function(n){ return '<option value="' + escH(n) + '">Preset: ' + escH(n) + '</option>'; }).join("");
     if(cur && Array.prototype.some.call(sel.options, function(o){ return o.value === cur; })) sel.value = cur;
   }
+  // False when every species is switched off or starts at 0: nothing can die out, so every run would count as a success.
+  function hasAnimals(p){ return SPECIES.some(function(sp){ return p[sp].on !== 0 && p[sp].start > 0; }); }
   function runBatch(){
     if(batchJob){ batchJob.cancelled = true; batchJob.workers.forEach(function(w){ w.terminate(); }); batchJob = null; $("pg-brun").textContent = "Run batch"; $("pg-bprog").innerHTML = ""; renderBatch(); return; }
     var n = +$("pg-bseeds").value, T = +$("pg-bdur").value, jobs = [], cmp = $("pg-bcmp").value;
     var other = cmp === "@defaults" ? mergeParams(DEFAULTS) : cmp && presets[cmp] ? mergeParams(presets[cmp]) : null;
+    if(!hasAnimals(params) || (other && !hasAnimals(other))){ batch = null; $("pg-bout").innerHTML = '<p class="pg-stale">No species is switched on in ' + (hasAnimals(params) ? escH(cmp) : "these settings") + ', so there is nothing to test.</p>'; return; }
     batch = {params: clone(params), T: T, n: n, results: [], other: other, otherName: cmp === "@defaults" ? "Default settings" : cmp, resultsB: []};
     for(var i = 1; i <= n; i++){
       jobs.push({params: batch.params, seed: i, T: T, set: "A"});
@@ -1312,17 +1315,23 @@ function mount(root, opts){
   function rate(rs){ return rs.length ? Math.round(survivors(rs) / rs.length * 100) : 0; }
   function renderBatch(){
     if(!batch){ return; }
-    var rs = batch.results.slice().sort(function(a, b){ return a.seed - b.seed; }), ok = rs.filter(function(r){ return r.survived; });
-    var bySeedB = {}; batch.resultsB.forEach(function(r){ bySeedB[r.seed] = r; });
+    var bySeedB = {}, cmp = !!batch.other; batch.resultsB.forEach(function(r){ bySeedB[r.seed] = r; });
+    // A comparison only counts the seeds that both setups have finished.
+    var rs = batch.results.filter(function(r){ return !cmp || bySeedB[r.seed]; }).sort(function(a, b){ return a.seed - b.seed; });
+    if(!rs.length){
+      $("pg-bout").innerHTML = '<p class="pg-small">' + (batchJob ? "Waiting for the first result." : "Stopped before " + (cmp ? "both setups had finished a seed" : "any run finished") + ", so there is no result.") + '</p>';
+      return;
+    }
+    var rsB = rs.map(function(r){ return bySeedB[r.seed]; }), ok = rs.filter(function(r){ return r.survived; });
     var periods = ok.filter(function(r){ return r.period.kind === "cycle"; }).map(function(r){ return r.period.period; });
     var exText = SPECIES.map(function(sp){ var n = rs.filter(function(r){ return r.extinct[sp] !== null; }).length; return n ? DEF[sp].name.toLowerCase() + " in " + n : ""; }).filter(Boolean);
     var shown = SPECIES.filter(function(sp){ return batch.params[sp].on !== 0 && batch.params[sp].start > 0; });
-    var med = median(periods), cmp = !!batch.other;
+    var med = median(periods);
     var head = cmp
-      ? '<p class="pg-head">Every species alive for ' + durLabel(batch.T) + ': <span class="big">' + rate(rs) + '%</span> with these settings, <span class="big">' + rate(batch.resultsB) + '%</span> with ' + escH(batch.otherName) + '</p>'
+      ? '<p class="pg-head">Every species alive for ' + durLabel(batch.T) + ': <span class="big">' + rate(rs) + '%</span> with these settings, <span class="big">' + rate(rsB) + '%</span> with ' + escH(batch.otherName) + '</p>'
       : '<p class="pg-head"><span class="big">' + rate(rs) + '%</span> of seeds keep every species alive for ' + durLabel(batch.T) + (batch.params.rules.droughts && batch.params.world.droughtAt > 0 && batch.params.world.droughtAt < batch.T ? ', with droughts from ' + fmtT(batch.params.world.droughtAt) : '') + '</p>';
-    var rsB = batch.resultsB, likely = !rs.length ? '' : cmp
-      ? '<p class="pg-small">On many more seeds, likely ' + rangeText(ok.length, rs.length) + ' with these settings' + (rsB.length ? ' and ' + rangeText(survivors(rsB), rsB.length) + ' with ' + escH(batch.otherName) : '') + '. If the ranges overlap a lot, the difference may be chance; more seeds narrow them.</p>'
+    var likely = cmp
+      ? '<p class="pg-small">On many more seeds, likely ' + rangeText(ok.length, rs.length) + ' with these settings and ' + rangeText(survivors(rsB), rsB.length) + ' with ' + escH(batch.otherName) + '. If the ranges overlap a lot, the difference may be chance; more seeds narrow them.</p>'
       : '<p class="pg-small">On many more seeds, likely ' + rangeText(ok.length, rs.length) + '. More seeds narrow the range.</p>';
     var html = staleNote("pg-bstale") + head + likely +
       '<p class="pg-small">' + ok.length + ' of ' + rs.length + ' runs' + (rs.length < batch.n ? ' so far (' + batch.n + ' planned)' : '') +
@@ -1330,9 +1339,8 @@ function mount(root, opts){
       (cmp ? ' Both setups ran on the same seeds.' : ' Species columns give the lowest and highest count in the second half of each run.') + '</p>' +
       '<div class="pg-scroll"><table class="pg-table"><thead><tr><th class="n">Seed</th><th>Outcome</th>' + (cmp ? '<th>' + escH(batch.otherName) + '</th>' : shown.map(function(sp){ return '<th class="n">' + DEF[sp].name + '</th>'; }).join("") + '<th>Cycle</th>') + '<th></th></tr></thead><tbody>' +
       rs.map(function(r){
-        var rb = bySeedB[r.seed];
         var row = '<tr class="' + (r.survived ? "" : "bad") + '"><td class="n">' + r.seed + '</td><td>' + escH(outcome(r)) + '</td>' +
-          (cmp ? '<td>' + (rb ? escH(outcome(rb)) : '…') + '</td>' : shown.map(function(sp){ return '<td class="n">' + range(r[sp]) + '</td>'; }).join("") + '<td>' + cycleText(r) + '</td>') +
+          (cmp ? '<td>' + escH(outcome(bySeedB[r.seed])) + '</td>' : shown.map(function(sp){ return '<td class="n">' + range(r[sp]) + '</td>'; }).join("") + '<td>' + cycleText(r) + '</td>') +
           '<td><button class="btn" data-watch="' + r.seed + '" title="Load this seed into the live view, with the settings this batch ran">Watch</button></td></tr>';
         if(!r.survived && r.story) row += '<tr class="pg-story"><td></td><td colspan="' + (cmp ? 3 : shown.length + 3) + '">' + escH(r.story) + '</td></tr>';
         return row;
@@ -1367,6 +1375,7 @@ function mount(root, opts){
     var sf = sweepField(), f = sf[1];
     var a = snap(+$("pg-swfrom").value, f), b = snap(+$("pg-swto").value, f), n = +$("pg-swn").value, S = +$("pg-swseeds").value, T = +$("pg-swdur").value;
     if(!isFinite(a) || !isFinite(b) || a === b){ $("pg-swout").innerHTML = '<p class="pg-stale">Pick two different values for From and To.</p>'; return; }
+    if(!hasAnimals(params)){ sweep = null; $("pg-swout").innerHTML = '<p class="pg-stale">No species is switched on in these settings, so there is nothing to test.</p>'; return; }
     if(a > b){ var tmp = a; a = b; b = tmp; }
     var values = [];
     for(var i = 0; i < n; i++){ var v = snap(a + (b - a) * i / (n - 1), f); if(values.indexOf(v) < 0) values.push(v); }
