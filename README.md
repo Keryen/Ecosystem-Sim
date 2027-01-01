@@ -7,7 +7,7 @@ EcoSim is an Unreal Engine 5.9 plugin for ecosystem simulation. Creatures choose
 **Try it in your browser:** the [ecosystem playground](https://keryen.github.io/Ecosystem-Sim/) is a sandbox for balancing a woodland food web. Change the rules and numbers and watch which keep predators and prey alive. Its animals use a deliberately simple decision rule, not EcoSim's planner.
 
 <p>
-  <img src="docs/media/playground-map.png" width="49%" alt="The playground's world map: rabbits, mice, deer, boars, foxes and wolves among grass, shrubs, browse and ponds, with a who-eats-whom diagram beside it">
+  <img src="docs/media/playground-map.png" width="49%" alt="The playground's world map in pixel art: rabbits, mice, deer, boars, foxes and wolves among grass, shrubs, browse and ponds, with each population beside it">
   <img src="docs/media/playground-populations.png" width="49%" alt="Population graphs over one run: ripe plants fall, a drought is shaded, and rabbits and mice peak then crash while deer and boars keep rising">
 </p>
 

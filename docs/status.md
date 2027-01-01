@@ -2,6 +2,17 @@
 
 Newest first. Keep the last ~10 entries, each short: what was done (with commits), decisions, open questions added or settled, next task, numbers. The full list of open questions is open-questions.md; older entries are summarised at the bottom.
 
+## 2027-01-01 (Redesign of the playground)
+
+**Done** (playground only, no plugin code)
+- Page: the map first with the populations beside it; Charts, Settings and Seed tests in tabs; the experiments behind one button. Every setting, preset, link, batch and sweep works as before. The title bar is now drawn by `ui.js`.
+- Map: pixel-art animals that walk, turn and eat, and plants drawn by how ripe they are. The art is text in `art.js`. Chart colours follow the animals' colours and can be told apart with colour blindness, which two neighbouring ones could not before.
+- `core.js` is unchanged, so the simulation gives the same results. README pictures and the link preview retaken.
+
+**Decisions**: one in decisions.md. **Open questions**: none added. **Next task**: unchanged, Enrique's review of M2's code with its quizzes, then closing M2.
+
+**Numbers**: plugin tests and benchmarks not run, as no plugin code changed; last results in the entry of 2026-12-29.
+
 ## 2027-01-01 (Outside audit of the playground and the repo)
 
 **Done** (playground only, no plugin code)
